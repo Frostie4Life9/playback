@@ -3,7 +3,7 @@
 // library and real JPEG covers, then times the album and the 7-inch single: open, rating taps, close after rating,
 // and estimates graphics-layer memory while the album opens. Exits 1 if any budget in BUDGET is over.
 //
-// Options (env): CHROME=/path/to/chrome   ONLY=album|single   RUNS=2 (best of N per step)   JSON=1 (machine output)
+// Options (env): STARTS=n (restart n times)  WARM=1 (each restart only once all cover colors and library records are done)  TDSTAT=1 (library records kept after each restart)  CHROME=/path/to/chrome   ONLY=album|single   RUNS=2 (best of N per step)   JSON=1 (machine output)
 //                ENGINE=webkit (Playwright WebKit, needs PLAYWRIGHT_BROWSERS_PATH; no CPU throttle there, so timings are info only)
 import { chromium, webkit } from 'playwright-core';
 import http from 'node:http';
@@ -289,13 +289,29 @@ async function pages(browser, base) {
   }
   // a second start of the same log (what every app open and every reload after a crash is)
   await page.waitForTimeout(4600);
-  let again;
-  await prof(cdp, 'restart', async () => { await page.goto(base + '/index.html', { waitUntil: 'commit' }); await page.waitForSelector('.hxsl[data-g]', { timeout: 30000 });
-    again = await page.evaluate(() => new Promise(r => requestAnimationFrame(() => setTimeout(() => r(Math.round(performance.now())), 0)))); return {}; });
-  out.steps.restart = { tap: again, block: again, renders: 0, renderMs: 0, worstFrame: 0 };
-  // the library sleeves' records after that restart: kept pictures come straight back, drawn ones are worked out again (2026.11.28-o)
-  { const recs = await page.evaluate(() => new Promise(r => { const t0 = performance.now(), f = () => (typeof TD !== 'undefined' && TD.ver && !TD.job) ? r(Math.round(performance.now() - t0)) : performance.now() - t0 > 15000 ? r(-1) : setTimeout(f, 20); f(); }));
-    out.steps['records back'] = { tap: recs, block: recs, renders: 0, renderMs: 0, worstFrame: 0 }; }
+  // STARTS=n: start again n times (records are kept per look, and looks are dealt at random each start, so it takes a few starts
+  // to reach how the phone usually is); WARM=1: before each start, let every cover color be read and every record be kept
+  const starts = Math.max(1, +(process.env.STARTS || 1));
+  for (let k = 0; k < starts; k++) {
+    if (process.env.WARM) { const w = await page.evaluate(() => new Promise(r => { const t0 = performance.now(); let calm = 0;
+      const busy = () => AQ.length + AQN + ACQ.length + A3Q.length + A3N + (typeof TDR !== 'undefined' ? TDR.q.size + (TDR.busy ? 1 : 0) : 0) + (TD.job ? 1 : 0);
+      const f = () => { if (performance.now() - t0 > 240000) return r('gave up after 240 s');
+        if (busy()) { calm = 0; return setTimeout(f, 300); }
+        for (const a of S.music) { heroPalette(a, true); heroSongs(a, true); }   /* ask for every color a record uses */
+        if (busy()) return setTimeout(f, 300);
+        if (++calm >= 3) return r('settled in ' + Math.round(performance.now() - t0) + ' ms');
+        TD.ver = null; tdPaint(); setTimeout(f, 1500); }; f(); }));
+      if (process.env.TDSTAT) console.log('  WARM', w, await page.evaluate(async () => typeof TDR === 'undefined' ? '' : 'kept on phone ' + (TDR.c ? (await TDR.c.keys()).length : 'no cache') + ' caches ' + (await caches.keys()).join(','))); }
+    let again;
+    await prof(cdp, 'restart', async () => { await page.goto(base + '/index.html', { waitUntil: 'commit' }); await page.waitForSelector('.hxsl[data-g]', { timeout: 30000 });
+      again = await page.evaluate(() => new Promise(r => requestAnimationFrame(() => setTimeout(() => r(Math.round(performance.now())), 0)))); return {}; });
+    out.steps.restart = { tap: again, block: again, renders: 0, renderMs: 0, worstFrame: 0 };
+    // the library sleeves' records after that restart: kept pictures come straight back, drawn ones are worked out again (2026.11.28-o)
+    const recs = await page.evaluate(() => new Promise(r => { const t0 = performance.now(), f = () => (typeof TD !== 'undefined' && TD.ver && !TD.job) ? r(Math.round(performance.now() - t0)) : performance.now() - t0 > 15000 ? r(-1) : setTimeout(f, 20); f(); }));
+    out.steps['records back'] = { tap: recs, block: recs, renders: 0, renderMs: 0, worstFrame: 0 };
+    if (process.env.TDSTAT) console.log('  TDSTAT start ' + (k + 2), recs + ' ms', JSON.stringify(await page.evaluate(async () => typeof TDR === 'undefined' ? {} : ({ caches: (await caches.keys()).join(','), onPhone: TDR.c ? (await TDR.c.keys()).length : 'no cache', kept: TDR.hit ? TDR.hit.size : -1, waiting: Object.values(TD.sig).filter(v => v[0] === '~').length, toPress: TDR.q.size }))));
+    if (k < starts - 1) await page.waitForTimeout(1500);
+  }
   // Skyler's own pages (owner mode): Movies & TV and the vinyl Collection. Network is blocked, so nothing is sent anywhere.
   await page.goto(base + '/index.html?owner=1', { waitUntil: 'load' }); await page.waitForSelector('.hxsl[data-g]', { timeout: 30000 }); await page.waitForTimeout(1200);
   for (const [name, sel] of [['movies & tv', '[data-act="tab"][data-v="screen"]'], ['tv: films', '[data-sc="seg"][data-v="films"]'], ['tv: open film', '[data-sc="open"]'], ['tv: close', '[data-sc="close"]'],

@@ -4972,6 +4972,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.28-o', note:'The little records peeking out of each artist sleeve in All artists are now kept on your phone as ready-made pictures, one for each look an artist can be dealt, so after a few opens they come straight back instead of being drawn again every start. They also survive updates now, and a record is only redrawn once its cover colors are really in, not at every color read.'},
   {v:'2026.11.28-n', note:'A small follow-up to the last update: the color field behind an open album is now pinned in the first frame of the opening rather than in the tap itself, so opening an album never has to measure the page twice.'},
   {v:'2026.11.28-m', note:'LESS MEMORY WITH AN ALBUM OPEN, AGAIN. The artist\'s color field behind an open album used to follow the page as you scroll, even though nothing scrolls while an album is open, and that kept it and the whole page painted over it in graphics memory as two page-tall layers. It now stays put while the album is open and picks up again when you close it. It looks exactly the same, and opening an album on your phone needs about a quarter less graphics memory (about 240 down to 180 MB in the test), which is what the phone runs out of when it reloads.'},
   {v:'2026.11.28-l', note:'READY FOR A FLIGHT. Settings → Your data has a new Save art for offline button: it saves every album and EP cover (Deluxe ones too) and each artist\'s photos, so your whole library shows its art on a plane, not just the albums you happened to open lately. It shows its progress, can be stopped, and remembers when you last did it. Ratings already save on the phone offline and sync once you\'re back online.'},
@@ -11928,7 +11929,10 @@ function heroColor(a){let best=null,r0=-1;
    four times a 5, a 1 still shows a little). The glows behind the hero and the wedges on the record both use it. */
 const gArt=g=>g.img||(g.mbid&&!/^sp:/.test(g.mbid)?'https://coverartarchive.org/release-group/'+g.mbid+'/front-250':'');
 /* a release's cover color. lazy (the artist list): use what is already known and queue the cover to be read a few at a time */
-function gCol(g,art,lazy){if(!lazy)return acolFor(g.id,art,g);const c=ACOL[g.id];if(c)return c;if(c!==''&&art)acolLazy(g.id,art);return acolFallback(g)}
+/* 2026.11.28-o: HPEND counts how many cover colors a record just used were stand-ins still waiting to be read; ACFAIL holds the covers
+   whose colors couldn't be read this time (offline, gone), whose stand-in is final for now */
+let HPEND=0;const ACFAIL={};
+function gCol(g,art,lazy){if(!lazy)return acolFor(g.id,art,g);const c=ACOL[g.id];if(c)return c;if(c!==''&&art){if(!ACFAIL[g.id])HPEND++;acolLazy(g.id,art)}return acolFallback(g)}
 function heroPalette(a,lazy){const out=[];
   for(const g of a.groups){const r=rating(g.id);if(!(r>0))continue;
     const art=gArt(g);
@@ -11947,7 +11951,7 @@ function heroNewest(a){const art=a.groups.filter(g=>gArt(g));if(!art.length)retu
    strongest colors on the cover that are clearly different. A cover with fewer than three real colors gets a lighter and
    a deeper shade of its main color, so every artist still gets the moving blend. */
 function heroTri(g,art,lazy){const main=gCol(g,art,lazy),t=ACOL3[g.id];
-  if(t===undefined){if(art)acol3Lazy(g.id,art);return [{col:main,w:1}]}
+  if(t===undefined){if(art){if(!ACFAIL['3'+g.id])HPEND++;acol3Lazy(g.id,art)}return [{col:main,w:1}]}
   const m=hRgb(main),ex=[];
   for(const x of t||[]){const r=hRgb(x.c);if(!r||(m&&Math.hypot(r[0]-m[0],r[1]-m[1],r[2]-m[2])<85))continue;
     if(ex.some(e=>{const q=hRgb(e.col);return Math.hypot(q[0]-r[0],q[1]-r[1],q[2]-r[2])<85}))continue;
@@ -11973,7 +11977,7 @@ function acol3Read(key,url,done){
       const iw=im.naturalWidth||48,ih=im.naturalHeight||48,sq=Math.min(iw,ih);x.drawImage(im,(iw-sq)/2,(ih-sq)/2,sq,sq,0,0,48,48);
       ACOL3[key]=acol3FromPixels(x.getImageData(0,0,48,48).data)}catch(e){ACOL3[key]=''}
     acol3Save();ACOLV++;tdSoon();heroPaint();done()};
-  im.onerror=()=>done();   /* a failed load is tried again next time the app opens */
+  im.onerror=()=>{ACFAIL['3'+key]=1;done()};   /* a failed load is tried again next time the app opens */
   im.src=url}
 function acol3FromPixels(d){const B={};let N=0;
   for(let i=0;i<d.length;i+=4){if(d[i+3]<128)continue;const r=d[i],g=d[i+1],b=d[i+2],k=(r>>4)<<8|(g>>4)<<4|(b>>4);
@@ -12132,6 +12136,7 @@ function hMixLab(a,b){const x=hRgb(a),y=hRgb(b);if(!x||!y)return 'color-mix(in o
   const p=lab(x),q=lab(y),L=(p[0]+q[0])/2,A=(p[1]+q[1])/2,B=(p[2]+q[2])/2;
   const l=(L+.3963377774*A+.2158037573*B)**3,m=(L-.1055613458*A-.0638541728*B)**3,s=(L-.0894841775*A-1.291485548*B)**3;
   return hHex([gam(4.0767416621*l-3.3077115913*m+.2309699292*s),gam(-1.2684380046*l+2.6097574011*m-.3413193965*s),gam(-.0041960863*l-.7034186147*m+1.707614701*s)])}
+/* the library sleeves keep pressed copies of these: change TDV (near tdCache) when a record's drawing changes */
 function hDisc(P,n,aid,songs,cap,anim){
   const dark=!!(P[0]&&(hRgb(P[0].col)||[255]).reduce((a,b)=>Math.max(a,b))<120);   /* a dark artist: its colors are lifted and not darkened further */
   P=P.map(x=>({...x,col:hLift(x.col)}));
@@ -12177,7 +12182,7 @@ function heroVars(a){
 /* The records on the artist tiles. Each artist gets a small style rule of its own holding its record, rebuilt only
    when that artist's ratings, colors or look change, so a redraw of the list costs nothing. Splatter records keep
    the 70 top-rated songs at this size. */
-const TD={ver:null,lv:0,sig:{},el:{},t:0};
+const TD={ver:null,lv:0,sig:{},st:{},el:{},t:0};
 function tdSoon(){clearTimeout(TD.t);TD.t=setTimeout(tdPaint,500)}
 /* 2026.11.27-a: the record peeking out of each library sleeve is a small picture, and it used to sit in the page's styles spelled out
    as 12-40 KB of text. With ~90 artists that is about 3 MB of style text, which the phone re-read every time the library was built
@@ -12189,26 +12194,78 @@ function tdBlob(id,v){const m=/^url\("data:([^;,]+)(;base64)?,([\s\S]*)"\)$/.exe
   let b;try{if(m[2]){const bin=atob(m[3]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);b=new Blob([u],{type:m[1]})}
     else b=new Blob([decodeURIComponent(m[3])],{type:m[1]})}catch(e){return v}
   if(o)setTimeout(()=>URL.revokeObjectURL(o.u),4000);   /* the old picture stays readable until its replacement has been drawn */
-  const u=URL.createObjectURL(b);TDB[id]={src:v,u,css:'url("'+u+'")'};return TDB[id].css}
+  const u=URL.createObjectURL(b);TDB[id]={src:v,u,b,css:'url("'+u+'")'};return TDB[id].css}
 /* 2026.11.28-d: the library sleeves' little records are painted a few per frame (about 8 ms of work each time), the artist on
    screen first, instead of every artist at once inside the page draw: with ~90 artists that was ~1.4 s at phone speed the first
    time after each start (the "artist page to library" lag) */
 function tdPaint(){
   if(!READY||UI.view||UI.tab!=='music')return;
   const ver=(S.mtime||0)+':'+ACOLV+':'+TD.lv+':'+S.music.length;if(ver===TD.ver)return;TD.ver=ver;
-  const cur=UI.sel.music,L=S.music.slice().sort((x,y)=>(y.id===cur)-(x.id===cur)),job=TD.job={L,i:0};requestAnimationFrame(()=>tdStep(job))}   /* 2026.11.28-i: not inside the page draw at all (the first one could take ~30 ms on the phone) */
+  const cur=UI.sel.music,L=S.music.slice().sort((x,y)=>(y.id===cur)-(x.id===cur)),job=TD.job={L,i:0};
+  const go=()=>{if(TD.job===job)requestAnimationFrame(()=>tdStep(job))};   /* 2026.11.28-i: not inside the page draw at all (the first one could take ~30 ms on the phone) */
+  if(TDR.hit)go();else(TDR.ld||(TDR.ld=tdLoad())).then(go,go)}
 function tdStep(job){if(TD.job!==job)return;const t=performance.now();
   do tdOne(job.L[job.i++]);while(job.i<job.L.length&&performance.now()-t<8);
-  if(job.i<job.L.length)setTimeout(()=>requestAnimationFrame(()=>tdStep(job)),0);else TD.job=null}
+  if(job.i<job.L.length)setTimeout(()=>requestAnimationFrame(()=>tdStep(job)),0);else{TD.job=null;tdRasterSoon()}}
+/* 2026.11.28-o: THE TILE RECORDS ARE FLAT PICTURES NOW, KEPT BETWEEN STARTS. A splatter record was a drawing of up to 70 splats that the
+   phone redrew from scratch for every sleeve, and every start worked all ~90 of them out again (~280 ms at phone speed, the first
+   library open after each start). Once a record is drawn, it is pressed into a small flat picture while the phone is idle and kept
+   on the phone; the next start puts the kept pictures straight back. A record is only drawn again when its ratings, colors or look change. */
+const TDR={c:undefined,hit:null,by:{},q:new Set(),busy:false,p:{}};
+function tdH(s){let h=5381;for(let i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return h.toString(36)+'-'+s.length}
+/* looks are dealt at random each start, so a picture is kept per artist AND look: after a few starts every look an artist can
+   be dealt is on hand, and only the ones dealt this time are read back */
+function tdKey(id,n,st,sig){return '/__tdisc/'+encodeURIComponent(id)+'/'+n+'/'+tdH(st)+'/'+tdH(sig)}
+/* 2026.11.28-o: right after a start some covers' colors are still being read, so those artists' records aren't in their final look
+   yet. Such an artist gets their kept picture back as long as their records and ratings haven't changed (only a color might be a
+   shade off until it is read); every color read draws the records again, and then they are checked properly. A record is only
+   pressed into a picture once all of its colors are real, so a kept copy is never a stand-in. */
+/* 2026.11.28-o: the kept pictures now outlive an update (a few builds a day would otherwise leave hardly any kept): they're thrown
+   away only when TDV changes. CHANGE TDV WHENEVER hDisc, tdCss or the pressing below draws a record differently. */
+const TDV=1;
+async function tdCache(){if(TDR.c===undefined){try{if(!('caches' in window))TDR.c=null;else{const nm='playback-tdisc-'+TDV;
+    caches.keys().then(ks=>ks.forEach(k=>{if(/^playback-tdisc/.test(k)&&k!==nm)caches.delete(k)})).catch(()=>{});TDR.c=await caches.open(nm)}}catch(e){TDR.c=null}}return TDR.c}
+async function tdLoad(){const m=new Map();try{const c=await tdCache();if(!c)return;
+  const ks=await c.keys();await Promise.all(ks.map(async r=>{try{const p=new URL(r.url).pathname;
+    const q=p.split('/'),id=decodeURIComponent(q[2]);if(String(hLook(id))!==q[3])return;   /* another look than the one dealt: left on the phone for another start */
+    const res=await c.match(r);if(!res)return;m.set(p,URL.createObjectURL(await res.blob()));TDR.by[id+'/'+q[3]]={key:p,st:q[4]}}catch(e){}}))}finally{TDR.hit=m}}
+TDR.ld=tdLoad();   /* fetched while the app starts, so the first records pass doesn't wait on it */
+/* only an artist's own older copy of the same look is let go, and only once its new one is stored (2026.11.28-o; deleting every copy the first pass
+   hadn't used threw away good ones while the colors were still settling) */
+function tdDrop(id,n,keep){const pre='/__tdisc/'+encodeURIComponent(id)+'/'+n+'/';for(const [k,u] of TDR.hit||[])if(k!==keep&&k.startsWith(pre)){TDR.hit.delete(k);
+    setTimeout(()=>{try{URL.revokeObjectURL(u)}catch(e){}},4000);if(TDR.c)TDR.c.delete(k).catch(()=>{})}}
+function tdCss(a,sel,P,songs,clear,img){return sel+'{--tl:'+(P[0]||songs[0]).col+';background-image:'+img
+  +(clear?';--tg:color-mix(in srgb,var(--ink) 16%,transparent);background-color:color-mix(in srgb,var(--ink) 6%,transparent);box-shadow:inset 0 0 0 1.5px rgb(255 255 255 / .4),0 6px 14px rgb(0 0 0 / .25)':'')+'}'}
 function tdOne(a){{
-    const n=hLook(a.id),clear=n===7,P=heroPalette(a,true),songs=hSplatty(n)?heroSongs(a,true):null,has=songs?songs.length:P.length;
+    HPEND=0;const n=hLook(a.id),clear=n===7,P=heroPalette(a,true),songs=hSplatty(n)?heroSongs(a,true):null,has=songs?songs.length:P.length;
     const sig=n+'|'+(songs?songs.map(x=>x.id+':'+x.r+x.col).join(','):P.map(x=>x.col+x.w.toFixed(3)).join(','));
     if(TD.sig[a.id]===sig)return;TD.sig[a.id]=sig;
+    const st=n+'|'+(songs?songs.map(x=>x.id+':'+x.r).join(','):P.length+':'+P.map(x=>x.w.toFixed(2)).join(','));
     let el=TD.el[a.id];if(!el){el=document.createElement('style');el.dataset.td=a.id;document.head.appendChild(el);TD.el[a.id]=el}
     if(!has){el.textContent='';return}
-    const sel='.tdisc[data-td="'+String(a.id).replace(/["\\]/g,'\\$&')+'"]';
-    el.textContent=sel+'{--tl:'+(P[0]||songs[0]).col+';background-image:'+tdBlob(a.id,hDisc(P,n,a.id,songs,70))
-      +(clear?';--tg:color-mix(in srgb,var(--ink) 16%,transparent);background-color:color-mix(in srgb,var(--ink) 6%,transparent);box-shadow:inset 0 0 0 1.5px rgb(255 255 255 / .4),0 6px 14px rgb(0 0 0 / .25)':'')+'}'}}
+    const sel='.tdisc[data-td="'+String(a.id).replace(/["\\]/g,'\\$&')+'"]',key=tdKey(a.id,n,st,sig),pend=HPEND>0;let kept=TDR.hit&&TDR.hit.get(key);
+    if(!kept&&pend&&TDR.hit){const b=TDR.by[a.id+'/'+n];if(b&&b.st===key.split('/')[4]&&(kept=TDR.hit.get(b.key)))TD.sig[a.id]='~'+sig}   /* looked at again on the next color read */
+    if(kept){delete TDR.p[a.id];TDR.q.delete(a.id);TD.st[a.id]=st;el.textContent=tdCss(a,sel,P,songs,clear,'url("'+kept+'")');return}
+    if(pend&&TD.st[a.id]===st&&el.textContent){TD.sig[a.id]='~'+sig;return}   /* only a color still on its way: the record is drawn again once, when it's in, not at every read */
+    TD.st[a.id]=st;
+    const v=hDisc(P,n,a.id,songs,70);
+    el.textContent=tdCss(a,sel,P,songs,clear,tdBlob(a.id,v));
+    /* the artist is queued, not this drawing: by its turn it may have been redrawn (cover colors still settling), and the latest one is pressed */
+    if(!pend&&/^url\("data:image\//.test(v||'')){TDR.p[a.id]={sig,key,sel,clear,P,songs,a};TDR.q.add(a.id)}else{delete TDR.p[a.id];TDR.q.delete(a.id)}}}
+function tdRasterSoon(){if(TDR.busy||!TDR.q.size||TD.job)return;TDR.busy=true;   /* never while the records are still being drawn: the end of that pass starts it again */
+  (window.requestIdleCallback||(f=>setTimeout(f,600)))(()=>{if(TD.job){TDR.busy=false;return}const id=TDR.q.values().next().value;TDR.q.delete(id);tdRaster(id).catch(()=>{}).finally(()=>{TDR.busy=false;tdRasterSoon()})},{timeout:4000})}   /* iPhone has no idle callback: a slow, spaced-out timer instead */
+async function tdRaster(id){const j=TDR.p[id],o=TDB[id];if(!j||!o||TD.sig[id]!==j.sig)return;j.id=id;
+  let b;if(!/^url\("data:image\/svg/.test(o.src)){b=o.b}   /* most looks are already drawn as a flat picture: that one is kept as it is */
+  else{const im=new Image();im.src=o.u;   /* the drawing as the page has it (an in-memory file) */
+  await im.decode();
+  const S=Math.min(480,Math.round(160*Math.min(3,window.devicePixelRatio||2))),cv=document.createElement('canvas');cv.width=cv.height=S;
+  const x=cv.getContext('2d');if(!j.clear){x.fillStyle='#10140f';x.fillRect(0,0,S,S)}x.drawImage(im,0,0,S,S);   /* the sleeve's own base color under it, as the page draws it */
+  b=await new Promise(r=>{try{cv.toBlob(r,j.clear?'image/png':'image/jpeg',.9)}catch(e){r(null)}});cv.width=cv.height=0}
+  if(!b||TD.sig[j.id]!==j.sig)return;
+  const c=await tdCache();if(c){try{await c.put(j.key,new Response(b,{headers:{'Content-Type':b.type}}))}catch(e){}}
+  const u=URL.createObjectURL(b),el=TD.el[j.id];if(TDR.hit){TDR.hit.set(j.key,u);const q=j.key.split('/');tdDrop(j.id,q[3],j.key);TDR.by[j.id+'/'+q[3]]={key:j.key,st:q[4]}}
+  if(el&&TD.sig[j.id]===j.sig){el.textContent=tdCss(j.a,j.sel,j.P,j.songs,j.clear,'url("'+u+'")');
+    const o=TDB[j.id];if(o){delete TDB[j.id];setTimeout(()=>URL.revokeObjectURL(o.u),4000)}}}   /* the drawing's copy is let go once the flat picture is in */
 /* artist photo header: on by default, turned off per device in Settings > Artist page */
 function phOn(){try{return localStorage.getItem('pb_photohero')!=='0'}catch(e){return true}}
 /* PLAY OPENS THE SPOTIFY APP ON A PC: a spotify: link hands the artist straight to the desktop app. If the app never takes
@@ -13783,7 +13840,7 @@ function acolRead(key,url,done){
       const col=acolFromPixels(x.getImageData(0,0,40,40).data,/^c_/.test(key));if(!col)return;ACOL[key]=col;acolSave();ACOLV++;tdSoon();
       const dxk=/~dx$/.test(key),base=dxk?key.slice(0,-3):key;heroPaint();
       document.querySelectorAll('[data-acol="'+base+'"]').forEach(el=>{if(el.classList.contains('sleeve'))el.style.setProperty(dxk?'--acd':'--acs',col);else el.style.setProperty('--ac',col)})}catch(e){ACOL[key]='';acolSave()}finally{if(done)done()}});
-  im.onerror=()=>{if(done)done()};
+  im.onerror=()=>{ACFAIL[key]=1;if(done)done()};
   im.src=url}
 function acolFor(key,url,g){const c=ACOL[key];if(c)return c;if(c!==''&&url)acolRead(key,url);return acolFallback(g)}
 

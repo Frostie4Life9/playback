@@ -3,7 +3,7 @@
    icons and the manifest are cache-first, and covers and artist photos are
    kept in their own capped cache so art shows offline. Sync requests to the Worker
    are cross-origin and pass straight through. */
-const CACHE = 'playback-2026.11.28-n';   // keep in step with BUILD in index.html
+const CACHE = 'playback-2026.11.28-o';   // keep in step with BUILD in index.html
 const IMG = 'playback-img';   // album covers and artist photos: kept across builds, capped
 const IMG_MAX = 3000;   // room for the whole library's art (Save art for offline)
 const IMG_HOST = /(^|\.)(scdn\.co|mzstatic\.com|tmdb\.org|coverartarchive\.org|archive\.org|discogs\.com)$/;
@@ -14,9 +14,10 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 
+// the library records' kept pictures (playback-tdisc-N) are versioned by the app itself, so they survive an update
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== IMG).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== IMG && !/^playback-tdisc-/.test(k)).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
