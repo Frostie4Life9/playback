@@ -5022,6 +5022,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.29-h', note:'Big library: the little records on the library sleeves come in with less work for the phone (they now share one style sheet instead of one each), so the start and the library settle sooner.'},
   {v:'2026.11.29-g', note:'With a keyboard, opening an album moves focus into it (onto its close button) and closing puts you back on the record you opened; screen readers now announce the open album by its title.'},
   {v:'2026.11.29-f', note:'Opening History (and Stats and Settings) is a little quicker with a big library: the app no longer checks the artist page\'s scroll when there is no artist page, which made the phone lay out the whole new page twice.'},
   {v:'2026.11.29-e', note:'Movies & TV diary: a film without a poster now shows its title neatly on its little poster, instead of a few letters broken down the strip.'},
@@ -12333,6 +12334,13 @@ TDR.ld=tdLoad();   /* fetched while the app starts, so the first records pass do
    hadn't used threw away good ones while the colors were still settling) */
 function tdDrop(id,n,keep){const pre='/__tdisc/'+encodeURIComponent(id)+'/'+n+'/';for(const [k,u] of TDR.hit||[])if(k!==keep&&k.startsWith(pre)){TDR.hit.delete(k);
     setTimeout(()=>{try{URL.revokeObjectURL(u)}catch(e){}},4000);if(TDR.c)TDR.c.delete(k).catch(()=>{})}}
+/* 2026.11.29-h: every library record's look is one rule in ONE shared sheet, changed in place. It used to be one <style> per
+   artist (~90 with a big library): each new or rewritten tag made the browser re-read the page's style sheets as the records came in. */
+let TDSH=null;
+function tdRule(id){if(!TDSH){const st=document.createElement('style');st.id='td-css';document.head.appendChild(st);TDSH=st.sheet}
+  const sel='.tdisc[data-td="'+String(id).replace(/["\\]/g,'\\$&')+'"]';let r=null,t='';
+  try{r=TDSH.cssRules[TDSH.insertRule(sel+'{}',TDSH.cssRules.length)]}catch(e){}
+  return{get textContent(){return t},set textContent(v){t=v||'';if(!r)return;const i=t.indexOf('{');r.style.cssText=i<0?'':t.slice(i+1,t.lastIndexOf('}'))}}}
 function tdCss(a,sel,P,songs,clear,img){return sel+'{--tl:'+(P[0]||songs[0]).col+';background-image:'+img
   +(clear?';--tg:color-mix(in srgb,var(--ink) 16%,transparent);background-color:color-mix(in srgb,var(--ink) 6%,transparent);box-shadow:inset 0 0 0 1.5px rgb(255 255 255 / .4),0 6px 14px rgb(0 0 0 / .25)':'')+'}'}
 function tdOne(a){{
@@ -12340,7 +12348,7 @@ function tdOne(a){{
     const sig=n+'|'+(songs?songs.map(x=>x.id+':'+x.r+x.col).join(','):P.map(x=>x.col+x.w.toFixed(3)).join(','));
     if(TD.sig[a.id]===sig)return;TD.sig[a.id]=sig;
     const st=n+'|'+(songs?songs.map(x=>x.id+':'+x.r).join(','):P.length+':'+P.map(x=>x.w.toFixed(2)).join(','));
-    let el=TD.el[a.id];if(!el){el=document.createElement('style');el.dataset.td=a.id;document.head.appendChild(el);TD.el[a.id]=el}
+    let el=TD.el[a.id];if(!el)el=TD.el[a.id]=tdRule(a.id);
     if(!has){el.textContent='';return}
     const sel='.tdisc[data-td="'+String(a.id).replace(/["\\]/g,'\\$&')+'"]',key=tdKey(a.id,n,st,sig),pend=HPEND>0;let kept=TDR.hit&&TDR.hit.get(key);
     if(!kept&&pend&&TDR.hit){const b=TDR.by[a.id+'/'+n];if(b&&b.st===key.split('/')[4]&&(kept=TDR.hit.get(b.key)))TD.sig[a.id]='~'+sig}   /* looked at again on the next color read */

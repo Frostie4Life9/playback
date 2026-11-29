@@ -548,6 +548,11 @@ async function flows(browser, base) {
   const boot0 = await page.evaluate(() => { window.__pbNav = 1; return !!document.getElementById('pbboot'); });
   // library search: type a name, Enter opens that artist
   if (await click('[data-act="lib"]')) {
+    // the library's records: every sleeve on screen has its record picture (one shared sheet since -h, not a <style> per artist)
+    await page.waitForTimeout(2500);
+    const td = await page.evaluate(() => { const H = innerHeight, ds = [...document.querySelectorAll('#lx .tdisc')].filter(d => { const r = d.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < H; });
+      return { n: ds.length, bare: ds.filter(d => getComputedStyle(d).backgroundImage === 'none').length, tags: document.querySelectorAll('head style[data-td]').length }; });
+    need('library records are drawn on every sleeve on screen', td.n > 0 && !td.bare && !td.tags, td);
     const typed = await page.evaluate(() => { const q = document.getElementById('lq'); if (!q) return false; q.focus(); q.value = 'Artist 3'; q.dispatchEvent(new Event('input', { bubbles: true })); return true; });
     await page.waitForTimeout(500);
     if (typed) { await page.evaluate(() => document.getElementById('lq').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))); await page.waitForTimeout(1800); await settle(page); }
