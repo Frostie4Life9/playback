@@ -2629,6 +2629,16 @@ button.st-t:hover{color:var(--accent);text-decoration:underline}
 .hxrel .hxprog .hrec{transform:none;margin:0;zoom:.84}
 .hxrel .hxprog .hring{box-shadow:0 16px 34px rgb(0 0 0 / .32)}
 .hxpt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.hxscw{display:block;margin-top:8px}.hxsct{display:block;font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:rgb(255 255 255 / .62)}
+.hxsc{display:block;width:min(200px,100%);height:auto;aspect-ratio:200/44;margin-top:2px;overflow:visible}
+.hxsc polyline{fill:none;stroke:rgb(255 255 255 / .72);stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.hxsc circle{fill:#fff;stroke:rgb(0 0 0 / .25);stroke-width:1;vector-effect:non-scaling-stroke}
+.hxsc circle.hi{fill:var(--hac,#ffd34d)}
+@media (prefers-reduced-motion:no-preference){
+  .hxsc.draw polyline{stroke-dasharray:100;animation:hxscDraw 1s cubic-bezier(.3,.7,.2,1) both .35s}
+  .hxsc.draw circle{transform-box:fill-box;transform-origin:center;animation:hxscDot .4s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(.35s + var(--i) * 70ms)}
+  @keyframes hxscDraw{from{stroke-dashoffset:100}}
+  @keyframes hxscDot{from{scale:0}}}
 .hxrel .hxprog .hxt{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em;max-width:none;text-shadow:0 1px 14px rgb(0 0 0 / .28)}
 .hxrel .hxprog .hxy{font-size:15px;color:rgb(255 255 255 / .78)}
 @media (max-width:760px){
@@ -3956,7 +3966,8 @@ html.lite .pvdg{background:rgb(10 12 12 / .55)}
 .pvcmp .cm-hero{min-height:0}
 .cm-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:8px 0 22px}
 .cm-s{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;text-align:center}
-.cm-pick{max-width:100%}.cm-pick select{max-width:100%;text-overflow:ellipsis}
+.cm-pick{width:100%;max-width:100%;min-width:0;box-sizing:border-box}.cm-pick select{width:100%;min-width:0;max-width:100%;text-overflow:ellipsis}
+.pvcmp{overflow-x:clip}
 .cm-o{position:relative;width:min(100%,320px);aspect-ratio:1.79;border:0;background:none;padding:0;cursor:pointer;margin:6px 0 4px}
 .cm-o .pvslv{position:absolute;left:0;top:0;width:56%;height:auto;aspect-ratio:1;z-index:1;box-shadow:0 10px 24px rgb(0 0 0 / .4)}
 .cm-s.b .cm-o .pvslv{left:auto;right:0}
@@ -5077,6 +5088,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.29-n', note:'New on the artist page: under Your progress, a little line of your album scores in release order (album to album), so you can see how an artist went for you. The best one is marked in yellow, and the line draws itself in the first time you open the artist. Also: the Compare page no longer slides sideways a couple of pixels in Safari.'},
   {v:'2026.11.29-m', note:'New: compare two albums. On History, tap Compare two albums to see two rated albums side by side, each record\'s grooves showing its songs, then the songs head to head track by track with the better one lit. Change either side with its picker; tap a record to open that album.'},
   {v:'2026.11.29-l', note:'New on History: your year in records. The year you pick is pressed into a record whose grooves are your rating spread (10 on the outside; the more albums got a score, the wider its groove), with your top albums (tap to open), top songs and artist of the year beside it. The record spins in when the page opens.'},
   {v:'2026.11.29-k', note:'On a computer, the open album\'s song list is more compact (slimmer rows, smaller song records), so about twice as many songs show at once.'},
@@ -10128,6 +10140,17 @@ let HPT=0;
    artist page (the progress ring and its lines, the subtitle, the grooves on the sleeves), so instead of rebuilding the page (~60-90 ms
    on a slowed phone) the page is built off to the side, those few things are copied over, and the album is put away like a quick close.
    Anything that can reorder or hide releases (rating or heard sorts, Still to hear, the details panel) still gets the full redraw. */
+/* 2026.11.29-n: THE ARTIST'S SCORE LINE. Under "Your progress": your album scores in release order, joined into one line,
+   so you can see how the artist went for you album to album. Drawn in once per artist (not on every redraw); still with reduced motion. */
+const HXSC={aid:null};
+function hxScoreLine(a){
+  const L=a.groups.filter(g=>RATEABLE.includes(g.kind)&&g.kind!=='Single'&&rating(g.id)).map(g=>({g,r:rating(g.id),k:String(g.dt||g.year||'')})).sort((x,y)=>x.k<y.k?-1:x.k>y.k?1:0).slice(-14);
+  if(L.length<2)return '';
+  const rs=L.map(x=>x.r);let hi0=Math.min(10,Math.max(...rs)+.5),lo0=Math.max(0,Math.min(...rs)-.5);if(hi0-lo0<4)lo0=Math.max(0,hi0-4);   /* the artist's own range, so a step from 7 to 8.5 shows */
+  const W=200,H=44,px=i=>(6+i*(W-12)/(L.length-1)).toFixed(1),py=r=>(H-5-(r-lo0)/(hi0-lo0)*(H-12)).toFixed(1);
+  const pts=L.map((x,i)=>px(i)+','+py(x.r)).join(' '),hi=L.reduce((m,x)=>x.r>m.r?x:m,L[0]);
+  const draw=HXSC.aid!==a.id;HXSC.aid=a.id;
+  return `<span class="hxscw"><span class="hxsct">Album to album</span><svg class="hxsc${draw?' draw':''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Your album scores in release order: ${L.map(x=>x.g.title+' '+fmt(x.r)).join(', ')}"><polyline points="${pts}" pathLength="100"/>${L.map((x,i)=>`<circle cx="${px(i)}" cy="${py(x.r)}" r="${x===hi?3.6:2.4}" style="--i:${i}"${x===hi?' class="hi"':''}><title>${esc(x.g.title)}: ${esc(fmt(x.r))}</title></circle>`).join('')}</svg></span>`}
 function gfClosePatch(el){
   if(!el||!el.isConnected||!el.classList.contains('phs')||!gfPh()||UI.dxSw||UI.gfM0==null||UI.view||UI.tab!=='music'||UI.filter==='open'||UI.hinfo||UI.libOpen||!['old','new'].includes(relSort()))return false;
   const rel=el.closest('.hxrel'),hero=document.querySelector('.hero.hx[data-aid]');if(!rel||!hero)return false;
@@ -10140,6 +10163,7 @@ function gfClosePatch(el){
   cp('.hxprog .hring',(a,b)=>{const p=b.style.getPropertyValue('--p');if(a.style.getPropertyValue('--p')!==p)a.style.setProperty('--p',p)});
   cp('.hxprog .hlab b',(a,b)=>{if(a.outerHTML!==b.outerHTML){a.textContent=b.textContent;a.className=b.className}});
   cp('.hxprog .hxpt .hxy',(a,b)=>{if(a.textContent!==b.textContent)a.textContent=b.textContent});
+  {const a=hero.querySelector('.hxprog .hxpt .hxscw'),b=th.querySelector('.hxprog .hxpt .hxscw'),nd=x=>{const v=x.querySelector('svg');if(v)v.classList.remove('draw');return x};if(a&&b){if(a.innerHTML.replace(' draw','')!==b.innerHTML.replace(' draw',''))a.replaceWith(nd(b))}else if(a)a.remove();else if(b){const y=hero.querySelector('.hxprog .hxpt .hxy');if(y)y.after(nd(b))}}   /* the score line follows a new album score */
   for(const x of live){const y=tl.get(x.dataset.g),a=x.querySelector('.hxv.vgr'),b=y.querySelector('.hxv.vgr');if(a&&b&&a.innerHTML!==b.innerHTML)a.innerHTML=b.innerHTML}
   UI.gfM0=CHG;return gfCloseQuick(el)}
 function gfOpenQuick(gid){
@@ -13266,7 +13290,7 @@ function heroX(a,all,done,rated,p,phUrl,more,addP){
         ${panel}
       </div>
     </div>
-    <div class="hxrel"><div class="hxprog"><div class="hrec"><div class="hring" style="--p:${p}"><div class="hdisc"><div class="hspin"></div><div class="hlab"><b${p>=100?' class="s"':''}>${p}%</b><span>heard</span></div></div></div>${HARM}</div><div class="hxpt"><span class="hxt">Your progress</span><span class="hxy">${done} of ${all.length} songs heard${p>=100?' \u00b7 finished':''}</span></div></div><div class="hxrh"><h3 class="hxlbl">Releases${open?' <button class="hxopen" data-act="filter" data-v="all" aria-label="Showing only what is still to hear. Show everything">Still to hear<span aria-hidden="true">\u00d7</span></button>':''}</h3><div class="hxtools">${relBar(a)}<button type="button" class="hxaddb" data-act="reladd" data-a="${esc(a.id)}" aria-expanded="${UI.relAdd===a.id}" aria-label="Add a release by hand" title="Add a release by hand"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Add release</span></button></div></div>${addP||''}<div class="hxrow${eras?' eras'+hxYq(a):rel?' flat':''}">
+    <div class="hxrel"><div class="hxprog"><div class="hrec"><div class="hring" style="--p:${p}"><div class="hdisc"><div class="hspin"></div><div class="hlab"><b${p>=100?' class="s"':''}>${p}%</b><span>heard</span></div></div></div>${HARM}</div><div class="hxpt"><span class="hxt">Your progress</span><span class="hxy">${done} of ${all.length} songs heard${p>=100?' \u00b7 finished':''}</span>${hxScoreLine(a)}</div></div><div class="hxrh"><h3 class="hxlbl">Releases${open?' <button class="hxopen" data-act="filter" data-v="all" aria-label="Showing only what is still to hear. Show everything">Still to hear<span aria-hidden="true">\u00d7</span></button>':''}</h3><div class="hxtools">${relBar(a)}<button type="button" class="hxaddb" data-act="reladd" data-a="${esc(a.id)}" aria-expanded="${UI.relAdd===a.id}" aria-label="Add a release by hand" title="Add a release by hand"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Add release</span></button></div></div>${addP||''}<div class="hxrow${eras?' eras'+hxYq(a):rel?' flat':''}">
       ${rel||(UI.filter==='open'?`<div class="hxnone"><p>You have heard everything here.</p><button class="hxshowall" data-act="filter" data-v="all">Show all releases</button></div>`:`<div class="hxnone"><p>No releases of that kind here.</p></div>`)}
     </div>${rel?`<p class="hxhint${og?' off':''}${hintSeen?' seen':''}"${og?' aria-hidden="true"':''}>Tap a record to open it</p>`:''}</div>
     </div>

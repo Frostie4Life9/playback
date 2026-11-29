@@ -534,6 +534,11 @@ async function flows(browser, base) {
   else need('Next record link is there', false);
   await close();
   }
+  // the artist's score line (-n): album scores in release order under Your progress; it follows a new album score after an album closes (patched close)
+  { const sl = await page.evaluate(() => { const v = document.querySelector('.hero.hx .hxpt .hxsc'); if (!v) return { line: false };
+      const a = current(), n = a.groups.filter(g => RATEABLE.includes(g.kind) && g.kind !== 'Single' && rating(g.id)).length; const t = document.createElement('div'); t.innerHTML = hxScoreLine(a); const w = t.querySelector('svg'); return { line: true, dots: v.querySelectorAll('circle').length, n, same: !!w && w.getAttribute('aria-label') === v.getAttribute('aria-label') }; });
+    if (process.env.SHOTS && sl.line) { await page.evaluate(() => document.querySelector('.hero.hx .hxprog').scrollIntoView({ block: 'center' })); await page.waitForTimeout(400); await page.locator('.hero.hx .hxprog').screenshot({ path: path.join(OUT, 'scoreline.png') }); }
+    need('artist page: the score line has a dot per rated album, up to date after rating in an album', sl.line && sl.dots === Math.min(14, sl.n) && sl.same, sl); }
   // Year in records (-l): History presses the year into a record (10 grooves, the year on its label) with top albums that open, top songs and the artist of the year
   { const y = await page.evaluate(async () => { UI.view = 'history'; UI.hAnim = true; render(); await new Promise(r => setTimeout(r, 1600)); const c = document.querySelector('.yr');
       if (!c) return { card: false }; const top = c.querySelector('.yr-a'), H = c.getBoundingClientRect(); return { card: true, grooves: c.querySelectorAll('.yr-g').length, year: (c.querySelector('.yr-y') || {}).textContent, albums: c.querySelectorAll('.yr-a').length,
@@ -621,7 +626,7 @@ async function flows(browser, base) {
       if (W >= 1280) { const pl = await page.evaluate(async () => { const g = document.querySelector('.group.sleeve.gf'), rs = g.querySelector('.gf-rs'), R = rs.getBoundingClientRect(), p = g.querySelector('.gf-rs>.gfra'), tl = g.querySelector('.gf-rs>.tlist');
           const P = p.getBoundingClientRect(), rows = [...tl.querySelectorAll('.track.sl-t')], rh = rows.length ? Math.round(rows[0].getBoundingClientRect().height) : 0;
           const out = { rowH: rh };
-          rs.scrollTop = 0; await new Promise(r => requestAnimationFrame(r)); p.querySelector('[data-act="ropen"]').click(); await new Promise(r => setTimeout(r, 700)); const m = document.querySelector('.group.sleeve.gf .gf-rs>.rater'), M = m && m.getBoundingClientRect(), R2 = document.querySelector('.group.sleeve.gf .gf-rs').getBoundingClientRect();
+          rs.scrollTop = 0; await new Promise(r => requestAnimationFrame(r)); p.querySelector('[data-act="ropen"]').click(); let m = null; for (let i = 0; i < 30; i++) { await new Promise(r => setTimeout(r, 100)); m = document.querySelector('.group.sleeve.gf .gf-rs>.rater'); if (i >= 6 && m && m.getBoundingClientRect().height > 20) break; } const M = m && m.getBoundingClientRect(), R2 = document.querySelector('.group.sleeve.gf .gf-rs').getBoundingClientRect();
           out.m = M && [Math.round(M.top - R2.top), Math.round(M.height), Math.round(R2.height)]; out.kids = [...document.querySelector(".group.sleeve.gf .gf-rs").children].map(e => e.className.split(" ")[0] + ":" + Math.round(e.getBoundingClientRect().height)).join(" "); out.raterInView = !!M && M.height > 20 && M.top >= R2.top - 1 && M.top <= R2.bottom - 80; const x = document.querySelector('.rater [data-act="rclose"]'); if (x) x.click(); await new Promise(r => setTimeout(r, 500)); return out; });
         need(`desktop ${W}: compact song rows on the card, and the album's rating card opens in view (board 2B, -k)`, pl.rowH > 0 && pl.rowH <= 38 && pl.raterInView, pl); }
       need(`desktop ${W}: no yellow score sticker on the open album (gone since -j)`, !(await page.evaluate(() => !!document.querySelector('.group.sleeve.gf .gfd-stk'))));
