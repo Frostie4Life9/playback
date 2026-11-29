@@ -571,6 +571,18 @@ async function flows(browser, base) {
     await page.evaluate(() => { UI.view = 'history'; render(); }); await page.waitForTimeout(600);
     const pv = await page.evaluate(() => { const b = document.querySelector('.lc [data-act="lcm"][aria-label="Previous month"]'); return b && !b.disabled ? b.dataset.v : ''; });
     if (pv) { await click('.lc [data-act="lcm"][aria-label="Previous month"]'); await page.waitForTimeout(800); need('Listening calendar: the arrow walks to the previous month', await page.evaluate(v => (document.querySelector('.lc-g') || { dataset: {} }).dataset.m === v, pv), pv); } }
+  // Liner notes (-q): inside an open album, + Add a liner note, type a line, Save: it's printed on the inside card with no full redraw, and it's still there after close/reopen
+  await page.evaluate(() => { UI.view = null; render(); }); await page.waitForTimeout(900);
+  if (await open('a0g5')) { const before = await page.evaluate(() => { const rf = window.renderFull; window.__lnFull = 0; window.__lnRf = rf; window.renderFull = function () { window.__lnFull++; return rf.apply(this, arguments); }; return !!document.querySelector('.group.sleeve.gf .gf-ln.add'); });
+    await click('.group.sleeve.gf .gf-ln.add'); await page.waitForTimeout(300);
+    const txt = 'Side two is the whole point'; const typed = await page.evaluate(t => { const i = document.querySelector('.group.sleeve.gf .gf-ln.ed input'); if (!i) return false; i.value = t; i.form.requestSubmit(); return true; }, txt); await page.waitForTimeout(1300);
+    const ln = await page.evaluate(() => { const q = document.querySelector('.group.sleeve.gf .gf-ln blockquote'), full = window.__lnFull; window.renderFull = window.__lnRf; const g = S.music[0].groups[5], H = q && q.getBoundingClientRect(); return { text: q ? q.textContent : '', full, mark: (S.marks[g.id] || {}).ln || '', fits: !!H && H.width > 0 && Math.round(H.right) <= innerWidth + 1 }; });
+    if (process.env.SHOTS) { await page.evaluate(() => { const b = document.querySelector('.gfpg [data-pg="0"]'); if (b) b.click(); }); await page.waitForTimeout(1200); await page.screenshot({ path: path.join(OUT, 'liner-phone.png') }); await page.evaluate(() => { const b = document.querySelector('.gfpg [data-pg="1"]'); if (b) b.click(); }); await page.waitForTimeout(600); }
+    need('Liner notes: a line written in an open album is printed on the inside card, without a full redraw', before && typed && ln.text === txt && ln.mark === txt && ln.full === 0 && ln.fits, ln);
+    await close(); await page.waitForTimeout(300);
+    need('Liner notes: still there after close and reopen', (await open('a0g5')) && (await page.evaluate(() => (document.querySelector('.group.sleeve.gf .gf-ln blockquote') || {}).textContent)) === txt);
+    await close(); }
+  else need('Liner notes: album opens', false);
   // Compare two albums (-m): from History, two rated albums side by side with their groove maps and the songs head to head; either side can be changed; a record opens its album
   { await page.evaluate(() => { UI.view = 'history'; render(); }); await page.waitForTimeout(700); const there = await click('[data-act="view"][data-v="compare"]', false); await page.waitForTimeout(1400);
     const c = await page.evaluate(() => { const s = document.querySelector('.pvcmp'); if (!s) return { view: false };
@@ -642,7 +654,8 @@ async function flows(browser, base) {
     if (dt) { await page.evaluate(id => document.querySelector(`.group.sleeve.gf .track.sl-t[data-id="${id}"]`).scrollIntoView({ block: 'center' }), dt); await page.waitForTimeout(300); await rate(dt, 8); for (let i = 0; i < 20 && await page.evaluate(() => !!document.querySelector('.gfspark')); i++) await page.waitForTimeout(200); await page.waitForTimeout(400); }
     const sp = await page.evaluate(() => ({ n: UI.sparkN || 0, left: document.querySelectorAll('.gfspark').length, on: document.querySelectorAll('.group.sleeve.gf .gf-pk.l .sl-disc i.on:not(.fade)').length }));
     need(`desktop ${W}: rating a song sends the spark and lights its groove`, dOpen && !!dt && sp.n === n0 + 1 && sp.left === 0 && sp.on > on0, { dOpen, dInfo, dt, n0, on0, ...sp });
-    if (dOpen) { const fit = await page.evaluate(() => { const g = document.querySelector('.group.sleeve.gf'), r = g.getBoundingClientRect(), W = innerWidth;
+    const still = dOpen && !!(await page.$('.group.sleeve.gf')); if (dOpen && !still) need(`desktop ${W}: the album is still open after rating a song`, false);
+    if (still) { const fit = await page.evaluate(() => { const g = document.querySelector('.group.sleeve.gf'), r = g.getBoundingClientRect(), W = innerWidth;
         const box = e => { const b = e && e.getBoundingClientRect(); return b && b.width ? { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom) } : null; };
         const L = box(g.querySelector('.gf-ls')), R = box(g.querySelector('.gf-rs')), cut = [...g.querySelectorAll('.gf-pk .sl-disc, .gf-ls, .gf-rs, .sl-hero h3, .gf-x')].map(box).filter(b => b && (b.l < -1 || b.r > W + 1)).length;
         const disc = [...g.querySelectorAll('.gf-pk .sl-disc')].map(box); return { sheet: box(g), L, R, disc, cut, sideScroll: document.scrollingElement.scrollWidth - W, overlap: L && R ? Math.max(0, Math.min(L.r, R.r) - Math.max(L.l, R.l)) : null }; });

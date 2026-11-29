@@ -4001,6 +4001,19 @@ html.lite .pvdg{background:rgb(10 12 12 / .55)}
   .cm-list li{animation:pvRise .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.25s + var(--i) * 30ms)}}
 .pvnoanim .cm-rec,.pvnoanim .cm-g,.pvnoanim .cm-list li{animation:none}
 @media (max-width:760px){.cm-top{gap:12px}.cm-c{padding:6px 8px;gap:6px}.cm-c b{font-size:12.5px}.cm-lh,.cm-list li{grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);gap:6px}.cm-list{padding:12px 10px}}
+/* 2026.11.29-q: liner notes printed on the inside card */
+.gf-ln{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:10px calc(var(--P,0px) * .07) 4px;padding:10px 0 2px;align-self:stretch;border-top:1px solid color-mix(in srgb,currentColor 22%,transparent);min-width:0;max-width:100%}
+.gf-lnk{font:600 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;opacity:.62}
+.gf-ln blockquote{margin:0;font:italic 500 17px/1.35 Georgia,"Times New Roman",serif;overflow-wrap:anywhere;opacity:.92}
+.gf-ln blockquote::before{content:"\201C"}.gf-ln blockquote::after{content:"\201D"}
+.gf-ln .link{font-size:12px}
+.gf-ln.add{align-self:flex-start;flex-direction:row;align-items:center;gap:6px;border:1px dashed color-mix(in srgb,currentColor 35%,transparent);border-radius:999px;padding:5px 12px;background:none;color:inherit;font:600 12px var(--display);cursor:pointer;opacity:.75}
+.gf-ln.add span{font-size:15px;line-height:1}
+.gf-ln.ed{width:100%}.gf-ln.ed input{width:100%;box-sizing:border-box;font:italic 16px Georgia,serif;padding:8px 10px;border-radius:8px;border:1px solid color-mix(in srgb,currentColor 30%,transparent);background:color-mix(in srgb,currentColor 7%,transparent);color:inherit}
+.gf-lnb{display:flex;gap:12px;align-items:center}
+@media (max-width:1099px){.gf-ln{margin-inline:22px}}
+@media (prefers-reduced-motion:no-preference){.gf-ln.new blockquote{animation:lnPrint .9s steps(24,end) both}@keyframes lnPrint{from{clip-path:inset(0 100% 0 0)}}
+  .gf-ln.new .gf-lnk{animation:lnInk .5s ease-out both}@keyframes lnInk{from{opacity:0}}}
 /* 2026.11.29-p: Listening calendar */
 .lc{flex:1 1 420px;gap:12px;padding:20px 22px;min-width:0}
 .lc-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lc-h h3{flex:1;font-size:20px}
@@ -5128,6 +5141,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.29-q', note:'Liner notes: inside an album, under its title, tap + Add a liner note and write one line about the record (up to 120 letters). It\'s printed on the inside card like real liner notes, typing itself in as you save. The Deluxe keeps its own.'},
   {v:'2026.11.29-p', note:'New on History: a Listening calendar. Each day you rated an album, finished a single, relistened or watched a film is a little record on that month\'s calendar (a number when there was more than one). Tap a day to see what it was and open it; the arrows walk the months.'},
   {v:'2026.11.29-o', note:'New on History: Spin something. Tap it and Playback picks an album you rated high but haven\'t come back to in the longest while; Another deals a different one, Open it takes you there.'},
   {v:'2026.11.29-n', note:'New on the artist page: under Your progress, a little line of your album scores in release order (album to album), so you can see how an artist went for you. The best one is marked in yellow, and the line draws itself in the first time you open the artist. Also: the Compare page no longer slides sideways a couple of pixels in Safari.'},
@@ -15014,6 +15028,13 @@ function gfRateBar(g,a,full,n,v){const {dx,its,rid,rn,r,avg,d,what}=v,f1=x=>x.to
   ${UI.rOpen===rid?rateMeter(rid,(dx?dxName(g):g.title)):''}`}
 /* THE INSIDE LEFT OF THE OPEN ALBUM: what the album has been to you. Plays, where it ranks among this artist's records,
    its best and weakest songs, every listen, your review, friends' scores, and the links (share, RYM, listen list). */
+/* 2026.11.29-q: LINER NOTES. Your own short line (up to 120 letters), printed on the album's inside card like a line of liner
+   notes. Kept per edition (the Deluxe has its own), on the mark as ln; it doesn't need a rating. An earlier listen shows it read only. */
+const LNMAX=120,linerOf=id=>(S.marks[id]&&S.marks[id].ln)||'';
+function linerHtml(g,rid){if(!RATEABLE.includes(g.kind))return '';const ln=linerOf(rid),ro=LSV!==null;
+  if(UI.lnEdit===rid&&!ro)return `<form class="gf-ln ed" data-form="gln" data-id="${esc(rid)}"><label class="gf-lnk" for="ln-${esc(rid)}">Liner notes</label><input id="ln-${esc(rid)}" name="ln" type="text" maxlength="${LNMAX}" autocomplete="off" enterkeyhint="done" value="${esc(ln)}" placeholder="One line about this record"><span class="gf-lnb"><button class="sl-wb">Save</button><button type="button" class="link" data-act="lncancel">Cancel</button>${ln?`<button type="button" class="link" data-act="lndel" data-id="${esc(rid)}">Remove</button>`:''}</span></form>`;
+  if(ln)return `<figure class="gf-ln${UI.lnAnim===rid?' new':''}"><span class="gf-lnk" aria-hidden="true">Liner notes</span><blockquote aria-label="Your liner note">${esc(ln)}</blockquote>${ro?'':`<button type="button" class="link" data-act="lnedit" data-id="${esc(rid)}" aria-label="Edit your liner note">Edit</button>`}</figure>`;
+  return ro?'':`<button type="button" class="gf-ln add" data-act="lnedit" data-id="${esc(rid)}"><span aria-hidden="true">+</span> Add a liner note</button>`}
 function gfInfo(a,g,dx,shown){
   const can=RATEABLE.includes(g.kind),rid=dx?dxId(g):g.id,rt=shown.map(i=>({i,r:avgR(i.id)})).filter(x=>x.r);
   const plays=shown.reduce((t,i)=>t+plN(i.id),0),facts=[];
@@ -15095,6 +15116,7 @@ function gfHtml(a,g){return lsWith(g,()=>{
             <div class="sl-meta"><span class="sl-kind">${esc(g.kind)} ${esc(g.year)}${origBtn(g)}</span><h3>${esc(dx?dxName(g):g.title)}</h3>${dx?'<span class="dxbadge">Deluxe</span>':''}${g.w&&g.w.length?`<span class="sl-w">with ${esc(g.w.join(' & '))}</span>`:''}<span class="sl-sub">${gd} of ${shown.length} heard</span>${rdLine(g,dx)}${origLine(g,a)}${lsPager(g)}${UI.wEdit===g.id?`<form class="sl-wf" data-form="gwith" data-a="${a.id}" data-g="${g.id}"><input name="w" value="${esc((g.w||[]).join(' & '))}" placeholder="Other artist, like Kenny Beats" aria-label="Collab with" autocomplete="off" autocapitalize="words"><button>Save</button></form>`:''}</div>
           </div>
           ${dxs.length?`<div class="dxseg" role="group" aria-label="Edition" data-dx="${dx?1:0}"><button type="button" data-act="dxsel" data-g="${g.id}" data-v="0" aria-pressed="${!dx}">Standard<span class="mono">${sd}/${std.length}</span></button><button type="button" class="dx" data-act="dxsel" data-g="${g.id}" data-v="1" aria-pressed="${dx}">Deluxe<span class="mono">${dd}/${g.items.length}</span></button></div>`:''}
+          ${linerHtml(g,dx?dxId(g):g.id)}
           ${gfInfo(a,g,dx,shown)}
           </div>
         </div>
@@ -15969,6 +15991,9 @@ document.addEventListener('click',ev=>{
   else if(act==='dedit'){UI.dEdit=UI.dEdit===b.dataset.g?null:b.dataset.g;formUp()}
   else if(act==='rvedit'){UI.rvEdit=b.dataset.id;UI.rvAnim=null;setTimeout(()=>{const t=document.querySelector('.rv-f textarea');if(t){t.scrollIntoView({block:'center',behavior:'smooth'});t.focus({preventScroll:true});t.setSelectionRange(t.value.length,t.value.length)}},60)}
   else if(act==='rvcancel'){UI.rvEdit=null}
+  else if(act==='lnedit'){UI.lnEdit=b.dataset.id;UI.lnAnim=null;if(gfPhOpen())UI.gfQ=true;setTimeout(()=>{const t=document.querySelector('.gf-ln.ed input');if(t){t.focus({preventScroll:true});t.setSelectionRange(t.value.length,t.value.length)}},60)}
+  else if(act==='lncancel'){UI.lnEdit=null;if(gfPhOpen())UI.gfQ=true}
+  else if(act==='lndel'){const rid=b.dataset.id;if(S.marks[rid]&&S.marks[rid].ln){const m0={...S.marks[rid]};delete m0.ln;S.marks[rid]=m0;touch()}UI.lnEdit=null;if(gfPhOpen())UI.gfQ=true}
   else if(act==='rvdel'){const rid=b.dataset.id;if(S.marks[rid]&&S.marks[rid].rv){const m0={...S.marks[rid]};delete m0.rv;S.marks[rid]=m0;touch()}UI.rvEdit=null}
   else if(act==='yrcard'){yrOpen(b.dataset.y)}
   else if(act==='frq'){const k=b.dataset.k;UI.frq=UI.frq||{};if(UI.frq[k])delete UI.frq[k];else{UI.frq[k]=1;UI.frqAnim=k;setTimeout(()=>{UI.frqAnim=null},700)}}
@@ -16157,6 +16182,9 @@ document.addEventListener('submit',ev=>{
       else if(!v){origUndo(g);a.orig[k]={d:'',src:'hand'}}
       touch()}
     UI.oEdit=null;render();return}
+  if(kind==='gln'){const id=f.dataset.id,v=String(d.ln||'').replace(/\s+/g,' ').trim().slice(0,LNMAX),m0={...(S.marks[id]||{})};
+    if(v!==(m0.ln||'')){if(v)m0.ln=v;else delete m0.ln;S.marks[id]=m0;touch()}
+    UI.lnEdit=null;UI.lnAnim=v?id:null;if(v)setTimeout(()=>{UI.lnAnim=null},1200);if(gfPhOpen())UI.gfQ=true;render();return}
   if(kind==='grev'){const id=f.dataset.id,v=String(d.rv||'').replace(/\r\n?/g,'\n').trim().slice(0,REVMAX);
     if(rating(id)){const m0={...S.marks[id]};if(v)m0.rv=v;else delete m0.rv;S.marks[id]=m0;touch()}
     UI.rvEdit=null;UI.rvAnim=v?id:null;if(v)setTimeout(()=>{UI.rvAnim=null},700);render();return}
