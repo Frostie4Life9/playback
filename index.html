@@ -4559,6 +4559,12 @@ html.pbstill *,html.pbstill *::before,html.pbstill *::after{animation-duration:.
 <!-- /suite:css -->
 </head>
 <body>
+<!-- 2026.11.28-s: a small record spins while the first screen gets ready, then fades. It never waits for the background work
+     (cover colors, library records): it lifts once the first screen's covers are in, or after about a second at most. -->
+<div id="pbboot" aria-hidden="true" style="position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:var(--bg,#121014);transition:opacity .28s ease-out">
+  <style>#pbboot i{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle,var(--ink,#f3eef2) 0 4%,var(--ac,#e98aa8) 4.5% 30%,#141114 31% 34%,transparent 34.5%),repeating-radial-gradient(circle,#1d191c 0 1.5px,#0d0b0c 1.5px 3.5px);box-shadow:0 10px 28px rgb(0 0 0 / .45);animation:pbBoot 1.1s linear infinite}
+  @keyframes pbBoot{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){#pbboot i{animation:none}}</style><i></i>
+</div>
 <!-- friends mode: lives OUTSIDE the generated suite blocks on purpose, so tools/suite.py never overwrites it.
      Anyone who is not the owner gets no app bar (it links to the owner's other apps) and the suite Ideas
      box cannot reach the owner's ideas Worker. You are the owner when this browser's sync points at your own
@@ -4982,6 +4988,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.28-s', note:'Opening Playback now shows a little spinning record while the first screen gets ready (at most about a second), then fades into the page, so it doesn\'t appear half-drawn.'},
   {v:'2026.11.28-r', note:'Closing an album no longer makes the artist\'s background colors jump: the drifting color pools carry on from where they were, and when a rating changes the artist\'s colors they glide to the new ones instead of snapping.'},
   {v:'2026.11.28-q', note:'The cover photo inside an open album now really is one picture across the whole jacket: the last update was being overruled by an older setting, so the two halves still didn\'t meet at the crease.'},
   {v:'2026.11.28-p', note:'The cover photo printed inside an open album is now one picture spread across the whole jacket, zoomed in a little, instead of looking split at the crease. On a computer, rating a song for the first time sends a little spark from its row across the spine to its groove on the record peeking out of the left page, and the groove lights as it lands.'},
@@ -15924,6 +15931,17 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* and keep looking while the app is simply left open on screen */
 setInterval(()=>{if(document.visibilityState==='visible')checkUpdate(false)},30e3);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+<script>
+/* the boot record lifts as soon as the first screen's visible covers have loaded, or at ~1 s, whichever comes first */
+(function(){const b=document.getElementById('pbboot');if(!b)return;
+  const out=()=>{if(b.dataset.out)return;b.dataset.out='1';b.style.opacity='0';b.style.pointerEvents='none';setTimeout(()=>b.remove(),320)};
+  const tick=()=>{if(performance.now()>1000)return out();
+    const app=document.querySelector('.hx,.start,#lx,.tv,.vview,main .card');
+    if(app){const ims=[...document.querySelectorAll('.hx img,.hxsl img')].filter(i=>{const r=i.getBoundingClientRect();return r.width>0&&r.bottom>0&&r.top<innerHeight}).slice(0,8);
+      if(ims.every(i=>i.complete))return out()}
+    requestAnimationFrame(tick)};
+  requestAnimationFrame(tick)})();
 </script>
 </body>
 </html>
