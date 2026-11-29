@@ -4573,6 +4573,17 @@ html.pbstill *,html.pbstill *::before,html.pbstill *::after{animation-duration:.
   html.pbboot .hphoto img{animation:none!important}
   @keyframes pbBoot{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){#pbboot i{animation:none}}</style><i></i>
 </div>
+<!-- 2026.11.29-a: the loader is for a real start only. Tapping Playback in your app bar (the app you're already in) used to reload
+     the whole app behind the loader; it now just tucks the bar away. A page the browser brings back from its back/forward cache
+     drops a loader that was still up instead of playing it again. -->
+<script>
+(function(){
+  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[aria-current="page"]');
+    if(!a||!a.closest('.sx-bar,#sx-menu')||e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;
+    e.preventDefault();var p=document.querySelector('.sxpull');if(p&&document.documentElement.classList.contains('sxopen'))p.click()},true);
+  addEventListener('pageshow',function(e){if(!e.persisted)return;var b=document.getElementById('pbboot');if(b)b.remove();document.documentElement.classList.remove('pbboot')});
+})();
+</script>
 <!-- friends mode: lives OUTSIDE the generated suite blocks on purpose, so tools/suite.py never overwrites it.
      Anyone who is not the owner gets no app bar (it links to the owner's other apps) and the suite Ideas
      box cannot reach the owner's ideas Worker. You are the owner when this browser's sync points at your own
@@ -4996,6 +5007,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.29-a', note:'The spinning record loader is only for starting the app now. Tapping Playback in your app bar (the app you are already in) used to reload the whole app behind the loader; it now just tucks the bar away. Coming back to the app with the browser\'s back button never replays the loader either.'},
   {v:'2026.11.28-y', note:'Closing an album: the color field behind the artist no longer jumps as the album lands. Its slow drifting colors now carry on exactly where they were.'},
   {v:'2026.11.28-x', note:'Opening an album on your phone does a little less work in the moment you tap, so the cover should start moving sooner.'},
   {v:'2026.11.28-w', note:'Closing an album on your phone: the tab bar at the bottom now fades and rises back in, instead of popping in the moment the album lands.'},

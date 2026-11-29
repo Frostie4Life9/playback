@@ -452,6 +452,8 @@ async function flows(browser, base) {
     for (let i = 0; i < 40 && !rec; i++) { await page.waitForTimeout(250); rec = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('pb_offart') || 'null'); } catch (e) { return null; } }); }
     need('Save art for offline saves every cover', there && rec && rec.n > 0 && !rec.bad, { there, rec });
     await page.evaluate(() => { UI.view = null; render(); }); await page.waitForTimeout(600); }
+  // the loader is for a real start only: gone after the load, and never back (nor a reload) on in-app moves or the app bar's own Playback link
+  const boot0 = await page.evaluate(() => { window.__pbNav = 1; return !!document.getElementById('pbboot'); });
   // library search: type a name, Enter opens that artist
   if (await click('[data-act="lib"]')) {
     const typed = await page.evaluate(() => { const q = document.getElementById('lq'); if (!q) return false; q.focus(); q.value = 'Artist 3'; q.dispatchEvent(new Event('input', { bubbles: true })); return true; });
@@ -461,7 +463,10 @@ async function flows(browser, base) {
     need('library search opens the artist', typed && sel === 'Bench Artist 3', { typed, sel });
     await page.evaluate(id => { UI.sel.music = id; UI.libOpen = false; render(); }, lib.music[0].id); await page.waitForTimeout(800);
   } else need('library opens', false);
-  const SG = process.env.SG || 'a0s0';
+  { await page.evaluate(() => { for (const a of document.querySelectorAll('.sx-bar a[aria-current="page"], #sx-menu a[aria-current="page"]')) a.click(); }); await page.waitForTimeout(900);
+    const r = await page.evaluate(() => ({ same: window.__pbNav === 1, boot: !!document.getElementById('pbboot'), cls: document.documentElement.classList.contains('pbboot') }));
+    need('the loader shows only on a real start (not after in-app moves or the app bar\'s Playback link)', !boot0 && r.same && !r.boot && !r.cls, { boot0, ...r }); }
+  const SG =process.env.SG || 'a0s0';
   need('7-inch opens', await open(SG));
   await rate(SG + 't0', 6.5); await page.waitForTimeout(1600);
   const lab = () => page.evaluate(() => { const b = document.querySelector('.gf.s7 .s7-lab b:not(.s7-gh)'); return b ? b.textContent.trim() : ''; });
