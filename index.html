@@ -4368,7 +4368,8 @@ html.pbstill *,html.pbstill *::before,html.pbstill *::after{animation-duration:.
   body:has(.group.sleeve.gf) .hero .fl,body:has(#lx.libopen) .hero .fl{animation-play-state:paused}
   /* 2026.11.27-x: under an open album the hero's three drifting color layers (each bigger than the screen, ~35 MB of graphics memory
      apiece at 3x) fade out and are let go, leaving the artist's calm color field under the wash. Both -w crashes were album opens. */
-  .hero .fl,.hero .hscrim{transition:opacity .35s ease-out}
+  .hero .fl,.hero .hscrim{transition:opacity 1.2s cubic-bezier(.25,.1,.25,1)}
+  html.gfback .hero .fl,html.gfback .hero .hscrim{opacity:0;transition:none}
   html.gfsh .hero .fl,html.gfsh .hero .hscrim{opacity:0;visibility:hidden;transition:none}   /* 2026.11.27-y: let go in the same frame the album appears (the wash fading in covers it), not faded: a fade kept all four big layers alive through the opening's first frames, its memory peak (~500 MB est.) */
   /* 2026.11.28-b: more graphics memory given back while an album is open on a phone (nothing scrolls under it): the shelf rows'
      scroll-linked rise-in keeps every row its own layer for as long as the page lives, and the jacket's record held a layer per groove
@@ -4988,6 +4989,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.28-t', note:'Closing an album: the artist\'s background colors now bloom back in gently over about a second, instead of jumping back the moment the album closes.'},
   {v:'2026.11.28-s', note:'Opening Playback now shows a little spinning record while the first screen gets ready (at most about a second), then fades into the page, so it doesn\'t appear half-drawn.'},
   {v:'2026.11.28-r', note:'Closing an album no longer makes the artist\'s background colors jump: the drifting color pools carry on from where they were, and when a rating changes the artist\'s colors they glide to the new ones instead of snapping.'},
   {v:'2026.11.28-q', note:'The cover photo inside an open album now really is one picture across the whole jacket: the last update was being overruled by an older setting, so the two halves still didn\'t meet at the crease.'},
@@ -12429,14 +12431,20 @@ function hxEras(a,rl,sleeve,og,NEW){
    rest of the shelf steps back behind it (class gfov), and the page only grows if the jacket reaches past the end of it. */
 function hxOnMark(rel){if(!rel)return;const on=rel.querySelector('.hxsl.on'),era=on&&on.closest('.hxera');
   rel.querySelectorAll('.hxera.hxon').forEach(e=>{if(e!==era)e.classList.remove('hxon')});if(era&&!era.classList.contains('hxon'))era.classList.add('hxon')}
+/* 2026.11.28-t: the album has gone. The artist's drifting color pools were let go while it was open (graphics memory); they used to
+   come back in a third of a second, often with a page redraw on the same frame, so the background jumped. Now they start hidden
+   (also any rebuilt by that redraw) and bloom back in over ~1.2 s once things have settled. */
+function gfBack(){const h=document.documentElement;if(!h.classList.contains('gfsh')){h.classList.remove('gfpin');return}
+  h.classList.add('gfback');h.classList.remove('gfsh','gfpin');clearTimeout(gfBack.t);
+  gfBack.t=setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>h.classList.remove('gfback'))),180)}
 function hxPlaceGf(){const rel=document.querySelector('.hx .hxrel'),gf=document.querySelector('.hx .group.sleeve.gf');hxOnMark(rel);
-  if(!gf){document.documentElement.classList.remove('gfsh','gfpin');heroHold(false);document.querySelectorAll('.gfscrim').forEach(s=>s.remove())}
+  if(!gf){gfBack();heroHold(false);document.querySelectorAll('.gfscrim').forEach(s=>s.remove())}
   if(rel&&!gf){rel.classList.remove('gfov');rel.style.paddingBottom='';return}
   if(!rel||!gf)return;
   const on=rel.querySelector('.hxsl.on');if(!on)return;
   if(gf.parentElement!==rel)rel.appendChild(gf);
   if(gfPh()){gfPhPlace(rel,gf);return}
-  gf.classList.remove('phs');document.documentElement.classList.remove('gfsh','gfpin');heroHold(false);rel.querySelectorAll('.gfscrim').forEach(s=>s.remove());
+  gf.classList.remove('phs');gfBack();heroHold(false);rel.querySelectorAll('.gfscrim').forEach(s=>s.remove());
   gf.classList.remove('inrow');gf.classList.add('ov');
   /* the shelf steps back: at once on a redraw, as a fade on the draw that opens the album */
   if(!rel.classList.contains('gfov')){if(HXSINK)requestAnimationFrame(()=>{if(rel.isConnected&&!UI.gfClosing)rel.classList.add('gfov')});else rel.classList.add('gfov')}
