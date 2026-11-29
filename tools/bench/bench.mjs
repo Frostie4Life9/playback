@@ -542,6 +542,18 @@ async function flows(browser, base) {
     need('History: the year pressed into a record, with top albums, songs and artist', y.card && y.grooves === 10 && /^\d{4}$/.test(y.year || '') && y.albums >= 2 && y.songs >= 1 && y.artist && y.fits && !y.moving, y);
     if (y.gid) { await click(`.yr-a[data-g="${y.gid}"]`); await page.waitForTimeout(1500);
       need('Year in records: a top album opens', await page.evaluate(g => !UI.view && !!(UI.alb && String(UI.alb.g) === g), y.gid)); await close(); } }
+  // Compare two albums (-m): from History, two rated albums side by side with their groove maps and the songs head to head; either side can be changed; a record opens its album
+  { await page.evaluate(() => { UI.view = 'history'; render(); }); await page.waitForTimeout(700); const there = await click('[data-act="view"][data-v="compare"]', false); await page.waitForTimeout(1400);
+    const c = await page.evaluate(() => { const s = document.querySelector('.pvcmp'); if (!s) return { view: false };
+      return { view: true, sides: s.querySelectorAll('.cm-s').length, grooves: [...s.querySelectorAll('.cm-rec')].map(r => r.querySelectorAll('.cm-g').length), rows: s.querySelectorAll('.cm-list li').length,
+        a: (s.querySelector('#cmpa') || {}).value, b: (s.querySelector('#cmpb') || {}).value, sideScroll: document.scrollingElement.scrollWidth - innerWidth }; });
+    if (process.env.SHOTS && c.view) await page.screenshot({ path: path.join(OUT, 'compare-phone.png'), fullPage: true });
+    need('Compare: two albums side by side, groove maps and songs head to head', there && c.view && c.sides === 2 && c.grooves.every(n => n > 0) && c.rows > 0 && c.a && c.b && c.a !== c.b && c.sideScroll <= 1, c);
+    if (c.view) { const ch = await page.evaluate(async b0 => { const sel = document.getElementById('cmpb'), o = [...sel.options].find(x => x.value !== b0 && x.value !== document.getElementById('cmpa').value); sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true }));
+          await new Promise(r => setTimeout(r, 900)); return { want: o.value, now: (document.getElementById('cmpb') || {}).value }; }, c.b);
+      need('Compare: picking another album swaps that side', ch.want === ch.now, ch);
+      const g = await page.evaluate(() => document.querySelector('.cm-s.a .cm-o').dataset.g); await click('.cm-s.a .cm-o'); await page.waitForTimeout(1500);
+      need('Compare: tapping a record opens its album', await page.evaluate(g => !UI.view && !!(UI.alb && String(UI.alb.g) === g), g)); await close(); } }
   // On this day: an album rated on today's date last year shows on History, and opens from there
   { const r = await page.evaluate(async () => { const g = S.music[0].groups[3], d = new Date(); d.setFullYear(d.getFullYear() - 1);
       const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');

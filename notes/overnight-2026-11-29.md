@@ -104,7 +104,7 @@ Live at the start: **2026.11.28-u** (commit 4083544).
 
 ## F. New features (approved; one per build)
 - [x] build 2026.11.29-l: History has a "<year> in records" card under Your rating year (same year picker): a pressed record whose 10 grooves are the rating spread, the year on a label in the top album's color, plus top 3 albums (open on tap), top 3 songs (from albums rated that year; songs have no dates of their own) and artist of the year. Spins in once; still with reduced motion. New flow checks. 38. Year in records: top albums/songs/artist and your rating spread, as a pressed record.
-- [ ] 39. Compare two albums side by side, song by song, with both groove maps.
+- [x] build 2026.11.29-m: History → "⇆ Compare two albums" opens a Compare page (defaults to your two top-rated albums): each side has a picker, its sleeve with the record out (grooves = its songs, brighter the higher rated, the album score on the label), title, artist and song average; then a track-by-track list with the higher-rated song lit and a line like "X takes 7 of 12 songs". Tapping a record opens that album. New flow checks. 39. Compare two albums side by side, song by song, with both groove maps.
 - [ ] 40. Artist score line: how your ratings moved album to album, drawn along the shelf.
 - [ ] 41. "Spin something": picks an album you rated high but haven't played lately.
 - [ ] 42. Listening calendar: days you logged something, as a grid of little records.

@@ -3952,6 +3952,36 @@ html.lite .pvdg{background:rgb(10 12 12 / .55)}
 .pvnoanim .hy-g i.hy-on{animation:none}
 .hy-m{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.08em;color:rgb(255 255 255 / .7);max-width:calc(53 * 16px)}
 .hy-f{display:flex;gap:10px 22px;flex-wrap:wrap;align-items:center}.hy-f .pvsm{flex:1 1 260px}.hy-f .pvmono{font-size:12px}.hy-f b{font-size:15px}
+/* 2026.11.29-m: Compare two albums */
+.pvcmp .cm-hero{min-height:0}
+.cm-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:8px 0 22px}
+.cm-s{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;text-align:center}
+.cm-pick{max-width:100%}.cm-pick select{max-width:100%;text-overflow:ellipsis}
+.cm-o{position:relative;width:min(100%,320px);aspect-ratio:1.79;border:0;background:none;padding:0;cursor:pointer;margin:6px 0 4px}
+.cm-o .pvslv{position:absolute;left:0;top:0;width:56%;height:auto;aspect-ratio:1;z-index:1;box-shadow:0 10px 24px rgb(0 0 0 / .4)}
+.cm-s.b .cm-o .pvslv{left:auto;right:0}
+.cm-rec{position:absolute;top:1.5%;width:53%;right:0;filter:drop-shadow(0 8px 14px rgb(0 0 0 / .35))}
+.cm-s.b .cm-rec{right:auto;left:0}
+.cm-sc{font:800 30px Archivo,var(--display)}
+.cm-t{font:800 clamp(17px,2.4vw,24px)/1.1 Archivo,var(--display);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-list{padding:16px 18px}
+.cm-lh,.cm-list li{display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);gap:10px;align-items:center}
+.cm-lh{padding:0 0 8px}.cm-lh .pvlab:nth-child(2){text-align:center}.cm-lh .pvlab:last-child{text-align:right}.cm-lh .pvlab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-list ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.cm-n{text-align:center;font-size:12px;opacity:.65}.cm-n.tie{opacity:1}
+.cm-c{display:flex;align-items:center;gap:10px;min-width:0;padding:7px 10px;border-radius:10px;background:rgb(255 255 255 / .05)}
+.cm-c.b{flex-direction:row-reverse;text-align:right}
+.cm-c b{flex:1;min-width:0;font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-c i{font-style:normal;font-weight:700;font-size:15px}
+.cm-c.win{background:rgb(255 255 255 / .2);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .3)}.cm-c.win b{font-weight:700}
+.cm-c.none{background:none}
+@media (prefers-reduced-motion:no-preference){
+  .cm-rec{animation:cmOut .8s cubic-bezier(.2,.8,.2,1) both .2s}.cm-s.a .cm-rec{--x:-40%}.cm-s.b .cm-rec{--x:40%}
+  @keyframes cmOut{from{translate:var(--x) 0;rotate:-120deg}}
+  .cm-g{animation:yrGroove .4s ease-out both;animation-delay:calc(.7s + var(--i) * 40ms)}
+  .cm-list li{animation:pvRise .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.25s + var(--i) * 30ms)}}
+.pvnoanim .cm-rec,.pvnoanim .cm-g,.pvnoanim .cm-list li{animation:none}
+@media (max-width:760px){.cm-top{gap:12px}.cm-c{padding:6px 8px;gap:6px}.cm-c b{font-size:12.5px}.cm-lh,.cm-list li{grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);gap:6px}.cm-list{padding:12px 10px}}
 /* 2026.11.29-l: Year in records */
 .yr{flex:1 1 100%;gap:14px;padding:22px 24px;min-width:0}
 .yr-b{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:20px 32px;align-items:start}
@@ -5047,6 +5077,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.29-m', note:'New: compare two albums. On History, tap Compare two albums to see two rated albums side by side, each record\'s grooves showing its songs, then the songs head to head track by track with the better one lit. Change either side with its picker; tap a record to open that album.'},
   {v:'2026.11.29-l', note:'New on History: your year in records. The year you pick is pressed into a record whose grooves are your rating spread (10 on the outside; the more albums got a score, the wider its groove), with your top albums (tap to open), top songs and artist of the year beside it. The record spins in when the page opens.'},
   {v:'2026.11.29-k', note:'On a computer, the open album\'s song list is more compact (slimmer rows, smaller song records), so about twice as many songs show at once.'},
   {v:'2026.11.29-j', note:'On a computer, the yellow "Your album" sticker is gone from the open album, like on the phone: it no longer covers the stat cards. Your album score is still on the record\'s label and the rate button.'},
@@ -9248,6 +9279,35 @@ function hYear(every){
     <div class="hy-g" role="img" aria-label="${days} days in ${Y} with an album rated">${cols.join('')}</div>
     <div class="hy-m pvmono" aria-hidden="true">${['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'].map(m=>`<span>${m}</span>`).join('')}</div>
     <div class="hy-f"><span class="pvsm">Each dot is a day; a lit dot is an album you rated that day, in its color.</span><span class="pvmono"><b>${days}</b> day${days===1?'':'s'} with a rating</span><span class="pvmono"><b>${best}</b>-day best run</span></div></div>`}
+/* 2026.11.29-m: COMPARE TWO ALBUMS. Two rated albums side by side: each sleeve with its record out, the record's grooves are
+   its songs (outer groove first, brighter the higher you rated it), then the songs head to head, track by track, with the
+   better one marked. Opened from History; either side can be changed with its picker. */
+function cmpGroove(e){const its=e.dx?(e.g.items||[]):stdItems(e.g),n=its.length,c=pvECol(e),gap=n>1?Math.min(5.2,50/(n-1)):0;
+  const ring=its.map((i,j)=>{const r=avgR(i.id),rad=94-j*gap;return `<circle class="cm-g" cx="100" cy="100" r="${rad.toFixed(1)}" style="--i:${j}" stroke-width="${r?(1+r/10*2).toFixed(2):'.6'}" stroke-opacity="${r?(.18+r/10*.82).toFixed(2):'.1'}"/>`}).join('');
+  return `<svg class="cm-rec" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="99" fill="#0d0b0b"/><g fill="none" stroke="${c}">${ring}</g><circle cx="100" cy="100" r="34" fill="${c}"/><circle cx="100" cy="100" r="3" fill="#0d0b0b"/><text x="100" y="106" text-anchor="middle" fill="${pvInk(c)}" class="cm-sc">${esc(fmt(e.r))}</text></svg>`}
+function compareView(){
+  const all=rhAll(false).sort((x,y)=>x.a.name.localeCompare(y.a.name)||x.title.localeCompare(y.title));
+  if(all.length<2)return `<section class="pv pvcmp">${pvBg(['#3d5048','#5a6e78','#7a6650'])}<div class="pvhero"><div class="pvht"><span class="pvk">Compare</span><h2 class="pvh">Two albums</h2><p class="pvsub">Rate two albums first, then compare them here.</p></div></div></section>`;
+  const byId=new Map(all.map(e=>[String(e.id),e])),top=all.slice().sort((x,y)=>y.r-x.r);
+  let [ia,ib]=UI.cmp||[];if(!byId.has(ia))ia=String(top[0].id);if(!byId.has(ib)||ib===ia)ib=String(top.find(e=>String(e.id)!==ia).id);UI.cmp=[ia,ib];
+  const A=byId.get(ia),B=byId.get(ib),anim=UI.cmpAnim||PVIN;UI.cmpAnim=false;
+  const songs=e=>(e.dx?(e.g.items||[]):stdItems(e.g)).map(i=>({t:songShow(i).t||i.title,r:avgR(i.id)}));
+  const sa=songs(A),sb=songs(B),n=Math.max(sa.length,sb.length);let wa=0,wb=0,tie=0;
+  const avg=l=>{const v=l.filter(x=>x.r);return v.length?v.reduce((t,x)=>t+x.r,0)/v.length:0};
+  const rows=[];for(let k=0;k<n;k++){const x=sa[k],y=sb[k],w=x&&y&&x.r&&y.r?(x.r>y.r?'a':y.r>x.r?'b':'t'):'';if(w==='a')wa++;else if(w==='b')wb++;else if(w==='t')tie++;
+    const cell=(z,side)=>z?`<span class="cm-c ${side}${w===side?' win':''}"><b>${esc(z.t)}</b><i class="pvmono">${z.r?esc(fmt(z.r)):'–'}</i></span>`:`<span class="cm-c ${side} none"></span>`;
+    rows.push(`<li style="--i:${Math.min(k,20)}">${cell(x,'a')}<span class="cm-n pvmono${w==='t'?' tie':''}">${k+1}</span>${cell(y,'b')}</li>`)}
+  const pick=(id,cur,lab)=>`<label class="pvb pvg hsel cm-pick"><span class="pvsr">${lab}</span><select id="${id}" aria-label="${lab}">${all.map(e=>`<option value="${esc(String(e.id))}"${String(e.id)===cur?' selected':''}>${esc(e.title+' — '+e.a.name)}</option>`).join('')}</select></label>`;
+  const side=(e,cls,id,cur,lab)=>`<div class="cm-s ${cls}">${pick(id,cur,lab)}<button type="button" class="cm-o" data-act="hgo" data-a="${esc(e.a.id)}" data-g="${esc(e.g.id)}" data-dx="${e.dx?1:''}" aria-label="Open ${esc(e.title)}">${cmpGroove(e)}${pvSleeve(0,e.art,pvECol(e),e.title)}</button>
+    <b class="cm-t">${esc(e.title)}</b><span class="pvsm">${esc(e.a.name)} · songs ${avg(songs(e))?avg(songs(e)).toFixed(1):'–'}</span></div>`;
+  const lead=wa===wb?`Even, ${wa} songs each`:`${esc((wa>wb?A:B).title)} takes ${Math.max(wa,wb)} of ${wa+wb+tie} songs`;
+  return `<section class="pv pvcmp${anim?'':' pvnoanim'}" aria-labelledby="cmp-h">${pvBg([pvECol(A),pvECol(B),pvECol(A)])}
+    <div class="pvhero cm-hero"><div class="pvht pvrise"><span class="pvk">Head to head</span><h2 id="cmp-h" class="pvh">Compare</h2><p class="pvsub">${lead}${tie?` · ${tie} tied`:''}</p>
+      <div class="pvset-sb"><button class="pvb pvg" data-act="mmgo" data-v="history">← History</button></div></div></div>
+    <div class="cm-top pvrise" style="--d:2">${side(A,'a','cmpa',ia,'First album')}${side(B,'b','cmpb',ib,'Second album')}</div>
+    <div class="pvcard pvdg cm-list pvrise" style="--d:3"><div class="cm-lh"><span class="pvlab">${esc(A.title)}</span><span class="pvlab">#</span><span class="pvlab">${esc(B.title)}</span></div><ol>${rows.join('')}</ol></div>
+  </section>`}
+document.addEventListener('change',ev=>{const t=ev.target;if(t&&(t.id==='cmpa'||t.id==='cmpb')){const c=(UI.cmp||[]).slice();c[t.id==='cmpa'?0:1]=t.value;UI.cmp=c;UI.cmpAnim=true;render()}});
 /* 2026.11.29-l: YEAR IN RECORDS. The year you picked above, pressed into one record: its grooves are your rating spread
    (the outer groove is 10, the inner 1; the more albums got that score, the wider and brighter the groove), its label is the
    year in your top album's color. Beside it: your top albums, top songs (from the albums you rated that year) and top artist. */
@@ -9335,7 +9395,7 @@ function historyView(){
   const kinds=[['all','All'],['album','Albums'],['ep','EPs'],['other','Other']].concat(sgs.length?[['single',`Singles<span>${sgs.length}</span>`]]:[]).concat(all.some(e=>e.n>1)?[['again','↻ Relistened']]:[]);
   return `<section class="pv pvhist${anim?'':' pvnoanim'}" aria-labelledby="hist-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><span class="pvk">${sgs.length?'Albums &amp; singles you rated':'Albums you rated'}</span><h2 id="hist-h" class="pvh">History</h2><p class="pvsub">${esc(line)}</p>
-      <div class="pvset-sb">${und?`<button class="pvb pvg" data-act="hsort" data-v="none">+ Add the ${und} missing day${und===1?'':'s'}</button>`:''}<button class="pvb pvg" data-act="expalbums">↓ Export CSV</button></div></div>
+      <div class="pvset-sb">${und?`<button class="pvb pvg" data-act="hsort" data-v="none">+ Add the ${und} missing day${und===1?'':'s'}</button>`:''}<button class="pvb pvg" data-act="view" data-v="compare">⇆ Compare two albums</button><button class="pvb pvg" data-act="expalbums">↓ Export CSV</button></div></div>
       ${hYear(every)}${hYir(every)}${hOnDay(every)}</div>
     <div class="htools pvrise" style="--d:3"><label class="pvin pvg htq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="pvsr">Search rated albums</span><input id="hq" type="search" autocomplete="off" placeholder="Search albums &amp; artists" value="${esc(UI.hq||'')}"></label>
       ${pvSeg('hkind',UI.hk,kinds,'Show',false)}
@@ -11979,7 +12039,7 @@ function renderMain(topIn){
   const list=S[UI.tab];
   const top=topIn!=null?topIn:topHTML(),mo={};
   PVIN=UI.view!==PVLV;PVLV=UI.view;if(PVIN)UI.setAnim=true;
-  {const app=document.getElementById('app'),html=top+`${UI.view==='settings'?settingsView():UI.view==='account'?accountView():UI.view==='friends'?friendsView():UI.view==='friend'?friendView():UI.view==='collection'?collectionView():UI.view==='history'?historyView():UI.view==='stats'?statsView():UI.tab==='screen'?screenRoot():mainView(e,list,mo)}
+  {const app=document.getElementById('app'),html=top+`${UI.view==='settings'?settingsView():UI.view==='account'?accountView():UI.view==='friends'?friendsView():UI.view==='friend'?friendView():UI.view==='collection'?collectionView():UI.view==='history'?historyView():UI.view==='compare'?compareView():UI.view==='stats'?statsView():UI.tab==='screen'?screenRoot():mainView(e,list,mo)}
   <footer>
     <p class="buildid">Build ${esc(BUILD)}</p>
   </footer>`;
