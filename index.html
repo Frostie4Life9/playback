@@ -4396,6 +4396,18 @@ html.pbstill *,html.pbstill *::before,html.pbstill *::after{animation-duration:.
   @keyframes tabsIn{from{opacity:0;translate:0 18px}to{opacity:1;translate:0 0}}
 }
 @keyframes flWobP{0%{scale:.94 1.05}50%{scale:1.04 .97}100%{scale:1.1 .92}}
+/* 2026.11.29-d: reduced motion holds everything still that kept moving with it on (found with the bench's RM=1):
+   the phone rule above restarted the color pools' spin and wobble, the library's big record and color blobs drifted,
+   and a few entrances slid as well as faded. Fades stay; nothing turns, drifts or slides. */
+@media (prefers-reduced-motion:reduce){
+  html .fl,html .fl>.fb{animation:none}
+  html #lx .lxrd,html #lx .lxsr,html #lx .lxbg i,html .pvbg i,html #lx .lxrc:hover .lxrci{animation:none}
+  html .hxhint{animation-name:rmFade}
+  html .gf.phs.gfopen .sl-meta{animation-name:rmFade}
+  html.tabsin nav.tabs{animation-name:rmFade}
+  html .hy-g i.hy-on{animation-name:rmFade}
+  @keyframes rmFade{from{opacity:0}}
+}
 </style>
 
 <!-- suite:css v11 · shared by Kitchen, Grocery, Lift, DishLog, Protocol, Rail, Game Log, Playback — edit tools/suite.py in the kitchen repo, not here -->
@@ -5010,6 +5022,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.29-d', note:'If your phone is set to Reduce Motion, Playback now really holds still: the artist\'s background colors stop circling and wobbling, the library\'s big record and colors stop drifting, and the songs page, the "Tap a record" hint and the tab bar fade in without sliding.'},
   {v:'2026.11.29-c', note:'LONG ALBUM TITLES FIT. On your phone, an album with a very long name (the Expanded Anniversary Remaster kind) is set a little smaller and kept to three lines on the open sleeve, so the songs still show under it instead of the title filling the whole card.'},
   {v:'2026.11.29-b', note:'Opening an album on your phone has one less stall while the cover flies: the app used to check where the songs page had scrolled to right after setting it itself, which made the phone lay out the whole page again mid-flight. Your Suggest box showed opening albums as the slowest thing you tap (frames up to half a second).'},
   {v:'2026.11.29-a', note:'The spinning record loader is only for starting the app now. Tapping Playback in your app bar (the app you are already in) used to reload the whole app behind the loader; it now just tucks the bar away. Coming back to the app with the browser\'s back button never replays the loader either.'},

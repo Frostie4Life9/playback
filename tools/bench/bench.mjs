@@ -3,7 +3,7 @@
 // library and real JPEG covers, then times the album and the 7-inch single: open, rating taps, close after rating,
 // and estimates graphics-layer memory while the album opens. Exits 1 if any budget in BUDGET is over.
 //
-// Options (env): RM=1 (flows with reduced motion on; logs what still moves with an album open)  DXLOG=1 (flows: what the open album shows before/after each Deluxe switch, and a frame log of the switch)  BOOT=1 (pages: the loader's first frame, lift, frame gaps and main-thread blocks while it's up, and whether its spin is on the compositor in Chrome; BOOTTRACE=file saves the trace)  STARTS=n (restart n times)  WARM=1 (each restart only once all cover colors and library records are done)  TDSTAT=1 (library records kept after each restart)  CHROME=/path/to/chrome   ONLY=album|single   RUNS=2 (best of N per step)   JSON=1 (machine output)
+// Options (env): RM=1 (flows with reduced motion on: lists every animation that still moves something anywhere, and what's running with an album open; the checks for motion itself, pool carry-over, color glide and the desktop spark, fail by design there)  DXLOG=1 (flows: what the open album shows before/after each Deluxe switch, and a frame log of the switch)  BOOT=1 (pages: the loader's first frame, lift, frame gaps and main-thread blocks while it's up, and whether its spin is on the compositor in Chrome; BOOTTRACE=file saves the trace)  STARTS=n (restart n times)  WARM=1 (each restart only once all cover colors and library records are done)  TDSTAT=1 (library records kept after each restart)  CHROME=/path/to/chrome   ONLY=album|single   RUNS=2 (best of N per step)   JSON=1 (machine output)
 //                ENGINE=webkit (Playwright WebKit, needs PLAYWRIGHT_BROWSERS_PATH; no CPU throttle there, so timings are info only)
 import { chromium, webkit } from 'playwright-core';
 import http from 'node:http';
@@ -343,6 +343,12 @@ async function pages(browser, base) {
 async function flows(browser, base) {
   const ctx = await browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 3, isMobile: !IS_WK, hasTouch: true, serviceWorkers: 'block', ...(process.env.RM ? { reducedMotion: 'reduce' } : {}) });
   const lib = library(base);
+  // RM=1: the flows run with reduced motion on, and every animation seen moving something (transform, translate, rotate, scale, position, size) is listed at the end
+  if (process.env.RM) await ctx.addInitScript(() => { let M = {}; try { M = JSON.parse(sessionStorage.getItem('__rm') || '{}'); } catch (e) {} window.__rm = M; let n = 0; const P = /transform|translate|rotate|scale|^top$|^left$|^right$|^bottom$|^width$|^height$|offset/i;
+    const nm = e => e ? (e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + [...e.classList].slice(0, 3).map(c => '.' + c).join('')) : '?';
+    setInterval(() => { for (const a of document.getAnimations()) { if (a.playState !== 'running') continue; const ef = a.effect; let props = [];
+      try { props = [...new Set(ef.getKeyframes().flatMap(k => Object.keys(k).filter(x => !/^(offset|easing|composite|computedOffset)$/.test(x))))]; } catch (e) {}
+      const mv = props.filter(x => P.test(x)); if (!mv.length) continue; const k = (a.animationName || a.transitionProperty || 'script') + ' on ' + nm(ef.target) + ' [' + mv.join(',') + ']'; M[k] = (M[k] || 0) + 1; } if (++n % 10 === 0) try { sessionStorage.setItem('__rm', JSON.stringify(M)); } catch (e) {} }, 40); });
   await ctx.addInitScript(([st, sel]) => { if (sessionStorage.getItem('__seeded')) return; sessionStorage.setItem('__seeded', '1'); localStorage.clear();
     localStorage.setItem('playback_v1', st); localStorage.setItem('playback_v1_tab', 'music'); localStorage.setItem('playback_v1_sel_music', sel); localStorage.setItem('playback_v1_tour', '1'); }, [JSON.stringify(lib), lib.music[0].id]);
   await ctx.route('**/*', r => { const u = r.request().url(); return u.startsWith(base) || u.startsWith('data:') || u.startsWith('blob:') ? r.continue() : r.abort(); });
@@ -537,6 +543,8 @@ async function flows(browser, base) {
   }
   await page.setViewportSize({ width: 430, height: 932 });
   } catch (e) { fails.push(crashed ? crashed + ' (last step after: ' + (ok[ok.length - 1] || 'start') + ')' : 'stopped: ' + String(e.message).split('\n')[0].slice(0, 160)); }
+  if (process.env.RM) { const M = await page.evaluate(() => window.__rm).catch(() => null); console.log('  RM: animations that still move with reduced motion on (name on element [properties]: samples)');
+    for (const [k, v] of Object.entries(M || {}).sort((a, b) => b[1] - a[1])) console.log('   ', k + ':', v); }
   await ctx.close().catch(() => {});
   return { kind: 'flows', sleeve: '-', steps: {}, errors, fails, ok };
 }
