@@ -3,7 +3,7 @@
 // library and real JPEG covers, then times the album and the 7-inch single: open, rating taps, close after rating,
 // and estimates graphics-layer memory while the album opens. Exits 1 if any budget in BUDGET is over.
 //
-// Options (env): BOOT=1 (pages: the loader's first frame, lift, frame gaps and main-thread blocks while it's up, and whether its spin is on the compositor in Chrome; BOOTTRACE=file saves the trace)  STARTS=n (restart n times)  WARM=1 (each restart only once all cover colors and library records are done)  TDSTAT=1 (library records kept after each restart)  CHROME=/path/to/chrome   ONLY=album|single   RUNS=2 (best of N per step)   JSON=1 (machine output)
+// Options (env): DXLOG=1 (flows: what the open album shows before/after each Deluxe switch, and a frame log of the switch)  BOOT=1 (pages: the loader's first frame, lift, frame gaps and main-thread blocks while it's up, and whether its spin is on the compositor in Chrome; BOOTTRACE=file saves the trace)  STARTS=n (restart n times)  WARM=1 (each restart only once all cover colors and library records are done)  TDSTAT=1 (library records kept after each restart)  CHROME=/path/to/chrome   ONLY=album|single   RUNS=2 (best of N per step)   JSON=1 (machine output)
 //                ENGINE=webkit (Playwright WebKit, needs PLAYWRIGHT_BROWSERS_PATH; no CPU throttle there, so timings are info only)
 import { chromium, webkit } from 'playwright-core';
 import http from 'node:http';
@@ -435,9 +435,24 @@ async function flows(browser, base) {
     need('the page catches up after closing', (await close()) && await page.evaluate(() => !document.querySelector('.group.sleeve.gf'))); }
   // the Deluxe edition shows its extra songs, and back
   if (await open('a0g7')) { const rows = () => page.evaluate(() => document.querySelectorAll('.group.sleeve.gf .gf-rs .track.sl-t').length);
-    const std = await rows(); await click('.group.sleeve.gf [data-act="dxsel"][data-v="1"]'); await page.waitForTimeout(500); const dlx = await rows();
-    await click('.group.sleeve.gf [data-act="dxsel"][data-v="0"]'); await page.waitForTimeout(500); const back = await rows();
+    // what the open jacket shows: its pictures (cover, print, the record's label), its color, and anything the swap left behind
+    const look = () => page.evaluate(() => { const el = document.querySelector('.group.sleeve.gf'); if (!el) return null; const g = S.music[0].groups[7], u = new Set();
+      el.querySelectorAll('*').forEach(n => { if (n.tagName === 'IMG' && n.getAttribute('src')) u.add(n.getAttribute('src')); const b = getComputedStyle(n).backgroundImage; (b.match(/url\("?([^")]+)"?\)/g) || []).forEach(x => u.add(x.replace(/^url\("?|"?\)$/g, ''))); });
+      const has = x => [...u].some(s => s.endsWith(x.replace(/^.*\/__art\//, '/__art/')));
+      const rec = el.querySelector('.gfph-rec .gf-vr, .gf-pk.r .gf-vr'), vl = rec && rec.querySelector('.gf-vl b');
+      return { dxArt: has(g.dxImg), stdArt: has(g.img), ac: rec ? getComputedStyle(rec).getPropertyValue('--ac').trim() : '', grooves: rec ? rec.querySelectorAll(':scope>i').length : 0,
+        label: vl ? vl.textContent.trim() : '', left: document.querySelectorAll('.gfcopy,.gfdx-shade').length, dxOn: !!UI.dxOpen[g.id] }; });
+    const L0 = await look(), std = await rows();
+    if (process.env.DXLOG) await page.evaluate(() => { const F = window.__dxf = [], t0 = performance.now(); window.__dxStop = 0; const f = () => { F.push({ t: Math.round(performance.now() - t0), gf: !!document.querySelector('.group.sleeve.gf'), sh: document.documentElement.classList.contains('gfsh'), cp: !!document.querySelector('.gfcopy') }); if (!window.__dxStop && F.length < 600) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    await click('.group.sleeve.gf [data-act="dxsel"][data-v="1"]', !process.env.DXLOG);
+    if (process.env.DXLOG) { await page.waitForTimeout(2600); const F = await page.evaluate(() => { window.__dxStop = 1; return window.__dxf; }); let seg = [], last = null, worst = 0;
+      F.forEach((f, i) => { const k = (f.gf ? 'open' : 'shut') + (f.sh ? '+dim' : '') + (f.cp ? '+copy' : ''); if (k !== last) { seg.push(f.t + 'ms ' + k); last = k; } if (i) worst = Math.max(worst, f.t - F[i - 1].t); });
+      console.log('  DX frames', F.length, 'worst gap', worst, 'ms |', seg.join(' > ')); }
+    await page.waitForTimeout(1800); const L1 = await look(), dlx = await rows();
+    await click('.group.sleeve.gf [data-act="dxsel"][data-v="0"]'); await page.waitForTimeout(1800); const L2 = await look(), back = await rows();
+    if (process.env.DXLOG) console.log('  DX', JSON.stringify({ L0, L1, L2 }));
     need('Deluxe shows its extra songs and switches back', std === 14 && dlx === 28 && back === 14, { std, dlx, back });
+    need('Deluxe switch: the jacket stays open and takes the Deluxe art, then the Standard art back, nothing left over', !!(L0 && L1 && L2) && L1.dxOn && !L2.dxOn && L1.dxArt && L2.stdArt && !L1.left && !L2.left && L1.ac !== L0.ac && L2.ac === L0.ac && /\/28$/.test(L1.label) && /\/14$/.test(L2.label) && L1.grooves > L0.grooves && L2.grooves === L0.grooves, { L0, L1, L2 });
     await close(); }
   await page.waitForTimeout(400);
   need('hero record spins again after closing', await page.evaluate(() => !!(HERO.wa || HERO.raf) || noMotion()));
