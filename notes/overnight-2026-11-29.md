@@ -1,8 +1,8 @@
 # Overnight list — night of Nov 28→29, 2026
 
-## Morning summary (written 06:00 Denver by the last run)
+## Morning summary (updated 07:45 Denver by the last run)
 
-**Live now: 2026.11.29-g.** Eleven builds shipped overnight, all with Chrome budgets met:
+**Live now: 2026.11.29-h.** Twelve builds shipped overnight, all with Chrome budgets met:
 
 | Build | What you'll notice |
 |---|---|
@@ -17,6 +17,7 @@
 | 29-e | Movies & TV diary: films with no poster show their title neatly on the little poster |
 | 29-f | History, Stats and Settings open a little quicker with a big library |
 | 29-g | With a keyboard, opening an album moves focus into it and closing puts you back on the record; screen readers announce the open album's title (taps unchanged) |
+| 29-h | Big library: the little records on the library sleeves share one style sheet instead of one each, so the start and the library settle sooner (records back ~1.1–1.4 s → 0.8 s in the bench) |
 
 **Try on the iPhone first:**
 1. Open and close a few albums, starting with the first open after launching (-v, -x, -b, -w, -y). The cover should start moving right away, the record should ride with it, and nothing behind should jump on close. Your next `[slow]` notes should show smaller `hjump` frames.
@@ -24,16 +25,19 @@
 3. Turn on Reduce Motion (Settings → Accessibility → Motion) and open an artist: the background colors should hold still (-d).
 4. Tap Playback in the app bar: no reload, no loader (-a).
 5. Open History with your full library (-f).
-6. Rate a few songs after -g and watch the Suggest box for any `[crash]` note: one headless WebKit run crashed once late in the flows (after "Save art for offline"), the re-run and the build before were clean, so it looks like headless flake, but it's the one thing to watch.
+6. Open the library a few times after a fresh start (-h): every sleeve should still show its little record, and they should fill in a bit sooner.
+7. Rate a few songs after -g and watch the Suggest box for any `[crash]` note: one headless WebKit run crashed once late in the flows (after "Save art for offline"), the re-run and the build before were clean, so it looks like headless flake, but it's the one thing to watch.
 
 Also checked with no build needed (06:12 run): every Settings switch survives a reload (18), and a sync that fails, is slow, brings a newer log or needs a choice never redraws the page under an open album (19).
 
 **Parked / needs you:**
+- Delete the `wip/tdisc-flat` branch on GitHub yourself: this session's safety check refused to delete it (item 51).
+- Library records after a restart on the iPhone: in Safari's engine most kept records still miss and get drawn again (15 of 56 reused, ~8.8 s to come back at your library size). Fixing how they're matched before cover colors settle is the next real speed gain for the phone (item 23 notes).
 - 37b: on a computer at 1280 and 1440 wide, the yellow "Your album" sticker covers the stat cards (Best song). Where it moves is a design call against board 1.
 - Movies & TV: the section switcher (Films … Stats) runs to the screen edge, so the selected "Stats" pill sits half off it at phone width (it scrolls). Eyeball on the phone.
 - 7-inch: the "Add to…" button under the record reads faint over the shelf behind it in WebKit. Eyeball on the phone.
 - 15 (offline after "Save art for offline") isn't checked yet: the bench needs to run the service worker and go offline first.
-- Still open: 15 and 21–52, including all the new features (F) and housekeeping (deleting `wip/tdisc-flat`, CLAUDE.md lessons).
+- Still open: 15, 24–33, 35–49 (all the new features in F are untouched) and 52's next update.
 
 > Backup copy of the Project doc `claude/overnight-list-2026-11-29.md` (Project "Music and Movies"). A run that can open the Project updates the Project doc. A run that can't updates THIS file instead and commits it with its build. Check both before choosing items.
 
@@ -124,3 +128,4 @@ Live at the start: **2026.11.28-u** (commit 4083544).
 - Run 04:16–05:25 Denver: shipped 2026.11.29-c (long album titles fit the phone sleeve: smaller, three lines at most). Checked items 10 (Deluxe switch: art, record color, label and grooves all switch and back; new flow check, `DXLOG=1`), 11 (light mode looks right) and 12 (reduced motion: nothing moves under an open album; new `RM=1`). Bench: Chrome all budgets met (album Done 54 ms and light-mode Done 82 ms on the first full run, 41/36 ms on the re-run: noise, the build only changes the title's CSS); Chrome flows 40/40; WebKit flows: only the old headless desktop-spark misses (now shown at 3 widths), no crash. Nothing parked. Next run starts at item 14.
 - Run 05:13–06:00 Denver: shipped 2026.11.29-d (reduced motion holds still on the phone: the color pools kept moving outside an open album because the phone rule restarted them; also the library record and blobs, and slide-in entrances now fade only), -e (Movies & TV diary: no-poster titles fit) and -f (History/Stats/Settings: no scroll read and forced layout when there's no artist page; History at BIG 312 → ~265 ms, its redraw 208 → 56–102 ms). Checked items 14 (no cover / failed cover: stand-ins, new flow checks) and 16 (Movies & TV screenshots). Ran into the 04:16 run (it also shipped a -c and an `RM=1`): rebased mine onto it as -d and merged the two `RM=1`s. Bench: Chrome all budgets met, flows 43/43; WebKit flows (on -c): the old desktop-spark miss, plus "nothing moves behind as an album closes" (got null) and "colors glide" once each, also seen on -b under load before any change this run, so headless noise or a bench timing issue rather than this run's builds (worth one re-run). Left 15 (needs offline/service-worker support in the bench). Wrote the morning summary.
 - Run 06:12–07:08 Denver (last run of the night): shipped 2026.11.29-g (keyboard focus goes into an opened album and back to its record on close; the album is a labelled dialog). Checked 18 (Settings survive a reload) and 19 (sync under an open album never redraws the page) with new flow checks, no build. Bench: Chrome flows 50/50, all budgets met on the album re-run (rating card 41 ms; the first full run had it at 71 ms: noise, the tap path is unchanged once focus is keyboard-only; a first version that focused on every open measured 51–59 ms vs 46–50 before, so it was dropped). WebKit flows: first run (fresh WebKit 26.6 install) crashed after "Save art for offline" plus the old close-jump/pool misses; re-run clean apart from the old headless desktop-spark misses, and -f on the same WebKit didn't crash, so logged as flake to watch on the phone. Updated the morning summary. Next run starts at item 21 (15 still needs offline support in the bench).
+- Run 07:08–07:50 Denver (last run): shipped 2026.11.29-h (library records in one shared style sheet; BIG records back 1140/1381 → 808 ms, start 2804/2849 → 2285 ms). Checked 21 (library open is mostly the first layout of the new wall, unavoidable) and 23 (new `PERSIST=1`: WebKit keeps records on disk but reuses only 15 of 56 after a restart). Docs: 34 and 50 in CLAUDE.md. 51 blocked (branch delete refused). Bench: Chrome flows 51/51 and all budgets met (album card 45 ms, close 88 ms, open ~180 MB); WebKit flows 48/51, only the known headless misses (desktop spark ×2, nothing-moves-behind got null), no crash. Couldn't reach the live site from here to confirm -h deployed. Next run starts at item 24.
