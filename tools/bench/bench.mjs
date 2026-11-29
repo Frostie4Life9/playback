@@ -3,7 +3,7 @@
 // library and real JPEG covers, then times the album and the 7-inch single: open, rating taps, close after rating,
 // and estimates graphics-layer memory while the album opens. Exits 1 if any budget in BUDGET is over.
 //
-// Options (env): DXLOG=1 (flows: what the open album shows before/after each Deluxe switch, and a frame log of the switch)  BOOT=1 (pages: the loader's first frame, lift, frame gaps and main-thread blocks while it's up, and whether its spin is on the compositor in Chrome; BOOTTRACE=file saves the trace)  STARTS=n (restart n times)  WARM=1 (each restart only once all cover colors and library records are done)  TDSTAT=1 (library records kept after each restart)  CHROME=/path/to/chrome   ONLY=album|single   RUNS=2 (best of N per step)   JSON=1 (machine output)
+// Options (env): RM=1 (flows with reduced motion on; logs what still moves with an album open)  DXLOG=1 (flows: what the open album shows before/after each Deluxe switch, and a frame log of the switch)  BOOT=1 (pages: the loader's first frame, lift, frame gaps and main-thread blocks while it's up, and whether its spin is on the compositor in Chrome; BOOTTRACE=file saves the trace)  STARTS=n (restart n times)  WARM=1 (each restart only once all cover colors and library records are done)  TDSTAT=1 (library records kept after each restart)  CHROME=/path/to/chrome   ONLY=album|single   RUNS=2 (best of N per step)   JSON=1 (machine output)
 //                ENGINE=webkit (Playwright WebKit, needs PLAYWRIGHT_BROWSERS_PATH; no CPU throttle there, so timings are info only)
 import { chromium, webkit } from 'playwright-core';
 import http from 'node:http';
@@ -341,7 +341,7 @@ async function pages(browser, base) {
 // What the app should DO, checked end to end (not timings): a rating sticks, shows, survives close/reopen and a reload,
 // Clear clears, heard toggles, Next record moves on, a 7-inch's label shows its score. Any miss is a fail.
 async function flows(browser, base) {
-  const ctx = await browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 3, isMobile: !IS_WK, hasTouch: true, serviceWorkers: 'block' });
+  const ctx = await browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 3, isMobile: !IS_WK, hasTouch: true, serviceWorkers: 'block', ...(process.env.RM ? { reducedMotion: 'reduce' } : {}) });
   const lib = library(base);
   await ctx.addInitScript(([st, sel]) => { if (sessionStorage.getItem('__seeded')) return; sessionStorage.setItem('__seeded', '1'); localStorage.clear();
     localStorage.setItem('playback_v1', st); localStorage.setItem('playback_v1_tab', 'music'); localStorage.setItem('playback_v1_sel_music', sel); localStorage.setItem('playback_v1_tour', '1'); }, [JSON.stringify(lib), lib.music[0].id]);
@@ -433,6 +433,8 @@ async function flows(browser, base) {
       g.items.forEach((i, k) => { i.ms = 180000 + k * 1000; }); renderSoon(); await new Promise(r => setTimeout(r, 400)); window.renderFull = rf; return { full, open: !!document.querySelector('.group.sleeve.gf') }; });
     need('a background update under an open album patches it (no page redraw)', r.full === 0 && r.open, r);
     need('the page catches up after closing', (await close()) && await page.evaluate(() => !document.querySelector('.group.sleeve.gf'))); }
+  // RM=1 (reduced motion): what still moves with an album open, the page behind included (logged, not judged)
+  if (process.env.RM && await open('a0g2')) { await page.waitForTimeout(1500); console.log('  RM moving:', JSON.stringify(await page.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').map(a => { const t = a.effect && a.effect.target, T = a.effect && a.effect.getTiming(); return (a.animationName || a.transitionProperty || 'script') + ' on ' + (t ? (t.className && t.className.baseVal == null ? String(t.className).split(' ')[0] : t.tagName) : '?') + (T && T.iterations === Infinity ? ' (endless)' : ''); })))); await close(); }
   // the Deluxe edition shows its extra songs, and back
   if (await open('a0g7')) { const rows = () => page.evaluate(() => document.querySelectorAll('.group.sleeve.gf .gf-rs .track.sl-t').length);
     // what the open jacket shows: its pictures (cover, print, the record's label), its color, and anything the swap left behind
