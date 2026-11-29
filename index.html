@@ -5022,6 +5022,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.29-f', note:'Opening History (and Stats and Settings) is a little quicker with a big library: the app no longer checks the artist page\'s scroll when there is no artist page, which made the phone lay out the whole new page twice.'},
   {v:'2026.11.29-e', note:'Movies & TV diary: a film without a poster now shows its title neatly on its little poster, instead of a few letters broken down the strip.'},
   {v:'2026.11.29-d', note:'If your phone is set to Reduce Motion, Playback now really holds still: the artist\'s background colors stop circling and wobbling, the library\'s big record and colors stop drifting, and the songs page, the "Tap a record" hint and the tab bar fade in without sliding.'},
   {v:'2026.11.29-c', note:'LONG ALBUM TITLES FIT. On your phone, an album with a very long name (the Expanded Anniversary Remaster kind) is set a little smaller and kept to three lines on the open sleeve, so the songs still show under it instead of the title filling the whole card.'},
@@ -9902,7 +9903,8 @@ const PLACE_K='pb_place';
 function placeSave(){try{if(UI.tab!=='music'||UI.view)return;sessionStorage.setItem(PLACE_K,JSON.stringify({sel:UI.sel.music||'',y:Math.round(scrollY),alb:UI.alb&&UI.alb.g||'',t:Date.now()}))}catch(e){}}
 addEventListener('scroll',()=>{clearTimeout(placeSave.t);placeSave.t=setTimeout(placeSave,250)},{passive:true});
 function hxDrift(){hxDrift.q=0;if(UI.libOpen&&lxEl())return;   /* 2026.11.26-a: not while the library covers the page (it restyled the hidden hero every frame) */
-  const b=document.querySelector('.hx .hxbg'),v=(-Math.min(scrollY*.15,innerHeight*.25)).toFixed(1)+'px';if(b&&b.style.getPropertyValue('--hdrift')!==v)b.style.setProperty('--hdrift',v)}
+  const b=document.querySelector('.hx .hxbg');if(!b)return;   /* 2026.11.29-f: no artist page (History, Stats, Settings): don't read the scroll, which made the browser lay out the freshly drawn page in the tap */
+  const v=(-Math.min(scrollY*.15,innerHeight*.25)).toFixed(1)+'px';if(b.style.getPropertyValue('--hdrift')!==v)b.style.setProperty('--hdrift',v)}
 addEventListener('scroll',()=>{if(!hxDrift.q){hxDrift.q=1;requestAnimationFrame(hxDrift)}},{passive:true});
 function placeRestore(){
   if(placeRestore.done||!S.music.length||!document.querySelector('.hero[data-aid]'))return;placeRestore.done=true;
