@@ -9,6 +9,7 @@ import { chromium, webkit } from 'playwright-core';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -262,7 +263,10 @@ async function scenario(browser, base, kind) {
 // Every main page once: Stats, History, Settings, Account, back to the artist, the library open and shut, another artist.
 // Catches page errors anywhere in the app, and reports how long each switch takes (no budget yet, info only).
 async function pages(browser, base) {
-  const ctx = await browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 3, isMobile: !IS_WK, hasTouch: true, serviceWorkers: 'block' });
+  // PERSIST=1: a persistent profile (a fresh temp folder), so storage like Cache Storage lives on disk the way it does on the phone
+  const copt = { viewport: { width: 430, height: 932 }, deviceScaleFactor: 3, isMobile: !IS_WK, hasTouch: true, serviceWorkers: 'block' };
+  const ctx = process.env.PERSIST ? await ENGINE.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'pbench-')), { ...copt, ...(IS_WK ? {} : { executablePath: CHROME, args: ['--enable-gpu-benchmarking', '--disable-background-timer-throttling'] }) })
+    : await browser.newContext(copt);
   const lib = library(base);
   if (process.env.NOTD) await ctx.addInitScript(() => { window.__NOTD = 1; });
   await ctx.addInitScript(([st, sel]) => { if (sessionStorage.getItem('__seeded')) return; sessionStorage.setItem('__seeded', '1'); localStorage.clear();

@@ -77,7 +77,7 @@ Live at the start: **2026.11.28-u** (commit 4083544).
 ## C. Speed and memory
 - [x] checked (run 07:08, no build of its own): re-measured at BIG, best of 3, Chrome 4×: first library open 810–960 ms (render ~420 ms), kept library ("library 2") 300–510 ms. The profile's biggest single cost is the first style + layout of the new 91-sleeve wall, forced inside the draw by `lxSplit` (~280 ms); it would happen before the first frame anyway, so moving it gains nothing. The next cost was the ~90 per-artist record `<style>` tags (item 22), shipped as -h. 21. Big-library open (~950 ms at 4×): re-measure with the kept records, then cut the next biggest cost.
 - [x] build 2026.11.29-h: the library's records are now one rule each in one shared sheet, changed in place, instead of one `<style>` tag per artist. BIG, Chrome 4× (two runs before → after): records back 1140/1381 → 808 ms, start 2804/2849 → 2285 ms, all artists block 218 → 154 ms, restart 929/1156 → 1004 ms (noise); library open within noise (810/958 → 859). New flow check: every on-screen library sleeve has its record and no per-artist tags remain (Chrome and WebKit pass). 22. Merge the ~90 per-artist record `<style>` tags into one sheet, if measuring shows a gain.
-- [ ] 23. Bench WebKit with a persistent context, so Cache Storage survives reloads; measure the real "records back" gain in Safari's engine.
+- [x] checked, bench only (no build): new `PERSIST=1` (pages on a real on-disk profile). Headless WebKit's default context loses Cache Storage on a reload: 51 records kept before the restart, 0 after. With `PERSIST=1 WARM=1` (BIG): 56 kept on disk, but only 15 of them are used after the restart (43 pressed again), records back ~8.8 s (11.6 s without). So in Safari's engine most kept records still miss after a restart: the old cause from the tdisc attempt (their fingerprint is taken before the cover colors settle). Also: with no idle callback (iPhone), pressing all the records took ~66–74 s of being on the page. Fixing the fingerprint is the next real gain for the phone; not started. 23. Bench WebKit with a persistent context, so Cache Storage survives reloads; measure the real "records back" gain in Safari's engine.
 - [ ] 24. First artist page open after a start: profile it and trim.
 - [ ] 25. Album-open memory (~180 MB est.): the next layer to drop.
 - [ ] 26. Artist shelf scrolling: frames over 50 ms.
@@ -90,7 +90,7 @@ Live at the start: **2026.11.28-u** (commit 4083544).
 - [ ] 31. Check: the background doesn't jump on close (pools hidden → bloom in).
 - [ ] 32. A less noisy timing mode (taps jitter ±15–60 ms).
 - [ ] 33. `npm run smoke`: about 2 minutes, for small fixes.
-- [ ] 34. WebKit defaults to flows only (document it in CLAUDE.md).
+- [x] documented in CLAUDE.md (run 07:08) rather than changing the bench's default. 34. WebKit defaults to flows only (document it in CLAUDE.md).
 
 ## E. Desktop board 2B (canvas: https://claude.ai/artifact/J5MTCXBMo4nz1Mi4vUBMH5)
 - [ ] 35. The album pill moves to the bottom of the card on desktop.
@@ -113,8 +113,8 @@ Live at the start: **2026.11.28-u** (commit 4083544).
 - [ ] 49. A "this week" page meant for adding to the iPhone home screen.
 
 ## G. Housekeeping
-- [ ] 50. CLAUDE.md lessons: WebKit = flows only; time-box new bench checks; why the old 2026.11.22-a crease sizes needed overriding.
-- [ ] 51. Delete the remote branch `wip/tdisc-flat` (its work shipped in -o).
+- [x] (run 07:08, docs only): CLAUDE.md now says WebKit runs are `ONLY=flows` day to day (full WebKit only when an animation could crash it), lists its known headless misses, adds `PERSIST=1`, and time-boxes new bench checks to ~15 min. Not written: the 2026.11.22-a crease lesson (no record of why it was needed was found in the notes). 50. CLAUDE.md lessons: WebKit = flows only; time-box new bench checks; why the old 2026.11.22-a crease sizes needed overriding.
+- [!] blocked (run 07:08): deleting the remote branch was refused by this session's safety check, even with the overnight permission. Skyler: delete it on GitHub (Branches → wip/tdisc-flat → trash) when convenient. 51. Delete the remote branch `wip/tdisc-flat` (its work shipped in -o).
 - [ ] 52. Morning summary at the top of the list: every build, what to try on the phone first, and anything blocked.
 
 ## Run log
