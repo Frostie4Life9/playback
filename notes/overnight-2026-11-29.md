@@ -1,0 +1,84 @@
+# Overnight list — night of Nov 28→29, 2026
+
+> Backup copy of the Project doc `claude/overnight-list-2026-11-29.md` (Project "Music and Movies"). A run that can open the Project updates the Project doc. A run that can't updates THIS file instead and commits it with its build. Check both before choosing items.
+
+Skyler gave explicit permission for **everything** on this list at 01:20 Denver time. That includes shipping new features, deleting the `wip/tdisc-flat` branch, and removing fixed crash notes. No item needs another OK.
+
+Live at the start: **2026.11.28-u** (commit 4083544).
+
+## How each run works
+- Read `CLAUDE.md` first, and follow it: version bumps, the bench before pushes that touch album/sleeves/artist page, and one feature per build.
+- Take the next unchecked items from the top. Mark an item `[~] (run HH:MM)` when you start it, then `[x] build -X, commit, one line` when it ships. If you drop an item, mark it `[!]` with the reason.
+- Before starting, `git pull`. If an item is already `[~]` and was started less than 50 minutes ago, another run has it, so skip to the next.
+- Lean testing: WebKit runs use `ONLY=flows` unless an animation could crash it, and a new bench check gets at most ~15 minutes.
+- Stop starting new items about 50 minutes into a run. Finish or park the current one, update the list, and add a line to the Run log.
+- New features: follow the design rules in CLAUDE.md (real vinyl look, motion with reduced-motion, phone first, no animated blur). Ship them one per build, and describe them plainly in the changelog.
+- Letters after `u` continue `v, w, x, y, z`. After `z`, use the next day's date (`2026.11.29-a`, …).
+
+## A. Fixes from Skyler's recording
+- [ ] 1. The record travels with the album on tap: it stays tucked behind the flying cover, then slides out of the jacket's edge as it opens (it now vanishes from the tile and appears later at the edge).
+- [ ] 2. The tab bar fades back on close instead of popping in the frame the album lands.
+- [ ] 3. Tap stall on album open (~1/8 s of the page held still before the cover moves): find it and fix it (suspect: `html.gfsh` restyling the whole document).
+- [ ] 4. Close: nothing else on the page shifts or pops as the album lands (scroll, the color field, shelf rows).
+- [ ] 5. The loader shows only on a real page load, never on in-app navigation.
+- [ ] 6. The loader's record keeps spinning smoothly while the page builds (check for long tasks freezing it; if needed, spin it on the compositor and move heavy start work later).
+
+## B. Bugs and checks
+- [ ] 7. Suggest box (KV namespace in CLAUDE.md): fix any `[crash]`/`[slow]`/`[dropped]` notes from -o through -u, and remove notes for fixed crashes.
+- [ ] 8. Desktop album at 1280 / 1440 / 1920 wide: clipping, overlap, the spark path.
+- [ ] 9. 7-inch singles, full flow at phone size + WebKit: visual glitches.
+- [ ] 10. Deluxe switch inside an open album: record, label and art switch cleanly.
+- [ ] 11. Light (crash-safe) mode: every album moment still looks right.
+- [ ] 12. Reduced motion: every animation added since -j has a still version.
+- [ ] 13. Long titles, and albums with 30+ songs: jacket, list, groove map.
+- [ ] 14. No artist photo / no cover / failed cover: what shows instead.
+- [ ] 15. Offline after "Save art for offline": covers, photos, saved records.
+- [ ] 16. Movies & TV tab at phone size: layout bugs.
+- [ ] 17. Stats and History at BIG size: slow taps and frames.
+- [ ] 18. Settings: every switch survives a reload.
+- [ ] 19. Sync failing or slow: never a full redraw under an open album.
+- [ ] 20. Accessibility: button labels, focus order in an open album, screen-reader text for scores.
+
+## C. Speed and memory
+- [ ] 21. Big-library open (~950 ms at 4×): re-measure with the kept records, then cut the next biggest cost.
+- [ ] 22. Merge the ~90 per-artist record `<style>` tags into one sheet, if measuring shows a gain.
+- [ ] 23. Bench WebKit with a persistent context, so Cache Storage survives reloads; measure the real "records back" gain in Safari's engine.
+- [ ] 24. First artist page open after a start: profile it and trim.
+- [ ] 25. Album-open memory (~180 MB est.): the next layer to drop.
+- [ ] 26. Artist shelf scrolling: frames over 50 ms.
+- [ ] 27. Startup: what blocks the first screen.
+- [ ] 28. Service worker: check the cache clearing (`playback-tdisc-*` is kept on purpose).
+
+## D. Bench
+- [ ] 29. Desktop size in more flows (open, rate, close, Deluxe).
+- [ ] 30. Check: the loader always lifts and never blocks taps.
+- [ ] 31. Check: the background doesn't jump on close (pools hidden → bloom in).
+- [ ] 32. A less noisy timing mode (taps jitter ±15–60 ms).
+- [ ] 33. `npm run smoke`: about 2 minutes, for small fixes.
+- [ ] 34. WebKit defaults to flows only (document it in CLAUDE.md).
+
+## E. Desktop board 2B (canvas: https://claude.ai/artifact/J5MTCXBMo4nz1Mi4vUBMH5)
+- [ ] 35. The album pill moves to the bottom of the card on desktop.
+- [ ] 36. Tap a groove (or a row) to lift it; the label shows that song and score.
+- [ ] 37. A one-column song list on the card, so long albums fit.
+
+## F. New features (approved; one per build)
+- [ ] 38. Year in records: top albums/songs/artist and your rating spread, as a pressed record.
+- [ ] 39. Compare two albums side by side, song by song, with both groove maps.
+- [ ] 40. Artist score line: how your ratings moved album to album, drawn along the shelf.
+- [ ] 41. "Spin something": picks an album you rated high but haven't played lately.
+- [ ] 42. Listening calendar: days you logged something, as a grid of little records.
+- [ ] 43. Album notes: your own short line printed on the inside card, like liner notes.
+- [ ] 44. Share card: an image of an album's rating moment to send to friends.
+- [ ] 45. Friends' scores on the insert card, next to yours.
+- [ ] 46. Movie/TV "ticket stub" rating moment.
+- [ ] 47. One search box across artists, albums, songs and films.
+- [ ] 48. "Still to hear" as a crate you flip through.
+- [ ] 49. A "this week" page meant for adding to the iPhone home screen.
+
+## G. Housekeeping
+- [ ] 50. CLAUDE.md lessons: WebKit = flows only; time-box new bench checks; why the old 2026.11.22-a crease sizes needed overriding.
+- [ ] 51. Delete the remote branch `wip/tdisc-flat` (its work shipped in -o).
+- [ ] 52. Morning summary at the top of the list: every build, what to try on the phone first, and anything blocked.
+
+## Run log
