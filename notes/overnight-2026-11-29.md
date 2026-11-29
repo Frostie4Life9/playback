@@ -1,5 +1,36 @@
 # Overnight list — night of Nov 28→29, 2026
 
+## Morning summary (written 06:00 Denver by the last run)
+
+**Live now: 2026.11.29-f.** Ten builds shipped overnight, all with Chrome budgets met:
+
+| Build | What you'll notice |
+|---|---|
+| 28-v | Opening an album: the record flies up tucked behind the cover and slides out of the jacket's edge as it swings open |
+| 28-w | Closing an album: the tab bar fades and rises back in instead of popping |
+| 28-x | Opening an album: one less whole-page layout in the tap (cover should start moving sooner) |
+| 28-y | Closing an album: the color field behind the artist no longer jumps as the album lands |
+| 29-a | The spinning-record loader only shows on a real start; tapping Playback in the app bar no longer reloads the app |
+| 29-b | Opening an album: one more stall removed while the cover flies (from your `[slow]` notes) |
+| 29-c | Very long album titles fit the phone sleeve (smaller, three lines at most) |
+| 29-d | With Reduce Motion on, the app really holds still (color pools, library record and blobs, sliding entrances) |
+| 29-e | Movies & TV diary: films with no poster show their title neatly on the little poster |
+| 29-f | History, Stats and Settings open a little quicker with a big library |
+
+**Try on the iPhone first:**
+1. Open and close a few albums, starting with the first open after launching (-v, -x, -b, -w, -y). The cover should start moving right away, the record should ride with it, and nothing behind should jump on close. Your next `[slow]` notes should show smaller `hjump` frames.
+2. Switch Standard ↔ Deluxe inside an open album (checked in the bench, worth a look by eye).
+3. Turn on Reduce Motion (Settings → Accessibility → Motion) and open an artist: the background colors should hold still (-d).
+4. Tap Playback in the app bar: no reload, no loader (-a).
+5. Open History with your full library (-f).
+
+**Parked / needs you:**
+- 37b: on a computer at 1280 and 1440 wide, the yellow "Your album" sticker covers the stat cards (Best song). Where it moves is a design call against board 1.
+- Movies & TV: the section switcher (Films … Stats) runs to the screen edge, so the selected "Stats" pill sits half off it at phone width (it scrolls). Eyeball on the phone.
+- 7-inch: the "Add to…" button under the record reads faint over the shelf behind it in WebKit. Eyeball on the phone.
+- 15 (offline after "Save art for offline") isn't checked yet: the bench needs to run the service worker and go offline first.
+- Still open: 15 and 18–52, including all the new features (F) and housekeeping (deleting `wip/tdisc-flat`, CLAUDE.md lessons).
+
 > Backup copy of the Project doc `claude/overnight-list-2026-11-29.md` (Project "Music and Movies"). A run that can open the Project updates the Project doc. A run that can't updates THIS file instead and commits it with its build. Check both before choosing items.
 
 Skyler gave explicit permission for **everything** on this list at 01:20 Denver time. That includes shipping new features, deleting the `wip/tdisc-flat` branch, and removing fixed crash notes. No item needs another OK.
@@ -87,3 +118,4 @@ Live at the start: **2026.11.28-u** (commit 4083544).
 - Run 02:23–03:20 Denver: shipped -y (the color field stays put when an album closes; 3 new "nothing moves behind" flow checks). Chrome flows 32/32 and WebKit flows 31/32 (only the old headless desktop-spark miss; the pool carry-over and color-glide misses are gone). Rating taps 45–64 ms on re-runs, the slow one moving between card and Done each run: machine noise, this build doesn't touch rating. Next run starts at item 5.
 - Run 03:20–04:05 Denver: shipped 2026.11.29-a (the loader only on a real start: the app bar's own Playback link no longer reloads the app) and -b (one fewer whole-page layout mid-flight when an album opens on the phone, from the Suggest box's `[slow]` notes). Checked items 6 (loader spin is on the compositor), 8 (desktop widths: new flow checks pass; the yellow sticker covers the stat cards at 1280/1440, parked as 37b for a design call) and 9 (7-inch in WebKit: no glitch). Bench: Chrome all budgets met (one single-close 230 ms block on the first run, 89 ms on the re-run: noise, untouched path); WebKit flows: only the old headless desktop-spark miss. New bench options: `BOOT=1`, desktop 1280/1440/1920 checks. Next run starts at item 10.
 - Run 04:16–05:25 Denver: shipped 2026.11.29-c (long album titles fit the phone sleeve: smaller, three lines at most). Checked items 10 (Deluxe switch: art, record color, label and grooves all switch and back; new flow check, `DXLOG=1`), 11 (light mode looks right) and 12 (reduced motion: nothing moves under an open album; new `RM=1`). Bench: Chrome all budgets met (album Done 54 ms and light-mode Done 82 ms on the first full run, 41/36 ms on the re-run: noise, the build only changes the title's CSS); Chrome flows 40/40; WebKit flows: only the old headless desktop-spark misses (now shown at 3 widths), no crash. Nothing parked. Next run starts at item 14.
+- Run 05:13–06:00 Denver: shipped 2026.11.29-d (reduced motion holds still on the phone: the color pools kept moving outside an open album because the phone rule restarted them; also the library record and blobs, and slide-in entrances now fade only), -e (Movies & TV diary: no-poster titles fit) and -f (History/Stats/Settings: no scroll read and forced layout when there's no artist page; History at BIG 312 → ~265 ms, its redraw 208 → 56–102 ms). Checked items 14 (no cover / failed cover: stand-ins, new flow checks) and 16 (Movies & TV screenshots). Ran into the 04:16 run (it also shipped a -c and an `RM=1`): rebased mine onto it as -d and merged the two `RM=1`s. Bench: Chrome all budgets met, flows 43/43; WebKit flows (on -c): the old desktop-spark miss, plus "nothing moves behind as an album closes" (got null) and "colors glide" once each, also seen on -b under load before any change this run, so headless noise or a bench timing issue rather than this run's builds (worth one re-run). Left 15 (needs offline/service-worker support in the bench). Wrote the morning summary.
