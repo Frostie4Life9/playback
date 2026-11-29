@@ -547,6 +547,15 @@ async function flows(browser, base) {
     need('History: the year pressed into a record, with top albums, songs and artist', y.card && y.grooves === 10 && /^\d{4}$/.test(y.year || '') && y.albums >= 2 && y.songs >= 1 && y.artist && y.fits && !y.moving, y);
     if (y.gid) { await click(`.yr-a[data-g="${y.gid}"]`); await page.waitForTimeout(1500);
       need('Year in records: a top album opens', await page.evaluate(g => !UI.view && !!(UI.alb && String(UI.alb.g) === g), y.gid)); await close(); } }
+  // Spin something (-o): from History, deals a high-rated album you haven't come back to; Another deals a different one; Open it opens it
+  { await page.evaluate(() => { UI.view = 'history'; UI.spin = null; render(); }); await page.waitForTimeout(700); const there = await click('.pvset-sb [data-act="hspin"]', false); await page.waitForTimeout(900);
+    const sp = await page.evaluate(() => { const c = document.querySelector('.spn'); if (!c || !UI.spin) return { card: false }; const e = rhAll(false).find(x => String(x.id) === UI.spin.id);
+      return { card: true, id: UI.spin.id, r: e ? e.r : 0, title: (c.querySelector('.spn-t>b') || {}).textContent, pool: spinPool().length, sideScroll: document.scrollingElement.scrollWidth - innerWidth }; });
+    if (process.env.SHOTS && sp.card) { await page.locator('.spn').screenshot({ path: path.join(OUT, 'spin-phone.png') }); }
+    need('Spin something deals a high-rated album', there && sp.card && sp.r >= 7 && !!sp.title && sp.sideScroll <= 1, sp);
+    if (sp.card && sp.pool > 1) { await click('.spn [data-act="hspin"]'); await page.waitForTimeout(700); const id2 = await page.evaluate(() => UI.spin && UI.spin.id); need('Spin something: Another deals a different album', id2 && id2 !== sp.id, { first: sp.id, id2 }); }
+    if (sp.card) { const g = await page.evaluate(() => document.querySelector('.spn [data-act="hgo"]').dataset.g); await click('.spn [data-act="hgo"]'); await page.waitForTimeout(1500);
+      need('Spin something: Open it opens the album', await page.evaluate(g => !UI.view && !!(UI.alb && String(UI.alb.g) === g), g)); await close(); } }
   // Compare two albums (-m): from History, two rated albums side by side with their groove maps and the songs head to head; either side can be changed; a record opens its album
   { await page.evaluate(() => { UI.view = 'history'; render(); }); await page.waitForTimeout(700); const there = await click('[data-act="view"][data-v="compare"]', false); await page.waitForTimeout(1400);
     const c = await page.evaluate(() => { const s = document.querySelector('.pvcmp'); if (!s) return { view: false };

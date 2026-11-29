@@ -3962,6 +3962,14 @@ html.lite .pvdg{background:rgb(10 12 12 / .55)}
 .pvnoanim .hy-g i.hy-on{animation:none}
 .hy-m{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.08em;color:rgb(255 255 255 / .7);max-width:calc(53 * 16px)}
 .hy-f{display:flex;gap:10px 22px;flex-wrap:wrap;align-items:center}.hy-f .pvsm{flex:1 1 260px}.hy-f .pvmono{font-size:12px}.hy-f b{font-size:15px}
+/* 2026.11.29-o: Spin something */
+.spn{position:relative;flex:1 1 100%;display:flex;flex-direction:row;align-items:center;gap:22px;padding:20px 22px;min-width:0}
+.spn-pk{flex:none}
+.spn [data-act="hspinx"]{position:absolute;top:12px;right:12px}
+.spn-t{display:flex;flex-direction:column;gap:4px;min-width:0}.spn-t>b{font:800 clamp(22px,3vw,32px)/1.05 Archivo,var(--display);overflow-wrap:anywhere}
+.spn-t .pvset-sb{margin-top:8px}
+@media (prefers-reduced-motion:no-preference){.spn.new .pvpack .pvrec{animation:spnOut .9s cubic-bezier(.2,.8,.2,1) both .2s}@keyframes spnOut{from{translate:-45% 0;rotate:-160deg}}}
+@media (max-width:760px){.spn{flex-direction:column;align-items:flex-start;padding:18px 16px}}
 /* 2026.11.29-m: Compare two albums */
 .pvcmp .cm-hero{min-height:0}
 .cm-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:8px 0 22px}
@@ -5088,6 +5096,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.29-o', note:'New on History: Spin something. Tap it and Playback picks an album you rated high but haven\'t come back to in the longest while; Another deals a different one, Open it takes you there.'},
   {v:'2026.11.29-n', note:'New on the artist page: under Your progress, a little line of your album scores in release order (album to album), so you can see how an artist went for you. The best one is marked in yellow, and the line draws itself in the first time you open the artist. Also: the Compare page no longer slides sideways a couple of pixels in Safari.'},
   {v:'2026.11.29-m', note:'New: compare two albums. On History, tap Compare two albums to see two rated albums side by side, each record\'s grooves showing its songs, then the songs head to head track by track with the better one lit. Change either side with its picker; tap a record to open that album.'},
   {v:'2026.11.29-l', note:'New on History: your year in records. The year you pick is pressed into a record whose grooves are your rating spread (10 on the outside; the more albums got a score, the wider its groove), with your top albums (tap to open), top songs and artist of the year beside it. The record spins in when the page opens.'},
@@ -9291,6 +9300,19 @@ function hYear(every){
     <div class="hy-g" role="img" aria-label="${days} days in ${Y} with an album rated">${cols.join('')}</div>
     <div class="hy-m pvmono" aria-hidden="true">${['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'].map(m=>`<span>${m}</span>`).join('')}</div>
     <div class="hy-f"><span class="pvsm">Each dot is a day; a lit dot is an album you rated that day, in its color.</span><span class="pvmono"><b>${days}</b> day${days===1?'':'s'} with a rating</span><span class="pvmono"><b>${best}</b>-day best run</span></div></div>`}
+/* 2026.11.29-o: SPIN SOMETHING. One album you rated high (8 or more, or your top quarter if few are) that you haven't
+   rated or relistened to in the longest while, picked at random among the most overdue. "Another" deals again. */
+function spinPool(){const all=rhAll(false).filter(e=>!e.dx);if(!all.length)return [];
+  const sorted=all.map(e=>e.r).sort((x,y)=>y-x),cut=Math.min(8,sorted[Math.max(0,Math.ceil(sorted.length/4)-1)]);
+  const last=e=>{let d=e.d||'';for(const l of lsRaw(e.id))if(l.d&&l.d>d)d=l.d;return d};
+  return all.filter(e=>e.r>=cut).map(e=>({e,d:last(e)})).sort((x,y)=>(x.d||'0')<(y.d||'0')?-1:(x.d||'0')>(y.d||'0')?1:y.e.r-x.e.r)}
+function spinDeal(){const P=spinPool();if(!P.length){UI.spin=null;return}const top=P.slice(0,Math.max(3,Math.ceil(P.length/3))).filter(x=>String(x.e.id)!==String(UI.spin&&UI.spin.id));
+  const L=top.length?top:P,x=L[Math.floor(Math.random()*L.length)];UI.spin={id:String(x.e.id),t:Date.now()}}
+function hSpin(){if(!UI.spin)return '';const P=spinPool(),x=P.find(y=>String(y.e.id)===UI.spin.id);if(!x)return '';const e=x.e,c=pvECol(e);
+  const when=x.d&&hYmd(x.d)?(()=>{const m=Math.round((Date.now()-hYmd(x.d))/(30.4*864e5));return m<1?'rated this month':m<12?'last rated '+m+' month'+(m===1?'':'s')+' ago':'last rated '+Math.floor(m/12)+' year'+(m>=24?'s':'')+' ago'})():'no day on record';
+  return `<div class="pvdg pvcard spn pvrise${Date.now()-UI.spin.t<1500?' new':''}" style="--c:${c}" data-k="${UI.spin.t}"><div class="spn-pk">${pvPack(132,e.art,c,e.title,null,true)}</div>
+    <div class="spn-t"><span class="pvk">Spin something</span><b>${esc(e.title)}</b><span class="pvsub">${esc(e.a.name)}</span><span class="pvsm">You gave it <b>${esc(fmt(e.r))}</b> · ${esc(when)}</span>
+      <div class="pvset-sb"><button class="pvb w" data-act="hgo" data-a="${esc(e.a.id)}" data-g="${esc(e.g.id)}" data-dx="">Open it</button><button class="pvb pvg" data-act="hspin">Another</button><button class="pvb pvg ic" data-act="hspinx" aria-label="Close">×</button></div></div></div>`}
 /* 2026.11.29-m: COMPARE TWO ALBUMS. Two rated albums side by side: each sleeve with its record out, the record's grooves are
    its songs (outer groove first, brighter the higher you rated it), then the songs head to head, track by track, with the
    better one marked. Opened from History; either side can be changed with its picker. */
@@ -9407,8 +9429,8 @@ function historyView(){
   const kinds=[['all','All'],['album','Albums'],['ep','EPs'],['other','Other']].concat(sgs.length?[['single',`Singles<span>${sgs.length}</span>`]]:[]).concat(all.some(e=>e.n>1)?[['again','↻ Relistened']]:[]);
   return `<section class="pv pvhist${anim?'':' pvnoanim'}" aria-labelledby="hist-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><span class="pvk">${sgs.length?'Albums &amp; singles you rated':'Albums you rated'}</span><h2 id="hist-h" class="pvh">History</h2><p class="pvsub">${esc(line)}</p>
-      <div class="pvset-sb">${und?`<button class="pvb pvg" data-act="hsort" data-v="none">+ Add the ${und} missing day${und===1?'':'s'}</button>`:''}<button class="pvb pvg" data-act="view" data-v="compare">⇆ Compare two albums</button><button class="pvb pvg" data-act="expalbums">↓ Export CSV</button></div></div>
-      ${hYear(every)}${hYir(every)}${hOnDay(every)}</div>
+      <div class="pvset-sb">${und?`<button class="pvb pvg" data-act="hsort" data-v="none">+ Add the ${und} missing day${und===1?'':'s'}</button>`:''}<button class="pvb pvg" data-act="hspin">◎ Spin something</button><button class="pvb pvg" data-act="view" data-v="compare">⇆ Compare two albums</button><button class="pvb pvg" data-act="expalbums">↓ Export CSV</button></div></div>
+      ${hSpin()}${hYear(every)}${hYir(every)}${hOnDay(every)}</div>
     <div class="htools pvrise" style="--d:3"><label class="pvin pvg htq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="pvsr">Search rated albums</span><input id="hq" type="search" autocomplete="off" placeholder="Search albums &amp; artists" value="${esc(UI.hq||'')}"></label>
       ${pvSeg('hkind',UI.hk,kinds,'Show',false)}
       <label class="pvb pvg hsel"><span class="pvsr">Sort</span><select id="hsortsel" aria-label="Sort">${[['new','Newest'],['old','Oldest'],['high','Highest'],['none','No day first']].map(([v,t])=>`<option value="${v}"${UI.hs===v?' selected':''}>${t}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></label></div>
@@ -15714,6 +15736,8 @@ document.addEventListener('click',ev=>{
   else if(act==='pvmotion'){try{localStorage.setItem('pb_motion',pvMotion()?'0':'1')}catch(e){}pvMotionApply()}
   else if(act==='bkevery'){bkSet({every:+b.dataset.v||0})}
   else if(act==='hyr'){UI.hYr=+b.dataset.v}
+  else if(act==='hspin'){spinDeal()}
+  else if(act==='hspinx'){UI.spin=null}
   else if(act==='pvidea'){const ib=document.getElementById('sx-ibtn');if(ib)ib.click();return}
   else if(act==='phtog'){try{localStorage.setItem('pb_photohero',phOn()?'0':'1')}catch(e){}}
   else if(act==='tourgo'){UI.view=null;UI.tab='music';UI.libOpen=false;setTimeout(()=>tourOpen(0),120)}
