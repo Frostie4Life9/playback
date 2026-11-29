@@ -598,6 +598,7 @@ async function flows(browser, base) {
         const L = box(g.querySelector('.gf-ls')), R = box(g.querySelector('.gf-rs')), cut = [...g.querySelectorAll('.gf-pk .sl-disc, .gf-ls, .gf-rs, .sl-hero h3, .gf-x')].map(box).filter(b => b && (b.l < -1 || b.r > W + 1)).length;
         const disc = [...g.querySelectorAll('.gf-pk .sl-disc')].map(box); return { sheet: box(g), L, R, disc, cut, sideScroll: document.scrollingElement.scrollWidth - W, overlap: L && R ? Math.max(0, Math.min(L.r, R.r) - Math.max(L.l, R.l)) : null }; });
       need(`desktop ${W}: the open album fits (nothing clipped, no sideways scroll, halves apart)`, fit.cut === 0 && fit.sideScroll <= 1 && (fit.overlap == null || fit.overlap <= 2), fit);
+      need(`desktop ${W}: no yellow score sticker on the open album (gone since -j)`, !(await page.evaluate(() => !!document.querySelector('.group.sleeve.gf .gfd-stk'))));
       if (process.env.SHOTS) await page.screenshot({ path: path.join(OUT, `desk-${W}.png`) });
       await close(); } }
   }

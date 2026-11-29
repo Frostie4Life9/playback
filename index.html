@@ -3596,16 +3596,7 @@ html.lite .hx .hxfp{-webkit-backdrop-filter:none;backdrop-filter:none;background
   @media (hover:hover){.gf:not(.sg7) .gf-r:hover .gf-pk.r .gf-vr{translate:12% 0}}
   .gf-vr.vgr i.sel{--rw:3px;--rc:#fff;filter:drop-shadow(0 0 5px var(--gv,#fff))}
   .gf-vl span.t{max-width:86%;justify-self:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .gfd-stk{position:absolute;z-index:5;right:9%;bottom:7%;width:calc(var(--P) * .27);aspect-ratio:1;border-radius:50%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    background:#ffd34d;color:#3b1724;rotate:-8deg;box-shadow:0 6px 14px rgb(0 0 0 / .3);pointer-events:none}
-  .gfd-stk b{font:800 calc(var(--P) * .072)/1 var(--display)}
-  .gfd-stk span{margin-top:5px;font:700 calc(var(--P) * .019) var(--body);letter-spacing:.06em;text-transform:uppercase}
-  @media (prefers-reduced-motion:no-preference){
-    .gf.gfopen .gfd-stk{animation:gfdStk .55s calc(.9s / 1.4) cubic-bezier(.3,1.6,.5,1) both}
-    .gfd-stk.stamp b{animation:gfdStk .55s .15s cubic-bezier(.3,1.6,.5,1) both}
-    @keyframes gfdStk{from{scale:2.2;rotate:-14deg;opacity:0}}}
 }
-@media (max-width:760px){.gfd-stk{display:none}}
 .gfr-songs em.gfr-nil{display:none}
 /* 2026.11.27-j: the back of the swinging cover is printed card with the album's title, drawn in plain text */
 .gfh-b .gfh-bt{position:absolute;left:0;right:0;top:0;padding:18px 20px;color:inherit}
@@ -5022,6 +5013,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.29-j', note:'On a computer, the yellow "Your album" sticker is gone from the open album, like on the phone: it no longer covers the stat cards. Your album score is still on the record\'s label and the rate button.'},
   {v:'2026.11.29-i', note:'Starting the app after you\'ve rated or changed something is quicker with a big library: the check that links a song shared by two artists does far less repeated work (about 0.7 s less at the start in the bench).'},
   {v:'2026.11.29-h', note:'Big library: the little records on the library sleeves come in with less work for the phone (they now share one style sheet instead of one each), so the start and the library settle sooner.'},
   {v:'2026.11.29-g', note:'With a keyboard, opening an album moves focus into it (onto its close button) and closing puts you back on the record you opened; screen readers now announce the open album by its title.'},
@@ -14855,14 +14847,12 @@ function gfHtml(a,g){return lsWith(g,()=>{
     const dk=!gfPh(),ok=dk&&UI.rOpen?shown.findIndex(i=>i.id===UI.rOpen):-1,oj=ok<0?-1:Math.min(R-1,Math.floor(ok*R/Math.max(shown.length,1)));
     const vrLab=ok>=0?(()=>{const i=shown[ok],r=rating(i.id);return `<b>${r?fmt(r):'\u2013'}</b><span class="t">${esc(songShow(i).t)}</span>`})():ar?`<b>${fmt(ar)}</b><span>rated</span>`:sav?`<b>${sav.toFixed(1)}</b><span>song avg</span>`:`<b>${shown.length?gd+'/'+shown.length:'\u2013'}</b><span>heard</span>`;
     const vgr=rings.map((st,j)=>`<i class="${st===2?'on':st===1?'on fade':''}${j===oj?' sel':''}" style="--d:${(96-j*(52/Math.max(R,1))).toFixed(1)}%;--o:${R-1-j}"></i>`).join('');
-    /* 2026.11.27-w (board 1, desktop): the score is a yellow hype sticker on the inside left; a new score stamps on */
-    const stv=RATEABLE.includes(g.kind)&&g.kind!=='Single'?(ar?fmt(ar):sav?sav.toFixed(1):''):'',stk=dk&&stv?(()=>{const k=String(g.id),was=STKV.get(k);STKV.set(k,stv);
-      return `<div class="gfd-stk${was!=null&&was!==stv?' stamp':''}" aria-hidden="true"><b>${stv}</b><span>${ar?'Your album':'Song avg'}</span></div>`})():'';
+    /* 2026.11.29-j: no yellow score sticker on the desktop album either (it covered the stat cards and fought the design, as on the phone); the record's label and the album's rate button carry the score */
     if(g.kind==='Single')return gfSingleHtml(a,g,{art,sArt,col,colD,dx,gd,shown,full,vgr,vrLab,trackRows,rows,anim});
     return `<div class="group sleeve gf${lsCls(g)}${gfSafe(g.id)?' gfsafe':''} ${dx?'dxon':''} ${UI.dxAnim===g.id?'dxanim':''} ${SLIN.has(String(g.id))?'in':''}${anim?' gfopen':''}" role="dialog" aria-label="${esc(g.title)}" data-acol="${g.id}" style="--acs:${col};--acd:${colD}${art?`;--art:url(&quot;${esc(art)}&quot;)`:''}">
       <div class="gf-sp">
       <div class="gf-l">
-        <div class="gf-lf"><i class="gf-sh" aria-hidden="true"></i>${stk}
+        <div class="gf-lf"><i class="gf-sh" aria-hidden="true"></i>
           <div class="gf-pk l"><div class="sl-disc" role="img" aria-label="${gfLsLab(g)?'Listen '+gfLsLab(g):gd+' of '+shown.length+' songs heard'}">${ringHtml}${gfLsLab(g)?`<span class="sl-lab sl-lsn"><b>${gfLsLab(g)}</b><i>Listen</i></span>`:`<span class="sl-lab">${shown.length?gd+'/'+shown.length:'–'}</span>`}</div></div>
           <div class="gf-ls">
           <div class="sl-hero">
@@ -14916,7 +14906,6 @@ function gfSingleHtml(a,g,v){if(gfS7(g))return gfS7Html(a,g,v);const {sArt,col,c
    B-sides as printed rows, where else the song lives), and the 7-inch slides out of its outer edge with the cover's color on its
    label and your score on it. Rating pulls the same insert card out of the bottom edge as an album. Crash-safe singles and a zoomed
    screen keep the old sheet. */
-const STKV=new Map();
 const gfS7=g=>!!g&&g.kind==='Single'&&gfPh()&&!gfSafe(g.id)&&!gfZoomed();
 function gfS7Html(a,g,v){const {sArt,col,colD,dx,gd,shown,trackRows,anim}=v;
   const rid=dx?dxId(g):g.id,ar=RATEABLE.includes(g.kind)?rating(rid):0,sr=shown.map(i=>avgR(i.id)).filter(Boolean),sav=sr.length?sr.reduce((x,y)=>x+y,0)/sr.length:0;

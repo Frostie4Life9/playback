@@ -100,7 +100,7 @@ Live at the start: **2026.11.28-u** (commit 4083544).
 - [ ] 35. The album pill moves to the bottom of the card on desktop.
 - [ ] 36. Tap a groove (or a row) to lift it; the label shows that song and score.
 - [ ] 37. A one-column song list on the card, so long albums fit.
-- [ ] 37b. Desktop: the yellow "Your album" sticker covers the stat cards (Best song) at 1280 and 1440 wide. Board 1 puts it on the inside left; keep it there but clear of the cards (smaller, lower, or the cards stop short of it). Needs a look at the mockup.
+- [x] build 2026.11.29-j: Skyler's call (morning): the sticker looked wrong with the design, so it's gone on desktop like on the phone. The score stays on the record's label and the rate button. New flow check at 1280/1440/1920. 37b. Desktop: the yellow "Your album" sticker covers the stat cards (Best song) at 1280 and 1440 wide. Board 1 puts it on the inside left; keep it there but clear of the cards (smaller, lower, or the cards stop short of it). Needs a look at the mockup.
 
 ## F. New features (approved; one per build)
 - [ ] 38. Year in records: top albums/songs/artist and your rating spread, as a pressed record.
