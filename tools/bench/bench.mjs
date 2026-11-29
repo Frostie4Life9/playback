@@ -440,6 +440,23 @@ async function flows(browser, base) {
       g.items.forEach((i, k) => { i.ms = 180000 + k * 1000; }); renderSoon(); await new Promise(r => setTimeout(r, 400)); window.renderFull = rf; return { full, open: !!document.querySelector('.group.sleeve.gf') }; });
     need('a background update under an open album patches it (no page redraw)', r.full === 0 && r.open, r);
     need('the page catches up after closing', (await close()) && await page.evaluate(() => !document.querySelector('.group.sleeve.gf'))); }
+  // accessibility in an open phone album: every button and control has a name, a rated song's row says its score in words,
+  // and an album opened from the keyboard takes focus (and gives it back to its tile on close). A tap moves no focus (that cost rating taps ~6 ms).
+  const kbOpen = async g => { await page.evaluate(t => { const e = document.querySelector(t); if (e) e.scrollIntoView({ block: 'center' }); }, tile(g)); await page.waitForTimeout(200);
+    await page.keyboard.press('Shift'); await page.evaluate(t => document.querySelector(t).focus(), tile(g)); await page.keyboard.press('Enter'); await page.waitForTimeout(2600); await settle(page); return !!(await page.$('.group.sleeve.gf')); };
+  if (await kbOpen('a0g2')) { const a = await page.evaluate(() => { const g = document.querySelector('.group.sleeve.gf');
+      const nm = e => (e.getAttribute('aria-label') || (e.getAttribute('aria-labelledby') || '').split(' ').map(i => (document.getElementById(i) || {}).textContent || '').join(' ') || e.textContent || e.getAttribute('title') || (e.querySelector('img[alt]') || {}).alt || '').trim();
+      const ctl = [...g.querySelectorAll('button, [role="button"], a[href], input, select, [tabindex]:not([tabindex="-1"])')].filter(e => e.offsetParent !== null || e.getClientRects().length);
+      const noName = ctl.filter(e => !nm(e)).map(e => e.tagName.toLowerCase() + [...e.classList].slice(0, 3).map(c => '.' + c).join('') + (e.dataset.act ? '[' + e.dataset.act + ']' : ''));
+      const row = g.querySelector('.track.sl-t.rated') || null, rn = row ? (row.getAttribute('aria-label') || row.textContent || '').replace(/\s+/g, ' ').trim() : '';
+      const f = document.activeElement; return { n: ctl.length, noName: [...new Set(noName)], rated: rn.slice(0, 140), focusIn: !!(f && g.contains(f)), focus: f ? f.tagName.toLowerCase() + [...f.classList].slice(0, 2).map(c => '.' + c).join('') : null }; });
+    need('a11y: every control in the open album has a name', !a.noName.length, a);
+    need('a11y: a rated song says its score in words', /rated|score|out of|\/ ?10/i.test(a.rated), a.rated);
+    need('a11y: an album opened from the keyboard takes focus', a.focusIn, a.focus);
+    await page.keyboard.press('Enter'); await page.waitForTimeout(1500); await settle(page);
+    const back = await page.evaluate(t => ({ shut: !document.querySelector('.group.sleeve.gf'), onTile: document.activeElement === document.querySelector(t) }), tile('a0g2'));
+    need('a11y: closing from the keyboard puts focus back on the record', back.shut && back.onTile, back);
+    if (!back.shut) await close(); }
   // sync failing, slow, bringing a newer log, or needing a choice, all with an album open: the album is only patched, never a page redraw under it
   { const SH = 'https://sync.bench.invalid'; let mode = 'fail';
     await page.route(SH + '/**', async r => { if (mode === 'fail') return r.abort();

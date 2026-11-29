@@ -2,7 +2,7 @@
 
 ## Morning summary (written 06:00 Denver by the last run)
 
-**Live now: 2026.11.29-f.** Ten builds shipped overnight, all with Chrome budgets met:
+**Live now: 2026.11.29-g.** Eleven builds shipped overnight, all with Chrome budgets met:
 
 | Build | What you'll notice |
 |---|---|
@@ -16,6 +16,7 @@
 | 29-d | With Reduce Motion on, the app really holds still (color pools, library record and blobs, sliding entrances) |
 | 29-e | Movies & TV diary: films with no poster show their title neatly on the little poster |
 | 29-f | History, Stats and Settings open a little quicker with a big library |
+| 29-g | With a keyboard, opening an album moves focus into it and closing puts you back on the record; screen readers announce the open album's title (taps unchanged) |
 
 **Try on the iPhone first:**
 1. Open and close a few albums, starting with the first open after launching (-v, -x, -b, -w, -y). The cover should start moving right away, the record should ride with it, and nothing behind should jump on close. Your next `[slow]` notes should show smaller `hjump` frames.
@@ -23,13 +24,16 @@
 3. Turn on Reduce Motion (Settings → Accessibility → Motion) and open an artist: the background colors should hold still (-d).
 4. Tap Playback in the app bar: no reload, no loader (-a).
 5. Open History with your full library (-f).
+6. Rate a few songs after -g and watch the Suggest box for any `[crash]` note: one headless WebKit run crashed once late in the flows (after "Save art for offline"), the re-run and the build before were clean, so it looks like headless flake, but it's the one thing to watch.
+
+Also checked with no build needed (06:12 run): every Settings switch survives a reload (18), and a sync that fails, is slow, brings a newer log or needs a choice never redraws the page under an open album (19).
 
 **Parked / needs you:**
 - 37b: on a computer at 1280 and 1440 wide, the yellow "Your album" sticker covers the stat cards (Best song). Where it moves is a design call against board 1.
 - Movies & TV: the section switcher (Films … Stats) runs to the screen edge, so the selected "Stats" pill sits half off it at phone width (it scrolls). Eyeball on the phone.
 - 7-inch: the "Add to…" button under the record reads faint over the shelf behind it in WebKit. Eyeball on the phone.
 - 15 (offline after "Save art for offline") isn't checked yet: the bench needs to run the service worker and go offline first.
-- Still open: 15 and 18–52, including all the new features (F) and housekeeping (deleting `wip/tdisc-flat`, CLAUDE.md lessons).
+- Still open: 15 and 21–52, including all the new features (F) and housekeeping (deleting `wip/tdisc-flat`, CLAUDE.md lessons).
 
 > Backup copy of the Project doc `claude/overnight-list-2026-11-29.md` (Project "Music and Movies"). A run that can open the Project updates the Project doc. A run that can't updates THIS file instead and commits it with its build. Check both before choosing items.
 
@@ -66,9 +70,9 @@ Live at the start: **2026.11.28-u** (commit 4083544).
 - [ ] (05:13 run left it: it needs the bench to run the service worker and go offline, bigger than the time left) 15. Offline after "Save art for offline": covers, photos, saved records.
 - [x] build 2026.11.29-e: screenshots of every Movies & TV step at phone size (`SHOTS=1 ONLY=pages` now saves the TV steps too). One real bug: in the Diary, a film with no poster had its title set at full poster size inside the little poster strip, so it broke into letters down it ("h / Fil / m / 2"); now small and clamped to four lines. Left as is: the section switcher (Films … Stats) runs to the screen edge, so the selected "Stats" pill sits half under it at 430 wide (it scrolls; worth a look on the phone). Everything else lays out cleanly. 16. Movies & TV tab at phone size: layout bugs.
 - [x] build 2026.11.29-f: measured with `BIG=1`: Stats 111 ms, History 312 ms, Settings 206 ms at 4×. The profile showed the background color-field helper reading the page's scroll right after every redraw, even with no artist page, which forced a whole layout of the new page in the tap (~107 ms in History). It now stops when there's no artist page: History's redraw 208 → 56–102 ms at BIG size (tap ~265 ms); small library History 190 → 148 ms, Settings 179 → 106 ms. What's left in History at BIG is laying out and painting the page itself (and cover-color reading that runs in the background). 17. Stats and History at BIG size: slow taps and frames.
-- [ ] 18. Settings: every switch survives a reload.
-- [ ] 19. Sync failing or slow: never a full redraw under an open album.
-- [ ] 20. Accessibility: button labels, focus order in an open album, screen-reader text for scores.
+- [x] checked, bench only (5a50825, no build): new flow check flips all seven Settings controls (import source, artist photo, album covers, play button, Lite mode, Motion, backup reminder) to another value, reloads, and every one reads back the same. Nothing was lost. 18. Settings: every switch survives a reload.
+- [x] checked, bench only (5a50825, no build): new flow check runs a sync with an album open four ways (can't reach the server, a slow 2.5 s failure, a newer log arriving, a log that needs a choice): the album is only patched each time, no page redraw, and the sync ends in the right state. 19. Sync failing or slow: never a full redraw under an open album.
+- [x] build 2026.11.29-g: every control in an open album already has a name and a rated song says its score in words. Missing: focus. Now an album opened from the keyboard moves focus onto its close button once it lands, and closing from the keyboard puts focus back on the record's tile; the open album is a labelled dialog (screen readers announce its title). A tap moves no focus: trying that first made rating taps ~6 ms slower (focus leaving the album on every tap), so it's keyboard only. New flow checks (names, score text, keyboard focus in and back). 20. Accessibility: button labels, focus order in an open album, screen-reader text for scores.
 
 ## C. Speed and memory
 - [ ] 21. Big-library open (~950 ms at 4×): re-measure with the kept records, then cut the next biggest cost.
@@ -119,3 +123,4 @@ Live at the start: **2026.11.28-u** (commit 4083544).
 - Run 03:20–04:05 Denver: shipped 2026.11.29-a (the loader only on a real start: the app bar's own Playback link no longer reloads the app) and -b (one fewer whole-page layout mid-flight when an album opens on the phone, from the Suggest box's `[slow]` notes). Checked items 6 (loader spin is on the compositor), 8 (desktop widths: new flow checks pass; the yellow sticker covers the stat cards at 1280/1440, parked as 37b for a design call) and 9 (7-inch in WebKit: no glitch). Bench: Chrome all budgets met (one single-close 230 ms block on the first run, 89 ms on the re-run: noise, untouched path); WebKit flows: only the old headless desktop-spark miss. New bench options: `BOOT=1`, desktop 1280/1440/1920 checks. Next run starts at item 10.
 - Run 04:16–05:25 Denver: shipped 2026.11.29-c (long album titles fit the phone sleeve: smaller, three lines at most). Checked items 10 (Deluxe switch: art, record color, label and grooves all switch and back; new flow check, `DXLOG=1`), 11 (light mode looks right) and 12 (reduced motion: nothing moves under an open album; new `RM=1`). Bench: Chrome all budgets met (album Done 54 ms and light-mode Done 82 ms on the first full run, 41/36 ms on the re-run: noise, the build only changes the title's CSS); Chrome flows 40/40; WebKit flows: only the old headless desktop-spark misses (now shown at 3 widths), no crash. Nothing parked. Next run starts at item 14.
 - Run 05:13–06:00 Denver: shipped 2026.11.29-d (reduced motion holds still on the phone: the color pools kept moving outside an open album because the phone rule restarted them; also the library record and blobs, and slide-in entrances now fade only), -e (Movies & TV diary: no-poster titles fit) and -f (History/Stats/Settings: no scroll read and forced layout when there's no artist page; History at BIG 312 → ~265 ms, its redraw 208 → 56–102 ms). Checked items 14 (no cover / failed cover: stand-ins, new flow checks) and 16 (Movies & TV screenshots). Ran into the 04:16 run (it also shipped a -c and an `RM=1`): rebased mine onto it as -d and merged the two `RM=1`s. Bench: Chrome all budgets met, flows 43/43; WebKit flows (on -c): the old desktop-spark miss, plus "nothing moves behind as an album closes" (got null) and "colors glide" once each, also seen on -b under load before any change this run, so headless noise or a bench timing issue rather than this run's builds (worth one re-run). Left 15 (needs offline/service-worker support in the bench). Wrote the morning summary.
+- Run 06:12–07:08 Denver (last run of the night): shipped 2026.11.29-g (keyboard focus goes into an opened album and back to its record on close; the album is a labelled dialog). Checked 18 (Settings survive a reload) and 19 (sync under an open album never redraws the page) with new flow checks, no build. Bench: Chrome flows 50/50, all budgets met on the album re-run (rating card 41 ms; the first full run had it at 71 ms: noise, the tap path is unchanged once focus is keyboard-only; a first version that focused on every open measured 51–59 ms vs 46–50 before, so it was dropped). WebKit flows: first run (fresh WebKit 26.6 install) crashed after "Save art for offline" plus the old close-jump/pool misses; re-run clean apart from the old headless desktop-spark misses, and -f on the same WebKit didn't crash, so logged as flake to watch on the phone. Updated the morning summary. Next run starts at item 21 (15 still needs offline support in the bench).

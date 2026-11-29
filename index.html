@@ -5022,6 +5022,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.29-g', note:'With a keyboard, opening an album moves focus into it (onto its close button) and closing puts you back on the record you opened; screen readers now announce the open album by its title.'},
   {v:'2026.11.29-f', note:'Opening History (and Stats and Settings) is a little quicker with a big library: the app no longer checks the artist page\'s scroll when there is no artist page, which made the phone lay out the whole new page twice.'},
   {v:'2026.11.29-e', note:'Movies & TV diary: a film without a poster now shows its title neatly on its little poster, instead of a few letters broken down the strip.'},
   {v:'2026.11.29-d', note:'If your phone is set to Reduce Motion, Playback now really holds still: the artist\'s background colors stop circling and wobbling, the library\'s big record and colors stop drifting, and the songs page, the "Tap a record" hint and the tab bar fade in without sliding.'},
@@ -9990,7 +9991,9 @@ function gfQuickJk(gf,n){
 function gfCloseQuick(el){
   if(!el||!el.isConnected||!el.classList.contains('phs')||!gfPh()||UI.dxSw||UI.gfM0==null||CHG!==UI.gfM0||UI.view||UI.tab!=='music')return false;
   const rel=el.closest('.hxrel');if(!rel)return false;
+  const fIn=(a=>{try{return !!a&&el.contains(a)&&a.matches(':focus-visible')}catch(e){return false}})(document.activeElement);   /* a keyboard was inside: focus goes back to the tile */
   el.remove();UI.gfM0=null;HXSINK=null;
+  if(fIn){const t=rel.querySelector('.hxsl.on');if(t)try{t.focus({preventScroll:true})}catch(e){}}
   rel.querySelectorAll('.hxsl.on,.hxsl.rgo').forEach(x=>{x.classList.remove('on','sink','rgo');x.setAttribute('aria-pressed','false');const l=x.getAttribute('aria-label');if(l)x.setAttribute('aria-label',l.replace(/^Close /,'Open '))});
   {const h=rel.querySelector('.hxhint');if(h){h.classList.remove('off');h.removeAttribute('aria-hidden')}HXHINT.off=false}
   hxPlaceGf();
@@ -10030,7 +10033,7 @@ function gfOpenQuick(gid){
   {const h=rel.querySelector('.hxhint');if(h){h.classList.add('off');h.setAttribute('aria-hidden','true')}HXHINT.off=true}
   rel.appendChild(el);hxPlaceGf();
   slObserve();slPulseNow();UI.rAnim=null;
-  gfStep('dom');gfShow(el);gfStep('shown');if(el.classList.contains('gfopen')&&!noMotion()){try{gfRun(el,false)}catch(e){gfStep('err:'+String(e&&e.message||e).slice(0,40))}}gfStep('run');slRipple(el,1900);
+  gfStep('dom');gfShow(el);gfStep('shown');if(el.classList.contains('gfopen')&&!noMotion()){try{gfRun(el,false)}catch(e){gfStep('err:'+String(e&&e.message||e).slice(0,40))}}gfStep('run');gfFocus(el);slRipple(el,1900);
   requestAnimationFrame(()=>{gfStep('f1');requestAnimationFrame(()=>gfStep('f2'))});[250,700,1300,2000,3000].forEach(t=>setTimeout(()=>gfStep('t'+t),t));
   if(READY&&navigator.onLine)try{msLoad(a,g)}catch(e){}
   placeSave();
@@ -10119,7 +10122,7 @@ function renderFull(){
   if(UI.toAlb){const gid=UI.toAlb;UI.toAlb=null;
     const al=document.querySelector('.group.sleeve[data-acol="'+(window.CSS&&CSS.escape?CSS.escape(gid):gid)+'"]');
     if(al){if(gfPh())UI.gfM0=CHG;   /* 2026.11.27-z: an album opened by a full draw (light mode, deluxe, a link) closes the quick way too */
-      gfStep('dom');gfShow(al);gfStep('shown');if(al.classList.contains('gfopen')&&!noMotion()){try{gfRun(al,false)}catch(e){gfStep('err:'+String(e&&e.message||e).slice(0,40))}}gfStep('run');slRipple(al,1900);
+      gfStep('dom');gfShow(al);gfStep('shown');if(al.classList.contains('gfopen')&&!noMotion()){try{gfRun(al,false)}catch(e){gfStep('err:'+String(e&&e.message||e).slice(0,40))}}gfStep('run');gfFocus(al);slRipple(al,1900);
       requestAnimationFrame(()=>{gfStep('f1');requestAnimationFrame(()=>gfStep('f2'))});[250,700,1300,2000,3000].forEach(t=>setTimeout(()=>gfStep('t'+t),t))}}
   if(UI.toSheet){UI.toSheet=false;const sh=document.querySelector('.sheet');if(sh)sh.scrollIntoView({behavior:'smooth',block:'start'})}
   if(UI.tab==='screen'&&!UI.view&&window.SC&&SC.ready){try{SC.after()}catch(e){console.error(e)}}
@@ -14841,7 +14844,7 @@ function gfHtml(a,g){return lsWith(g,()=>{
     const stv=RATEABLE.includes(g.kind)&&g.kind!=='Single'?(ar?fmt(ar):sav?sav.toFixed(1):''):'',stk=dk&&stv?(()=>{const k=String(g.id),was=STKV.get(k);STKV.set(k,stv);
       return `<div class="gfd-stk${was!=null&&was!==stv?' stamp':''}" aria-hidden="true"><b>${stv}</b><span>${ar?'Your album':'Song avg'}</span></div>`})():'';
     if(g.kind==='Single')return gfSingleHtml(a,g,{art,sArt,col,colD,dx,gd,shown,full,vgr,vrLab,trackRows,rows,anim});
-    return `<div class="group sleeve gf${lsCls(g)}${gfSafe(g.id)?' gfsafe':''} ${dx?'dxon':''} ${UI.dxAnim===g.id?'dxanim':''} ${SLIN.has(String(g.id))?'in':''}${anim?' gfopen':''}" data-acol="${g.id}" style="--acs:${col};--acd:${colD}${art?`;--art:url(&quot;${esc(art)}&quot;)`:''}">
+    return `<div class="group sleeve gf${lsCls(g)}${gfSafe(g.id)?' gfsafe':''} ${dx?'dxon':''} ${UI.dxAnim===g.id?'dxanim':''} ${SLIN.has(String(g.id))?'in':''}${anim?' gfopen':''}" role="dialog" aria-label="${esc(g.title)}" data-acol="${g.id}" style="--acs:${col};--acd:${colD}${art?`;--art:url(&quot;${esc(art)}&quot;)`:''}">
       <div class="gf-sp">
       <div class="gf-l">
         <div class="gf-lf"><i class="gf-sh" aria-hidden="true"></i>${stk}
@@ -14876,7 +14879,7 @@ function gfHtml(a,g){return lsWith(g,()=>{
    their ratings. Opening flies the cover down out of the row like an album, then the record slides out instead of a
    gatefold swinging open (see gfRun). */
 function gfSingleHtml(a,g,v){if(gfS7(g))return gfS7Html(a,g,v);const {sArt,col,colD,dx,gd,shown,vgr,vrLab,trackRows,rows,anim}=v;
-  return `<div class="group sleeve gf sg7${lsCls(g)}${gfSafe(g.id)?' gfsafe':''} ${SLIN.has(String(g.id))?'in':''}${anim?' gfopen':''}" data-acol="${g.id}" style="--acs:${col};--acd:${colD}${sArt?`;--art:url(&quot;${esc(sArt)}&quot;)`:''}">
+  return `<div class="group sleeve gf sg7${lsCls(g)}${gfSafe(g.id)?' gfsafe':''} ${SLIN.has(String(g.id))?'in':''}${anim?' gfopen':''}" role="dialog" aria-label="${esc(g.title)}" data-acol="${g.id}" style="--acs:${col};--acd:${colD}${sArt?`;--art:url(&quot;${esc(sArt)}&quot;)`:''}">
     <div class="gf-sp">
     <div class="gf-r"><i class="gf-sh" aria-hidden="true"></i>
       <div class="sg7-cv" aria-hidden="true">${sArt?`<img src="${esc(sArt)}" alt="" decoding="async" onerror="this.remove()">`:''}<span>${esc((g.title||'?').trim().charAt(0).toUpperCase())}</span></div>
@@ -14906,7 +14909,7 @@ function gfS7Html(a,g,v){const {sArt,col,colD,dx,gd,shown,trackRows,anim}=v;
   const side=n=>n===1?'A':'B'+(shown.length>2?n-1:'');
   const rows=trackRows.replace(/<span class="num">(\d+)<\/span>/g,(m,n)=>`<span class="num">${side(+n)}</span>`);
   const sub=[shown.length+' song'+(shown.length===1?'':'s'),gd===shown.length&&shown.length?'heard':gd?gd+' heard':'',L?'played '+L+' time'+(L===1?'':'s'):''].filter(Boolean).join(' · ');
-  return `<div class="group sleeve gf sg7 s7${lsCls(g)} ${SLIN.has(String(g.id))?'in':''}${anim?' gfopen':''}" data-acol="${g.id}" style="--acs:${col};--acd:${colD}${sArt?`;--art:url(&quot;${esc(sArt)}&quot;)`:''}">
+  return `<div class="group sleeve gf sg7 s7${lsCls(g)} ${SLIN.has(String(g.id))?'in':''}${anim?' gfopen':''}" role="dialog" aria-label="${esc(g.title)}" data-acol="${g.id}" style="--acs:${col};--acd:${colD}${sArt?`;--art:url(&quot;${esc(sArt)}&quot;)`:''}">
     <div class="s7-sl">
       <div class="s7-rec" aria-hidden="true"><div class="s7-lab"><span class="s7-n"><b>${lab}</b></span></div></div>
       <div class="s7-b">
@@ -15301,6 +15304,11 @@ function gfCollapse(el,ms){
     if(t<1)requestAnimationFrame(step)};
   requestAnimationFrame(step)}
 /* bring a freshly opened album into view: keep the Releases row just under the top bar with the sleeve opening below it */
+/* 2026.11.29-g: an album opened from the keyboard takes focus once its motion lands (not on a tap: focus inside the album
+   made every rating tap ~6 ms slower),
+   so the keyboard carries on inside it, on its close button; gfCloseQuick hands focus back to the record's tile */
+let GFKB=false;
+function gfFocus(el){if(!GFKB)return;GFKB=false;const go=()=>{const x=el.querySelector('.gf-x');if(el.isConnected&&x&&!el.contains(document.activeElement))try{x.focus({preventScroll:true})}catch(e){}};(GFP||Promise.resolve()).then(go,go)}
 function gfShow(el){if(!el)return;
   UI.gfS0=scrollY;   /* where the page was, so closing can ease back to it */
   const on=document.querySelector('.hxsl.on'),rw=on&&on.closest('.hxrow');   /* slide the Releases row so the open record is showing (on a PC the Eras shelf wraps instead, so there is nothing to slide) */
@@ -15529,6 +15537,7 @@ document.addEventListener('click',ev=>{
   else if(act==='hinfo'){if(UI.hinfo){hinfoClose();return}UI.hinfo=true;UI.hinfoIn=true;UI.hinfoOut=false;UI.hcPop='hinfo'}
   else if(act==='hjump'){if(UI.alb&&UI.alb.g===String(b.dataset.g)&&document.querySelector('.group.sleeve.gf')){gfClose();return}
     if(UI.gfClosing){UI.gfNext=String(b.dataset.g);return}   /* 2026.11.27-s: a record tapped while another is still closing opens as soon as that one lands (before, the closing album's cleanup wiped it and nothing was open) */
+    GFKB=(()=>{try{return b.matches(':focus-visible')}catch(e){return false}})();   /* opened from the keyboard: focus follows into the album */
     UI.rOpen=null;UI.toAlb=b.dataset.g;
     /* 2026.11.27-h: on a phone the cover starts lifting this frame; the page is rebuilt on the next one, so the rebuild can't freeze it */
     /* 2026.11.27-x: a 7-inch single is built on its own over the page too (it used to rebuild the whole artist page, ~0.3 s at phone speed) */
