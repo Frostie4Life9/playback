@@ -4001,6 +4001,38 @@ html.lite .pvdg{background:rgb(10 12 12 / .55)}
   .cm-list li{animation:pvRise .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.25s + var(--i) * 30ms)}}
 .pvnoanim .cm-rec,.pvnoanim .cm-g,.pvnoanim .cm-list li{animation:none}
 @media (max-width:760px){.cm-top{gap:12px}.cm-c{padding:6px 8px;gap:6px}.cm-c b{font-size:12.5px}.cm-lh,.cm-list li{grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);gap:6px}.cm-list{padding:12px 10px}}
+/* 2026.11.29-p: Listening calendar */
+.lc{flex:1 1 420px;gap:12px;padding:20px 22px;min-width:0}
+.lc-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lc-h h3{flex:1;font-size:20px}
+.lc-nav{display:flex;align-items:center;gap:8px}.lc-nav .pvmono{min-width:9.5em;text-align:center;font-size:13px}
+.lc-nav button[disabled]{opacity:.35;pointer-events:none}
+.lc-w,.lc-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:440px;width:100%}
+.lc-w span{text-align:center;font-size:10px;letter-spacing:.08em;color:rgb(255 255 255 / .6)}
+.lc-d{position:relative;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;min-width:0}
+.lc-d>b{font:600 11px var(--mono);color:rgb(255 255 255 / .38)}
+.lc-d.now>b{color:#fff;box-shadow:0 0 0 1px rgb(255 255 255 / .5);border-radius:999px;padding:2px 5px}
+button.lc-d{border:0;padding:0;background:none;color:inherit;cursor:pointer}
+.lc-r{position:absolute;inset:4%;border-radius:50%;display:grid;place-items:center;
+  background:conic-gradient(from 30deg,rgb(255 255 255 / 0),rgb(255 255 255 / .14) 10%,rgb(255 255 255 / 0) 22%,rgb(255 255 255 / 0) 52%,rgb(255 255 255 / .1) 62%,rgb(255 255 255 / 0) 74%),
+    repeating-radial-gradient(circle,#141212 0 1.4px,#1d1a1a 1.4px 2.6px);box-shadow:0 2px 5px rgb(0 0 0 / .35),inset 0 0 0 1px rgb(255 255 255 / .06)}
+.lc-r::before{content:"";position:absolute;inset:31%;border-radius:50%;background:var(--c)}
+.lc-r b{position:relative;font:700 10px var(--mono);color:var(--ci)}
+.lc-n{position:absolute;top:-3px;right:-3px;font:700 9px var(--mono);font-style:normal;min-width:15px;height:15px;padding:0 3px;border-radius:999px;display:grid;place-items:center;background:#fff;color:#141414}
+.lc-d.sel .lc-r{box-shadow:0 0 0 2px #fff,0 4px 10px rgb(0 0 0 / .4)}
+.lc-d.on .lc-r{transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.lc-d.on:hover .lc-r,.lc-d.on:focus-visible .lc-r{transform:translateY(-2px)}
+.lc-sel{display:flex;flex-direction:column;gap:8px;border-top:1px solid rgb(255 255 255 / .12);padding-top:12px}
+.lc-sel ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.lc-i{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:2px 0;color:inherit;text-align:left;font:inherit;min-width:0}
+button.lc-i{cursor:pointer}
+.lc-i>span:not(.pvslv):not(.lc-tk){flex:1;min-width:0;display:flex;flex-direction:column}.lc-i b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lc-i em{font-style:normal;font-size:11px;opacity:.8;flex:none}
+.lc-tk{width:40px;height:40px;display:grid;place-items:center;font-size:22px;flex:none}
+@media (prefers-reduced-motion:no-preference){
+  .lc .lc-r{animation:lcIn .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.1s + var(--i) * 22ms)}
+  @keyframes lcIn{from{rotate:-140deg;scale:.3;opacity:0}}}
+.pvnoanim .lc:not(.new) .lc-r{animation:none}
+@media (max-width:760px){.lc{padding:18px 16px}.lc-w,.lc-g{gap:5px}}
 /* 2026.11.29-l: Year in records */
 .yr{flex:1 1 100%;gap:14px;padding:22px 24px;min-width:0}
 .yr-b{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:20px 32px;align-items:start}
@@ -5096,6 +5128,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.29-p', note:'New on History: a Listening calendar. Each day you rated an album, finished a single, relistened or watched a film is a little record on that month\'s calendar (a number when there was more than one). Tap a day to see what it was and open it; the arrows walk the months.'},
   {v:'2026.11.29-o', note:'New on History: Spin something. Tap it and Playback picks an album you rated high but haven\'t come back to in the longest while; Another deals a different one, Open it takes you there.'},
   {v:'2026.11.29-n', note:'New on the artist page: under Your progress, a little line of your album scores in release order (album to album), so you can see how an artist went for you. The best one is marked in yellow, and the line draws itself in the first time you open the artist. Also: the Compare page no longer slides sideways a couple of pixels in Safari.'},
   {v:'2026.11.29-m', note:'New: compare two albums. On History, tap Compare two albums to see two rated albums side by side, each record\'s grooves showing its songs, then the songs head to head track by track with the better one lit. Change either side with its picker; tap a record to open that album.'},
@@ -9300,6 +9333,37 @@ function hYear(every){
     <div class="hy-g" role="img" aria-label="${days} days in ${Y} with an album rated">${cols.join('')}</div>
     <div class="hy-m pvmono" aria-hidden="true">${['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'].map(m=>`<span>${m}</span>`).join('')}</div>
     <div class="hy-f"><span class="pvsm">Each dot is a day; a lit dot is an album you rated that day, in its color.</span><span class="pvmono"><b>${days}</b> day${days===1?'':'s'} with a rating</span><span class="pvmono"><b>${best}</b>-day best run</span></div></div>`}
+/* 2026.11.29-p: LISTENING CALENDAR. A month on a wall calendar: every day you logged something (rated an album or EP,
+   finished rating a single, relistened, or watched a film) is a little record, its label in the color of that day's best
+   album and a count when there was more than one. Tap a day to see what it was; ‹ › walk the months. */
+function lcDays(every){const out={},add=(k,x)=>{if(!hYmd(k))return;(out[k]=out[k]||[]).push(x)};
+  for(const e of every){const days=new Set();if(e.d)days.add(e.d.slice(0,10));for(const l of lsRaw(e.id))if(l.d)days.add(String(l.d).slice(0,10));
+    const L=[...days].filter(hYmd).sort();L.forEach((k,i)=>add(k,{e,c:pvECol(e),r:e.r,w:e.sg?'Single finished':i?'Relistened':'Rated '+fmt(e.r)}))}
+  for(const f of (S.screen||[]))if(f.type==='film'&&!f.example&&Array.isArray(f.w))for(const w of f.w)if(w&&w.d)add(String(w.d).slice(0,10),{f,c:'#d9b25c',r:w.r||0,w:'Watched'+(w.r?' · '+fmt(w.r):'')});
+  for(const k in out)out[k].sort((x,y)=>(y.e?1:0)-(x.e?1:0)||y.r-x.r);
+  return out}
+const lcKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+function hCal(every){const D=lcDays(every),ks=Object.keys(D).sort();if(!ks.length)return '';
+  const now=new Date(),cur=lcKey(now),first=ks[0].slice(0,7),last=ks[ks.length-1].slice(0,7)>cur?ks[ks.length-1].slice(0,7):cur;
+  let M=UI.lcM;if(!M||M<first||M>last)M=D[ks[ks.length-1]]&&ks.some(k=>k.startsWith(cur))?cur:ks[ks.length-1].slice(0,7);UI.lcM=M;
+  const [y,m]=M.split('-').map(Number),d1=new Date(y,m-1,1),nd=new Date(y,m,0).getDate(),prev=lcKey(new Date(y,m-2,1)),next=lcKey(new Date(y,m,1));
+  const fresh=UI.lcT&&Date.now()-UI.lcT<1500,today=todayISO();let cells='',days=0,things=0,run=0,best=0,n=0;
+  for(let i=0;i<d1.getDay();i++)cells+='<span class="lc-x" aria-hidden="true"></span>';
+  for(let d=1;d<=nd;d++){const k=M+'-'+String(d).padStart(2,'0'),L=D[k];
+    if(!L){run=0;cells+=`<span class="lc-d${k===today?' now':''}"><b>${d}</b></span>`;continue}
+    days++;things+=L.length;run++;if(run>best)best=run;const c=L[0].c,sel=UI.lcD===k;
+    const what=L.map(x=>x.e?x.e.title:x.f.title).slice(0,3).join(', ')+(L.length>3?' and '+(L.length-3)+' more':'');
+    cells+=`<button type="button" class="lc-d on${sel?' sel':''}${k===today?' now':''}" data-act="lcday" data-v="${k}" style="--c:${c};--ci:${pvInk(c)};--i:${n++}" aria-pressed="${sel}" aria-label="${esc(fmtRd(k))}: ${esc(what)}"><span class="lc-r"><b>${d}</b></span>${L.length>1?`<i class="lc-n">${L.length}</i>`:''}</button>`}
+  const S0=UI.lcD&&UI.lcD.startsWith(M)&&D[UI.lcD]?UI.lcD:'',sel=S0?D[S0]:null;
+  const list=sel?`<div class="lc-sel pvrise" data-k="${S0}"><span class="pvlab">${esc(hYmd(S0).toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'}))}</span><ul>${sel.map(x=>x.e
+      ?`<li><button type="button" class="lc-i" data-act="hgo" data-a="${esc(x.e.a.id)}" data-g="${esc(x.e.g.id)}" data-dx="${x.e.dx?1:''}" aria-label="Open ${esc(x.e.title)} by ${esc(x.e.a.name)}">${pvSleeve(40,x.e.art,x.c,x.e.title)}<span><b>${esc(x.e.title)}</b><span class="pvsm">${esc(x.e.a.name)}</span></span><em class="pvmono">${esc(x.w)}</em></button></li>`
+      :`<li><div class="lc-i"><span class="lc-tk" aria-hidden="true">🎟</span><span><b>${esc(x.f.title)}</b><span class="pvsm">Film${x.f.year?' · '+esc(x.f.year):''}</span></span><em class="pvmono">${esc(x.w)}</em></div></li>`).join('')}</ul></div>`:'';
+  const nm=d1.toLocaleDateString([],{month:'long',year:'numeric'});
+  return `<div class="pvdg pvcard lc pvrise${fresh?' new':''}" style="--d:2"><div class="lc-h"><h3 class="pvh3">Listening calendar</h3>
+      <div class="lc-nav"><button type="button" class="pvb pvg ic" data-act="lcm" data-v="${prev}" aria-label="Previous month"${prev<first?' disabled':''}>‹</button><span class="pvmono" aria-live="polite">${esc(nm)}</span><button type="button" class="pvb pvg ic" data-act="lcm" data-v="${next}" aria-label="Next month"${next>last?' disabled':''}>›</button></div></div>
+    <div class="lc-w pvmono" aria-hidden="true">${['S','M','T','W','T','F','S'].map(x=>`<span>${x}</span>`).join('')}</div>
+    <div class="lc-g" data-m="${M}">${cells}</div>
+    <div class="hy-f"><span class="pvsm">A record is a day you logged something: an album, a relisten, a single or a film. Tap one to see it.</span><span class="pvmono"><b>${days}</b> day${days===1?'':'s'} · <b>${things}</b> logged</span><span class="pvmono"><b>${best}</b>-day best run</span></div>${list}</div>`}
 /* 2026.11.29-o: SPIN SOMETHING. One album you rated high (8 or more, or your top quarter if few are) that you haven't
    rated or relistened to in the longest while, picked at random among the most overdue. "Another" deals again. */
 function spinPool(){const all=rhAll(false).filter(e=>!e.dx);if(!all.length)return [];
@@ -9430,7 +9494,7 @@ function historyView(){
   return `<section class="pv pvhist${anim?'':' pvnoanim'}" aria-labelledby="hist-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><span class="pvk">${sgs.length?'Albums &amp; singles you rated':'Albums you rated'}</span><h2 id="hist-h" class="pvh">History</h2><p class="pvsub">${esc(line)}</p>
       <div class="pvset-sb">${und?`<button class="pvb pvg" data-act="hsort" data-v="none">+ Add the ${und} missing day${und===1?'':'s'}</button>`:''}<button class="pvb pvg" data-act="hspin">◎ Spin something</button><button class="pvb pvg" data-act="view" data-v="compare">⇆ Compare two albums</button><button class="pvb pvg" data-act="expalbums">↓ Export CSV</button></div></div>
-      ${hSpin()}${hYear(every)}${hYir(every)}${hOnDay(every)}</div>
+      ${hSpin()}${hYear(every)}${hCal(every)}${hYir(every)}${hOnDay(every)}</div>
     <div class="htools pvrise" style="--d:3"><label class="pvin pvg htq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="pvsr">Search rated albums</span><input id="hq" type="search" autocomplete="off" placeholder="Search albums &amp; artists" value="${esc(UI.hq||'')}"></label>
       ${pvSeg('hkind',UI.hk,kinds,'Show',false)}
       <label class="pvb pvg hsel"><span class="pvsr">Sort</span><select id="hsortsel" aria-label="Sort">${[['new','Newest'],['old','Oldest'],['high','Highest'],['none','No day first']].map(([v,t])=>`<option value="${v}"${UI.hs===v?' selected':''}>${t}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></label></div>
@@ -15738,6 +15802,8 @@ document.addEventListener('click',ev=>{
   else if(act==='hyr'){UI.hYr=+b.dataset.v}
   else if(act==='hspin'){spinDeal()}
   else if(act==='hspinx'){UI.spin=null}
+  else if(act==='lcm'){UI.lcM=b.dataset.v;UI.lcD='';UI.lcT=Date.now()}
+  else if(act==='lcday'){UI.lcD=UI.lcD===b.dataset.v?'':b.dataset.v}
   else if(act==='pvidea'){const ib=document.getElementById('sx-ibtn');if(ib)ib.click();return}
   else if(act==='phtog'){try{localStorage.setItem('pb_photohero',phOn()?'0':'1')}catch(e){}}
   else if(act==='tourgo'){UI.view=null;UI.tab='music';UI.libOpen=false;setTimeout(()=>tourOpen(0),120)}

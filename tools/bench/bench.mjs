@@ -556,6 +556,21 @@ async function flows(browser, base) {
     if (sp.card && sp.pool > 1) { await click('.spn [data-act="hspin"]'); await page.waitForTimeout(700); const id2 = await page.evaluate(() => UI.spin && UI.spin.id); need('Spin something: Another deals a different album', id2 && id2 !== sp.id, { first: sp.id, id2 }); }
     if (sp.card) { const g = await page.evaluate(() => document.querySelector('.spn [data-act="hgo"]').dataset.g); await click('.spn [data-act="hgo"]'); await page.waitForTimeout(1500);
       need('Spin something: Open it opens the album', await page.evaluate(g => !UI.view && !!(UI.alb && String(UI.alb.g) === g), g)); await close(); } }
+  // Listening calendar (-p): History shows the month as a calendar with a little record on each day you logged something; tapping a day lists it, an album there opens; the arrows walk months
+  { await page.evaluate(() => { UI.view = 'history'; UI.lcM = ''; UI.lcD = ''; UI.hAnim = true; render(); }); await page.waitForTimeout(1400);
+    const lc = await page.evaluate(() => { const c = document.querySelector('.lc'); if (!c) return { card: false }; const D = lcDays(rhAll(true)), M = c.querySelector('.lc-g').dataset.m, want = Object.keys(D).filter(k => k.startsWith(M)).length, H = c.getBoundingClientRect();
+      const r = c.querySelector('.lc-d.on'); return { card: true, M, recs: c.querySelectorAll('.lc-d.on .lc-r').length, want, cells: c.querySelectorAll('.lc-d').length, day: r ? r.dataset.v : '', n: r ? D[r.dataset.v].length : 0, fits: Math.round(H.right) <= innerWidth + 1, sideScroll: document.scrollingElement.scrollWidth - innerWidth,
+        moving: document.getAnimations().filter(a => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('.lc') && a.effect.getTiming().iterations === Infinity).length }; });
+    if (process.env.SHOTS && lc.card) { await page.evaluate(() => document.querySelector('.lc').scrollIntoView({ block: 'center' })); await page.waitForTimeout(900); await page.locator('.lc').screenshot({ path: path.join(OUT, 'cal-phone.png') }); }
+    need('History: listening calendar, a record on each logged day of the month', lc.card && lc.recs > 0 && lc.recs === lc.want && lc.cells >= 28 && lc.fits && lc.sideScroll <= 1 && !lc.moving, lc);
+    if (lc.day) { await click(`.lc-d[data-v="${lc.day}"]`); await page.waitForTimeout(600);
+      const sel = await page.evaluate(() => { const s = document.querySelector('.lc-sel'); return s ? { items: s.querySelectorAll('li').length, g: (s.querySelector('[data-act="hgo"]') || { dataset: {} }).dataset.g } : null; });
+      if (process.env.SHOTS && sel) await page.locator('.lc').screenshot({ path: path.join(OUT, 'cal-day.png') });
+      need('Listening calendar: tapping a day lists what you logged', sel && sel.items === lc.n, { sel, n: lc.n });
+      if (sel && sel.g) { await click(`.lc-sel [data-act="hgo"][data-g="${sel.g}"]`); await page.waitForTimeout(1500); need('Listening calendar: an album from a day opens', await page.evaluate(g => !UI.view && !!(UI.alb && String(UI.alb.g) === g), sel.g)); await close(); } }
+    await page.evaluate(() => { UI.view = 'history'; render(); }); await page.waitForTimeout(600);
+    const pv = await page.evaluate(() => { const b = document.querySelector('.lc [data-act="lcm"][aria-label="Previous month"]'); return b && !b.disabled ? b.dataset.v : ''; });
+    if (pv) { await click('.lc [data-act="lcm"][aria-label="Previous month"]'); await page.waitForTimeout(800); need('Listening calendar: the arrow walks to the previous month', await page.evaluate(v => (document.querySelector('.lc-g') || { dataset: {} }).dataset.m === v, pv), pv); } }
   // Compare two albums (-m): from History, two rated albums side by side with their groove maps and the songs head to head; either side can be changed; a record opens its album
   { await page.evaluate(() => { UI.view = 'history'; render(); }); await page.waitForTimeout(700); const there = await click('[data-act="view"][data-v="compare"]', false); await page.waitForTimeout(1400);
     const c = await page.evaluate(() => { const s = document.querySelector('.pvcmp'); if (!s) return { view: false };
