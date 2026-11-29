@@ -17,8 +17,8 @@ Live at the start: **2026.11.28-u** (commit 4083544).
 
 ## A. Fixes from Skyler's recording
 - [x] build -v, 89688cd, the record rides behind the flying cover and tucks in; slides out of the jacket edge mid-swing. 1. The record travels with the album on tap: it stays tucked behind the flying cover, then slides out of the jacket's edge as it opens (it now vanishes from the tile and appears later at the edge).
-- [x] build -w, COMMIT, tab bar fades and rises back in over 0.42 s when the album closes (still with reduced motion). 2. The tab bar fades back on close instead of popping in the frame the album lands.
-- [ ] 3. Tap stall on album open (~1/8 s of the page held still before the cover moves): find it and fix it (suspect: `html.gfsh` restyling the whole document).
+- [x] build -w, cbc4742, tab bar fades and rises back in over 0.42 s when the album closes (still with reduced motion). 2. The tab bar fades back on close instead of popping in the frame the album lands.
+- [x] build -x, COMMIT, removed a second whole-page layout in the open (gfPgSync read the scroll back after a snap toggle; profile: gfPgX ~90–110 ms self → gone). The remaining forced layout is setting the songs-page scroll in gfPgPlace; html.gfsh restyle not the main cost in the profile. Bench timings too noisy tonight to show it, so confirm on the phone. 3. Tap stall on album open (~1/8 s of the page held still before the cover moves): find it and fix it (suspect: `html.gfsh` restyling the whole document).
 - [ ] 4. Close: nothing else on the page shifts or pops as the album lands (scroll, the color field, shelf rows).
 - [ ] 5. The loader shows only on a real page load, never on in-app navigation.
 - [ ] 6. The loader's record keeps spinning smoothly while the page builds (check for long tasks freezing it; if needed, spin it on the compositor and move heavy start work later).
@@ -82,3 +82,4 @@ Live at the start: **2026.11.28-u** (commit 4083544).
 - [ ] 52. Morning summary at the top of the list: every build, what to try on the phone first, and anything blocked.
 
 ## Run log
+- Run 01:27–02:17 Denver: shipped -v (record rides with the flying cover), -w (tab bar fades back on close), -x (one fewer whole-page layout when an album opens). Nothing parked. Chrome bench passed, apart from rating taps going 50–64 ms late in the run; the untouched -w measured the same (64 ms), so that's machine noise. WebKit flows: the same 3 pre-existing headless misses as on -u (pool carry-over, color glide, desktop spark), no crash. Next run starts at item 4.

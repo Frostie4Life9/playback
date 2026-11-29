@@ -4996,6 +4996,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.28-x', note:'Opening an album on your phone does a little less work in the moment you tap, so the cover should start moving sooner.'},
   {v:'2026.11.28-w', note:'Closing an album on your phone: the tab bar at the bottom now fades and rises back in, instead of popping in the moment the album lands.'},
   {v:'2026.11.28-v', note:'Opening an album on your phone: the record now flies up with the cover, tucked behind it, and slides out of the jacket\'s edge while it swings open, instead of vanishing from the shelf and appearing later.'},
   {v:'2026.11.28-u', note:'The opening record is bigger and easier to see, and it now waits for the artist photo too, so the page fades in complete instead of the photo and colors popping in afterwards.'},
@@ -12658,9 +12659,11 @@ function gfPgPlace(gf,keep){
   const pg=UI.gfPg==null?1:UI.gfPg;
   /* 2026.11.27-y: a patch (keep) on the page it is already showing doesn't set the scroll again: that forced a layout of the whole
      jacket on every rating tap (~25 ms at phone speed) for nothing */
-  if(!keep||sp._pgAt!==pg){sp._pgAt=pg;sp.style.scrollSnapType='none';sp.scrollLeft=pg?sp.scrollWidth:0;sp.style.scrollSnapType='';
+  /* 2026.11.28-x: the page is set without reading the layout back. Reading scrollWidth after the snap toggle laid the whole
+     document out a second time in the tap that opens an album (the cover held still for it); the new spot is already known */
+  if(!keep||sp._pgAt!==pg){sp._pgAt=pg;sp.style.scrollSnapType='none';sp.scrollLeft=pg?1e7:0;sp.style.scrollSnapType='';
     if(!sp._pg){sp._pg=1;sp.addEventListener('scroll',()=>{gfPgSync(gf);const m=sp.scrollWidth-sp.clientWidth;sp._pgAt=m>0&&sp.scrollLeft>m/2?1:0},{passive:true})}
-    gfPgSync(gf)}
+    gfPgSync(gf,pg,gf.classList.contains("gfopen"))}
   gfInsLift(gf)}
 /* 2026.11.27-n: THE INSERT CARD LIVES UNDER THE JACKET. It used to be drawn inside the scrolling songs panel and pinned with
    position:fixed, which on an iPhone pinned it to the panel instead of the screen: it sat over the songs, got clipped by the
@@ -12695,10 +12698,10 @@ function gfNxGo(id){gfClose();const t0=Date.now();
     else b.click()};
   setTimeout(tick,60)}
 function gfPgX(gf){const sp=gf.querySelector('.gf-sp'),m=sp?sp.scrollWidth-sp.clientWidth:0;return m>0?Math.min(1,Math.max(0,sp.scrollLeft/m)):1}
-function gfPgSync(gf){if(gf._zm)return;const x=gfPgX(gf),pg=x>.5?1:0,p=gf.querySelector('.gfpg');
+function gfPgSync(gf,at,top){if(gf._zm)return;const x=at!=null?at:gfPgX(gf),pg=x>.5?1:0,p=gf.querySelector('.gfpg');
   if(!UI.gfClosing)UI.gfPg=pg;
   if(p){p.style.setProperty('--pgx',x.toFixed(3));p.querySelectorAll('[data-pg]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.pg===pg)))}
-  gfPgScr(gf)}
+  if(top&&at!=null)gf.classList.remove('scr');else gfPgScr(gf)}   /* a fresh page is at its top: nothing to read */
 /* the band behind the top buttons fades in once the page you are on has scrolled */
 function gfPgScr(gf){const pc=gfPgCur(gf);gf.classList.toggle('scr',!!pc&&pc.scrollTop>8)}
 function gfPgCur(gf){return gf.querySelector(gfPgX(gf)>.5?'.gf-rs':'.gf-ls')}
