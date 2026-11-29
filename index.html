@@ -5007,6 +5007,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.29-b', note:'Opening an album on your phone has one less stall while the cover flies: the app used to check where the songs page had scrolled to right after setting it itself, which made the phone lay out the whole page again mid-flight. Your Suggest box showed opening albums as the slowest thing you tap (frames up to half a second).'},
   {v:'2026.11.29-a', note:'The spinning record loader is only for starting the app now. Tapping Playback in your app bar (the app you are already in) used to reload the whole app behind the loader; it now just tucks the bar away. Coming back to the app with the browser\'s back button never replays the loader either.'},
   {v:'2026.11.28-y', note:'Closing an album: the color field behind the artist no longer jumps as the album lands. Its slow drifting colors now carry on exactly where they were.'},
   {v:'2026.11.28-x', note:'Opening an album on your phone does a little less work in the moment you tap, so the cover should start moving sooner.'},
@@ -12503,7 +12504,7 @@ function gfPhPlace(rel,gf){
     const d=pk.querySelector('.phdisc')||gf.querySelector('.gf-pk.l .sl-disc')||gf.querySelector('.gf-pk.r .gf-vr');
     if(d&&d.parentElement!==pk){d.classList.add('phdisc');pk.insertBefore(d,pk.firstChild)}}
   if(!sg)gfPgPlace(gf);else gf.classList.remove('pg');
-  if(!gf._phs){gf._phs=1;const f=()=>{if(gf.classList.contains('pg'))gfPgScr(gf);else gf.classList.toggle('scr',gf.scrollTop>8)};gf.addEventListener('scroll',f,{passive:true,capture:true});requestAnimationFrame(f)}
+  if(!gf._phs){gf._phs=1;const f=e=>{if(e&&e.target&&e.target._skip)return;if(gf.classList.contains('pg'))gfPgScr(gf);else gf.classList.toggle('scr',gf.scrollTop>8)};gf.addEventListener('scroll',f,{passive:true,capture:true});requestAnimationFrame(()=>{if(!gf.classList.contains('pg'))f()})}   /* 2026.11.29-b: a jacket's fresh page is already at its top (gfPgPlace), so neither the first frame nor the scroll its own page set fires reads the layout back */
   if(!gf._phd)gfPhDrag(gf)}
 /* drag the sheet down from its top to close it; a short drag springs back */
 function gfPhDrag(gf){gf._phd=1;
@@ -12675,8 +12676,11 @@ function gfPgPlace(gf,keep){
      jacket on every rating tap (~25 ms at phone speed) for nothing */
   /* 2026.11.28-x: the page is set without reading the layout back. Reading scrollWidth after the snap toggle laid the whole
      document out a second time in the tap that opens an album (the cover held still for it); the new spot is already known */
+  /* 2026.11.29-b: the scroll event that setting the page fires on the next frame is skipped: the page is already synced here, and
+     answering it read the jacket's layout back mid-flight (another whole-page layout, ~50-110 ms at 4x, while the cover was moving) */
   if(!keep||sp._pgAt!==pg){sp._pgAt=pg;sp.style.scrollSnapType='none';sp.scrollLeft=pg?1e7:0;sp.style.scrollSnapType='';
-    if(!sp._pg){sp._pg=1;sp.addEventListener('scroll',()=>{gfPgSync(gf);const m=sp.scrollWidth-sp.clientWidth;sp._pgAt=m>0&&sp.scrollLeft>m/2?1:0},{passive:true})}
+    sp._skip=1;requestAnimationFrame(()=>requestAnimationFrame(()=>{sp._skip=0}));
+    if(!sp._pg){sp._pg=1;sp.addEventListener('scroll',()=>{if(sp._skip){sp._skip=0;return}gfPgSync(gf);const m=sp.scrollWidth-sp.clientWidth;sp._pgAt=m>0&&sp.scrollLeft>m/2?1:0},{passive:true})}
     gfPgSync(gf,pg,gf.classList.contains("gfopen"))}
   gfInsLift(gf)}
 /* 2026.11.27-n: THE INSERT CARD LIVES UNDER THE JACKET. It used to be drawn inside the scrolling songs panel and pinned with
