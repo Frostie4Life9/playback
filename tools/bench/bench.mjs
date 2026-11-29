@@ -354,6 +354,10 @@ async function flows(browser, base) {
   await load();
   if (!process.env.SKIPALB) {
   const A = 'a0g2', t0 = A + 't0', t1 = A + 't11';
+  const meshAt = () => page.evaluate(() => { const m = document.querySelector('.hx .hxbg>.hmesh'); if (!m) return null; const r = m.getBoundingClientRect(), c = getComputedStyle(m);
+    let h = 0; const s = c.backgroundImage + '|' + [...m.children].map(e => e.getAttribute('style') || '').join('|'); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return { top: Math.round(r.top), h }; });
+  await page.evaluate(() => window.scrollTo(0, 700)); await page.waitForTimeout(500);
+  const mesh0 = await meshAt();
   need('album opens', await open(A));
   await rate(t0, 7); need('rating saved', ((await mark(t0)) || {}).r === 7, await mark(t0)); need('rating shows on the song', (await rowNum(t0)) === '7', await rowNum(t0));
   await rate(t0, 8.5); need('re-rating saved', ((await mark(t0)) || {}).r === 8.5, await mark(t0)); need('re-rating shows', (await rowNum(t0)) === '8.5', await rowNum(t0));
@@ -375,7 +379,21 @@ async function flows(browser, base) {
   await click('.rater [data-act="romit"]', false); const om2 = !!((await mark(t0)) || {}).x;
   await click('.rater [data-act="rclose"]');
   need('Leave out of avg toggles', om1 && !om2, { om1, om2 });
-  need('album closes', await close());
+  { const pools = () => page.evaluate(() => [...document.querySelectorAll('.hx .hmesh:not(.hghost) .fl')].map(n => n.getAnimations().map(a => Math.round((a.currentTime || 0) - (a.effect.getTiming().delay || 0)))));
+    await page.evaluate(() => renderSoon()); await page.waitForTimeout(400);   /* a background update under the album, so the page behind is redrawn on close */
+    const p1 = await pools(); await page.evaluate(() => document.querySelectorAll('.hx .hmesh .fl').forEach(n => n._old = 1));
+    need('album closes', await close()); const p2 = await pools(); 
+    // the page behind redraws on close; its drifting color pools must carry on from where they were (each animation, not only the first)
+    // every pool and every animation on it moved on by the same time; a restart would put them out of step
+    const ds = p1.length && p2.length === p1.length ? p1.flatMap((a, i) => a.map((t, k) => (p2[i][k] || 0) - t)) : [];
+    const spread = ds.length ? Math.max(...ds) - Math.min(...ds) : -1;
+    const rebuilt = await page.evaluate(() => { const n = document.querySelector('.hx .hmesh .fl'); return !!n && !n._old; });
+    need('color pools carry on through the close', rebuilt && ds.length > 0 && Math.min(...ds) >= 0 && spread < 300, { rebuilt, ds, p1, p2 }); }
+  // a new artist color glides in instead of snapping (the pools' colors are re-dealt after a rating)
+  { const g = await page.evaluate(() => new Promise(r => { const h = document.querySelector('.hero[data-aid]'), b = h && h.querySelector('.hmesh:not(.hghost) .fb.b0'); if (!b) return r(null);
+      const was = getComputedStyle(b).getPropertyValue('--fbc').trim(), old = h.style.getPropertyValue('--hc0'); h.style.setProperty('--hc0', 'rgb(255, 0, 0)');
+      setTimeout(() => { const mid = getComputedStyle(b).getPropertyValue('--fbc').trim(); setTimeout(() => { const end = getComputedStyle(b).getPropertyValue('--fbc').trim(); h.style.setProperty('--hc0', old); r({ was, mid, end }); }, 1500); }, 250); }));
+    need('artist colors glide to new ones', !!g && g.mid !== g.was && g.mid !== g.end && /255, 0, 0/.test(g.end), g); }
   // Mark all heard on another album
   if (await open('a0g4')) { await click('.group.sleeve.gf [data-act="grpall"]');
     need('Mark all heard checks every song', await page.evaluate(() => S.music[0].groups[4].items.every(i => (S.marks[i.id] || {}).done)));

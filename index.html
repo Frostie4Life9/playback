@@ -1311,8 +1311,12 @@ body{overflow-x:clip}
    that each circle the tile at their own speed and wobble, so the colors flow into one another and the tile stays covered */
 .hbase{position:absolute;inset:0;background:var(--hgb)}
 .fl{position:absolute;inset:0;animation:flSpin var(--du) linear infinite var(--dir);will-change:transform}
-.fl>.fb{position:absolute;translate:-50% -50%;border-radius:50%;will-change:transform;
-  background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 96%,transparent) 0,color-mix(in srgb,var(--c) 72%,transparent) 52%,transparent 100%);
+/* 2026.11.28-r: a pool's color and size glide to the new ones (after a rating, the artist's colors are re-dealt as the album closes)
+   instead of snapping: --fbc is a registered color so it can be eased, on these six pools only, not the whole page */
+@property --fbc{syntax:'<color>';inherits:false;initial-value:transparent}
+.fl>.fb{position:absolute;translate:-50% -50%;border-radius:50%;will-change:transform;--fbc:var(--c);
+  transition:--fbc 1.4s cubic-bezier(.3,.1,.3,1),width 1.4s cubic-bezier(.3,.1,.3,1),height 1.4s cubic-bezier(.3,.1,.3,1);
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--fbc) 96%,transparent) 0,color-mix(in srgb,var(--fbc) 72%,transparent) 52%,transparent 100%);
   animation:flWob var(--wd) ease-in-out infinite alternate;animation-delay:var(--dl)}
 /* three layers, two color pools each (picked far apart so the tile stays covered); was six layers, which cost a lot of GPU on laptops */
 .fl0{--du:34s;--dir:normal;animation-delay:-3s}.fl1{--du:41s;--dir:reverse;animation-delay:-10s}.fl2{--du:29s;--dir:normal;animation-delay:-17s}
@@ -1345,7 +1349,7 @@ html.lite .gfscrim{background:color-mix(in srgb,var(--acsw,#000) 18%,rgb(6 5 10 
   html.lite .simd,html.lite .simlab{animation:none}
   html.lite .simrow.sim-in .simd,html.lite .simrow.sim-in .simlab{animation:simSpin .9s cubic-bezier(.2,.8,.2,1) calc(var(--i) * 45ms) backwards}
   html.lite .simt:hover .simd,html.lite .simt:hover .simlab,html.lite .simt:focus-visible .simd,html.lite .simt:focus-visible .simlab{animation:simRot var(--rot) linear infinite}}
-@media (prefers-reduced-motion:reduce){.fl,.fl>.fb{animation:none}}
+@media (prefers-reduced-motion:reduce){.fl,.fl>.fb{animation:none}.fl>.fb{transition:none}}
 .hrec{position:relative;width:220px;height:220px;flex:0 0 auto}
 .hring{width:220px;height:220px;border-radius:50%;display:grid;place-items:center;
   background:conic-gradient(var(--accent) calc(var(--p)*1%),color-mix(in srgb,var(--ink) 16%,transparent) 0)}
@@ -4978,6 +4982,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.28-r', note:'Closing an album no longer makes the artist\'s background colors jump: the drifting color pools carry on from where they were, and when a rating changes the artist\'s colors they glide to the new ones instead of snapping.'},
   {v:'2026.11.28-q', note:'The cover photo inside an open album now really is one picture across the whole jacket: the last update was being overruled by an older setting, so the two halves still didn\'t meet at the crease.'},
   {v:'2026.11.28-p', note:'The cover photo printed inside an open album is now one picture spread across the whole jacket, zoomed in a little, instead of looking split at the crease. On a computer, rating a song for the first time sends a little spark from its row across the spine to its groove on the record peeking out of the left page, and the groove lights as it lands.'},
   {v:'2026.11.28-o', note:'The little records peeking out of each artist sleeve in All artists are now kept on your phone as ready-made pictures, one for each look an artist can be dealt, so after a few opens they come straight back instead of being drawn again every start. They also survive updates now, and a record is only redrawn once its cover colors are really in, not at every color read.'},
@@ -10002,7 +10007,7 @@ function renderFull(){
      A rebuilt hero starts every pool's spin and wobble over from zero, and because the pools fill the whole page behind
      everything, that read as the entire page snapping into place at the end of closing an album. */
   const mT=(()=>{const oh=document.querySelector('.hero[data-aid]'),m=oh&&oh.querySelector('.hmesh:not(.hghost)');if(!m)return null;
-    return{aid:oh.dataset.aid,d:[...m.querySelectorAll('.fl,.fb')].map(n=>{const an=n.getAnimations&&n.getAnimations()[0];return an?(an.effect.getTiming().delay||0)-(an.currentTime||0):null})}})();
+    return{aid:oh.dataset.aid,d:[...m.querySelectorAll('.fl,.fb')].map(n=>{const A=n.getAnimations?n.getAnimations():[];return A.length?A.map(an=>(an.effect.getTiming().delay||0)-(an.currentTime||0)):null})}})();   /* 2026.11.28-r: every animation on a pool (phones run a spin AND a wobble), not just the first: carrying only the spin's time made the wobble jump on each redraw, e.g. closing an album */
   const swK=!UI.view?UI.tab+':'+(UI.sel[UI.tab]||''):null,swGo=!!(swK&&UI.swKey&&UI.swKey!==swK);if(swK)UI.swKey=swK;
   /* a redraw of the same page keeps where you were: the page's scroll, and how far the Releases and Fans also spin rows are slid along
      (a background redraw used to throw Fans also spin back to its first record and could nudge the page) */
@@ -10019,7 +10024,7 @@ function renderFull(){
   libGhostRun();   /* the top bar is built once per draw: building it clears the one-shot animation flags of the sheets in it */
   if(gfS){const g=document.querySelector('.group.sleeve.gf[data-acol="'+(window.CSS&&CSS.escape?CSS.escape(gfS.id):gfS.id)+'"]');if(g){const r=g.querySelector('.gf-rs'),l=g.querySelector('.gf-ls');if(r)r.scrollTop=gfS.r;if(l)l.scrollTop=gfS.l;if(gfS.s)g.scrollTop=gfS.s}}
   if(mT){const nh=document.querySelector('.hero[data-aid]'),nm=nh&&nh.dataset.aid===mT.aid&&nh.querySelector('.hmesh:not(.hghost)');
-    if(nm){const ns=nm.querySelectorAll('.fl,.fb');if(ns.length===mT.d.length)ns.forEach((n,i)=>{if(mT.d[i]!=null)n.style.animationDelay=mT.d[i].toFixed(0)+'ms'})}
+    if(nm){const ns=nm.querySelectorAll('.fl,.fb');if(ns.length===mT.d.length)ns.forEach((n,i)=>{if(mT.d[i]!=null)n.style.animationDelay=mT.d[i].map(v=>v.toFixed(0)+'ms').join(',')})}
     if(nh&&nh.dataset.aid===mT.aid)nh.querySelectorAll('.hsrc').forEach(e=>e.style.animation='none')}   /* the photo toggle fades in once per artist, not on every redraw */
   slObserve();slPulseNow();UI.rAnim=null;accAfter();pfFit();hxerEdges(keepEr);placeRestore();
   if(vlT!=null&&vPrev===vk){const el=document.querySelector('.vl-spin'),an=el&&el.getAnimations&&el.getAnimations()[0];if(an)an.currentTime=vlT}
