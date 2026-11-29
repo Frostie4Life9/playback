@@ -4996,6 +4996,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.28-y', note:'Closing an album: the color field behind the artist no longer jumps as the album lands. Its slow drifting colors now carry on exactly where they were.'},
   {v:'2026.11.28-x', note:'Opening an album on your phone does a little less work in the moment you tap, so the cover should start moving sooner.'},
   {v:'2026.11.28-w', note:'Closing an album on your phone: the tab bar at the bottom now fades and rises back in, instead of popping in the moment the album lands.'},
   {v:'2026.11.28-v', note:'Opening an album on your phone: the record now flies up with the cover, tucked behind it, and slides out of the jacket\'s edge while it swings open, instead of vanishing from the shelf and appearing later.'},
@@ -10027,7 +10028,7 @@ function renderFull(){
      A rebuilt hero starts every pool's spin and wobble over from zero, and because the pools fill the whole page behind
      everything, that read as the entire page snapping into place at the end of closing an album. */
   const mT=(()=>{const oh=document.querySelector('.hero[data-aid]'),m=oh&&oh.querySelector('.hmesh:not(.hghost)');if(!m)return null;
-    return{aid:oh.dataset.aid,d:[...m.querySelectorAll('.fl,.fb')].map(n=>{const A=n.getAnimations?n.getAnimations():[];return A.length?A.map(an=>(an.effect.getTiming().delay||0)-(an.currentTime||0)):null})}})();   /* 2026.11.28-r: every animation on a pool (phones run a spin AND a wobble), not just the first: carrying only the spin's time made the wobble jump on each redraw, e.g. closing an album */
+    return{aid:oh.dataset.aid,d:[...m.querySelectorAll('.fl,.fb')].map(n=>{const A=n.getAnimations?n.getAnimations().filter(an=>an.animationName):[];return A.length?A.map(an=>(an.effect.getTiming().delay||0)-(an.currentTime||0)):null})}})();   /* 2026.11.28-r: every animation on a pool (phones run a spin AND a wobble), not just the first: carrying only the spin's time made the wobble jump on each redraw, e.g. closing an album. 2026.11.28-y: keyframe animations only; the pools' fade-back-in (a transition) used to come first in the list after closing an album, so every time was handed to the wrong animation and the whole color field jumped */
   const swK=!UI.view?UI.tab+':'+(UI.sel[UI.tab]||''):null,swGo=!!(swK&&UI.swKey&&UI.swKey!==swK);if(swK)UI.swKey=swK;
   /* a redraw of the same page keeps where you were: the page's scroll, and how far the Releases and Fans also spin rows are slid along
      (a background redraw used to throw Fans also spin back to its first record and could nudge the page) */
@@ -12446,7 +12447,8 @@ function hxOnMark(rel){if(!rel)return;const on=rel.querySelector('.hxsl.on'),era
    come back in a third of a second, often with a page redraw on the same frame, so the background jumped. Now they start hidden
    (also any rebuilt by that redraw) and bloom back in over ~1.2 s once things have settled. */
 function gfBack(){const h=document.documentElement;if(!h.classList.contains('gfsh')){h.classList.remove('gfpin');return}
-  h.classList.add('gfback');if(!noMotion()){h.classList.add('tabsin');clearTimeout(gfBack.tt);gfBack.tt=setTimeout(()=>h.classList.remove('tabsin'),520)}h.classList.remove('gfsh','gfpin');clearTimeout(gfBack.t);
+  h.classList.add('gfback');hxDrift();   /* 2026.11.28-y: the color field goes back to drifting with the scroll from exactly where it was pinned (a redraw while the album was open could leave it a screen's fifth off, so it jumped as the album landed) */
+  if(!noMotion()){h.classList.add('tabsin');clearTimeout(gfBack.tt);gfBack.tt=setTimeout(()=>h.classList.remove('tabsin'),520)}h.classList.remove('gfsh','gfpin');clearTimeout(gfBack.t);
   gfBack.t=setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>h.classList.remove('gfback'))),180)}
 function hxPlaceGf(){const rel=document.querySelector('.hx .hxrel'),gf=document.querySelector('.hx .group.sleeve.gf');hxOnMark(rel);
   if(!gf){gfBack();heroHold(false);document.querySelectorAll('.gfscrim').forEach(s=>s.remove())}

@@ -350,6 +350,20 @@ async function flows(browser, base) {
   const mark = id => page.evaluate(id => S.marks[id] || null, id);
   const rowNum = id => page.evaluate(id => { const n = document.querySelector(`.group.sleeve.gf .track.sl-t[data-id="${id}"] .rg-n`); return n ? n.textContent.trim() : ''; }, id);
   const close = async () => { await click('.group.sleeve.gf [data-act="gfclose"]'); await page.waitForTimeout(300); return !(await page.$('.group.sleeve.gf')); };
+  // Nothing on the page behind moves as an album closes: page scroll, the shelf rows and the color field are sampled every frame
+  // from the close tap until 1.6 s after, against where they were before the album opened. Returns the worst shift in px.
+  const where = async g => { if (g) { await page.evaluate(t => { const e = document.querySelector(t); if (e) e.scrollIntoView({ block: 'center' }); dispatchEvent(new Event('scroll')); }, tile(g)); await page.waitForTimeout(400); await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); } return where0(); };
+  const where0 = () => page.evaluate(() => { const y = Math.round(scrollY), rows = [...document.querySelectorAll('.hx .hxrow')].map(r => Math.round(r.getBoundingClientRect().top + scrollY)),
+    m = document.querySelector('.hx .hxbg>.hmesh'), mt = m ? Math.round(m.getBoundingClientRect().top + scrollY) : null, mo = m ? +getComputedStyle(m).opacity : null; return { y, rows, mt, mo }; });
+  const watchClose = async (w0, now) => { await page.evaluate(() => { const S = window.__sh = []; const f = () => { const m = document.querySelector('.hx .hxbg>.hmesh');
+      S.push({ y: Math.round(scrollY), rows: [...document.querySelectorAll('.hx .hxrow')].map(r => Math.round(r.getBoundingClientRect().top + scrollY)), mt: m ? Math.round(m.getBoundingClientRect().top + scrollY) : null, mo: m ? +getComputedStyle(m).opacity : null, gf: !!document.querySelector('.group.sleeve.gf') });
+      if (S.length < 200 && !window.__shStop) requestAnimationFrame(f); }; window.__shStop = 0; requestAnimationFrame(f); });
+    const shut = await close(); const got = now ? await now() : null; await page.waitForTimeout(1300); const S = await page.evaluate(() => { window.__shStop = 1; return window.__sh; });
+    const after = S.filter(s => !s.gf); let dy = 0, dr = 0, dm = 0, mo = 1;
+    for (const s of after) { dy = Math.max(dy, Math.abs(s.y - w0.y)); if (s.rows.length === w0.rows.length) s.rows.forEach((t, i) => { dr = Math.max(dr, Math.abs(t - w0.rows[i])); }); else dr = 999;
+      if (s.mt != null && w0.mt != null) dm = Math.max(dm, Math.abs(s.mt - w0.mt)); if (s.mo != null) mo = Math.min(mo, s.mo); }
+    return { got, shut, frames: after.length, ys: process.env.SHY ? [w0.y + '/' + w0.mt, ...S.map(s => (s.gf ? 'o' : '') + s.y + '/' + s.mt)].join(' ') : undefined, scroll: dy, rows: dr, field: dm, fieldMinOpacity: Math.round(mo * 100) / 100 }; };
+  const still = (name, r, w0) => need(name, r.shut && r.frames > 0 && r.scroll <= 1 && r.rows <= 1 && r.field <= 1 && (w0.mo == null || r.fieldMinOpacity >= w0.mo - 0.1), r);
   try {
   await load();
   if (!process.env.SKIPALB) {
@@ -358,6 +372,8 @@ async function flows(browser, base) {
     let h = 0; const s = c.backgroundImage + '|' + [...m.children].map(e => e.getAttribute('style') || '').join('|'); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return { top: Math.round(r.top), h }; });
   await page.evaluate(() => window.scrollTo(0, 700)); await page.waitForTimeout(500);
   const mesh0 = await meshAt();
+  { const w0 = await where('a0g1'); if (await open('a0g1')) still('nothing moves behind as an album closes', await watchClose(w0), w0); else need('album opens (a0g1)', false); }
+  const wA = await where(A);
   need('album opens', await open(A));
   await rate(t0, 7); need('rating saved', ((await mark(t0)) || {}).r === 7, await mark(t0)); need('rating shows on the song', (await rowNum(t0)) === '7', await rowNum(t0));
   await rate(t0, 8.5); need('re-rating saved', ((await mark(t0)) || {}).r === 8.5, await mark(t0)); need('re-rating shows', (await rowNum(t0)) === '8.5', await rowNum(t0));
@@ -379,10 +395,10 @@ async function flows(browser, base) {
   await click('.rater [data-act="romit"]', false); const om2 = !!((await mark(t0)) || {}).x;
   await click('.rater [data-act="rclose"]');
   need('Leave out of avg toggles', om1 && !om2, { om1, om2 });
-  { const pools = () => page.evaluate(() => [...document.querySelectorAll('.hx .hmesh:not(.hghost) .fl')].map(n => n.getAnimations().map(a => Math.round((a.currentTime || 0) - (a.effect.getTiming().delay || 0)))));
+  { const pools = () => page.evaluate(() => [...document.querySelectorAll('.hx .hmesh:not(.hghost) .fl')].map(n => n.getAnimations().filter(a => a.animationName).map(a => Math.round((a.currentTime || 0) - (a.effect.getTiming().delay || 0)))));
     await page.evaluate(() => renderSoon()); await page.waitForTimeout(400);   /* a background update under the album, so the page behind is redrawn on close */
     const p1 = await pools(); await page.evaluate(() => document.querySelectorAll('.hx .hmesh .fl').forEach(n => n._old = 1));
-    need('album closes', await close()); const p2 = await pools(); 
+    const wc = await watchClose(wA, pools); need('album closes', wc.shut); const p2 = wc.got; delete wc.got; still('nothing moves behind after rating and a background update', wc, wA); 
     // the page behind redraws on close; its drifting color pools must carry on from where they were (each animation, not only the first)
     // every pool and every animation on it moved on by the same time; a restart would put them out of step
     const ds = p1.length && p2.length === p1.length ? p1.flatMap((a, i) => a.map((t, k) => (p2[i][k] || 0) - t)) : [];
@@ -395,9 +411,9 @@ async function flows(browser, base) {
       setTimeout(() => { const mid = getComputedStyle(b).getPropertyValue('--fbc').trim(); setTimeout(() => { const end = getComputedStyle(b).getPropertyValue('--fbc').trim(); h.style.setProperty('--hc0', old); r({ was, mid, end }); }, 1500); }, 250); }));
     need('artist colors glide to new ones', !!g && g.mid !== g.was && g.mid !== g.end && /255, 0, 0/.test(g.end), g); }
   // Mark all heard on another album
-  if (await open('a0g4')) { await click('.group.sleeve.gf [data-act="grpall"]');
+  { const w4 = await where('a0g4'); if (await open('a0g4')) { await click('.group.sleeve.gf [data-act="grpall"]');
     need('Mark all heard checks every song', await page.evaluate(() => S.music[0].groups[4].items.every(i => (S.marks[i.id] || {}).done)));
-    await close(); }
+    still('nothing moves behind after Mark all heard', await watchClose(w4), w4); } }
   // things that finish in the background (song lengths from Apple, photos, sync) only patch an open album, never redraw the page under it
   if (await open('a0g5')) { const r = await page.evaluate(async () => { const g = S.music[0].groups[5], rf = window.renderFull; let full = 0; window.renderFull = function () { full++; return rf.apply(this, arguments); };
       g.items.forEach((i, k) => { i.ms = 180000 + k * 1000; }); renderSoon(); await new Promise(r => setTimeout(r, 400)); window.renderFull = rf; return { full, open: !!document.querySelector('.group.sleeve.gf') }; });
