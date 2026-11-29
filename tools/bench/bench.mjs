@@ -452,6 +452,16 @@ async function flows(browser, base) {
       await close(); } }
   // RM=1 (reduced motion): what still moves with an album open, the page behind included (logged, not judged)
   if (process.env.RM && await open('a0g2')) { await page.waitForTimeout(1500); console.log('  RM moving:', JSON.stringify(await page.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').map(a => { const t = a.effect && a.effect.target, T = a.effect && a.effect.getTiming(); return (a.animationName || a.transitionProperty || 'script') + ' on ' + (t ? (t.className && t.className.baseVal == null ? String(t.className).split(' ')[0] : t.tagName) : '?') + (T && T.iterations === Infinity ? ' (endless)' : ''); })))); await close(); }
+  // no cover / a cover that fails to load: the shelf tile and the open album still show something (initial or color), and nothing throws
+  { await page.evaluate(b => { const G = S.music[0].groups; G[3].img = ''; G[4].img = b + '/__art/missing-cover.jpg'; render(); }, base); await page.waitForTimeout(1200);
+    const look = g => page.evaluate(g => { const t = document.querySelector('.hxsl[data-g="' + g + '"] .hxc'); if (!t) return null; const cs = getComputedStyle(t), im = t.querySelector('img');
+      return { w: Math.round(t.getBoundingClientRect().width), bg: cs.backgroundColor + ' ' + cs.backgroundImage.slice(0, 40), img: im ? { ok: im.complete && im.naturalWidth > 0, shown: getComputedStyle(im).display !== 'none' && getComputedStyle(im).visibility !== 'hidden' } : null, text: t.textContent.trim().slice(0, 4) }; }, g);
+    const N = await look('a0g3'), F = await look('a0g4'); if (process.env.SHOTS) { await page.evaluate(() => document.querySelector('.hxsl[data-g="a0g3"]').scrollIntoView({ block: 'center' })); await page.waitForTimeout(400); await page.screenshot({ path: path.join(OUT, 'nocover-shelf.png') }); }
+    const blank = x => !x || !x.w || (x.img && x.img.shown && !x.img.ok);   // a broken picture still showing is the failure
+    need('no cover / failed cover: the shelf tile shows a stand-in, not a broken picture', !blank(N) && !blank(F), { N, F });
+    for (const g of ['a0g3', 'a0g4']) if (await open(g)) { await page.waitForTimeout(900); if (process.env.SHOTS) await page.screenshot({ path: path.join(OUT, 'nocover-open-' + g + '.png') });
+      const r = await page.evaluate(() => { const el = document.querySelector('.group.sleeve.gf'); return { open: !!el, broken: el ? [...el.querySelectorAll('img')].filter(i => i.complete && !i.naturalWidth && getComputedStyle(i).display !== 'none' && i.getBoundingClientRect().width > 0).length : -1 }; });
+      need(`no cover / failed cover: the album opens with no broken picture (${g})`, r.open && r.broken === 0, r); await close(); } }
   // the Deluxe edition shows its extra songs, and back
   if (await open('a0g7')) { const rows = () => page.evaluate(() => document.querySelectorAll('.group.sleeve.gf .gf-rs .track.sl-t').length);
     // what the open jacket shows: its pictures (cover, print, the record's label), its color, and anything the swap left behind
