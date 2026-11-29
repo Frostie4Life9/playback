@@ -440,6 +440,22 @@ async function flows(browser, base) {
       g.items.forEach((i, k) => { i.ms = 180000 + k * 1000; }); renderSoon(); await new Promise(r => setTimeout(r, 400)); window.renderFull = rf; return { full, open: !!document.querySelector('.group.sleeve.gf') }; });
     need('a background update under an open album patches it (no page redraw)', r.full === 0 && r.open, r);
     need('the page catches up after closing', (await close()) && await page.evaluate(() => !document.querySelector('.group.sleeve.gf'))); }
+  // sync failing, slow, bringing a newer log, or needing a choice, all with an album open: the album is only patched, never a page redraw under it
+  { const SH = 'https://sync.bench.invalid'; let mode = 'fail';
+    await page.route(SH + '/**', async r => { if (mode === 'fail') return r.abort();
+      if (mode === 'slow') { await new Promise(z => setTimeout(z, 2500)); return r.fulfill({ status: 503, body: '' }).catch(() => {}); }
+      const j = await page.evaluate(() => Object.assign(JSON.parse(JSON.stringify(S)), { mtime: (S.mtime || 0) + 5000 })); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(j) }); });
+    const res = {};
+    for (const m of ['fail', 'slow', 'newer', 'choice']) { mode = m;
+      if (!(await open('a0g5'))) { res[m] = 'album did not open'; continue; }
+      res[m] = await page.evaluate(async ([m, SH]) => { const rf = window.renderFull; let full = 0; window.renderFull = function () { full++; return rf.apply(this, arguments); };
+        SY.url = SH; SY.key = 'bench'; SY.last = m === 'choice' ? (S.mtime || 1) - 1 : (S.mtime || 0); SYS.status = 'idle';
+        try { await pull(); } catch (e) {} await new Promise(r => setTimeout(r, 500));
+        const st = SYS.status; window.renderFull = rf; SY.url = ''; SY.key = ''; SYS.status = 'off'; SYS.remote = null; return { full, st, open: !!document.querySelector('.group.sleeve.gf') }; }, [m, SH]);
+      await close(); await page.waitForTimeout(400); }
+    await page.unroute(SH + '/**'); await page.evaluate(() => { saveSync(); render(); }); await page.waitForTimeout(400);
+    const want = { fail: 'error', slow: 'error', newer: 'ok', choice: 'conflict' };
+    need('sync failing, slow, newer or needing a choice under an open album: no page redraw', Object.entries(res).every(([m, r]) => r && r.full === 0 && r.open && r.st === want[m]), res); }
   // a long title and a 34-song album: the jacket's title, list and record stay inside the sleeve, nothing scrolls sideways
   { await page.evaluate(() => { const g = S.music[0].groups[1]; g.title = 'The Incredibly Long and Winding Title of an Album That Goes On (Expanded Anniversary Remaster)';
       for (let t = g.items.length; t < 34; t++) g.items.push({ id: g.id + 't' + t, title: 'A very long song title number ' + (t + 1) + ' (feat. Somebody, Somebody Else and the Orchestra)' }); render(); });
@@ -553,6 +569,23 @@ async function flows(browser, base) {
       await close(); } }
   }
   await page.setViewportSize({ width: 430, height: 932 });
+  // Settings: flip every switch and segmented control to a value other than its current one, reload, and each one reads back.
+  // Runs last: it leaves Lite mode on and Motion off.
+  { const SET = ['impsrc', 'phtog', 'phdef', 'plsrc', 'litepick', 'pvmotion', 'bkevery'];
+    const goSet = async () => { await page.evaluate(() => { UI.view = 'settings'; render(); }); await page.waitForTimeout(700); };
+    const read = () => page.evaluate(SET => Object.fromEntries(SET.map(a => { const bs = [...document.querySelectorAll(`[data-act="${a}"][aria-pressed]`)];
+      if (!bs.length) return [a, null]; if (bs.length === 1) return [a, bs[0].getAttribute('aria-pressed')]; const on = bs.find(b => b.getAttribute('aria-pressed') === 'true'); return [a, on ? on.dataset.v || '' : '?']; })), SET);
+    await goSet(); const want = {};
+    for (const a of SET) { const v = await page.evaluate(a => { const bs = [...document.querySelectorAll(`[data-act="${a}"][aria-pressed]`)]; if (!bs.length) return null;
+        const b = bs.length === 1 ? bs[0] : bs.find(b => b.getAttribute('aria-pressed') !== 'true' && b.dataset.v !== 'auto' && b.dataset.v !== '') || bs.find(b => b.getAttribute('aria-pressed') !== 'true');
+        b.click(); return bs.length === 1 ? null : b.dataset.v || ''; }, a); await page.waitForTimeout(350);
+      const now = (await read())[a]; want[a] = v == null ? now : v; }
+    const before = await read(); await page.waitForTimeout(1500);   // saves are debounced
+    await page.evaluate(() => sessionStorage.setItem('__seeded', '1')); await load(); await goSet(); const after = await read();
+    const flipped = SET.filter(a => want[a] != null && before[a] === want[a]), lost = SET.filter(a => after[a] !== before[a]);
+    need('Settings: every switch takes the tap', flipped.length === SET.length, { want, before });
+    need('Settings: every switch survives a reload', !lost.length, { lost, before, after });
+    await page.evaluate(() => { UI.view = null; render(); }); await page.waitForTimeout(400); }
   } catch (e) { fails.push(crashed ? crashed + ' (last step after: ' + (ok[ok.length - 1] || 'start') + ')' : 'stopped: ' + String(e.message).split('\n')[0].slice(0, 160)); }
   if (process.env.RM) { const M = await page.evaluate(() => window.__rm).catch(() => null); console.log('  RM: animations that still move with reduced motion on (name on element [properties]: samples)');
     for (const [k, v] of Object.entries(M || {}).sort((a, b) => b[1] - a[1])) console.log('   ', k + ':', v); }
