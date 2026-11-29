@@ -3507,6 +3507,9 @@ html.lite .hx .hxfp{-webkit-backdrop-filter:none;backdrop-filter:none;background
   /* 2026.11.28-p: the cover is printed as ONE picture across the whole open jacket, zoomed in a little (2.3 panels wide, centered on the
      spread), placed in the jacket's own width so both halves line up exactly at the crease */
   .gf.jk2{--jz:calc(var(--jw,calc(100vw - 56px)) * 2.3)}
+  /* (the 2026.11.22-a sizes below were for the older, wider panels; each half was scaled to that width, so they didn't meet at the crease) */
+  .gf.phs.pg.jk2 .gf-lf{background-size:auto,var(--jz) auto,auto;background-position:0 0,calc((var(--jw,calc(100vw - 56px)) * 2 - var(--jz)) / 2) center,0 0}
+  .gf.phs.pg.jk2 .gf-r{background-size:auto,var(--jz) auto,auto;background-position:0 0,calc((var(--jw,calc(100vw - 56px)) * 2 - var(--jz)) / 2 - var(--jw,calc(100vw - 56px))) center,0 0}
   .gf.jk2 .gf-lf{background:linear-gradient(165deg,color-mix(in srgb,var(--jk) 70%,transparent),color-mix(in srgb,var(--jk) 82%,transparent) 75%),var(--art,none) calc((var(--jw,calc(100vw - 56px)) * 2 - var(--jz)) / 2) center/var(--jz) auto no-repeat,var(--jk)}
   .gf.jk2 .gf-r{background:linear-gradient(165deg,color-mix(in srgb,var(--jk) 70%,transparent),color-mix(in srgb,var(--jk) 82%,transparent) 75%),var(--art,none) calc((var(--jw,calc(100vw - 56px)) * 2 - var(--jz)) / 2 - var(--jw,calc(100vw - 56px))) center/var(--jz) auto no-repeat,var(--jk)}
   /* fitting a square: a tighter header and rows */
@@ -4975,6 +4978,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.28-q', note:'The cover photo inside an open album now really is one picture across the whole jacket: the last update was being overruled by an older setting, so the two halves still didn\'t meet at the crease.'},
   {v:'2026.11.28-p', note:'The cover photo printed inside an open album is now one picture spread across the whole jacket, zoomed in a little, instead of looking split at the crease. On a computer, rating a song for the first time sends a little spark from its row across the spine to its groove on the record peeking out of the left page, and the groove lights as it lands.'},
   {v:'2026.11.28-o', note:'The little records peeking out of each artist sleeve in All artists are now kept on your phone as ready-made pictures, one for each look an artist can be dealt, so after a few opens they come straight back instead of being drawn again every start. They also survive updates now, and a record is only redrawn once its cover colors are really in, not at every color read.'},
   {v:'2026.11.28-n', note:'A small follow-up to the last update: the color field behind an open album is now pinned in the first frame of the opening rather than in the tap itself, so opening an album never has to measure the page twice.'},
