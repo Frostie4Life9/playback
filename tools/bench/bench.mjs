@@ -583,6 +583,19 @@ async function flows(browser, base) {
     need('Liner notes: still there after close and reopen', (await open('a0g5')) && (await page.evaluate(() => (document.querySelector('.group.sleeve.gf .gf-ln blockquote') || {}).textContent)) === txt);
     await close(); }
   else need('Liner notes: album opens', false);
+  // Friends on the insert card (-r): with friends who rated the album, the album's rating card pins each one's face above the slider at their score, with their average under the numbers
+  await page.evaluate(() => { UI.view = null; render(); }); await page.waitForTimeout(900);
+  if (await open('a0g4')) { const fr = await page.evaluate(async () => { const a = S.music[0], g = a.groups[4], { k, t } = accKeys(a, g); window.__acc = { token: ACC.token, me: ACC.me, rows: ACX.rows };
+      ACC.token = 'bench'; ACC.me = { uid: 'me', name: 'Me' }; ACX.rows = { ['music:' + a.id]: [{ uid: 'f1', name: 'Mia', r: 8, k, t }, { uid: 'f2', name: 'Sam', r: 6.5, k, t }, { uid: 'f3', name: 'Jo', r: 8, k, t }] };
+      const b = document.querySelector('.group.sleeve.gf .sl-rate.gfr'); if (!b) return { btn: false }; b.click(); await new Promise(r => setTimeout(r, 900));
+      const rt = document.querySelector('.group.sleeve.gf .rater'), pins = rt ? [...rt.querySelectorAll('.rt-fp')] : [], rail = rt && rt.querySelector('.rt-rail').getBoundingClientRect();
+      const at = pins.map(p => { const R = p.getBoundingClientRect(); return Math.round((R.left + R.width / 2 - rail.left) / rail.width * 9 + 1); });
+      const out = { btn: true, rater: !!rt, pins: pins.length, at, line: (rt && rt.querySelector('.rt-frl') || {}).textContent || '', stacked: pins.length === 3 && Math.abs(pins[0].getBoundingClientRect().top - pins[1].getBoundingClientRect().top) >= 18 };
+      return out; });
+    if (process.env.SHOTS) await page.screenshot({ path: path.join(OUT, 'friends-card.png') });
+    await page.evaluate(async () => { const c = document.querySelector('.group.sleeve.gf .rater [data-act="rclose"]'); if (c) c.click(); await new Promise(r => setTimeout(r, 500)); ACC.token = __acc.token; ACC.me = __acc.me; ACX.rows = __acc.rows; });
+    need('Friends on the insert card: a face per friend at their score, stacked on a shared score, with their average', fr.rater && fr.pins === 3 && fr.at[0] === 8 && fr.at[1] === 8 && Math.abs(fr.at[2] - 6.5) <= .5 && /avg 7\.5/.test(fr.line) && /Mia/.test(fr.line) && fr.stacked, fr);
+    await close(); }
   // Compare two albums (-m): from History, two rated albums side by side with their groove maps and the songs head to head; either side can be changed; a record opens its album
   { await page.evaluate(() => { UI.view = 'history'; render(); }); await page.waitForTimeout(700); const there = await click('[data-act="view"][data-v="compare"]', false); await page.waitForTimeout(1400);
     const c = await page.evaluate(() => { const s = document.querySelector('.pvcmp'); if (!s) return { view: false };

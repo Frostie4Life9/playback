@@ -45,6 +45,7 @@ If a step is over, fix it or say why before pushing. Tap times jitter ±15 ms on
 - Give new features motion automatically. Respect reduced motion.
 - **The album must always look like a real vinyl:** records stay sleeved and only peek out of the outer edges, never lying on an inside panel, and the inside panels are printed card. The cover art printed faintly on the card is wanted; it shouldn't look see-through like frosted glass.
 - Never animate a blur (filter or backdrop-filter), in CSS keyframes or script. The bench lints for it.
+- Don't add `:has()` rules to sleeve or rating-card CSS. In 2026.11.29-r, one `:has(.x[style*=…])` on the rating card stopped the color pools carrying on through a close in WebKit (2 of 2 runs; gone once it was a plain class). Set a class in the markup instead.
 - The phone is the main target. Avoid big blurs, backdrop filters and large composited layers on phones: iPhone Safari silently reloads the page when it runs out of graphics memory.
 
 ## Notes

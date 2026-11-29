@@ -4001,6 +4001,18 @@ html.lite .pvdg{background:rgb(10 12 12 / .55)}
   .cm-list li{animation:pvRise .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.25s + var(--i) * 30ms)}}
 .pvnoanim .cm-rec,.pvnoanim .cm-g,.pvnoanim .cm-list li{animation:none}
 @media (max-width:760px){.cm-top{gap:12px}.cm-c{padding:6px 8px;gap:6px}.cm-c b{font-size:12.5px}.cm-lh,.cm-list li{grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);gap:6px}.cm-list{padding:12px 10px}}
+/* 2026.11.29-r: friends pinned on the insert card's slider */
+.rater.hasfr .rt-wrap{margin-top:30px}
+.rt-frs{position:absolute;inset:0;pointer-events:none}
+.rt-fp{position:absolute;left:var(--fp);bottom:10px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;z-index:calc(10 - var(--s))}
+.rt-fp::after{content:"";width:2px;height:calc(8px + var(--s) * 22px);background:color-mix(in srgb,currentColor 35%,transparent);border-radius:2px}
+.rater.hasfr.frst .rt-wrap{margin-top:52px}
+.rt-fp .fav{width:20px;height:20px;font-size:10px;box-shadow:0 0 0 2px var(--surface)}
+.rt-frl{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-top:6px;font-size:12px;color:var(--muted)}
+.rt-frl .rt-frk{font:600 10px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.rt-frl b{color:var(--ink);font-variant-numeric:tabular-nums}
+.gf .rt-fp .fav{box-shadow:0 0 0 2px color-mix(in srgb,var(--ink) 14%,transparent)}
+@media (prefers-reduced-motion:no-preference){.rater.rt-in .rt-fp{animation:rtFp .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.18s + var(--i) * 50ms)}@keyframes rtFp{from{opacity:0;translate:0 -10px}}}
 /* 2026.11.29-q: liner notes printed on the inside card */
 .gf-ln{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:10px calc(var(--P,0px) * .07) 4px;padding:10px 0 2px;align-self:stretch;border-top:1px solid color-mix(in srgb,currentColor 22%,transparent);min-width:0;max-width:100%}
 .gf-lnk{font:600 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;opacity:.62}
@@ -5141,6 +5153,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.29-r', note:'Friends on the rating card: when you rate an album your friends have rated, each of them shows as a little face pinned above the slider at their score, with their average and names under the numbers, so you can see where you land next to them.'},
   {v:'2026.11.29-q', note:'Liner notes: inside an album, under its title, tap + Add a liner note and write one line about the record (up to 120 letters). It\'s printed on the inside card like real liner notes, typing itself in as you save. The Deluxe keeps its own.'},
   {v:'2026.11.29-p', note:'New on History: a Listening calendar. Each day you rated an album, finished a single, relistened or watched a film is a little record on that month\'s calendar (a number when there was more than one). Tap a day to see what it was and open it; the arrows walk the months.'},
   {v:'2026.11.29-o', note:'New on History: Spin something. Tap it and Playback picks an album you rated high but haven\'t come back to in the longest while; Another deals a different one, Open it takes you there.'},
@@ -14221,12 +14234,19 @@ function acolFor(key,url,g){const c=ACOL[key];if(c)return c;if(c!==''&&url)acolR
 /* ---------- the rating slider ----------
    Drag (or tap) along the line: 1 to 10 in half steps. The number follows your finger and the
    rating saves when you let go. Clear removes it; Done closes. */
-function rateMeter(id,label,extra,song){const r=rating(id),om=song&&isOmit(id);
-  return `<div class="rater${UI.rAnim===id?' rt-in':''}" role="group" aria-label="Rate ${esc(label)}" style="--p:${((r||5)-1)/9*100}%">
+/* 2026.11.29-r: FRIENDS ON THE INSERT CARD. The album's rating card shows each friend who rated it as a little face pinned
+   above the slider at their score (faces on the same score stack), with their average and names in a line under the numbers. */
+function frRowsG(a,g,dx){if(!accOn()||!RATEABLE.includes(g.kind))return [];const{k,t}=accKeys(a,g),sf=dx?'~dx':'';return accRowsFor('music:'+a.id,k?k+sf:'',t+sf)}
+function rtFriends(fr){if(!fr||!fr.length)return {pins:'',line:''};const at={},L=fr.slice(0,8);
+  const pins=L.map((x,i)=>{const w=accWho(x),k=String(x.r),st=at[k]=(at[k]||0)+1;return `<i class="rt-fp" style="--fp:${((x.r-1)/9*100).toFixed(2)}%;--s:${st-1};--i:${i}" title="${esc(x.name)}: ${esc(fmt(x.r))}"><i class="fav${accPicOf(w)?' pic':''}" style="--h:${accHueOf(w)}">${accFace(w)}</i></i>`}).join('');
+  const avg=fr.reduce((t,x)=>t+x.r,0)/fr.length;
+  return {st:Object.values(at).some(n=>n>1),pins:`<span class="rt-frs" aria-hidden="true">${pins}</span>`,line:`<div class="rt-frl"><span class="rt-frk">Friends</span>${fr.length>1?`<b>avg ${avg.toFixed(1)}</b>`:''}<span>${L.map(x=>`${esc(x.name)} <b>${esc(fmt(x.r))}</b>`).join(' · ')}${fr.length>L.length?' · +'+(fr.length-L.length):''}</span></div>`}}
+function rateMeter(id,label,extra,song,fr){const r=rating(id),om=song&&isOmit(id),F=rtFriends(fr);
+  return `<div class="rater${UI.rAnim===id?' rt-in':''}${F.pins?' hasfr':''}${F.st?' frst':''}" role="group" aria-label="Rate ${esc(label)}" style="--p:${((r||5)-1)/9*100}%">
     <div class="rt-top"><span class="rt-l">${esc(label)}</span>${song&&song.a&&plSrc()!=='am'?`<button type="button" class="rt-play" data-act="songplay" data-a="${esc(song.a)}" data-g="${esc(song.g)}" data-id="${esc(id)}" aria-label="Play ${esc(label)} on Spotify" title="Play this song on Spotify">${ICO_PLAY}<span>Play</span></button>`:''}<b class="rt-v">${r?fmt(r):'\u2013'}</b></div>
-    <div class="rt-wrap"><div class="rt-rail" aria-hidden="true"><i class="rt-fill"></i><i class="rt-thumb"></i></div>
+    <div class="rt-wrap"><div class="rt-rail" aria-hidden="true"><i class="rt-fill"></i>${F.pins}<i class="rt-thumb"></i></div>
       <input class="rt-s${r?'':' unset'}" type="range" min="1" max="10" step="0.5" value="${r||5}" data-rate="${id}" aria-label="Rating for ${esc(label)}, out of 10"></div>
-    <div class="rt-ticks" aria-hidden="true">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<span>${n}</span>`).join('')}</div>
+    <div class="rt-ticks" aria-hidden="true">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<span>${n}</span>`).join('')}</div>${F.line}
     <div class="rt-foot">${r?`<button class="link" data-act="rclear" data-id="${id}">Clear</button>`:'<span class="rt-hint">Drag or tap to rate</span>'}${song?`<button type="button" class="rt-om" data-act="romit" data-id="${id}" aria-pressed="${om}">${om?'Left out of avg':'Leave out of avg'}</button>`:''}<button class="link rt-done" data-act="rclose">Done</button></div>
     ${extra||''}
   </div>`}
@@ -14618,7 +14638,7 @@ function albumBar(g,a,full,n,gfm){
   </div>
   ${can&&(d!==null||rn)?`<p class="sl-note">${rn?rn+' of '+its.length+' songs rated':''}${d===null?'':` \u00b7 <span class="diff ${Math.abs(d)<.05?'even':d>0?'up':'down'}">${Math.abs(d)<.05?'same as the songs':(d>0?'+':'\u2212')+f1(Math.abs(d))+' vs the songs'}</span>`} \u00b7 <a class="link" href="${esc(rymSearchUrl(a,g))}" target="_blank" rel="noopener">Find on RYM</a></p>`:can?`<p class="sl-note"><a class="link" href="${esc(rymSearchUrl(a,g))}" target="_blank" rel="noopener">Find on RYM</a></p>`:''}
   ${can&&r?reviewHtml(rid):''}
-  ${can&&UI.rOpen===rid?rateMeter(rid,(dx?dxName(g):g.title)):''}`}
+  ${can&&UI.rOpen===rid?rateMeter(rid,(dx?dxName(g):g.title),'',null,frRowsG(a,g,dx)):''}`}
 /* the review under an album's rating: a button to write one, the review itself, or the box to edit it. An earlier listen is view only. */
 function reviewHtml(rid){
   const rv=reviewOf(rid),ro=LSV!==null;
@@ -15025,7 +15045,7 @@ function gfRateBar(g,a,full,n,v){const {dx,its,rid,rn,r,avg,d,what}=v,f1=x=>x.to
   ${/* 2026.11.21-m: the song average moved out of the album pill (where it read like the album's own score) to its own line
        heading the song list, with how many are rated and how the album compares */''}
   <div class="gfr-songs" aria-label="Songs: ${rn?'average '+f1(avg):'none rated yet'}"><span class="gfr-sl">Songs</span>${rn?`<b>${f1(avg)}</b><span class="gfr-sa">avg</span>`:''}<span class="gfr-sn">${(()=>{const om=its.filter(i=>isOmit(i.id)).length;return (rn?rn+' of '+(its.length-om)+' rated':'None rated yet')+(om?' \u00b7 '+om+' left out':'')})()}</span>${dl?`<em class="${dir}">${arr}album ${dl}</em>`:'<em class="gfr-nil" aria-hidden="true">album +0.0 vs songs</em>'}</div>
-  ${UI.rOpen===rid?rateMeter(rid,(dx?dxName(g):g.title)):''}`}
+  ${UI.rOpen===rid?rateMeter(rid,(dx?dxName(g):g.title),'',null,frRowsG(a,g,dx)):''}`}
 /* THE INSIDE LEFT OF THE OPEN ALBUM: what the album has been to you. Plays, where it ranks among this artist's records,
    its best and weakest songs, every listen, your review, friends' scores, and the links (share, RYM, listen list). */
 /* 2026.11.29-q: LINER NOTES. Your own short line (up to 120 letters), printed on the album's inside card like a line of liner
