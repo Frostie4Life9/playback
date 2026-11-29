@@ -3952,6 +3952,27 @@ html.lite .pvdg{background:rgb(10 12 12 / .55)}
 .pvnoanim .hy-g i.hy-on{animation:none}
 .hy-m{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.08em;color:rgb(255 255 255 / .7);max-width:calc(53 * 16px)}
 .hy-f{display:flex;gap:10px 22px;flex-wrap:wrap;align-items:center}.hy-f .pvsm{flex:1 1 260px}.hy-f .pvmono{font-size:12px}.hy-f b{font-size:15px}
+/* 2026.11.29-l: Year in records */
+.yr{flex:1 1 100%;gap:14px;padding:22px 24px;min-width:0}
+.yr-b{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:20px 32px;align-items:start}
+.yr-l{display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center}
+.yr-rec{width:100%;max-width:240px;aspect-ratio:1;filter:drop-shadow(0 10px 18px rgb(0 0 0 / .35))}
+.yr-y{font:800 22px Archivo,var(--display);letter-spacing:-.02em}.yr-n{font:600 7px var(--mono);letter-spacing:.1em}
+.yr-r{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px 26px;min-width:0}
+.yr-r>div{display:flex;flex-direction:column;gap:8px;min-width:0}
+.yr-a{display:flex;align-items:center;gap:12px;border:0;background:none;padding:2px 0;color:inherit;text-align:left;cursor:pointer;min-width:0}
+.yr-a>span:not(.pvslv):not(.pvpill){flex:1;min-width:0;display:flex;flex-direction:column}.yr-a b,.yr-s b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yr-s{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;counter-reset:yr}
+.yr-s li{display:flex;align-items:center;gap:10px;counter-increment:yr}.yr-s li::before{content:counter(yr);font:600 12px var(--mono);opacity:.6;width:14px}
+.yr-s li>span:first-child{flex:1;min-width:0;display:flex;flex-direction:column}.yr-s .pvmono{font-size:15px;font-weight:700}
+.yr-t b{font:800 24px/1.1 Archivo,var(--display)}
+@media (prefers-reduced-motion:no-preference){
+  .yr .yr-rec{animation:yrSpin 1.4s cubic-bezier(.2,.8,.2,1) both .15s}
+  .yr .yr-g{animation:yrGroove .5s ease-out both;animation-delay:calc(.5s + var(--i) * 60ms)}
+  @keyframes yrSpin{from{rotate:-200deg;scale:.85;opacity:0}}
+  @keyframes yrGroove{from{stroke-opacity:0}}}
+.pvnoanim .yr .yr-rec,.pvnoanim .yr .yr-g{animation:none}
+@media (max-width:760px){.yr{padding:18px 16px}.yr-b{grid-template-columns:minmax(0,1fr)}.yr-rec{max-width:200px}}
 /* 2026.11.28-k: On this day: what you rated on today's date in other years */
 .otd{flex:1 1 100%;gap:12px;padding:18px 20px 16px;min-width:0}
 .otd-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.otd-h h3{flex:1;font-size:20px}
@@ -5026,6 +5047,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.29-l', note:'New on History: your year in records. The year you pick is pressed into a record whose grooves are your rating spread (10 on the outside; the more albums got a score, the wider its groove), with your top albums (tap to open), top songs and artist of the year beside it. The record spins in when the page opens.'},
   {v:'2026.11.29-k', note:'On a computer, the open album\'s song list is more compact (slimmer rows, smaller song records), so about twice as many songs show at once.'},
   {v:'2026.11.29-j', note:'On a computer, the yellow "Your album" sticker is gone from the open album, like on the phone: it no longer covers the stat cards. Your album score is still on the record\'s label and the rate button.'},
   {v:'2026.11.29-i', note:'Starting the app after you\'ve rated or changed something is quicker with a big library: the check that links a song shared by two artists does far less repeated work (about 0.7 s less at the start in the bench).'},
@@ -9226,6 +9248,34 @@ function hYear(every){
     <div class="hy-g" role="img" aria-label="${days} days in ${Y} with an album rated">${cols.join('')}</div>
     <div class="hy-m pvmono" aria-hidden="true">${['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'].map(m=>`<span>${m}</span>`).join('')}</div>
     <div class="hy-f"><span class="pvsm">Each dot is a day; a lit dot is an album you rated that day, in its color.</span><span class="pvmono"><b>${days}</b> day${days===1?'':'s'} with a rating</span><span class="pvmono"><b>${best}</b>-day best run</span></div></div>`}
+/* 2026.11.29-l: YEAR IN RECORDS. The year you picked above, pressed into one record: its grooves are your rating spread
+   (the outer groove is 10, the inner 1; the more albums got that score, the wider and brighter the groove), its label is the
+   year in your top album's color. Beside it: your top albums, top songs (from the albums you rated that year) and top artist. */
+function hYir(every){
+  const dated=every.filter(e=>e.d&&hYmd(e.d));if(!dated.length)return '';
+  const yrs=[...new Set(dated.map(e=>+e.d.slice(0,4)))].sort((x,y)=>y-x),Y=yrs.includes(UI.hYr)?UI.hYr:yrs[0];
+  const L=dated.filter(e=>+e.d.slice(0,4)===Y);if(L.length<2)return '';
+  const tops=L.slice().sort((x,y)=>y.r-x.r||(x.d<y.d?-1:1)).slice(0,3),c0=pvECol(tops[0]);
+  const cnt=Array(11).fill(0);for(const e of L)cnt[Math.max(1,Math.min(10,Math.round(e.r)))]++;const mx=Math.max(1,...cnt);
+  const by=new Map();for(const e of L){if(e.sg)continue;const o=by.get(e.a.id)||{a:e.a,n:0,t:0};o.n++;o.t+=e.r;by.set(e.a.id,o)}
+  const ta=[...by.values()].sort((x,y)=>y.n-x.n||y.t/y.n-x.t/x.n)[0];
+  const seen=new Set(),songs=[];for(const e of L){const its=e.dx?(e.g.items||[]):stdItems(e.g);
+    for(const i of its){const r=avgR(i.id),k=canonK(i.id);if(!r||seen.has(k))continue;seen.add(k);songs.push({t:songShow(i).t||i.title,r,a:e.a.name,ar:e.r})}}
+  songs.sort((x,y)=>y.r-x.r||y.ar-x.ar);const ts=songs.slice(0,3);
+  const rings=[];for(let k=10;k>=1;k--){const j=10-k,rad=94-j*5.2,f=cnt[k]/mx;
+    rings.push(`<circle class="yr-g" cx="100" cy="100" r="${rad.toFixed(1)}" style="--i:${j}" stroke-width="${(cnt[k]?1.2+f*3:0.6).toFixed(2)}" stroke-opacity="${(cnt[k]?.3+f*.7:.12).toFixed(2)}"><title>${cnt[k]} rated ${k}</title></circle>`)}
+  const ink=pvInk(c0),avg=L.reduce((t,e)=>t+e.r,0)/L.length;
+  const rec=`<svg class="yr-rec" viewBox="0 0 200 200" role="img" aria-label="${Y} pressed into a record: ${L.length} rated, ${[10,9,8,7,6,5,4,3,2,1].filter(k=>cnt[k]).map(k=>cnt[k]+' rated '+k).join(', ')}">
+      <circle cx="100" cy="100" r="99" fill="#0d0b0b"/><g fill="none" stroke="${c0}">${rings.join('')}</g>
+      <circle cx="100" cy="100" r="38" fill="${c0}"/><circle cx="100" cy="100" r="3" fill="#0d0b0b"/>
+      <text x="100" y="94" text-anchor="middle" fill="${ink}" class="yr-y">${Y}</text><text x="100" y="114" text-anchor="middle" fill="${ink}" class="yr-n">${L.length} RATED · ${avg.toFixed(1)}</text></svg>`;
+  const alb=tops.map(e=>`<button type="button" class="yr-a" data-act="hgo" data-a="${esc(e.a.id)}" data-g="${esc(e.g.id)}" data-dx="${e.dx?1:''}" aria-label="${esc(e.title)} by ${esc(e.a.name)}, ${fmt(e.r)}">${pvSleeve(40,e.art,pvECol(e),e.title)}<span><b>${esc(e.title)}</b><span class="pvsm">${esc(e.a.name)}</span></span>${pvPill(e.r,pvECol(e))}</button>`).join('');
+  const sng=ts.map(x=>`<li><span><b>${esc(x.t)}</b><span class="pvsm">${esc(x.a)}</span></span><span class="pvmono">${esc(fmt(x.r))}</span></li>`).join('');
+  return `<div class="pvdg pvcard yr pvrise" style="--d:3"><div class="hy-h"><h3 class="pvh3">${Y} in records</h3><span class="pvmono pvmut">your year, pressed</span></div>
+    <div class="yr-b"><div class="yr-l">${rec}<p class="pvsm">Each groove is a score, 10 on the outside. The wider it is, the more albums got it.</p></div>
+      <div class="yr-r"><div><span class="pvlab">Top albums</span>${alb}</div>
+        ${ts.length?`<div><span class="pvlab">Top songs</span><ol class="yr-s">${sng}</ol></div>`:''}
+        ${ta?`<div class="yr-t"><span class="pvlab">Artist of the year</span><b>${esc(ta.a.name)}</b><span class="pvsm">${ta.n} album${ta.n===1?'':'s'} rated · ${(ta.t/ta.n).toFixed(1)} average</span></div>`:''}</div></div></div>`}
 /* 2026.11.28-k: ON THIS DAY. What you rated on today's date in an earlier year, newest year first; when nothing landed on the
    exact day, the same week in other years. Tapping one opens it like a History row. */
 function hOnDay(every){
@@ -9286,7 +9336,7 @@ function historyView(){
   return `<section class="pv pvhist${anim?'':' pvnoanim'}" aria-labelledby="hist-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><span class="pvk">${sgs.length?'Albums &amp; singles you rated':'Albums you rated'}</span><h2 id="hist-h" class="pvh">History</h2><p class="pvsub">${esc(line)}</p>
       <div class="pvset-sb">${und?`<button class="pvb pvg" data-act="hsort" data-v="none">+ Add the ${und} missing day${und===1?'':'s'}</button>`:''}<button class="pvb pvg" data-act="expalbums">↓ Export CSV</button></div></div>
-      ${hYear(every)}${hOnDay(every)}</div>
+      ${hYear(every)}${hYir(every)}${hOnDay(every)}</div>
     <div class="htools pvrise" style="--d:3"><label class="pvin pvg htq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="pvsr">Search rated albums</span><input id="hq" type="search" autocomplete="off" placeholder="Search albums &amp; artists" value="${esc(UI.hq||'')}"></label>
       ${pvSeg('hkind',UI.hk,kinds,'Show',false)}
       <label class="pvb pvg hsel"><span class="pvsr">Sort</span><select id="hsortsel" aria-label="Sort">${[['new','Newest'],['old','Oldest'],['high','Highest'],['none','No day first']].map(([v,t])=>`<option value="${v}"${UI.hs===v?' selected':''}>${t}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></label></div>

@@ -534,6 +534,14 @@ async function flows(browser, base) {
   else need('Next record link is there', false);
   await close();
   }
+  // Year in records (-l): History presses the year into a record (10 grooves, the year on its label) with top albums that open, top songs and the artist of the year
+  { const y = await page.evaluate(async () => { UI.view = 'history'; UI.hAnim = true; render(); await new Promise(r => setTimeout(r, 1600)); const c = document.querySelector('.yr');
+      if (!c) return { card: false }; const top = c.querySelector('.yr-a'), H = c.getBoundingClientRect(); return { card: true, grooves: c.querySelectorAll('.yr-g').length, year: (c.querySelector('.yr-y') || {}).textContent, albums: c.querySelectorAll('.yr-a').length,
+        songs: c.querySelectorAll('.yr-s li').length, artist: !!c.querySelector('.yr-t b'), gid: top ? top.dataset.g : '', fits: Math.round(H.right) <= innerWidth + 1, moving: document.getAnimations().filter(a => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('.yr') && a.effect.getTiming().iterations === Infinity).length }; });
+    if (process.env.SHOTS && y.card) { await page.evaluate(() => document.querySelector('.yr').scrollIntoView({ block: 'center' })); await page.waitForTimeout(1800); await page.locator('.yr').screenshot({ path: path.join(OUT, 'yir-phone.png') }); }
+    need('History: the year pressed into a record, with top albums, songs and artist', y.card && y.grooves === 10 && /^\d{4}$/.test(y.year || '') && y.albums >= 2 && y.songs >= 1 && y.artist && y.fits && !y.moving, y);
+    if (y.gid) { await click(`.yr-a[data-g="${y.gid}"]`); await page.waitForTimeout(1500);
+      need('Year in records: a top album opens', await page.evaluate(g => !UI.view && !!(UI.alb && String(UI.alb.g) === g), y.gid)); await close(); } }
   // On this day: an album rated on today's date last year shows on History, and opens from there
   { const r = await page.evaluate(async () => { const g = S.music[0].groups[3], d = new Date(); d.setFullYear(d.getFullYear() - 1);
       const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');

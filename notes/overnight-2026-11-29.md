@@ -103,7 +103,7 @@ Live at the start: **2026.11.28-u** (commit 4083544).
 - [x] build 2026.11.29-j: Skyler's call (morning): the sticker looked wrong with the design, so it's gone on desktop like on the phone. The score stays on the record's label and the rate button. New flow check at 1280/1440/1920. 37b. Desktop: the yellow "Your album" sticker covers the stat cards (Best song) at 1280 and 1440 wide. Board 1 puts it on the inside left; keep it there but clear of the cards (smaller, lower, or the cards stop short of it). Needs a look at the mockup.
 
 ## F. New features (approved; one per build)
-- [ ] 38. Year in records: top albums/songs/artist and your rating spread, as a pressed record.
+- [x] build 2026.11.29-l: History has a "<year> in records" card under Your rating year (same year picker): a pressed record whose 10 grooves are the rating spread, the year on a label in the top album's color, plus top 3 albums (open on tap), top 3 songs (from albums rated that year; songs have no dates of their own) and artist of the year. Spins in once; still with reduced motion. New flow checks. 38. Year in records: top albums/songs/artist and your rating spread, as a pressed record.
 - [ ] 39. Compare two albums side by side, song by song, with both groove maps.
 - [ ] 40. Artist score line: how your ratings moved album to album, drawn along the shelf.
 - [ ] 41. "Spin something": picks an album you rated high but haven't played lately.
