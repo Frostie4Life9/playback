@@ -3504,8 +3504,11 @@ html.lite .hx .hxfp{-webkit-backdrop-filter:none;backdrop-filter:none;background
   .gf.jk2 .ls-df b.up{color:color-mix(in srgb,var(--done) 62%,var(--ink))}.gf.jk2 .ls-df b.down{color:color-mix(in srgb,var(--warn) 66%,var(--ink))}.gf.jk2 .ls-df b.even{color:inherit}
   .gf.jk2 .gf-r>.gfph-rec{--rv:var(--jw);top:0;right:-24px;clip-path:inset(-40px -40px -40px calc(var(--rv) - 24px))}
   .gf.jk2 .gf-lf>.gfph-lrec{--lv:var(--jw);top:0;left:-24px;clip-path:inset(-40px calc(var(--lv) - 24px) -40px -40px)}
-  .gf.jk2 .gf-lf{background:linear-gradient(165deg,color-mix(in srgb,var(--jk) 70%,transparent),color-mix(in srgb,var(--jk) 82%,transparent) 75%),var(--art,none) left center/200% auto no-repeat,var(--jk)}
-  .gf.jk2 .gf-r{background:linear-gradient(165deg,color-mix(in srgb,var(--jk) 70%,transparent),color-mix(in srgb,var(--jk) 82%,transparent) 75%),var(--art,none) right center/200% auto no-repeat,var(--jk)}
+  /* 2026.11.28-p: the cover is printed as ONE picture across the whole open jacket, zoomed in a little (2.3 panels wide, centered on the
+     spread), placed in the jacket's own width so both halves line up exactly at the crease */
+  .gf.jk2{--jz:calc(var(--jw,calc(100vw - 56px)) * 2.3)}
+  .gf.jk2 .gf-lf{background:linear-gradient(165deg,color-mix(in srgb,var(--jk) 70%,transparent),color-mix(in srgb,var(--jk) 82%,transparent) 75%),var(--art,none) calc((var(--jw,calc(100vw - 56px)) * 2 - var(--jz)) / 2) center/var(--jz) auto no-repeat,var(--jk)}
+  .gf.jk2 .gf-r{background:linear-gradient(165deg,color-mix(in srgb,var(--jk) 70%,transparent),color-mix(in srgb,var(--jk) 82%,transparent) 75%),var(--art,none) calc((var(--jw,calc(100vw - 56px)) * 2 - var(--jz)) / 2 - var(--jw,calc(100vw - 56px))) center/var(--jz) auto no-repeat,var(--jk)}
   /* fitting a square: a tighter header and rows */
   .gf.phs.pg.jk2 .gf-ls,.gf.phs.pg.jk2 .gf-rs{padding-top:12px}
   .gf.jk2 .gfph-h{padding:2px 86px 4px 20px}
@@ -4972,6 +4975,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.28-p', note:'The cover photo printed inside an open album is now one picture spread across the whole jacket, zoomed in a little, instead of looking split at the crease. On a computer, rating a song for the first time sends a little spark from its row across the spine to its groove on the record peeking out of the left page, and the groove lights as it lands.'},
   {v:'2026.11.28-o', note:'The little records peeking out of each artist sleeve in All artists are now kept on your phone as ready-made pictures, one for each look an artist can be dealt, so after a few opens they come straight back instead of being drawn again every start. They also survive updates now, and a record is only redrawn once its cover colors are really in, not at every color read.'},
   {v:'2026.11.28-n', note:'A small follow-up to the last update: the color field behind an open album is now pinned in the first frame of the opening rather than in the tap itself, so opening an album never has to measure the page twice.'},
   {v:'2026.11.28-m', note:'LESS MEMORY WITH AN ALBUM OPEN, AGAIN. The artist\'s color field behind an open album used to follow the page as you scroll, even though nothing scrolls while an album is open, and that kept it and the whole page painted over it in graphics memory as two page-tall layers. It now stays put while the album is open and picks up again when you close it. It looks exactly the same, and opening an album on your phone needs about a quarter less graphics memory (about 240 down to 180 MB in the test), which is what the phone runs out of when it reloads.'},
@@ -9745,7 +9749,36 @@ function slLitApply(sl,L,el){
   slRipple(sl,520,bj,el)}
 function slLitNow(){const L=UI.lit;UI.lit=null;if(!L)return;
   const sl=slEl(L.g);if(!sl||!sl.querySelector('.sl-disc'))return;
+  if(gfSparkOk(sl,L)){gfSpark(sl,L);return}
   UI.fxl={...L,t0:Date.now()};slLitApply(sl,L,0)}
+/* 2026.11.28-p (board 1, desktop): when a song is first rated in the open gatefold, a spark leaves its row, arcs across the spine
+   and lands on that song's groove on the record peeking out of the inside left; the groove lights as it lands. Desktop only (the
+   phone jacket keeps its effects off), not with reduced motion. One small dot with a glow, moved by transform: no blur. */
+const GFSPK_MS=720;
+function gfSparkOk(sl,L){return !!(L.id&&L.band!=null&&sl.classList.contains('gf')&&!gfPh()&&!document.documentElement.classList.contains('gfsh')
+  &&!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)&&document.body.animate)}
+function gfSpark(sl,L){
+  const go=()=>{UI.fxl={...L,t0:Date.now()};const s2=slEl(L.g);if(s2)slLitApply(s2,L,0)};
+  requestAnimationFrame(()=>{   /* measured in the next frame, never right after the redraw */
+    const row=sl.querySelector('.track.sl-t[data-id="'+(window.CSS&&CSS.escape?CSS.escape(String(L.id)):L.id)+'"]'),from=row&&(row.querySelector('.check')||row),
+      disc=sl.querySelector('.gf-pk.l .sl-disc')||sl.querySelector('.sl-disc'),g=disc&&disc.querySelectorAll('i')[L.band];
+    if(!from||!g)return go();
+    const a=from.getBoundingClientRect(),d=g.getBoundingClientRect(),vw=innerWidth,vh=innerHeight;
+    const x0=a.left+a.width/2,y0=a.top+a.height/2,r=d.width/2,cx=d.left+r,cy=d.top+r;
+    const x1=cx-r*Math.cos(.35),y1=cy-r*Math.sin(.35);   /* the groove on the peeking (outer) edge, a little above center */
+    if(!(x0>=0&&x0<=vw&&y0>=0&&y0<=vh)||!(x1>=-20&&x1<=vw&&y1>=0&&y1<=vh))return go();   /* the row or the groove is off screen: just light it */
+    const mx=(x0+x1)/2,my=Math.min(y0,y1)-Math.max(60,Math.abs(x0-x1)*.28),K=[];
+    for(let k=0;k<=8;k++){const t=k/8,u=1-t,x=u*u*x0+2*u*t*mx+t*t*x1,y=u*u*y0+2*u*t*my+t*t*y1,sc=t<.12?.3+t/.12*.7:t<.55?1+(t-.12)/.43*.15:1.15-(t-.55)/.45*.95;
+      K.push({transform:`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${sc.toFixed(3)})`,opacity:t===0?0:t<.88?1:(1-t)/.12,offset:t})}
+    const ac=(getComputedStyle(sl).getPropertyValue('--acs')||'').trim()||'#ffbcd2',sp=document.createElement('i');sp.className='gfspark';sp.setAttribute('aria-hidden','true');
+    sp.style.cssText='position:fixed;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:#fff;pointer-events:none;z-index:9999;opacity:0;'
+      +'box-shadow:0 0 10px 4px color-mix(in srgb,'+ac+' 55%,#fff),0 0 26px 8px color-mix(in srgb,'+ac+' 50%,transparent)';
+    document.body.appendChild(sp);UI.sparkN=(UI.sparkN||0)+1;
+    let done=false;const land=()=>{if(done)return;done=true;go()};
+    const an=sp.animate(K,{duration:GFSPK_MS,easing:'cubic-bezier(.45,.05,.3,1)',fill:'both'});
+    setTimeout(land,GFSPK_MS*.86);   /* the groove lights as the spark reaches it */
+    setTimeout(()=>{sp.remove();land()},GFSPK_MS+500);   /* never left on screen, even if the animation stalls */
+    an.onfinish=an.oncancel=()=>{sp.remove();land()}})}
 /* the page redraws itself now and then (sync starting and finishing, for one) and that rebuilds the record, which
    would cut a running effect off. After every draw, put any effect that is still running back where it was. */
 function slFxResume(){const now=Date.now();

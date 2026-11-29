@@ -433,6 +433,18 @@ async function flows(browser, base) {
   const lab = () => page.evaluate(() => { const b = document.querySelector('.gf.s7 .s7-lab b:not(.s7-gh)'); return b ? b.textContent.trim() : ''; });
   need('7-inch label shows the score', (await lab()) === '6.5', await lab());
   await close(); need('7-inch reopens with its score', (await open(SG)) && (await lab()) === '6.5', await lab()); await close();
+  // desktop gatefold (board 1): first rating a song sends a spark to its groove on the left record, and the groove lights
+  await page.setViewportSize({ width: 1440, height: 900 }); await load();
+  { const D = process.env.DKA || 'a0g3';
+    const dOpen = await open(D); const dInfo = dOpen ? null : await page.evaluate(t => ({ tile: !!document.querySelector(t), tiles: document.querySelectorAll('.hxsl[data-g]').length, any: [...document.querySelectorAll('.hxsl[data-g]')].slice(0, 4).map(e => e.dataset.g), alb: UI.alb, gf: document.querySelectorAll('.gf').length }), tile(D));
+    const on0 = await page.evaluate(() => document.querySelectorAll('.group.sleeve.gf .gf-pk.l .sl-disc i.on:not(.fade)').length);
+    const n0 = await page.evaluate(() => UI.sparkN || 0);
+    const dt = dOpen ? await page.evaluate(() => { const t = document.querySelector('.group.sleeve.gf .track.sl-t:not(.rated):not(.done)'); return t ? t.dataset.id : ''; }) : '';
+    if (dt) { await page.evaluate(id => document.querySelector(`.group.sleeve.gf .track.sl-t[data-id="${id}"]`).scrollIntoView({ block: 'center' }), dt); await page.waitForTimeout(300); await rate(dt, 8); for (let i = 0; i < 20 && await page.evaluate(() => !!document.querySelector('.gfspark')); i++) await page.waitForTimeout(200); await page.waitForTimeout(400); }
+    const sp = await page.evaluate(() => ({ n: UI.sparkN || 0, left: document.querySelectorAll('.gfspark').length, on: document.querySelectorAll('.group.sleeve.gf .gf-pk.l .sl-disc i.on:not(.fade)').length }));
+    need('desktop: rating a song sends the spark and lights its groove', dOpen && !!dt && sp.n === n0 + 1 && sp.left === 0 && sp.on > on0, { dOpen, dInfo, dt, n0, on0, ...sp });
+    if (dOpen) await close(); }
+  await page.setViewportSize({ width: 430, height: 932 });
   } catch (e) { fails.push(crashed ? crashed + ' (last step after: ' + (ok[ok.length - 1] || 'start') + ')' : 'stopped: ' + String(e.message).split('\n')[0].slice(0, 160)); }
   await ctx.close().catch(() => {});
   return { kind: 'flows', sleeve: '-', steps: {}, errors, fails, ok };
