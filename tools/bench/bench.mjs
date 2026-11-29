@@ -333,6 +333,7 @@ async function pages(browser, base) {
     ['tv: diary', '[data-sc="seg"][data-v="diary"]'], ['tv: stats', '[data-sc="seg"][data-v="stats"]'], ['tv: people', '[data-sc="seg"][data-v="people"]'],
     ['collection', '[data-act="view"][data-v="collection"]'], ['music', '[data-act="tab"][data-v="music"], [data-act="mmgo"][data-v="artists"]']]) {
     const r = await prof(cdp, name, () => step(page, sel));
+    if (process.env.SHOTS) { await page.waitForTimeout(600); await page.screenshot({ path: path.join(OUT, 'page-' + name.replace(/\W+/g, '-') + '.png') }); }
     out.steps[name] = r.err ? { tap: 0, block: 0, renders: 0, renderMs: 0, worstFrame: 0, err: r.err } : r;
   }
   out.errors = errors; await ctx.close(); return out;
