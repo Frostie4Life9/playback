@@ -5022,6 +5022,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.29-i', note:'Starting the app after you\'ve rated or changed something is quicker with a big library: the check that links a song shared by two artists does far less repeated work (about 0.7 s less at the start in the bench).'},
   {v:'2026.11.29-h', note:'Big library: the little records on the library sleeves come in with less work for the phone (they now share one style sheet instead of one each), so the start and the library settle sooner.'},
   {v:'2026.11.29-g', note:'With a keyboard, opening an album moves focus into it (onto its close button) and closing puts you back on the record you opened; screen readers now announce the open album by its title.'},
   {v:'2026.11.29-f', note:'Opening History (and Stats and Settings) is a little quicker with a big library: the app no longer checks the artist page\'s scroll when there is no artist page, which made the phone lay out the whole new page twice.'},
@@ -5529,7 +5530,10 @@ function linkTwins(){
     const k=(RATEABLE.includes(g.kind)?'*':g.kind)+'|'+nTitle(g.title);
     if(!by.has(k))by.set(k,[]);by.get(k).push({a,g});
   }
-  const credits=(x,y)=>{const n=nArtist(y.a.name);return (x.g.w||[]).some(w=>nArtist(w)===n)};
+  /* 2026.11.29-i: names are turned into artist keys once per pass, not at every pair compared (~0.4 s of a start after a change, BIG, 4x) */
+  const NA=new Map(),CP=new Map(),nA=x=>{let v=NA.get(x);if(v===undefined){v=nArtist(x);NA.set(x,v)}return v},
+    cP=x=>{let v=CP.get(x);if(v===undefined){v=collabParts(x);CP.set(x,v)}return v};
+  const credits=(x,y)=>{const n=nA(y.a.name);return (x.g.w||[]).some(w=>nA(w)===n)};
   const related=(x,y)=>x.a!==y.a&&((x.g.mbid&&x.g.mbid===y.g.mbid)||credits(x,y)||credits(y,x));
   for(const list of by.values()){
     if(list.length<2)continue;
@@ -5552,7 +5556,7 @@ function linkTwins(){
      HYPERYOUTH, feat. JPEGMAFIA, and the WASSUP single on JPEGMAFIA's page) is one song: its rating, checkmark and plays are shared.
      Two songs link when their titles match and one credits the other's artist (a feat. on the song, or a "with" on its release).
      Only the songs link: an album and a single stay their own releases with their own release ratings. */
-  const credName=(names,a)=>{const n=nArtist(a.name);return (names||[]).some(w=>{const k=nArtist(w);return k===n||collabParts(w).includes(n)})};
+  const credName=(names,a)=>{const n=nA(a.name);return (names||[]).some(w=>{const k=nA(w);return k===n||cP(w).includes(n)})};
   const credSong=(x,y)=>credName(x.i.f,y.a)||credName(x.g.w,y.a);
   const sby=new Map();
   for(const a of S.music)for(const g of a.groups||[]){if(g.src==='kept'||!g.items)continue;
@@ -6685,7 +6689,10 @@ const mbK=s=>mbNorm(s).replace(/ /g,'');
    to the title's own letters and digits in any script (and, for a title of only symbols or emoji, the bare title). */
 const mbKU=s=>String(s).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
 const mbKRaw=s=>String(s).normalize('NFKC').toLowerCase().replace(/\s+/g,'');
-function mbKeyOf(title){const b=mbSplit(title).base;return mbK(b)||mbK(title)||mbKU(b)||mbKU(title)||mbKRaw(title)}
+/* 2026.11.29-i: a song's key depends only on its title, so each title is worked out once (it was ~0.25 s of a start after a change, BIG, 4x) */
+const MBKO=new Map();
+function mbKeyOf(title){let v=MBKO.get(title);if(v!==undefined)return v;
+  const b=mbSplit(title).base;v=mbK(b)||mbK(title)||mbKU(b)||mbKU(title)||mbKRaw(title);if(MBKO.size>40000)MBKO.clear();MBKO.set(title,v);return v}
 /* A looser key, used ONLY as a fallback when a song has no exact match. A subtitle in brackets comes off
    ("2 + 2 = 5 (The Lukewarm.)", "Don't Rely on Other Men (Album)"), but brackets that make a different song
    stay ("(Reprise)", "(Part 2)", "(Intro)"), and a title that is all brackets ("(Nice Dream)") stays whole. */

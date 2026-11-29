@@ -562,6 +562,13 @@ async function flows(browser, base) {
     if (typed) { await page.evaluate(() => document.getElementById('lq').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))); await page.waitForTimeout(1800); await settle(page); }
     const sel = await page.evaluate(() => { const a = S.music.find(x => x.id === UI.sel.music); return a ? a.name : ''; });
     need('library search opens the artist', typed && sel === 'Bench Artist 3', { typed, sel });
+    // one song, two artists: an album song "feat." another artist you have links to that artist's single of it (and nothing else links)
+    const tw = await page.evaluate(() => { const [A, B] = S.music, n0 = TWIN.size;
+      const ga = { id: 'twA', title: 'Twin Test LP', kind: 'Studio album', items: [{ id: 'twA1', title: 'Shared Song', f: [B.name] }, { id: 'twA2', title: 'Only Mine' }] },
+        gb = { id: 'twB', title: 'Shared Song', kind: 'Single', items: [{ id: 'twB1', title: 'Shared Song' }] }, gc = { id: 'twC', title: 'Only Mine', kind: 'Single', items: [{ id: 'twC1', title: 'Only Mine' }] };
+      A.groups.push(ga); B.groups.push(gb, gc); linkTwins(); const r = { b1: TWIN.get('twB1') || null, c1: TWIN.get('twC1') || null, a1: TWIN.get('twA1') || null };
+      A.groups = A.groups.filter(g => g !== ga); B.groups = B.groups.filter(g => g !== gb && g !== gc); linkTwins(); r.back = TWIN.size === n0; return r; });
+    need('a song shared by two artists links once, and only that song', tw.b1 === 'twA1' && !tw.c1 && !tw.a1 && tw.back, tw);
     await page.evaluate(id => { UI.sel.music = id; UI.libOpen = false; render(); }, lib.music[0].id); await page.waitForTimeout(800);
   } else need('library opens', false);
   { await page.evaluate(() => { for (const a of document.querySelectorAll('.sx-bar a[aria-current="page"], #sx-menu a[aria-current="page"]')) a.click(); }); await page.waitForTimeout(900);
