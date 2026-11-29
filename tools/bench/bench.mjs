@@ -487,7 +487,10 @@ async function flows(browser, base) {
   need('7-inch label shows the score', (await lab()) === '6.5', await lab());
   await close(); need('7-inch reopens with its score', (await open(SG)) && (await lab()) === '6.5', await lab()); await close();
   // desktop gatefold (board 1): first rating a song sends a spark to its groove on the left record, and the groove lights
-  await page.setViewportSize({ width: 1440, height: 900 }); await load();
+  // desktop widths (1280 / 1440 / 1920): the open gatefold fits the window (nothing clipped, no sideways scroll), its two halves don't overlap,
+  // and the first rating's spark reaches its groove at every width. SHOTS=1 saves each open gatefold.
+  for (const [W, H] of [[1280, 800], [1440, 900], [1920, 1080]]) {
+  await page.setViewportSize({ width: W, height: H }); await page.evaluate(() => sessionStorage.setItem('__seeded', '1')); await load();
   { const D = process.env.DKA || 'a0g3';
     const dOpen = await open(D); const dInfo = dOpen ? null : await page.evaluate(t => ({ tile: !!document.querySelector(t), tiles: document.querySelectorAll('.hxsl[data-g]').length, any: [...document.querySelectorAll('.hxsl[data-g]')].slice(0, 4).map(e => e.dataset.g), alb: UI.alb, gf: document.querySelectorAll('.gf').length }), tile(D));
     const on0 = await page.evaluate(() => document.querySelectorAll('.group.sleeve.gf .gf-pk.l .sl-disc i.on:not(.fade)').length);
@@ -495,8 +498,15 @@ async function flows(browser, base) {
     const dt = dOpen ? await page.evaluate(() => { const t = document.querySelector('.group.sleeve.gf .track.sl-t:not(.rated):not(.done)'); return t ? t.dataset.id : ''; }) : '';
     if (dt) { await page.evaluate(id => document.querySelector(`.group.sleeve.gf .track.sl-t[data-id="${id}"]`).scrollIntoView({ block: 'center' }), dt); await page.waitForTimeout(300); await rate(dt, 8); for (let i = 0; i < 20 && await page.evaluate(() => !!document.querySelector('.gfspark')); i++) await page.waitForTimeout(200); await page.waitForTimeout(400); }
     const sp = await page.evaluate(() => ({ n: UI.sparkN || 0, left: document.querySelectorAll('.gfspark').length, on: document.querySelectorAll('.group.sleeve.gf .gf-pk.l .sl-disc i.on:not(.fade)').length }));
-    need('desktop: rating a song sends the spark and lights its groove', dOpen && !!dt && sp.n === n0 + 1 && sp.left === 0 && sp.on > on0, { dOpen, dInfo, dt, n0, on0, ...sp });
-    if (dOpen) await close(); }
+    need(`desktop ${W}: rating a song sends the spark and lights its groove`, dOpen && !!dt && sp.n === n0 + 1 && sp.left === 0 && sp.on > on0, { dOpen, dInfo, dt, n0, on0, ...sp });
+    if (dOpen) { const fit = await page.evaluate(() => { const g = document.querySelector('.group.sleeve.gf'), r = g.getBoundingClientRect(), W = innerWidth;
+        const box = e => { const b = e && e.getBoundingClientRect(); return b && b.width ? { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom) } : null; };
+        const L = box(g.querySelector('.gf-ls')), R = box(g.querySelector('.gf-rs')), cut = [...g.querySelectorAll('.gf-pk .sl-disc, .gf-ls, .gf-rs, .sl-hero h3, .gf-x')].map(box).filter(b => b && (b.l < -1 || b.r > W + 1)).length;
+        const disc = [...g.querySelectorAll('.gf-pk .sl-disc')].map(box); return { sheet: box(g), L, R, disc, cut, sideScroll: document.scrollingElement.scrollWidth - W, overlap: L && R ? Math.max(0, Math.min(L.r, R.r) - Math.max(L.l, R.l)) : null }; });
+      need(`desktop ${W}: the open album fits (nothing clipped, no sideways scroll, halves apart)`, fit.cut === 0 && fit.sideScroll <= 1 && (fit.overlap == null || fit.overlap <= 2), fit);
+      if (process.env.SHOTS) await page.screenshot({ path: path.join(OUT, `desk-${W}.png`) });
+      await close(); } }
+  }
   await page.setViewportSize({ width: 430, height: 932 });
   } catch (e) { fails.push(crashed ? crashed + ' (last step after: ' + (ok[ok.length - 1] || 'start') + ')' : 'stopped: ' + String(e.message).split('\n')[0].slice(0, 160)); }
   await ctx.close().catch(() => {});

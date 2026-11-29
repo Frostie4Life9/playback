@@ -24,8 +24,8 @@ Live at the start: **2026.11.28-u** (commit 4083544).
 - [x] checked, no build needed (bench option `BOOT=1`): the spin already runs on the compositor in Chrome (the trace shows no compositing failure for it), so the start's main-thread blocks (the longest ~480 ms at 4×, the first draw of the app right after the loader appears; ~1.6 s in headless WebKit) do not freeze it. The loader is up from the first frame (~0.2–0.4 s). Moving the first draw later would only delay the app. Confirm on the phone that it turns through the start. 6. The loader's record keeps spinning smoothly while the page builds (check for long tasks freezing it; if needed, spin it on the compositor and move heavy start work later).
 
 ## B. Bugs and checks
-- [~] (run 03:20) 7. Suggest box (KV namespace in CLAUDE.md): fix any `[crash]`/`[slow]`/`[dropped]` notes from -o through -u, and remove notes for fixed crashes.
-- [ ] 8. Desktop album at 1280 / 1440 / 1920 wide: clipping, overlap, the spark path.
+- [x] build 2026.11.29-b, b045ee3: the Suggest box has no `[crash]` or `[dropped]` notes, only 9 `[slow]` notes (-i to -t). All but one point at opening an album (`hjump`, worst frames 115–504 ms, the first open of a session the worst). Fixed the next cost in that open: setting the songs page fired a scroll event that two handlers answered by reading the layout back mid-flight (~50–110 ms at 4×; gone from the profile). The rest is the forced layout of the newly built jacket in the tap (~50–90 ms, ~200 on a cold first open). No notes removed (none were crashes). Confirm on the phone: the next `[slow]` notes should show smaller `hjump` frames. 7. Suggest box (KV namespace in CLAUDE.md): fix any `[crash]`/`[slow]`/`[dropped]` notes from -o through -u, and remove notes for fixed crashes.
+- [x] checked, bench only (no build): new flow checks at 1280, 1440 and 1920 wide (the open album fits: no record or panel cut off, no sideways scroll, the halves apart; the spark reaches its groove at every width), all pass in Chrome. Screenshots (`SHOTS=1`, out/desk-*.png) show one real problem: the yellow "Your album" sticker sits over the stat cards at 1280 and 1440 (it hides "Best song" and its song name; at 1920 it only grazes "Weakest song"). Parked as item 37b: where it goes is a design call against board 1, which puts it on the inside left. 8. Desktop album at 1280 / 1440 / 1920 wide: clipping, overlap, the spark path.
 - [ ] 9. 7-inch singles, full flow at phone size + WebKit: visual glitches.
 - [ ] 10. Deluxe switch inside an open album: record, label and art switch cleanly.
 - [ ] 11. Light (crash-safe) mode: every album moment still looks right.
@@ -61,6 +61,7 @@ Live at the start: **2026.11.28-u** (commit 4083544).
 - [ ] 35. The album pill moves to the bottom of the card on desktop.
 - [ ] 36. Tap a groove (or a row) to lift it; the label shows that song and score.
 - [ ] 37. A one-column song list on the card, so long albums fit.
+- [ ] 37b. Desktop: the yellow "Your album" sticker covers the stat cards (Best song) at 1280 and 1440 wide. Board 1 puts it on the inside left; keep it there but clear of the cards (smaller, lower, or the cards stop short of it). Needs a look at the mockup.
 
 ## F. New features (approved; one per build)
 - [ ] 38. Year in records: top albums/songs/artist and your rating spread, as a pressed record.
