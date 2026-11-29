@@ -16,8 +16,8 @@ Live at the start: **2026.11.28-u** (commit 4083544).
 - Letters after `u` continue `v, w, x, y, z`. After `z`, use the next day's date (`2026.11.29-a`, …).
 
 ## A. Fixes from Skyler's recording
-- [x] build -v, COMMIT, the record rides behind the flying cover and tucks in; slides out of the jacket edge mid-swing. 1. The record travels with the album on tap: it stays tucked behind the flying cover, then slides out of the jacket's edge as it opens (it now vanishes from the tile and appears later at the edge).
-- [ ] 2. The tab bar fades back on close instead of popping in the frame the album lands.
+- [x] build -v, 89688cd, the record rides behind the flying cover and tucks in; slides out of the jacket edge mid-swing. 1. The record travels with the album on tap: it stays tucked behind the flying cover, then slides out of the jacket's edge as it opens (it now vanishes from the tile and appears later at the edge).
+- [x] build -w, COMMIT, tab bar fades and rises back in over 0.42 s when the album closes (still with reduced motion). 2. The tab bar fades back on close instead of popping in the frame the album lands.
 - [ ] 3. Tap stall on album open (~1/8 s of the page held still before the cover moves): find it and fix it (suspect: `html.gfsh` restyling the whole document).
 - [ ] 4. Close: nothing else on the page shifts or pops as the album lands (scroll, the color field, shelf rows).
 - [ ] 5. The loader shows only on a real page load, never on in-app navigation.

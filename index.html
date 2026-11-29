@@ -4387,6 +4387,10 @@ html.pbstill *,html.pbstill *::before,html.pbstill *::after{animation-duration:.
   html.gfsh.gfpin .hx .hxbg>.hmesh{position:absolute;top:max(0px,min(var(--gfy,0px),calc(100% - 100lvh)))}
   html.gfsh.gfpin:not(.lite) .hx .hxbg>.hmesh{top:max(0px,min(var(--gfy,0px),calc(100% - 100lvh - 25vh)))}
   html.gfsh nav.tabs{visibility:hidden}   /* 2026.11.28-g: the tab bar is under the album; showing it made the z-1000 hero a page-sized layer to paint over it */
+  /* 2026.11.28-w: when the album has gone the tab bar fades and rises back in (it used to appear all at once on the frame the album landed).
+     A class on <html>, so a tab bar rebuilt by a redraw in that moment fades in too. */
+  html.tabsin nav.tabs{animation:tabsIn .42s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes tabsIn{from{opacity:0;translate:0 18px}to{opacity:1;translate:0 0}}
 }
 @keyframes flWobP{0%{scale:.94 1.05}50%{scale:1.04 .97}100%{scale:1.1 .92}}
 </style>
@@ -4992,6 +4996,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.28-w', note:'Closing an album on your phone: the tab bar at the bottom now fades and rises back in, instead of popping in the moment the album lands.'},
   {v:'2026.11.28-v', note:'Opening an album on your phone: the record now flies up with the cover, tucked behind it, and slides out of the jacket\'s edge while it swings open, instead of vanishing from the shelf and appearing later.'},
   {v:'2026.11.28-u', note:'The opening record is bigger and easier to see, and it now waits for the artist photo too, so the page fades in complete instead of the photo and colors popping in afterwards.'},
   {v:'2026.11.28-t', note:'Closing an album: the artist\'s background colors now bloom back in gently over about a second, instead of jumping back the moment the album closes.'},
@@ -12440,7 +12445,7 @@ function hxOnMark(rel){if(!rel)return;const on=rel.querySelector('.hxsl.on'),era
    come back in a third of a second, often with a page redraw on the same frame, so the background jumped. Now they start hidden
    (also any rebuilt by that redraw) and bloom back in over ~1.2 s once things have settled. */
 function gfBack(){const h=document.documentElement;if(!h.classList.contains('gfsh')){h.classList.remove('gfpin');return}
-  h.classList.add('gfback');h.classList.remove('gfsh','gfpin');clearTimeout(gfBack.t);
+  h.classList.add('gfback');if(!noMotion()){h.classList.add('tabsin');clearTimeout(gfBack.tt);gfBack.tt=setTimeout(()=>h.classList.remove('tabsin'),520)}h.classList.remove('gfsh','gfpin');clearTimeout(gfBack.t);
   gfBack.t=setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>h.classList.remove('gfback'))),180)}
 function hxPlaceGf(){const rel=document.querySelector('.hx .hxrel'),gf=document.querySelector('.hx .group.sleeve.gf');hxOnMark(rel);
   if(!gf){gfBack();heroHold(false);document.querySelectorAll('.gfscrim').forEach(s=>s.remove())}
