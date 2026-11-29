@@ -3521,6 +3521,9 @@ html.lite .hx .hxfp{-webkit-backdrop-filter:none;backdrop-filter:none;background
   .gf.phs.pg.jk2 .gf-ls,.gf.phs.pg.jk2 .gf-rs{padding-top:12px}
   .gf.jk2 .gfph-h{padding:2px 86px 4px 20px}
   .gf.jk2 .gfph-t h3{font-size:clamp(22px,6.6vw,28px);line-height:1.05}
+  /* 2026.11.29-c: a long title (Expanded Anniversary Remasters) set smaller and kept to three lines, so the songs still show under it */
+  .gf.jk2 .gfph-t h3.lng{font-size:clamp(18px,5vw,22px);line-height:1.1}
+  .gf.jk2 .gfph-t h3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
   .gf.jk2 .gfph-t .gf-lbl{display:none}
   .gf.jk2 .track.sl-t,.gf.jk2 .track.sl-t.ep{min-height:38px}
   /* the insert card comes out of the jacket's bottom edge */
@@ -5007,6 +5010,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.29-c', note:'LONG ALBUM TITLES FIT. On your phone, an album with a very long name (the Expanded Anniversary Remaster kind) is set a little smaller and kept to three lines on the open sleeve, so the songs still show under it instead of the title filling the whole card.'},
   {v:'2026.11.29-b', note:'Opening an album on your phone has one less stall while the cover flies: the app used to check where the songs page had scrolled to right after setting it itself, which made the phone lay out the whole page again mid-flight. Your Suggest box showed opening albums as the slowest thing you tap (frames up to half a second).'},
   {v:'2026.11.29-a', note:'The spinning record loader is only for starting the app now. Tapping Playback in your app bar (the app you are already in) used to reload the whole app behind the loader; it now just tucks the bar away. Coming back to the app with the browser\'s back button never replays the loader either.'},
   {v:'2026.11.28-y', note:'Closing an album: the color field behind the artist no longer jumps as the album lands. Its slow drifting colors now carry on exactly where they were.'},
@@ -12663,7 +12667,7 @@ function gfPgPlace(gf,keep){
   const meta=hero&&hero.querySelector(':scope>.sl-meta');
   let t=h.querySelector(':scope>.gfph-t');if(!t){t=document.createElement('div');t.className='gfph-t';h.appendChild(t)}
   {const k=meta&&meta.querySelector('.sl-kind'),ti=meta&&meta.querySelector('h3'),key=(k?k.textContent:'')+'|'+(ti?ti.textContent:'');
-    if(t.dataset.k!==key){t.dataset.k=key;t.innerHTML=`<span class="sl-kind">${esc(k?k.textContent:'')}</span><h3>${esc(ti?ti.textContent:'')}</h3><span class="gf-lbl">Your ratings</span>`}}
+    if(t.dataset.k!==key){t.dataset.k=key;t.innerHTML=`<span class="sl-kind">${esc(k?k.textContent:'')}</span><h3${(ti?ti.textContent:'').length>34?' class="lng"':''} title="${esc(ti?ti.textContent:'')}">${esc(ti?ti.textContent:'')}</h3><span class="gf-lbl">Your ratings</span>`}}
   const gb=gf.querySelector(':scope>.gfgrab');
   if(gb&&!gb.querySelector('.gfpg')){const p=document.createElement('div');p.className='gfpg';p.setAttribute('role','tablist');p.setAttribute('aria-label','Inside the sleeve');
     p.innerHTML='<i aria-hidden="true"></i><button type="button" data-pg="0" aria-pressed="false">Details</button><button type="button" data-pg="1" aria-pressed="true">Songs</button>';

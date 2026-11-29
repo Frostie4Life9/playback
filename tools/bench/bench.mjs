@@ -433,6 +433,17 @@ async function flows(browser, base) {
       g.items.forEach((i, k) => { i.ms = 180000 + k * 1000; }); renderSoon(); await new Promise(r => setTimeout(r, 400)); window.renderFull = rf; return { full, open: !!document.querySelector('.group.sleeve.gf') }; });
     need('a background update under an open album patches it (no page redraw)', r.full === 0 && r.open, r);
     need('the page catches up after closing', (await close()) && await page.evaluate(() => !document.querySelector('.group.sleeve.gf'))); }
+  // a long title and a 34-song album: the jacket's title, list and record stay inside the sleeve, nothing scrolls sideways
+  { await page.evaluate(() => { const g = S.music[0].groups[1]; g.title = 'The Incredibly Long and Winding Title of an Album That Goes On (Expanded Anniversary Remaster)';
+      for (let t = g.items.length; t < 34; t++) g.items.push({ id: g.id + 't' + t, title: 'A very long song title number ' + (t + 1) + ' (feat. Somebody, Somebody Else and the Orchestra)' }); render(); });
+    if (await open('a0g1')) { await page.waitForTimeout(800); if (process.env.SHOTS) await page.screenshot({ path: path.join(OUT, 'long-open.png') });
+      const r = await page.evaluate(() => { const el = document.querySelector('.group.sleeve.gf'), E = el.getBoundingClientRect(), h = el.querySelector('.gfph-t h3') || el.querySelector('h3'), H = h ? h.getBoundingClientRect() : null;
+        const rows = el.querySelectorAll('.track.sl-t').length, out = [...el.querySelectorAll('.track.sl-t, .gfph-t h3')].filter(n => { const b = n.getBoundingClientRect(); return b.width && (!n.checkVisibility || n.checkVisibility({ visibilityProperty: true, opacityProperty: true })) && (b.right > E.right + 1 || b.left < E.left - 1 || n.scrollWidth > n.clientWidth + 2 && getComputedStyle(n).overflowX === 'visible'); }).length;
+        const rec = el.querySelector('.gfph-rec .gf-vr, .gf-pk.r .gf-vr'), vl = rec && rec.querySelector('.gf-vl b');
+        return { rows, out, side: document.documentElement.scrollWidth > innerWidth + 1, titleH: H ? Math.round(H.height) : 0, label: vl ? vl.textContent.trim() : '', grooves: rec ? rec.querySelectorAll(':scope>i').length : 0 }; });
+      if (process.env.STEPLOG) console.log('  LONG', JSON.stringify(r));
+      need('a long title and 34 songs fit the jacket (no row or title spills out, no sideways scroll)', r.rows === 34 && !r.out && !r.side && r.titleH > 0 && r.titleH < 110 && !!r.label && r.grooves > 0, r);
+      await close(); } }
   // RM=1 (reduced motion): what still moves with an album open, the page behind included (logged, not judged)
   if (process.env.RM && await open('a0g2')) { await page.waitForTimeout(1500); console.log('  RM moving:', JSON.stringify(await page.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').map(a => { const t = a.effect && a.effect.target, T = a.effect && a.effect.getTiming(); return (a.animationName || a.transitionProperty || 'script') + ' on ' + (t ? (t.className && t.className.baseVal == null ? String(t.className).split(' ')[0] : t.tagName) : '?') + (T && T.iterations === Infinity ? ' (endless)' : ''); })))); await close(); }
   // the Deluxe edition shows its extra songs, and back
