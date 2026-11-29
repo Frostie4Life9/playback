@@ -3,7 +3,7 @@
 // library and real JPEG covers, then times the album and the 7-inch single: open, rating taps, close after rating,
 // and estimates graphics-layer memory while the album opens. Exits 1 if any budget in BUDGET is over.
 //
-// Options (env): STARTS=n (restart n times)  WARM=1 (each restart only once all cover colors and library records are done)  TDSTAT=1 (library records kept after each restart)  CHROME=/path/to/chrome   ONLY=album|single   RUNS=2 (best of N per step)   JSON=1 (machine output)
+// Options (env): BOOT=1 (pages: the loader's first frame, lift, frame gaps and main-thread blocks while it's up, and whether its spin is on the compositor in Chrome; BOOTTRACE=file saves the trace)  STARTS=n (restart n times)  WARM=1 (each restart only once all cover colors and library records are done)  TDSTAT=1 (library records kept after each restart)  CHROME=/path/to/chrome   ONLY=album|single   RUNS=2 (best of N per step)   JSON=1 (machine output)
 //                ENGINE=webkit (Playwright WebKit, needs PLAYWRIGHT_BROWSERS_PATH; no CPU throttle there, so timings are info only)
 import { chromium, webkit } from 'playwright-core';
 import http from 'node:http';
@@ -274,8 +274,22 @@ async function pages(browser, base) {
   let boot;
   const go = async () => { await page.goto(base + '/index.html', { waitUntil: 'commit' }); await page.waitForSelector('.hxsl[data-g]', { timeout: 30000 });
     boot = await page.evaluate(() => new Promise(r => requestAnimationFrame(() => setTimeout(() => r(Math.round(performance.now())), 0)))); return {}; };
+  // BOOT=1: the loader's timeline on the first start: when it was first painted and lifted, the main-thread blocks while it was up,
+  // the longest gap between page frames while it was up, and (Chrome) whether its spin ran on the compositor (it keeps turning through blocks only then)
+  if (process.env.BOOT) await page.addInitScript(() => { const B = window.__boot = { lt: [], gaps: [], lift: 0 }; let last = 0;
+    try { new PerformanceObserver(l => { for (const e of l.getEntries()) B.lt.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ type: 'longtask', buffered: true }); } catch (e) {}
+    const f = t => { if (last) B.gaps.push([Math.round(last), Math.round(t - last)]); last = t; const b = document.getElementById('pbboot');
+      if (b && !B.seen) B.seen = Math.round(t); if (B.seen && !b && !B.lift) B.lift = Math.round(t); if (!B.lift || t - B.lift < 300) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  if (process.env.BOOT && cdp) await browser.startTracing(page, { categories: ['devtools.timeline', 'blink.animations', 'cc', 'disabled-by-default-devtools.timeline'] });
   await prof(cdp, 'start', go);
   await page.waitForTimeout(1500);
+  if (process.env.BOOT) { const B = await page.evaluate(() => { const B = window.__boot, fcp = (performance.getEntriesByName('first-contentful-paint')[0] || {}).startTime;
+      const up = B.gaps.filter(g => g[0] < B.lift), lt = B.lt.filter(e => e[0] < B.lift); return { firstPaint: Math.round(fcp || 0), firstFrame: B.seen, lift: B.lift,
+        worstGap: up.reduce((m, g) => Math.max(m, g[1]), 0), bigGaps: up.filter(g => g[1] > 100).map(g => g[0] + '+' + g[1]).join(' '), longTasks: lt.map(e => e[0] + '+' + e[1]).join(' '), blocked: lt.reduce((s, e) => s + e[1], 0) }; });
+    if (cdp) { const buf = await browser.stopTracing(); if (process.env.BOOTTRACE) fs.writeFileSync(process.env.BOOTTRACE, buf); const ev = JSON.parse(buf.toString()).traceEvents || [];
+      const an = ev.filter(e => /Animation/.test(e.name) && e.args && e.args.data && ('compositeFailed' in e.args.data || 'unsupportedProperties' in e.args.data));
+      B.compositor = an.length ? an.map(e => (String(e.args.data.name || e.args.data.id || '') + ':') + (e.args.data.compositeFailed ? 'failed:' + e.args.data.compositeFailed + (e.args.data.unsupportedProperties ? '(' + e.args.data.unsupportedProperties + ')' : '') : 'yes')).slice(0, 12).join(' ') : 'no record'; if (process.env.BOOT === '2') console.log(JSON.stringify(ev.filter(e => /Animation/.test(e.name)).slice(0, 12).map(e => [e.name, e.ph, e.args]))); }
+    console.log('  BOOT', JSON.stringify(B)); }
   const out = { kind: 'pages', sleeve: '-', steps: { start: { tap: boot, block: boot, renders: 0, renderMs: 0, worstFrame: 0 } } };
   const seq = [['stats', '[data-act="mmgo"][data-v="stats"]'], ['history', '[data-act="mmgo"][data-v="history"]'], ['settings', '[data-act="view"][data-v="settings"]'],
     ['account', '[data-act="view"][data-v="account"]'], ['artist', '[data-act="mmgo"][data-v="artists"]'], ['library', '[data-act="lib"]'],
