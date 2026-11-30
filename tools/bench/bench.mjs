@@ -3,7 +3,7 @@
 // library and real JPEG covers, then times the album and the 7-inch single: open, rating taps, close after rating,
 // and estimates graphics-layer memory while the album opens. Exits 1 if any budget in BUDGET is over.
 //
-// Options (env): NORERUN=1 (no automatic second run of a sleeve kind whose only misses are timings)  SMOKE=1 (npm run smoke: the first album flows only, ~1 min)  SCROLL=1 (flows: frames while scrolling the artist page down/up and an era row sideways)  RM=1 (flows with reduced motion on: lists every animation that still moves something anywhere, and what's running with an album open; the checks for motion itself, pool carry-over, color glide and the desktop spark, fail by design there)  DXLOG=1 (flows: what the open album shows before/after each Deluxe switch, and a frame log of the switch)  BOOT=1 (pages: the loader's first frame, lift, frame gaps and main-thread blocks while it's up, and whether its spin is on the compositor in Chrome; BOOTTRACE=file saves the trace)  STARTS=n (restart n times)  WARM=1 (each restart only once all cover colors and library records are done)  TDSTAT=1 (library records kept after each restart)  CHROME=/path/to/chrome   ONLY=album|single   RUNS=2 (best of N per step)   JSON=1 (machine output)
+// Options (env): OFFLINE=0 (skip the offline flow)  NORERUN=1 (no automatic second run of a sleeve kind whose only misses are timings)  SMOKE=1 (npm run smoke: the first album flows only, ~1 min)  SCROLL=1 (flows: frames while scrolling the artist page down/up and an era row sideways)  RM=1 (flows with reduced motion on: lists every animation that still moves something anywhere, and what's running with an album open; the checks for motion itself, pool carry-over, color glide and the desktop spark, fail by design there)  DXLOG=1 (flows: what the open album shows before/after each Deluxe switch, and a frame log of the switch)  BOOT=1 (pages: the loader's first frame, lift, frame gaps and main-thread blocks while it's up, and whether its spin is on the compositor in Chrome; BOOTTRACE=file saves the trace)  STARTS=n (restart n times)  WARM=1 (each restart only once all cover colors and library records are done)  TDSTAT=1 (library records kept after each restart)  CHROME=/path/to/chrome   ONLY=album|single   RUNS=2 (best of N per step)   JSON=1 (machine output)
 //                ENGINE=webkit (Playwright WebKit, needs PLAYWRIGHT_BROWSERS_PATH; no CPU throttle there, so timings are info only)
 import { chromium, webkit } from 'playwright-core';
 import http from 'node:http';
@@ -854,6 +854,25 @@ async function flows(browser, base) {
       need('desktop 1440: Deluxe switches to its extra songs and back in an open gatefold, and closing leaves nothing behind', std > 0 && dlx > std && back === std && shut && !left.gf && !left.copies && !left.sh && left.sideScroll <= 1, { std, dlx, back, shut, ...left }); }
     else need('desktop 1440: the Deluxe opens', false); }
   await page.setViewportSize({ width: 430, height: 932 });
+  // Offline (item 15): with the service worker running, Save art for offline, then go offline and start again: the app opens from its cache (OFFLINE=0 skips; OFFLOG=1 prints what showed)
+  if (process.env.OFFLINE !== '0' && !IS_WK) { const c2 = await browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, serviceWorkers: 'allow' });
+    await c2.addInitScript(([st, sel]) => { if (localStorage.getItem('__seed2')) return; localStorage.clear(); localStorage.setItem('__seed2', '1'); localStorage.setItem('playback_v1', st); localStorage.setItem('playback_v1_tab', 'music'); localStorage.setItem('playback_v1_sel_music', sel); localStorage.setItem('playback_v1_tour', '1'); }, [JSON.stringify(lib), lib.music[0].id]);
+    const p2 = await c2.newPage(); let res = { sw: false };
+    try { await p2.goto(base + '/index.html', { waitUntil: 'load' }); await p2.waitForSelector('.hxsl[data-g]', { timeout: 20000 });
+      const sw = await p2.evaluate(async () => { if (!navigator.serviceWorker) return false; await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(r, 8000))]); return !!(await navigator.serviceWorker.getRegistration()); });
+      await p2.reload({ waitUntil: 'load' }); await p2.waitForSelector('.hxsl[data-g]', { timeout: 20000 }); await p2.waitForTimeout(800);
+      await p2.evaluate(() => { UI.view = 'settings'; UI.setSec = 'data'; render(); }); await p2.waitForTimeout(600);
+      await p2.evaluate(() => { const b = document.querySelector('[data-act="offgo"]'); if (b) b.click(); }); let rec = null;
+      for (let i = 0; i < 60 && !rec; i++) { await p2.waitForTimeout(250); rec = await p2.evaluate(() => { try { return JSON.parse(localStorage.getItem('pb_offart') || 'null'); } catch (e) { return null; } }); }
+      await p2.evaluate(() => { UI.view = null; render(); }); await c2.setOffline(true);
+      await p2.reload({ waitUntil: 'load' }); const up = await p2.waitForSelector('.hxsl[data-g]', { timeout: 15000 }).then(() => true, () => false); await p2.waitForTimeout(2500);
+      const im = await p2.evaluate(async () => { const I = [...document.querySelectorAll('img')].filter(i => /__art/.test(i.getAttribute('src') || '') && i.getBoundingClientRect().width > 0); for (const i of I) { if (!i.complete) await new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 1500); }); }
+        return { n: I.length, ok: I.filter(i => i.naturalWidth > 0).length, ctrl: !!navigator.serviceWorker.controller}; });
+      res = { sw, ctrl: im.ctrl, saved: rec && rec.n, bad: rec && rec.bad, up, covers: im.n, shown: im.ok }; } catch (e) { res.err = String(e.message).split('\n')[0]; }
+    await c2.close();
+    // The bench's covers are on this same server, which the service worker passes to the network (real covers come from the cover hosts it caches), so offline they can't show here: logged, not checked.
+    if (process.env.OFFLOG) console.log('  OFFLINE', JSON.stringify(res));
+    need('Offline: with the service worker, after Save art for offline the app starts with no connection (from its cache)', res.sw && res.ctrl && res.up && res.saved > 0, res); }
   // Settings: flip every switch and segmented control to a value other than its current one, reload, and each one reads back.
   // Runs last: it leaves Lite mode on and Motion off.
   { const SET = ['impsrc', 'phtog', 'phdef', 'plsrc', 'litepick', 'pvmotion', 'bkevery'];
