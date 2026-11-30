@@ -535,3 +535,12 @@ textarea.sc-in{padding:10px 12px;min-height:84px;resize:vertical;line-height:1.4
 @keyframes tkUnroll{from{opacity:0;transform:translateY(-14px) rotate(-1.5deg)}}
 @keyframes tkBar{from{transform:scaleY(0)}}
 @media (prefers-reduced-motion:reduce){.tk-s,.tk-sp i{animation:none}}
+
+/* a 10 (2026.11.30-q): the stub prints in gold with a PERFECT stamp that thumps on */
+.sc-tix.perfect .txa{background:linear-gradient(90deg,#b8860b 0 8px,transparent 8px),repeating-linear-gradient(0deg,transparent 0 5px,rgb(120 80 0 / .05) 5px 6px),linear-gradient(120deg,#f6dc8a,#e9c25a 45%,#f8e3a0 70%,#dcae45)}
+.sc-tix.perfect .txb{background:linear-gradient(0deg,#b8860b 0 7px,transparent 7px),linear-gradient(120deg,#efcf73,#dcae45)}
+.sc-tix.perfect .txh,.sc-tix.perfect .txseat b{color:#6b4a00}
+.sc-tix .txp{position:absolute;right:12px;top:30px;font:900 13px/1 Archivo,var(--display);letter-spacing:.12em;color:#9b1c1c;border:2.5px solid #9b1c1c;border-radius:6px;padding:4px 7px;transform:rotate(-9deg);opacity:.85;animation:scTixStamp .35s .55s cubic-bezier(.3,1.6,.5,1) both}
+.sc-tix.still .txp,.sc-tix.again .txp{animation:none}
+@keyframes scTixStamp{from{opacity:0;transform:rotate(-9deg) scale(2.2)}}
+@media (prefers-reduced-motion:reduce){.sc-tix .txp{animation:none}}
