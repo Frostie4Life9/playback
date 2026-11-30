@@ -3834,6 +3834,15 @@ button.wk-d{cursor:pointer}
 .wk-sc{align-self:flex-start;margin-top:4px;font:850 15px var(--body);padding:2px 10px;border-radius:999px;background:var(--c);color:var(--ci)}
 .wk-tk{flex:0 0 auto;display:grid;place-items:center;width:72px;height:54px;border-radius:6px;background:#efe6d2;color:#2a2019;font:800 10px/1.2 var(--body);letter-spacing:.14em;text-align:center;border-right:2px dashed rgb(42 32 25 / .35)}
 .wk-hint{opacity:.75;max-width:40ch}
+.wk-str{display:flex;flex-direction:column;gap:10px;padding:16px 18px;min-width:0;width:100%;box-sizing:border-box}
+.wk-strh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}.wk-strh b{font:800 17px var(--body)}
+.wk-strr{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;width:100%;max-width:520px}
+.wk-strr .lc-r.wk-sr{position:relative;inset:auto;aspect-ratio:1;animation:wkDrop .4s calc(var(--i) * 30ms) cubic-bezier(.2,.9,.3,1.15) both}
+.wk-strr .lc-r.wk-sr.off{opacity:.22}.wk-strr .lc-r.wk-sr.off::before{background:#666}
+.wk-strr .lc-r.wk-sr.now{box-shadow:0 0 0 2px rgb(255 255 255 / .7)}
+.wk-strk{font-size:10px;letter-spacing:.12em;opacity:.6}
+.pvnoanim .wk-sr,html.pbstill .wk-sr{animation:none}
+@media (prefers-reduced-motion:reduce){.wk-sr{animation:none}}
 .wk-nav{display:flex;align-items:center;gap:10px}.wk-nav .pvk{min-width:7.5em;text-align:center}.wk-nav button[disabled]{opacity:.3;pointer-events:none}
 .pvnoanim .wk-r{animation:none}
 @keyframes wkDrop{from{opacity:0;transform:translateY(-18px)}}
@@ -5268,6 +5277,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.30-r', note:'This week page: a Streak card. It counts the days in a row you\'ve logged something (a day you haven\'t logged yet today doesn\'t break it) and shows your last 14 days as little records, lit on the days you logged.'},
   {v:'2026.11.30-q', note:'Movies & TV: give a film (or a show) a 10 and its ticket stub prints in gold, with a red ★ PERFECT stamp that thumps on.'},
   {v:'2026.11.30-p', note:'Search also finds records you\'ve saved but not logged yet: albums on your Listen list that aren\'t in your log, and copies in your Collection or wishlist. They show under "Saved, not logged yet"; a tap opens the Listen list (with it in the crate) or the Collection with that copy open.'},
   {v:'2026.11.30-o', note:'Tidy-up, nothing you\'ll see: the What\'s new list kept in the app is trimmed to the latest 25 builds; the older notes moved to the changelog file in the project.'},
@@ -14509,12 +14519,16 @@ function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
   const card=(k,inner,d)=>`<div class="pvcard wk-c pvrise" style="--d:${d}"><span class="pvlab">${k}</span>${inner}</div>`;
   const bestH=best?card('Best of the week',`<button type="button" class="wk-b" data-act="hgo" data-a="${esc(best.e.a.id)}" data-g="${esc(best.e.g.id)}" data-dx="${best.e.dx?1:''}">${pvPack(96,best.e.art,best.c,best.e.title,null,true)}<span><b>${esc(best.e.title)}</b><span class="pvsm">${esc(best.e.a.name)}</span><span class="wk-sc" style="--c:${best.c};--ci:${pvInk(best.c)}">${fmt(best.r)}</span></span></button>`,3):'';
   const filmH=bf&&isOwnerUI()?card('Film of the week',`<button type="button" class="wk-b" data-act="sqfilm" data-id="${esc(bf.f.id)}"><span class="wk-tk">ADMIT<br>ONE</span><span><b>${esc(bf.f.title)}</b><span class="pvsm">${bf.f.year?esc(bf.f.year):'Film'}</span><span class="wk-sc" style="--c:#d9b25c;--ci:#141414">${fmt(bf.r)}</span></span></button>`,4):'';
+  /* 2026.11.30-r: the streak: days in a row with something logged, up to today (today not logged yet doesn't break it), and the last 14 days as little records */
+  const dk=n=>{const t=new Date();t.setDate(t.getDate()-n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+  let stk=0;for(let n=D[today]?0:1;D[dk(n)];n++)stk++;
+  const l14=Array.from({length:14},(_,i)=>dk(13-i)),strH=off?'':`<div class="pvcard wk-str pvrise" style="--d:2"><div class="wk-strh"><span class="pvlab">Streak</span><b>${stk?stk+' day'+(stk===1?'':'s')+' in a row':'Log something today to start one'}</b></div><div class="wk-strr" aria-hidden="true">${l14.map((k,i)=>{const L=D[k];return `<span class="lc-r wk-sr${L?'':' off'}${k===today?' now':''}" style="--c:${L?L[0].c:'#555'};--ci:${L?pvInk(L[0].c):'#fff'};--i:${i}"></span>`}).join('')}</div><span class="pvmono wk-strk">LAST 14 DAYS</span></div>`;
   const nx=listenAll().map(llResolve).filter(r=>!r.heard).sort((p,q)=>(q.x.added||0)-(p.x.added||0))[0];
   const nxH=nx&&!off?card('Up next in the crate',`<button type="button" class="wk-b" ${nx.a?`data-act="llgo" data-a="${nx.a.id}"${nx.g?` data-g="${nx.g.id}"`:''}`:'disabled'}>${pvSleeve(72,nx.art,llCol(nx),nx.x.title)}<span><b>${esc(nx.x.title)}</b><span class="pvsm">${esc(nx.x.artist||'')}${nx.n?' · '+nx.d+' of '+nx.n+' heard':''}</span></span></button>`,5):'';
   const home=!navigator.standalone&&!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
   return `<section class="pv pvweek${anim?'':' pvnoanim'}" aria-labelledby="wk-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><div class="wk-nav"><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="1" aria-label="Earlier week"${more?'':' disabled'}>‹</button><span class="pvk">${off===0?'This week':off===1?'Last week':off+' weeks ago'}</span><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="-1" aria-label="Later week"${off?'':' disabled'}>›</button></div><h2 id="wk-h" class="pvh">${esc(rng)}</h2><p class="pvsub">${esc(line)}</p></div>
-      <div class="pvcard wk-wk pvrise" style="--d:2"><div class="wk-g">${days}</div>${list}</div>
+      <div class="pvcard wk-wk pvrise" style="--d:2"><div class="wk-g">${days}</div>${list}</div>${strH}
       <div class="wk-cs">${bestH}${filmH}${nxH}</div>
       <div class="pvset-sb pvrise" style="--d:6"><button class="pvb w" data-act="wkout">Open Playback</button><button class="pvb pvg" data-act="mmgo" data-v="history">History</button></div>
       ${home?`<p class="pvsm wk-hint pvrise" style="--d:7">Keep this on your iPhone: in Safari tap Share, then Add to Home Screen. The icon opens straight to this week.</p>`:''}</div></section>`}

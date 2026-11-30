@@ -779,6 +779,12 @@ async function flows(browser, base) {
     const w = await page.evaluate(() => { const v = document.querySelector('.pvweek'); if (!v) return { page: false, view: UI.view };
       return { page: true, days: v.querySelectorAll('.wk-d').length, on: v.querySelectorAll('.wk-d.on').length, recs: v.querySelectorAll('.wk-r').length, best: !!v.querySelector('.wk-c .wk-b'), h: v.querySelector('#wk-h').textContent, sideScroll: document.scrollingElement.scrollWidth - innerWidth }; });
     if (process.env.SHOTS && w.page) { await page.waitForTimeout(600); await page.screenshot({ path: path.join(OUT, 'week.png'), fullPage: true }); }
+    // streak (11.30-r): the seeded ratings are on this week's first day; the card counts the run of days up to today, and shows 14 little records
+    const stk = await page.evaluate(() => { const c = document.querySelector('.pvweek .wk-str'); if (!c) return { card: false }; const D = lcDays(rhAll(true)), t = todayISO();
+      const dk = n => { const x = new Date(); x.setDate(x.getDate() - n); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+      let want = 0; for (let n = D[t] ? 0 : 1; D[dk(n)]; n++) want++;
+      return { card: true, txt: c.querySelector('.wk-strh b').textContent, want, recs: c.querySelectorAll('.wk-sr').length, lit: c.querySelectorAll('.wk-sr:not(.off)').length }; });
+    need('This week: the Streak card counts days in a row and shows the last 14 days', stk.card && stk.recs === 14 && stk.lit >= 1 && (stk.want ? stk.txt.startsWith(stk.want + ' day') : /start one/.test(stk.txt)), stk);
     await click('.wk-d.on', false); await page.waitForTimeout(500);
     const l = await page.evaluate(() => document.querySelectorAll('.pvweek .lc-sel li').length);
     // earlier weeks (11.30-n): ‹ goes to last week (its own dates, nothing logged in the bench), › comes back
