@@ -700,6 +700,21 @@ async function flows(browser, base) {
     need('Still to hear crate: tapping the front sleeve opens that album', !!g && !op.panel && op.alb, { g, op });
     if (await page.$('.group.sleeve.gf')) await close();
     await page.evaluate(() => { S.listen = __ll; UI.llOpen = false; UI.sel.music = S.music[0].id; render(); }); await page.waitForTimeout(800); }
+  // This week (11.30-d): #week opens a page of its own (Mon–Sun, a record per thing logged, best of the week, up next); a day lists what was logged; the head offers the This week manifest; Open Playback leaves it and drops the hash
+  { const seeded = await page.evaluate(() => { const ks = wkRange(), t = todayISO(), a = S.music[0], gs = a.groups.filter(g => stdItems(g).length).slice(5, 7); window.__wk = gs.map(g => ({ id: g.id, m: { ...(S.marks[g.id] || {}) } }));
+      gs.forEach((g, i) => { S.marks[g.id] = { ...(S.marks[g.id] || {}), r: 8 + i, rd: ks.filter(k => k <= t)[0] }; }); touch(); location.hash = '#week'; return gs.length; });
+    await page.waitForTimeout(1500);
+    const w = await page.evaluate(() => { const v = document.querySelector('.pvweek'); if (!v) return { page: false, view: UI.view };
+      return { page: true, days: v.querySelectorAll('.wk-d').length, on: v.querySelectorAll('.wk-d.on').length, recs: v.querySelectorAll('.wk-r').length, best: !!v.querySelector('.wk-c .wk-b'), h: v.querySelector('#wk-h').textContent, sideScroll: document.scrollingElement.scrollWidth - innerWidth }; });
+    if (process.env.SHOTS && w.page) { await page.waitForTimeout(600); await page.screenshot({ path: path.join(OUT, 'week.png'), fullPage: true }); }
+    await click('.wk-d.on', false); await page.waitForTimeout(500);
+    const l = await page.evaluate(() => document.querySelectorAll('.pvweek .lc-sel li').length);
+    const mf = await page.evaluate(async () => { const r = await fetch('week.webmanifest'); const j = await r.json(); return j.start_url; });
+    await click('[data-act="wkout"]', false); await page.waitForTimeout(900);
+    const out = await page.evaluate(() => ({ view: UI.view, hash: location.hash, page: !!document.querySelector('.pvweek') }));
+    need('This week: #week opens its own page, Monday to Sunday, a record per album logged, the best of the week', seeded === 2 && w.page && w.days === 7 && w.on >= 1 && w.recs >= 2 && w.best && w.sideScroll <= 1, w);
+    need('This week: a day lists what was logged; its home-screen manifest opens #week; Open Playback leaves and drops the hash', l >= 2 && /#week$/.test(mf || '') && !out.view && out.hash === '' && !out.page, { l, mf, out });
+    await page.evaluate(() => { for (const x of __wk) S.marks[x.id] = x.m; touch(); UI.sel.music = S.music[0].id; render(); }); await page.waitForTimeout(700); }
   // Ticket stub (11.30-a): rating a film's watch prints a stub (title, the score as the seat), its end tears off, then it goes; a show's own score prints one too; the Screen redraw leaves it alone
   { await page.evaluate(() => { window.__own = window.PB_OWNER; window.PB_OWNER = 1; UI.view = null; render(); }); await page.waitForTimeout(500); const tab = await click('[data-act="tab"][data-v="screen"]'); await page.waitForTimeout(1600);
     await click('[data-sc="seg"][data-v="films"]'); await page.waitForTimeout(700);
