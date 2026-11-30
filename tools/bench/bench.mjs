@@ -739,6 +739,19 @@ async function flows(browser, base) {
     const kept = await page.evaluate(() => Math.round(document.querySelector('.sc-top .pvseg').scrollLeft));
     need('Movies & TV switcher: the selected section is fully in view, and stays put through a redraw', sv.pill && sv.v === last && sv.inView && (!sv.scrolls || (sv.x > 0 && Math.abs(kept - sv.x) <= 2)), { segs, sv, kept });
     await click('[data-sc="seg"][data-v="films"]'); await page.waitForTimeout(400); await click('[data-act="tab"][data-v="music"]'); await page.evaluate(() => { window.PB_OWNER = window.__own3; UI.sel.music = S.music[0].id; render(); }); await page.waitForTimeout(800); }
+  // <year> in tickets (11.30-i): Screen → Stats shows the year's best films as a roll of stubs (best first, score as the seat) and the rating spread; a stub opens its film
+  { await page.evaluate(() => { window.__own4 = window.PB_OWNER; window.PB_OWNER = 1; UI.view = null; render(); }); await page.waitForTimeout(400); await click('[data-act="tab"][data-v="screen"]'); await page.waitForTimeout(1500);
+    const sd = await page.evaluate(() => { const F = S.screen.filter(x => x.type === 'film'); window.__tkw = F.map(f => ({ f, w: JSON.parse(JSON.stringify(f.w || [])), m: S.marks[f.id] ? { ...S.marks[f.id] } : null }));
+      [[0, 6.5], [1, 9], [2, 8]].forEach(([k, r], j) => { const f = F[k]; f.w = [{ id: 'tk' + k, d: '2025-0' + (j + 3) + '-1' + j, r, at: 'home', svc: '', rv: '', t: 1 }]; S.marks[f.id] = { ...(S.marks[f.id] || {}), r, done: true, rd: f.w[0].d }; }); touch(); SC.U.seg = 'stats'; SC.U.sy = '2025'; return F[1].id; });
+    await page.evaluate(() => render()); await page.waitForTimeout(1300);
+    const tk = await page.evaluate(() => { const c = document.querySelector('.tk-y'); if (!c) return { card: false }; const S2 = [...c.querySelectorAll('.tk-roll .tk-s')];
+      return { card: true, h: c.querySelector('.pvh3').textContent, n: S2.length, seats: S2.map(s => s.querySelector('.tk-b b').textContent), first: S2[0] && S2[0].dataset.id, bars: c.querySelectorAll('.tk-sp i').length }; });
+    if (process.env.SHOTS && tk.card) { await page.evaluate(() => document.querySelector('.tk-y').scrollIntoView({ block: 'center' })); await page.waitForTimeout(900); await page.locator('.tk-y').screenshot({ path: path.join(OUT, 'tickets-year.png') }); }
+    await click('.tk-y .tk-roll .tk-s', false); await page.waitForTimeout(1500);
+    const op = await page.evaluate(() => SC.U.open);
+    need('<year> in tickets: the year\'s films as a roll of stubs, best first, score as the seat, with the spread; a stub opens its film', tk.card && tk.h === '2025 in tickets' && tk.n === 3 && tk.seats.join() === '9,8,6.5' && tk.first === sd && tk.bars === 10 && op === sd, { tk, op, sd });
+    await page.evaluate(() => { for (const x of __tkw) { x.f.w = x.w; if (x.m) S.marks[x.f.id] = x.m; else delete S.marks[x.f.id]; } touch(); SC.U.sy = ''; SC.U.seg = 'films'; const c = document.querySelector('[data-sc="close"]'); if (c) c.click(); }); await page.waitForTimeout(800);
+    await click('[data-act="tab"][data-v="music"]'); await page.evaluate(() => { window.PB_OWNER = window.__own4; UI.sel.music = S.music[0].id; render(); }); await page.waitForTimeout(800); }
   // Ticket stub (11.30-a): rating a film's watch prints a stub (title, the score as the seat), its end tears off, then it goes; a show's own score prints one too; the Screen redraw leaves it alone
   { await page.evaluate(() => { window.__own = window.PB_OWNER; window.PB_OWNER = 1; UI.view = null; render(); }); await page.waitForTimeout(500); const tab = await click('[data-act="tab"][data-v="screen"]'); await page.waitForTimeout(1600);
     await click('[data-sc="seg"][data-v="films"]'); await page.waitForTimeout(700);

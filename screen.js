@@ -502,8 +502,19 @@ function statsView(){
   const sd=SCORES.map(s=>[s,rs.filter(x=>x.w.r===s).length]),sdm=Math.max(1,...sd.map(x=>x[1]));
   const most=fs.filter(f=>W(f).length>1).sort((a,b)=>W(b).length-W(a).length).slice(0,6);
   const D=directors().filter(x=>x.nr>=2).sort((a,b)=>b.avg-a.avg).slice(0,6);
+  /* 2026.11.30-i: <year> in tickets: the year's best films as a roll of stubs, the show of the year, and the year's rating spread */
+  const ty=y||ys[0]||'',tix=(()=>{if(!ty)return '';const best=new Map();for(const x of A)if((x.w.d||'').startsWith(ty)&&x.w.r){const b=best.get(x.f);if(!b||x.w.r>b.w.r)best.set(x.f,x)}
+    const top=[...best.values()].sort((p,q)=>q.w.r-p.w.r||(q.w.d||'').localeCompare(p.w.d||'')).slice(0,5);
+    const sh=(S.screen||[]).filter(z=>z.type==='show'&&rating(z.id)&&String((S.marks[z.id]||{}).rd||'').startsWith(ty)).sort((p,q)=>rating(q.id)-rating(p.id))[0];
+    if(!top.length&&!sh)return '';const sp=Array.from({length:10},(_,i)=>[...best.values()].filter(x=>Math.ceil(x.w.r)===i+1).length),spm=Math.max(1,...sp);
+    const stub=(x,i)=>{const p=palOf(x.f);return `<button type="button" class="tk-s" data-sc="open" data-id="${x.f.id}" style="--t1:${p[0]};--i:${i}" aria-label="${esc(x.f.title)}, ${f1(x.w.r)}"><span class="tk-a"><span class="tk-k">${i?'ADMIT ONE':'FILM OF THE YEAR'}</span><b>${esc(x.f.title)}</b><span class="tk-m">${esc(dS(x.w.d))}${x.f.year?' · '+esc(x.f.year):''}</span></span><span class="tk-b"><small>SEAT</small><b>${f1(x.w.r)}</b></span></button>`};
+    return `<div class="pvcard tk-y${noMotion()?' still':''}" style="--i:1"><div class="pvch"><h3 class="pvh3">${esc(ty)} in tickets</h3><span class="pvsm">${best.size} film${best.size===1?'':'s'} rated</span></div>
+      ${top.length?`<div class="tk-roll">${top.map(stub).join('')}</div>`:''}
+      <div class="tk-foot">${sh?`<button type="button" class="tk-s tk-sh" data-sc="box" data-id="${sh.id}" style="--t1:${palOf(sh)[0]};--i:${top.length}"><span class="tk-a"><span class="tk-k">SHOW OF THE YEAR</span><b>${esc(sh.title)}</b></span><span class="tk-b"><small>SEAT</small><b>${f1(rating(sh.id))}</b></span></button>`:''}
+        ${best.size?`<div class="tk-sp" aria-label="Rating spread"><span class="pvsm">Your spread</span><div>${sp.map((n,i)=>`<i style="height:${Math.round(n/spm*100)}%;--i:${i}" title="${i+1}: ${n}"></i>`).join('')}</div><span class="tk-sx pvmono"><em>1</em><em>10</em></span></div>`:''}</div></div>`})();
   return `<div class="sc-sec sc-in-up"><div class="sc-sech" style="--i:0"><h2 class="sc-h2">Screen stats</h2><span class="sp"></span><div class="sc-chips"><button type="button" class="pvchip" data-sc="sy" data-v="" aria-pressed="${!y}">All time</button>${ys.map(v=>`<button type="button" class="pvchip" data-sc="sy" data-v="${v}" aria-pressed="${y===v}">${v}</button>`).join('')}</div></div>
     ${L.length?`<div class="sc-tiles" style="--i:1">${tiles.map(([b,s])=>`<div><b>${b}</b><span>${esc(s)}</span></div>`).join('')}</div>
+    ${tix}
     <div class="sc-grid2" style="--i:2">${mb}
       <div class="pvcard"><div class="pvch"><h3 class="pvh3">How you score</h3><span class="pvsm">${rs.length} rated watches</span></div><div class="sc-mbars" style="height:150px">${sd.map(([s,n],i)=>`<div><em>${n||''}</em><i style="height:${Math.round(n/sdm*100)}%;--i:${i}"></i><small>${Number.isInteger(s)?s:''}</small></div>`).join('')}</div></div>
       ${hb('Genres',gen.map(([k,v])=>[k,v/gm*100,String(v)]))}
