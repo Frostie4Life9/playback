@@ -3,7 +3,7 @@
 // library and real JPEG covers, then times the album and the 7-inch single: open, rating taps, close after rating,
 // and estimates graphics-layer memory while the album opens. Exits 1 if any budget in BUDGET is over.
 //
-// Options (env): RM=1 (flows with reduced motion on: lists every animation that still moves something anywhere, and what's running with an album open; the checks for motion itself, pool carry-over, color glide and the desktop spark, fail by design there)  DXLOG=1 (flows: what the open album shows before/after each Deluxe switch, and a frame log of the switch)  BOOT=1 (pages: the loader's first frame, lift, frame gaps and main-thread blocks while it's up, and whether its spin is on the compositor in Chrome; BOOTTRACE=file saves the trace)  STARTS=n (restart n times)  WARM=1 (each restart only once all cover colors and library records are done)  TDSTAT=1 (library records kept after each restart)  CHROME=/path/to/chrome   ONLY=album|single   RUNS=2 (best of N per step)   JSON=1 (machine output)
+// Options (env): SCROLL=1 (flows: frames while scrolling the artist page down/up and an era row sideways)  RM=1 (flows with reduced motion on: lists every animation that still moves something anywhere, and what's running with an album open; the checks for motion itself, pool carry-over, color glide and the desktop spark, fail by design there)  DXLOG=1 (flows: what the open album shows before/after each Deluxe switch, and a frame log of the switch)  BOOT=1 (pages: the loader's first frame, lift, frame gaps and main-thread blocks while it's up, and whether its spin is on the compositor in Chrome; BOOTTRACE=file saves the trace)  STARTS=n (restart n times)  WARM=1 (each restart only once all cover colors and library records are done)  TDSTAT=1 (library records kept after each restart)  CHROME=/path/to/chrome   ONLY=album|single   RUNS=2 (best of N per step)   JSON=1 (machine output)
 //                ENGINE=webkit (Playwright WebKit, needs PLAYWRIGHT_BROWSERS_PATH; no CPU throttle there, so timings are info only)
 import { chromium, webkit } from 'playwright-core';
 import http from 'node:http';
@@ -645,6 +645,18 @@ async function flows(browser, base) {
     for (let i = 0; i < 40 && !rec; i++) { await page.waitForTimeout(250); rec = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('pb_offart') || 'null'); } catch (e) { return null; } }); }
     need('Save art for offline saves every cover', there && rec && rec.n > 0 && !rec.bad, { there, rec });
     await page.evaluate(() => { UI.view = null; render(); }); await page.waitForTimeout(600); }
+  // SCROLL=1: scroll the artist page down and back (wheel, like a trackpad flick) and an era row sideways; frames over 50 ms and the worst, with the long tasks
+  if (process.env.SCROLL) { await page.evaluate(() => { UI.view = null; UI.tab = 'music'; render(); window.scrollTo(0, 0); }); await page.waitForTimeout(1500);
+    const rec = async (label, fn) => { await page.evaluate(() => { window.__fr = []; window.__lt = []; let l = performance.now(); const t = n => { window.__fr.push(n - l); l = n; if (window.__frOn) requestAnimationFrame(t); }; window.__frOn = 1; requestAnimationFrame(t);
+        try { window.__po = new PerformanceObserver(L => { for (const e of L.getEntries()) window.__lt.push(Math.round(e.duration)); }); window.__po.observe({ type: 'longtask' }); } catch (e) {} });
+      await fn(); await page.waitForTimeout(400);
+      const r = await page.evaluate(() => { window.__frOn = 0; try { window.__po.disconnect(); } catch (e) {} const f = window.__fr.slice(1); return { frames: f.length, over50: f.filter(x => x > 50).length, worst: Math.round(Math.max(0, ...f)), p95: Math.round(f.slice().sort((a, b) => a - b)[Math.floor(f.length * .95)] || 0), longTasks: window.__lt.join('+') }; });
+      console.log('  SCROLL ' + label + ' ' + JSON.stringify(r)); };
+    await rec('page down', async () => { for (let i = 0; i < 24; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(16); } });
+    await rec('page up', async () => { for (let i = 0; i < 24; i++) { await page.mouse.wheel(0, -120); await page.waitForTimeout(16); } });
+    await page.evaluate(() => { const e = document.querySelector('.hx .hxer.ovr'); if (e) e.scrollIntoView({ block: 'center' }); }); await page.waitForTimeout(500);
+    await rec('era row', async () => { await page.evaluate(async () => { const e = document.querySelector('.hx .hxer.ovr'); if (!e) return; for (let i = 0; i < 30; i++) { e.scrollLeft += 40; await new Promise(r => requestAnimationFrame(r)); } }); });
+    await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(500); }
   // Start (11.30-k): the era rows' edge fades are measured just after the first frame, not inside the first draw; every row that scrolls has its fade
   { const ed = await page.evaluate(() => { const es = [...document.querySelectorAll('.hx .hxer')]; return { n: es.length, wide: es.filter(e => e.scrollWidth - e.clientWidth > 4).length, faded: es.filter(e => e.scrollWidth - e.clientWidth > 4 && e.classList.contains('ovr')).length, on: !!hxerEdges.on }; });
     need('Start: every era row that scrolls has its edge fade (measured after the first frame)', ed.on && ed.wide === ed.faded, ed); }
