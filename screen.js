@@ -173,6 +173,7 @@ const P=(x)=>{if(x&&x.id)NEED.add(x.id);return x};
 /* ---------- the page ---------- */
 function render(){
   try{migrate()}catch(e){}
+  if(UI.scGo){const x=byId(UI.scGo);UI.scGo=null;if(x){if(x.type==='show'){U.seg='boxes';U.box=x.id;U.open=null;uSave()}else{U.seg='films';go(x.id)}window.scrollTo(0,0)}}
   RK=ranked();NEED.clear();
   let body='',bgx=null,cls='';
   const f=U.open&&byId(U.open);

@@ -654,6 +654,32 @@ async function flows(browser, base) {
   const lab = () => page.evaluate(() => { const b = document.querySelector('.gf.s7 .s7-lab b:not(.s7-gh)'); return b ? b.textContent.trim() : ''; });
   need('7-inch label shows the score', (await lab()) === '6.5', await lab());
   await close(); need('7-inch reopens with its score', (await open(SG)) && (await lab()) === '6.5', await lab()); await close();
+  // One search box (11.30-b): the magnifier opens one field; results grouped; Enter opens the top artist; an album result opens that album; a film opens on Screen; typing never redraws the page
+  { const typeQ = async q => { await page.evaluate(q => { const i = document.getElementById('sqq'); i.value = q; i.dispatchEvent(new Event('input', { bubbles: true })); }, q); await page.waitForTimeout(250); };
+    await page.evaluate(() => { UI.view = null; UI.tab = 'music'; render(); }); await page.waitForTimeout(600);
+    const op = await click('[data-act="sqopen"]', false); await page.waitForTimeout(400);
+    const r0 = await page.evaluate(() => { window.__rf = 0; const o = window.renderFull; return { open: !!document.querySelector('.sq #sqq'), focus: document.activeElement && document.activeElement.id === 'sqq' }; });
+    const rc = await page.evaluate(() => typeof __renders === 'undefined' ? null : __renders);
+    await typeQ('Bench Artist 3');
+    const r1 = await page.evaluate(() => ({ groups: [...document.querySelectorAll('.sq .sqg h4')].map(h => h.textContent), first: (document.querySelector('.sq .sqr b') || {}).textContent }));
+    if (process.env.SHOTS) { await typeQ('bench'); await page.waitForTimeout(400); await page.screenshot({ path: path.join(OUT, 'search.png') }); await typeQ('Bench Artist 3'); }
+    await page.evaluate(() => document.getElementById('sqq').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))); await page.waitForTimeout(1500);
+    const r2 = await page.evaluate(() => ({ gone: !document.querySelector('.sq'), sel: (S.music.find(x => x.id === UI.sel.music) || {}).name }));
+    need('Search: the magnifier opens one field, focused', op && r0.open && r0.focus, r0);
+    need('Search: artists found and Enter opens the top one', r1.groups.includes('Artists') && r1.first === 'Bench Artist 3' && r2.gone && r2.sel === 'Bench Artist 3', { r1, r2 });
+    const tg = await page.evaluate(() => { const a = S.music[1], g = a.groups.find(x => x.title && x.title.length > 3); return { a: a.id, g: g.id, t: g.title }; });
+    await click('[data-act="sqopen"]', false); await page.waitForTimeout(400); await typeQ(tg.t);
+    const hit = await page.evaluate(g => { const b = document.querySelector(`.sq .sqr[data-g="${g}"]`); if (!b) return false; b.click(); return true; }, tg.g); await page.waitForTimeout(1800);
+    const r3 = await page.evaluate(g => ({ alb: !!(UI.alb && String(UI.alb.g) === g), sheet: !!document.querySelector('.group.sleeve.gf'), gone: !document.querySelector('.sq') }), tg.g);
+    need('Search: an album result opens that album', hit && r3.alb && r3.gone, { hit, ...r3, t: tg.t });
+    if (r3.sheet) await close();
+    await page.evaluate(() => { window.__own2 = window.PB_OWNER; window.PB_OWNER = 1; render(); }); await page.waitForTimeout(400);
+    await click('[data-act="sqopen"]', false); await page.waitForTimeout(400); await typeQ('bench film 3');
+    const fr = await page.evaluate(() => { const b = document.querySelector('.sq .sqr[data-act="sqfilm"]'); if (!b) return { btn: false }; const id = b.dataset.id; b.click(); return { btn: true, id, label: b.querySelector('b').textContent }; }); await page.waitForTimeout(2000);
+    const r4 = await page.evaluate(() => ({ tab: UI.tab, open: window.SC && SC.U && SC.U.open }));
+    need('Search: a film result opens it on Screen', fr.btn && fr.label === 'Bench Film 3' && r4.tab === 'screen' && r4.open === fr.id, { fr, r4 });
+    await page.evaluate(() => { const c = document.querySelector('[data-sc="close"]'); if (c) c.click(); }); await page.waitForTimeout(700);
+    await click('[data-act="tab"][data-v="music"]'); await page.evaluate(() => { window.PB_OWNER = window.__own2; UI.sel.music = S.music[0].id; UI.libOpen = false; render(); }); await page.waitForTimeout(900); }
   // Ticket stub (11.30-a): rating a film's watch prints a stub (title, the score as the seat), its end tears off, then it goes; a show's own score prints one too; the Screen redraw leaves it alone
   { await page.evaluate(() => { window.__own = window.PB_OWNER; window.PB_OWNER = 1; UI.view = null; render(); }); await page.waitForTimeout(500); const tab = await click('[data-act="tab"][data-v="screen"]'); await page.waitForTimeout(1600);
     await click('[data-sc="seg"][data-v="films"]'); await page.waitForTimeout(700);

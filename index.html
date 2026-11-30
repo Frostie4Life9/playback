@@ -3755,6 +3755,37 @@ html.lite .hx .hxfp{-webkit-backdrop-filter:none;backdrop-filter:none;background
 @keyframes rtPlayHit{40%{transform:scale(1.12)}}
 /* 2026.11.23-m: a file picker styled as a button is a <label>, which doesn't center its text the way a <button> does */
 label.btn{display:inline-flex;align-items:center;justify-content:center;text-align:center;cursor:pointer}
+
+/* one search box (2026.11.30-b) */
+.sq{position:fixed;inset:0;z-index:420;background:rgb(6 6 10 / .55);display:flex;justify-content:center;align-items:flex-start;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 12px;animation:sqBg .2s ease both}
+.sqp{width:min(560px,100%);max-height:min(78vh,640px);display:flex;flex-direction:column;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:20px;box-shadow:0 30px 70px -20px rgb(0 0 0 / .6);overflow:hidden;animation:sqIn .28s cubic-bezier(.2,.9,.25,1.05) both}
+.sqbar{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-bottom:1px solid var(--line)}
+.sqbar svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;opacity:.6}
+.sqbar input{flex:1 1 auto;min-width:0;border:0;background:none;color:inherit;font:600 17px var(--body);padding:8px 0;outline:none;-webkit-appearance:none;appearance:none}
+.sqbar input::-webkit-search-cancel-button{display:none}
+.sqx{flex:0 0 auto;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:none;color:inherit;font:400 22px/1 var(--body);cursor:pointer}
+.sqres{overflow:auto;overscroll-behavior:contain;padding:6px 6px 10px;-webkit-overflow-scrolling:touch}
+.sqhint{margin:14px 12px;color:var(--muted);font:500 14px var(--body)}
+.sqg h4{margin:12px 10px 4px;font:800 11px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.sqr{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:inherit;text-align:left;padding:8px 10px;border-radius:12px;cursor:pointer;animation:sqRow .24s calc(var(--i,0) * 18ms) ease both}
+.sqr:hover,.sqr:focus-visible{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.sqi{position:relative;flex:0 0 44px;width:44px;height:44px;border-radius:6px;overflow:hidden;background:color-mix(in srgb,var(--ink) 12%,transparent);display:grid;place-items:center;font:800 17px var(--body);color:var(--muted)}
+.sqi img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.sqi em{font-style:normal}
+.sqi.ar{border-radius:50%}
+.sqi.tk{border-radius:4px;background:#efe6d2;color:#2a2019}
+.sqt{display:flex;flex-direction:column;min-width:0}
+.sqt b{font:700 15px/1.25 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sqt small{font:500 12.5px/1.3 var(--body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sq.out{animation:sqBgOut .2s ease forwards}
+.sq.out .sqp{animation:sqOut .2s ease forwards}
+.sq.still,.sq.still .sqp,.sq.still .sqr{animation:none}
+@keyframes sqBg{from{opacity:0}}
+@keyframes sqBgOut{to{opacity:0}}
+@keyframes sqIn{from{opacity:0;transform:translateY(-14px) scale(.985)}}
+@keyframes sqOut{to{opacity:0;transform:translateY(-10px)}}
+@keyframes sqRow{from{opacity:0;transform:translateY(4px)}}
+@media (prefers-reduced-motion:reduce){.sq,.sqp,.sqr{animation:none!important}}
 </style>
 <style id="pv-css">
 /* 2026.11.22-b THE PAGE REDESIGN (Account, Friends, Stats, Listen list, History, Settings) in the Sleeve/Crate look:
@@ -5153,6 +5184,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.30-b', note:'One search box: the new magnifier at the top opens a search over your whole log. Type and it finds artists, albums, songs, and films and shows, grouped; tap one (or press Enter for the top match) and it opens right there. The album or artist opens just like tapping it on the shelf.'},
   {v:'2026.11.30-a', note:'Movies & TV: rating a film now prints a ticket stub at the bottom of the screen, with the title, the date, where you watched it and your score as the seat number. A moment later its end tears off along the perforation and the stub drops away (tap it to send it off sooner). A show\'s own score prints one too. With Reduce Motion on, the stub just appears and fades.'},
   {v:'2026.11.29-r', note:'Friends on the rating card: when you rate an album your friends have rated, each of them shows as a little face pinned above the slider at their score, with their average and names under the numbers, so you can see where you land next to them.'},
   {v:'2026.11.29-q', note:'Liner notes: inside an album, under its title, tap + Add a liner note and write one line about the record (up to 120 letters). It\'s printed on the inside card like real liner notes, typing itself in as you save. The Deluxe keeps its own.'},
@@ -12224,7 +12256,7 @@ function topHTML0(){return `
     <div class="topr">
       <button class="sync" data-act="opensync" data-s="${SYS.status}"><i></i>${esc(syncLabel())}</button>
       ${!UI.view?`<div class="topact">${UI.tab==='music'?`<button class="tact tlab" data-l="Listen list" data-act="llopen" aria-label="Listen list, ${llCount()} to hear${nrList().length?', '+nrList().length+' new release'+(nrList().length===1?'':'s'):''}">${ICO.mark}${llCount()+nrList().length?`<i class="tbadge">${llCount()+nrList().length}</i>`:''}</button>`:`<button class="tact tlab" data-l="Add" data-sc="add" aria-label="Add a film or show">${ICO.plus}</button>`}${UI.tab==='music'?`<button class="tact tmob tlab" data-l="Add artist" data-act="addart" aria-label="Add an artist">${ICO.plus}</button>`:''}</div>`:''}
-      ${friendsBtn()}${accBtn()}
+      <button class="tact tlab tsq" data-l="Search" data-act="sqopen" aria-haspopup="dialog" aria-label="Search artists, albums, songs and films">${ICO.search}</button>${friendsBtn()}${accBtn()}
     </div>
   </header>
   ${UI.frOpen&&GCID?friendsSheet():''}
@@ -14078,6 +14110,7 @@ addEventListener('resize',()=>tourDraw());
 addEventListener('keydown',ev=>{if(TOUR.on&&ev.key==='Escape')tourClose()});
 
 const ICO={
+  search:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>',
   back:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
   friends:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.5-3.3 3-5.2 6-5.2s5.5 1.9 6 5.2"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16.5 14.6c2.6-.2 4.6 1.4 5 4.4"/></svg>',
   user:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c.6-3.7 3.7-5.8 7.2-5.8s6.6 2.1 7.2 5.8"/></svg>',
@@ -14327,6 +14360,41 @@ function rateCommit(el){const id=el.dataset.rate,v=+el.value;if(!id||!v)return;
 
 function hasDx(g){return g.items.some(i=>i.dx)&&g.items.some(i=>!i.dx)}
 function dxItems(g){return hasDx(g)?g.items.filter(i=>i.dx):[]}
+/* ---------- one search box (2026.11.30-b) ----------
+   The magnifier in the top bar opens one field over the page. It searches artists, albums, songs and (owner) films and
+   shows, grouped, from an index built when it opens. A tap goes there through the usual taps (hgo / sqfilm), so it
+   opens in place like anywhere else. Nothing on the page is redrawn while typing; only the result list changes. */
+const SQ={el:null,ix:null,t:0};
+function sqIndex(){const L=[];
+  for(const a of S.music||[]){L.push({k:'a',n:nrm(a.name),t:a.name,a});
+    for(const g of a.groups||[]){L.push({k:'g',n:nrm(g.title),t:g.title,a,g});
+      for(const i of stdItems(g)||[])if(i&&i.title)L.push({k:'s',n:nrm(i.title),t:i.title,a,g})}}
+  if(isOwnerUI())for(const x of S.screen||[])if(x&&x.title&&!x.example)L.push({k:'f',n:nrm(x.title),t:x.title,x});
+  return L}
+function sqFind(q){q=nrm(q);if(!q||!SQ.ix)return null;const out={a:[],g:[],s:[],f:[]},cap={a:4,g:6,s:6,f:5},seen=new Set();
+  const sc=e=>e.n===q?0:e.n.startsWith(q)?1:(' '+e.n).includes(' '+q)?2:e.n.includes(q)?3:9;
+  const hits=[];for(const e of SQ.ix){const v=sc(e);if(v<9)hits.push([v,e])}
+  hits.sort((x,y)=>x[0]-y[0]||x[1].t.length-y[1].t.length);
+  for(const [,e] of hits){const L=out[e.k];if(L.length>=cap[e.k])continue;const key=e.k+(e.k==='s'?e.g.id+'|'+e.n:e.k==='g'?e.g.id:e.k==='a'?e.a.id:e.x.id);if(seen.has(key))continue;seen.add(key);L.push(e)}
+  return out}
+function sqRow(e,i){const ini=esc(String(e.t||'?').trim().charAt(0).toUpperCase());
+  const d=`style="--i:${i}"`;
+  if(e.k==='a')return `<button type="button" class="sqr" ${d} data-act="hgo" data-a="${esc(e.a.id)}" data-g=""><span class="sqi ar">${ini}</span><span class="sqt"><b>${esc(e.t)}</b><small>Artist · ${(e.a.groups||[]).length} releases</small></span></button>`;
+  if(e.k==='g'||e.k==='s'){const u=gArt(e.g);return `<button type="button" class="sqr" ${d} data-act="hgo" data-a="${esc(e.a.id)}" data-g="${esc(e.g.id)}" data-dx=""><span class="sqi">${u?`<img src="${esc(u)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}<em>${esc(String(e.g.title||'?').charAt(0).toUpperCase())}</em></span><span class="sqt"><b>${esc(e.t)}</b><small>${e.k==='s'?'Song · '+esc(e.g.title)+' · ':esc(e.g.kind||'Album')+' · '}${esc(e.a.name)}</small></span></button>`}
+  return `<button type="button" class="sqr" ${d} data-act="sqfilm" data-id="${esc(e.x.id)}"><span class="sqi tk">${ini}</span><span class="sqt"><b>${esc(e.t)}</b><small>${e.x.type==='show'?'Show':'Film'}${e.x.year?' · '+esc(e.x.year):''}</small></span></button>`}
+function sqDraw(){if(!SQ.el)return;const q=SQ.el.querySelector('#sqq').value,box=SQ.el.querySelector('.sqres'),r=sqFind(q);
+  if(!r){box.innerHTML=`<p class="sqhint">Artists, albums, songs${isOwnerUI()?', films and shows':''}.</p>`;return}
+  const G=[['a','Artists'],['g','Albums'],['s','Songs'],['f','Films & TV']].filter(([k])=>r[k].length);let i=0;
+  box.innerHTML=G.length?G.map(([k,l])=>`<div class="sqg"><h4>${l}</h4>${r[k].map(e=>sqRow(e,i++)).join('')}</div>`).join(''):`<p class="sqhint">Nothing matches “${esc(q)}”.</p>`}
+function sqOpen(){if(SQ.el)return;SQ.ix=sqIndex();
+  const o=document.createElement('div');o.className='sq'+(noMotion()?' still':'');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Search');
+  o.innerHTML=`<div class="sqp"><div class="sqbar">${ICO.search}<input id="sqq" type="search" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search your log" aria-label="Search your log"><button type="button" class="sqx" aria-label="Close search">×</button></div><div class="sqres"></div></div>`;
+  document.body.appendChild(o);SQ.el=o;sqDraw();const q=o.querySelector('#sqq');q.focus();
+  q.addEventListener('input',()=>{clearTimeout(SQ.t);SQ.t=setTimeout(sqDraw,70)});
+  q.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();sqClose()}else if(e.key==='Enter'){e.preventDefault();clearTimeout(SQ.t);sqDraw();const f=o.querySelector('.sqr');if(f)f.click()}});
+  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('.sqx'))sqClose()})}
+function sqClose(quick){const o=SQ.el;if(!o)return;SQ.el=null;SQ.ix=null;clearTimeout(SQ.t);
+  if(quick||noMotion()){o.remove();return}o.classList.add('out');setTimeout(()=>o.remove(),200)}
 function stdItems(g){return hasDx(g)?g.items.filter(i=>!i.dx):g.items}
 function dxOn(g){return hasDx(g)&&!!UI.dxOpen[g.id]}
 function viewItems(g){return dxOn(g)?g.items:stdItems(g)}
@@ -15758,6 +15826,8 @@ document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-act]');
   if(!b){if(UI.mm&&!ev.target.closest('.mmenu')){UI.mm=false;UI.mmAnim=false;render()}return}
   const act=b.dataset.act,id=b.dataset.id;
+  if(act==='sqopen'){sqOpen();return}
+  if(b.closest('.sq'))sqClose(true);
   const mmWas=!!UI.mm;UI.mm=false;UI.mmAnim=false;   /* any tap closes the Music menu; tapping Music again below toggles it */
   if(['tog','ropen','rclear','dedit','oedit','rvedit','rvdel','grpall','lsnew','lltog'].includes(act)&&b.closest('.lsold'))return;   /* an earlier listen is view only */
   if(act!=='del'&&act!=='delg'&&act!=='lsrm')UI.armed=null;
@@ -15996,6 +16066,7 @@ document.addEventListener('click',ev=>{
   else if(act==='hcancel'){UI.hEdit=null}
   else if(act==='hclear'&&(g=>g&&g.kind==='Single')(lsGrp(id))){sgSet(lsGrp(id),'');UI.hEdit=null;touch()}
   else if(act==='hclear'){const m0={...(S.marks[id]||{})};delete m0.rd;S.marks[id]=m0;lsFromMark(id);UI.hEdit=null;touch()}
+  else if(act==='sqfilm'){UI.view=null;UI.tab='screen';UI.scGo=b.dataset.id;UI.libOpen=false}
   else if(act==='hgo'){const a=S.music.find(x=>x.id===b.dataset.a),g=a&&a.groups.find(x=>x.id===b.dataset.g);
     UI.view=null;UI.rel=null;UI.tab='music';UI.sel.music=b.dataset.a;UI.libOpen=false;UI.rOpen=null;UI.filter='all';UI.toAlb=b.dataset.g;
     if(g){if(b.dataset.dx)UI.dxOpen[g.id]=true;else delete UI.dxOpen[g.id]}}
