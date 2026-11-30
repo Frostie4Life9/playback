@@ -158,13 +158,15 @@ function stub(x,r,w){
   const p=palOf(x),film=x.type==='film',k=film&&w?W(x).indexOf(w)+1:0,still=noMotion();
   const where=film&&w?(w.at==='theater'?'Theater':'Home')+(w.svc?' · '+w.svc:''):'Box set';
   const d=dS(film&&w&&w.d?w.d:ymd()),row=film?'W'+(k||1):'BOX';
-  const el=document.createElement('div');el.className='sc-tix'+(still?' still':'')+(quick?' again':'');
+  /* 2026.11.30-h: your note for this watch (its review's first line, else the film's shelf card) is written on the stub */
+  const note=String((film&&w&&w.rv?firstLine(w.rv):'')||x.card||'').trim().slice(0,120);
+  const el=document.createElement('div');el.className='sc-tix'+(still?' still':'')+(quick?' again':'')+(note?' noted':'');
   el.setAttribute('role','status');el.setAttribute('aria-label','Ticket stub: '+(x.title||'')+', rated '+f1(r));
   el.style.cssText='--t1:'+p[0]+';--t2:'+p[1]+';--t3:'+p[2];
-  el.innerHTML=`<div class="txk"><div class="txa"><span class="txh"><b>PLAYBACK</b><span>ADMIT ONE</span></span><b class="txt">${esc(x.title||'')}</b><span class="txm">${esc(d)} · ${esc(where)}</span><span class="txs"><span>${film?'ROW':'SHOW'}<b>${row}</b></span><span class="txseat">SEAT<b>${f1(r)}</b></span>${x.no?`<span>No.<b>${pad(x.no)}</b></span>`:''}</span></div><div class="txb"><span>ADMIT ONE</span><b>${f1(r)}</b><span>${row}</span></div></div>`;
+  el.innerHTML=`<div class="txk"><div class="txa"><span class="txh"><b>PLAYBACK</b><span>ADMIT ONE</span></span><b class="txt">${esc(x.title||'')}</b><span class="txm">${esc(d)} · ${esc(where)}</span>${note?`<span class="txnote">“${esc(note)}”</span>`:''}<span class="txs"><span>${film?'ROW':'SHOW'}<b>${row}</b></span><span class="txseat">SEAT<b>${f1(r)}</b></span>${x.no?`<span>No.<b>${pad(x.no)}</b></span>`:''}</span></div><div class="txb"><span>ADMIT ONE</span><b>${f1(r)}</b><span>${row}</span></div></div>`;
   el._t=Date.now();document.body.appendChild(el);
   const go=()=>{if(el._g)return;el._g=1;clearTimeout(el._o);el.classList.add('out');setTimeout(()=>el.remove(),still?280:420)};
-  el.addEventListener('click',go);el._o=setTimeout(go,still?2400:2700);
+  el.addEventListener('click',go);el._o=setTimeout(go,(still?2400:2700)+(note?1200:0));
 }
 function toast(t){$$('.sc-toast').forEach(e=>e.remove());const d=document.createElement('div');d.className='sc-toast';d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3300)}
 const NEED=new Set();   /* posters on this draw, for their colors */

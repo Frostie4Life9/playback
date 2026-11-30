@@ -499,3 +499,12 @@ textarea.sc-in{padding:10px 12px;min-height:84px;resize:vertical;line-height:1.4
 @keyframes scTixOut{to{transform:translateY(150%);opacity:0}}
 @keyframes scTixFade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.sc-tix .txk,.sc-tix .txb,.sc-tix.out .txk{animation:none}}
+
+/* the note on the stub (2026.11.30-h): written in ink across it, a beat after it prints */
+.sc-tix.noted .txk{height:auto;min-height:112px}
+.sc-tix .txnote{font:italic 500 13.5px/1.25 Georgia,'Times New Roman',serif;color:#3a2a1e;margin:2px 0 4px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;transform:rotate(-1.2deg);transform-origin:0 50%;
+  -webkit-mask:linear-gradient(90deg,#000 50%,#0000 50.1%) 0 0/200% 100% no-repeat;mask:linear-gradient(90deg,#000 50%,#0000 50.1%) 0 0/200% 100% no-repeat;animation:scTixInk .8s .45s steps(14,end) both}
+.sc-tix.noted .txb{animation-delay:2.1s}
+.sc-tix.still .txnote,.sc-tix.again .txnote{animation:none;-webkit-mask:none;mask:none}
+@keyframes scTixInk{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:0 0;mask-position:0 0}}
+@media (prefers-reduced-motion:reduce){.sc-tix .txnote{animation:none;-webkit-mask:none;mask:none}}
