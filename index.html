@@ -5278,6 +5278,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.30-u', note:'This week page: Share the week opens the share sheet with a short summary of the week (dates, what you rated, best album and film, your streak). Where there\'s no share sheet it copies the text instead.'},
   {v:'2026.11.30-t', note:'On a computer: press / (or ⌘K, Ctrl+K) anywhere to open the search box.'},
   {v:'2026.11.30-s', note:'History: a relistened album now shows how its score moved since the listen before, like "7 → 8.5" (green when it went up, red when it went down).'},
   {v:'2026.11.30-r', note:'This week page: a Streak card. It counts the days in a row you\'ve logged something (a day you haven\'t logged yet today doesn\'t break it) and shows your last 14 days as little records, lit on the days you logged.'},
@@ -14535,12 +14536,13 @@ function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
   const l14=Array.from({length:14},(_,i)=>dk(13-i)),strH=off?'':`<div class="pvcard wk-str pvrise" style="--d:2"><div class="wk-strh"><span class="pvlab">Streak</span><b>${stk?stk+' day'+(stk===1?'':'s')+' in a row':'Log something today to start one'}</b></div><div class="wk-strr" aria-hidden="true">${l14.map((k,i)=>{const L=D[k];return `<span class="lc-r wk-sr${L?'':' off'}${k===today?' now':''}" style="--c:${L?L[0].c:'#555'};--ci:${L?pvInk(L[0].c):'#fff'};--i:${i}"></span>`}).join('')}</div><span class="pvmono wk-strk">LAST 14 DAYS</span></div>`;
   const nx=listenAll().map(llResolve).filter(r=>!r.heard).sort((p,q)=>(q.x.added||0)-(p.x.added||0))[0];
   const nxH=nx&&!off?card('Up next in the crate',`<button type="button" class="wk-b" ${nx.a?`data-act="llgo" data-a="${nx.a.id}"${nx.g?` data-g="${nx.g.id}"`:''}`:'disabled'}>${pvSleeve(72,nx.art,llCol(nx),nx.x.title)}<span><b>${esc(nx.x.title)}</b><span class="pvsm">${esc(nx.x.artist||'')}${nx.n?' · '+nx.d+' of '+nx.n+' heard':''}</span></span></button>`,5):'';
+  UI.wkTxt=[(off===0?'My week':off===1?'Last week':'Week of '+rng)+' in Playback ('+rng+')',line,best?'Best album: '+best.e.title+' by '+best.e.a.name+' ('+fmt(best.r)+')':'',bf?'Film of the week: '+bf.f.title+' ('+fmt(bf.r)+')':'',!off&&stk?'Streak: '+stk+' day'+(stk===1?'':'s')+' in a row':''].filter(Boolean).join('\n');
   const home=!navigator.standalone&&!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
   return `<section class="pv pvweek${anim?'':' pvnoanim'}" aria-labelledby="wk-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><div class="wk-nav"><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="1" aria-label="Earlier week"${more?'':' disabled'}>‹</button><span class="pvk">${off===0?'This week':off===1?'Last week':off+' weeks ago'}</span><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="-1" aria-label="Later week"${off?'':' disabled'}>›</button></div><h2 id="wk-h" class="pvh">${esc(rng)}</h2><p class="pvsub">${esc(line)}</p></div>
       <div class="pvcard wk-wk pvrise" style="--d:2"><div class="wk-g">${days}</div>${list}</div>${strH}
       <div class="wk-cs">${bestH}${filmH}${nxH}</div>
-      <div class="pvset-sb pvrise" style="--d:6"><button class="pvb w" data-act="wkout">Open Playback</button><button class="pvb pvg" data-act="mmgo" data-v="history">History</button></div>
+      <div class="pvset-sb pvrise" style="--d:6"><button class="pvb w" data-act="wkout">Open Playback</button><button class="pvb pvg" data-act="wkshare">↗ Share the week</button><button class="pvb pvg" data-act="mmgo" data-v="history">History</button></div>
       ${home?`<p class="pvsm wk-hint pvrise" style="--d:7">Keep this on your iPhone: in Safari tap Share, then Add to Home Screen. The icon opens straight to this week.</p>`:''}</div></section>`}
 function stdItems(g){return hasDx(g)?g.items.filter(i=>!i.dx):g.items}
 function dxOn(g){return hasDx(g)&&!!UI.dxOpen[g.id]}
@@ -16065,6 +16067,7 @@ document.addEventListener('click',ev=>{
   else if(act==='hspin'){spinDeal()}
   else if(act==='hspinx'){UI.spin=null}
   else if(act==='lcm'){UI.lcM=b.dataset.v;UI.lcD='';UI.lcT=Date.now()}
+  else if(act==='wkshare'){const t=UI.wkTxt||'';(navigator.share?navigator.share({title:'My week in Playback',text:t}):Promise.reject()).catch(e=>{if(e&&e.name==='AbortError')return;return navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>{b.textContent='Copied ✓';setTimeout(()=>{b.textContent='↗ Share the week'},1600)})}).catch(()=>{});return}
   else if(act==='wkstep'){UI.wkOff=Math.max(0,(UI.wkOff|0)+(+b.dataset.d));UI.wkD='';UI.wkAnim=true}
   else if(act==='wkday'){UI.wkD=UI.wkD===b.dataset.v?'':b.dataset.v}
   else if(act==='wkout'){UI.view=null;UI.tab='music'}

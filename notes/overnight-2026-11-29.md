@@ -175,7 +175,7 @@ Decisions (Skyler, 01:15): 46 = the score prints onto a stub (title, date, score
 - [x] build 2026.11.30-r: a Streak card on This week (this week only): days in a row with something logged up to today (today not logged yet doesn't break it), "Log something today to start one" at 0, and the last 14 days as little records (lit in that day's color, today ringed; drop in once, still with reduced motion). New flow check. Chrome flows 101/101. 66. This week streak: how many days in a row you've logged something, as a line of little records.
 - [x] build 2026.11.30-s: a relistened album's History row shows a chip "7 → 8.5" (green up, red down) from the listen before to this one (both row styles); not for singles or Deluxe rows. New flow check. Chrome flows 102/102. 67. History relisten rows show the change ("7 → 8.5").
 - [x] build 2026.11.30-t: "/" (when not typing in a field) or ⌘K / Ctrl+K opens the search box, or refocuses it if it's open; the magnifier's tooltip says so. New flow check. Chrome flows 103/103. 68. Search from the keyboard: "/" or ⌘K / Ctrl+K opens the search box (desktop).
-- [ ] 69. This week: Share the week (the share sheet with a short text summary: dates, counts, best album and film, streak).
+- [x] build 2026.11.30-u: "↗ Share the week" next to Open Playback: the share sheet with a short text (which week and its dates, counts, best album, film of the week, streak); copies it ("Copied ✓") where there's no share sheet. New flow check. Chrome flows 104/104. 69. This week: Share the week (the share sheet with a short text summary: dates, counts, best album and film, streak).
 - [ ] 70. Check: WebKit flows over all of this morning's builds (-l → -s), since none had a WebKit run.
 
 ## G. Housekeeping

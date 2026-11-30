@@ -799,6 +799,9 @@ async function flows(browser, base) {
     await page.evaluate(() => { const b = document.querySelector('.pvweek [data-act="wkstep"][data-d="-1"]'); if (b) b.click(); }); await page.waitForTimeout(700);
     const wn = await page.evaluate(() => ({ k: (document.querySelector('.pvweek .wk-nav .pvk') || {}).textContent, h: (document.querySelector('#wk-h') || {}).textContent, fwd: document.querySelector('.pvweek [data-act="wkstep"][data-d="-1"]').disabled }));
     need('This week: ‹ goes back a week (its own dates), › returns to this week', wp.k === 'Last week' && wp.h !== w.h && wn.k === 'This week' && wn.h === w.h && wn.fwd, { wp, wn, h: w.h });
+    // Share the week (11.30-u): the share sheet gets a summary with the dates, the counts and the best album
+    const shr = await page.evaluate(async () => { let got = null; const o = navigator.share; navigator.share = d => { got = d; return Promise.resolve(); }; const b = document.querySelector('.pvweek [data-act="wkshare"]'); if (b) b.click(); await new Promise(r => setTimeout(r, 200)); navigator.share = o; return got && got.text; });
+    need('This week: Share the week hands the share sheet a summary (dates, counts, best album)', !!shr && /My week in Playback/.test(shr) && /albums? rated/.test(shr) && /Best album: /.test(shr), shr);
     const mf = await page.evaluate(async () => { const r = await fetch('week.webmanifest'); const j = await r.json(); return j.start_url; });
     await click('[data-act="wkout"]', false); await page.waitForTimeout(900);
     const out = await page.evaluate(() => ({ view: UI.view, hash: location.hash, page: !!document.querySelector('.pvweek') }));
