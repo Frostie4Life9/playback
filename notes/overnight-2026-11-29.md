@@ -1,6 +1,41 @@
 # Overnight list — night of Nov 28→29, 2026 (continued Nov 29→30)
 
-## Morning summary (updated 07:45 Denver by the last run)
+## Morning summary, Nov 30 (written 07:20 Denver by run 7; the 08:15 run checks it)
+
+**Live now: 2026.11.30-k.** Eleven builds tonight, plus seven bench additions (no app change). Every new feature on the list is in.
+
+| Build | What you'll notice |
+|---|---|
+| 30-a | Movies & TV: rating a film (or a show's own score) prints a ticket stub above the tab bar: title, date, home/theater, your score as the seat; its end tears off and it drops away (tap it to send it off) |
+| 30-b | A magnifier in the top bar: one search over artists, albums, songs and films/shows, grouped; tap (or Enter) opens it in place |
+| 30-c | Listen list: "Next in the crate" is a stack you flip through (swipe, ‹ ›, or tap one behind); tap the front sleeve to open it |
+| 30-d | This week page: open `frostie4life9.github.io/playback/#week` in Safari → Share → Add to Home Screen. Mon–Sun as little records, best album and film of the week, up next |
+| 30-e | Movies & TV on the phone: the section switcher keeps the one you picked in view (Stats no longer half off the edge) |
+| 30-f | Singles: the buttons under the 7-inch (Add to list, Share, ⋯) sit on solid printed card |
+| 30-g | Rating an album you've heard again: the card shows "LAST LISTEN 7 · Mar 3 → 8.5 +1.5", following the slider |
+| 30-h | The ticket stub has your note written on it (the review's first line, or the shelf card) |
+| 30-i | Movies & TV → Stats: "<year> in tickets": your top five films of the year as a roll of stubs, show of the year, rating spread |
+| 30-j | History: "Friends this week" (signed in with friends): what they rated in the last seven days |
+| 30-k | The first screen shows a little sooner after a start (bench first paint 1796 → 1428 ms) |
+
+**Try on the iPhone first:**
+1. The This week icon (-d): add it from Safari on `#week`, open it from the home screen. Does it open straight to This week, and does it show your data? iOS may give a second home-screen icon its own storage; if it's empty, sign in / sync there.
+2. Rate a film in Movies & TV (-a, -h): the stub prints, your note writes itself on, the end tears off.
+3. Search (-b): try an artist, an album, a song and a film.
+4. Open the Listen list and flip the crate (-c) with a swipe.
+5. Rate a single and a relistened album (-f, -g): rating and closing should feel the same as yesterday. Tonight's bench machine was very noisy (unchanged builds measured 40–73 ms taps and 100–200 ms closes), so -f and -g were judged against side-by-side runs of the build before; watch the Suggest box for `[slow]` notes on singles and album closes.
+6. Airplane mode after Save art for offline (item 15): the bench now proves the app starts offline from its cache, but can't prove the covers show (its covers are on the same server); check that by eye.
+
+**Parked / needs you:**
+- 25: an open album's memory peaks ~180 MB for a second (budget 220) because the opened tile's record tucks back with a composited slide, which makes the rest of the era one 13.6 MB layer meanwhile. Dropping it means changing that tuck (back on the main thread, or skipped on open). Your call.
+- Still from before: delete the `wip/tdisc-flat` branch on GitHub yourself (51); the 7-inch button contrast (fixed in -f) and the Stats pill (fixed in -e) are done.
+- WebKit headless flakes to keep an eye on: Liner notes and Search each missed once tonight and passed on re-run.
+
+**Bench additions (no app change):** `npm run smoke` (~45 s, CLAUDE.md's quick-fix check), `SCROLL=1` (no frame over 50 ms scrolling, small or BIG), an automatic re-run of timing-only misses, and new flow checks for the backup round trip, the loader lifting, desktop Deluxe + close at 1440, and starting offline from the service worker. Flows: 95 in Chrome.
+
+<details><summary>Last night's summary (Nov 28→29)</summary>
+
+
 
 **Live now: 2026.11.29-r** (morning builds -i to -r are in the Run log; the table below is the overnight set).
 
@@ -39,6 +74,8 @@ Also checked with no build needed (06:12 run): every Settings switch survives a 
 - 7-inch: the "Add to…" button under the record reads faint over the shelf behind it in WebKit. Eyeball on the phone.
 - 15 (offline after "Save art for offline") isn't checked yet: the bench needs to run the service worker and go offline first.
 - Still open: 15, 25–27, 29–33, 46–49 (the rest of the new features in F) and 52's next update.
+
+</details>
 
 > Backup copy of the Project doc `claude/overnight-list-2026-11-29.md` (Project "Music and Movies"). A run that can open the Project updates the Project doc. A run that can't updates THIS file instead and commits it with its build. Check both before choosing items.
 
@@ -131,7 +168,7 @@ Decisions (Skyler, 01:15): 46 = the score prints onto a stub (title, date, score
 ## G. Housekeeping
 - [x] (run 07:08, docs only): CLAUDE.md now says WebKit runs are `ONLY=flows` day to day (full WebKit only when an animation could crash it), lists its known headless misses, adds `PERSIST=1`, and time-boxes new bench checks to ~15 min. Not written: the 2026.11.22-a crease lesson (no record of why it was needed was found in the notes). 50. CLAUDE.md lessons: WebKit = flows only; time-box new bench checks; why the old 2026.11.22-a crease sizes needed overriding.
 - [!] blocked (run 07:08): deleting the remote branch was refused by this session's safety check, even with the overnight permission. Skyler: delete it on GitHub (Branches → wip/tdisc-flat → trash) when convenient. 51. Delete the remote branch `wip/tdisc-flat` (its work shipped in -o).
-- [ ] 52. Morning summary at the top of the list: every build, what to try on the phone first, and anything blocked.
+- [x] (run 07:18) written at the top for Nov 30; the 08:15 run checks it. 52. Morning summary at the top of the list: every build, what to try on the phone first, and anything blocked.
 
 ## Run log
 - Run 01:27–02:17 Denver: shipped -v (record rides with the flying cover), -w (tab bar fades back on close), -x (one fewer whole-page layout when an album opens). Nothing parked. Chrome bench passed, apart from rating taps going 50–64 ms late in the run; the untouched -w measured the same (64 ms), so that's machine noise. WebKit flows: the same 3 pre-existing headless misses as on -u (pool carry-over, color glide, desktop spark), no crash. Next run starts at item 4.
@@ -149,4 +186,4 @@ Decisions (Skyler, 01:15): 46 = the score prints onto a stub (title, date, score
 - Run 04:00–04:50 Denver (night 2, run 4): the machine restarted at 04:00 (fresh clone kept). Shipped 2026.11.30-g (last listen → this one on a relisten's rating card) and -h (your note written on the ticket stub). Bench: Chrome flows 88/88; full Chrome bench for -g very noisy tonight (album close 145–168 ms on -g vs 103–199 ms on the unchanged -f back to back); WebKit flows: known headless misses only, no crash. Next: 57 (<year> in tickets).
 - Run 04:54–05:37 Denver (night 2, run 5): shipped 2026.11.30-i (<year> in tickets on Screen stats) and -j (Friends this week on History). Bench: Chrome flows 90/90; WebKit flows on -i: known headless misses, plus one-off Search and Liner-notes misses that passed on re-run (watch these). -j is a History card only (no WebKit run). All new features from F are now done; next: 27 (startup: what blocks the first screen), then 26, 25, 33, 59, 30, 31.
 - Run 05:41–06:25 Denver (night 2, run 6): shipped 2026.11.30-k (the first screen shows sooner: era row fades measured after the first frame; bench first paint 1796 → 1428 ms). Checked 26 (new `SCROLL=1`: no frame over 50 ms scrolling the artist page or an era row in Chrome, small or BIG) and measured 25 (layers; findings in the item, nothing changed yet). Bench: Chrome flows 91/91; full bench: rating taps 51–58 ms on some runs, the same noise as every build tonight. Next: 25 (drop the era layer while the cover flies), then 33, 59, 30, 31.
-- Run 06:28–06:55 Denver (night 2, run 7): bench and checks, no app build. `npm run smoke` (33, ~45 s), backup round trip (59), loader lifts and lets taps through (30), desktop Deluxe + close at 1440 (29), automatic re-run of timing-only misses (32); 31 was already covered; 25 measured and parked for Skyler (the transient era layer comes from the record's composited tuck, a motion you approved). Chrome flows 94/94. Then 15 (offline start from cache, new flow; covers can't be checked in the bench). Left: the morning summary (52), written by the 08:15 run.
+- Run 06:28–07:22 Denver (night 2, run 7): bench and checks, no app build. `npm run smoke` (33, ~45 s), backup round trip (59), loader lifts and lets taps through (30), desktop Deluxe + close at 1440 (29), automatic re-run of timing-only misses (32); 31 was already covered; 25 measured and parked for Skyler (the transient era layer comes from the record's composited tuck, a motion you approved). Chrome flows 94/94. Then 15 (offline start from cache, new flow; covers can't be checked in the bench). Wrote the morning summary (52).
