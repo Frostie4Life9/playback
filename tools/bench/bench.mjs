@@ -761,6 +761,10 @@ async function flows(browser, base) {
     const sw = await page.evaluate(async () => { const st = document.querySelector('.crx-st'), r = st.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
       st.dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, bubbles: true })); document.dispatchEvent(new PointerEvent('pointerup', { clientX: x - 90, clientY: y, bubbles: true })); await new Promise(r => setTimeout(r, 500)); return +document.querySelector('.crx').dataset.i; });
     const back = await page.evaluate(async () => { const c = document.querySelector('.crx-c[style*="--o: 1"] .crx-b, .crx-c[style*="--o:1"] .crx-b'); if (!c) return -1; c.click(); await new Promise(r => setTimeout(r, 500)); return { i: +document.querySelector('.crx').dataset.i, panel: !!document.querySelector('#listenpanel') }; });
+    // Shuffle (11.30-m): riffles to a different record, which ends up in front with its title shown
+    const sh = await page.evaluate(async () => { const x = document.querySelector('.crx'), i0 = +x.dataset.i, b = document.querySelector('[data-act="crxshuf"]'); if (!b) return { btn: false }; b.click(); await new Promise(r => setTimeout(r, 1200));
+      const f = x.querySelector('.crx-c.front'); return { btn: true, i0, i1: +x.dataset.i, front: f && +f.dataset.k, t: x.querySelector('.crx-t b').textContent === (f && f.dataset.t), riffle: x.classList.contains('riffle') }; });
+    need('Still to hear crate: Shuffle riffles to another record and puts it in front', sh.btn && sh.i1 !== sh.i0 && sh.front === sh.i1 && sh.t && !sh.riffle, sh);
     const g = await page.evaluate(() => { const b = document.querySelector('.crx-c.front .crx-b'); const g = b && b.dataset.g; if (b) b.click(); return g; }); await page.waitForTimeout(1800);
     const op = await page.evaluate(g => ({ panel: !!document.querySelector('#listenpanel'), alb: !!(UI.alb && String(UI.alb.g) === g) || UI.toAlb === g }), g);
     need('Still to hear crate: the rest of the list stands in a stack, the next up front and the others peeking over it', seed >= 4 && c0.crate && c0.n === seed - 1 && c0.front === 0 && c0.peek, { seed, c0 });

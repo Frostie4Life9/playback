@@ -167,7 +167,7 @@ Decisions (Skyler, 01:15): 46 = the score prints onto a stub (title, date, score
 
 ### Added 07:51–07:53 Denver (Skyler, awake): for the last run (moved up to 07:56), one per build, in order 60 → 67
 - [x] build 2026.11.30-l: what you typed before opening a result (or Enter) is kept, last 6, newest first, duplicates folded; the empty box shows them as chips under RECENT (tap searches again, Clear forgets). New flow check. Chrome flows 96/96. 60. Search: when the box opens empty, your last few searches as chips (tap to search again; × clears them).
-- [ ] 61. Listen list crate: a Shuffle button that deals a random record from the crate to the front, with a little riffle.
+- [x] build 2026.11.30-m: ⤨ Shuffle next to "Next in the crate" (3+ records): the stack riffles through to a random other record (~55 ms a flip, at most ~9 flips, skipping when far) and leaves it up front; instant with reduced motion. New flow check. Chrome flows 97/97. 61. Listen list crate: a Shuffle button that deals a random record from the crate to the front, with a little riffle.
 - [ ] 62. This week: ‹ › to walk back to earlier weeks (and forward to this one), the page title and cards following.
 - [ ] 63. Housekeeping: the CHANGELOG array in index.html has grown past ~25 entries; move the oldest to CHANGELOG.md, unchanged, newest first (as its header says).
 - [ ] 64. Search also finds Listen list entries and Collection copies (records you've saved but not logged).
