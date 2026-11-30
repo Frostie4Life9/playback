@@ -647,6 +647,10 @@ const render0=()=>{try{window.render()}catch(e){console.error(e)}};
 /* ---------- after each draw ---------- */
 function after(){
   const root=$('#scx');if(!root)return;
+  /* 2026.11.30-e: the section switcher keeps its scroll across redraws, and the selected pill always ends up fully in view (Stats sat half off the edge on phones) */
+  {const sg=$('.sc-top .pvseg',root);if(sg){if(T.segX)sg.scrollLeft=T.segX;if(!sg._sx){sg._sx=1;sg.addEventListener('scroll',()=>{T.segX=sg.scrollLeft},{passive:true})}
+    requestAnimationFrame(()=>{const b=sg.querySelector('[aria-pressed="true"]');if(!b||sg.scrollWidth<=sg.clientWidth+1)return;const R=b.getBoundingClientRect(),G=sg.getBoundingClientRect(),x=sg.scrollLeft,w=sg.clientWidth,l=R.left-G.left+x,r=l+R.width;
+      const to=l<x+8?l-16:r>x+w-8?r-w+16:null;if(to!=null)sg.scrollTo({left:Math.max(0,to),behavior:noMotion()?'auto':'smooth'})})}}
   for(const id of NEED){const x=byId(id);if(x)palLoad(x)}
   $$('[data-scp]',root).forEach(el=>{const x=byId(el.dataset.scp);if(x&&PAL[x.id]){}});
   if(T.land&&!FLY){const d=$('.pp .scd',root)||$('#scs-hero .scd',root);if(d){d.classList.add('land')}T.land=null}

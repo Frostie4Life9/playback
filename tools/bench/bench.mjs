@@ -715,6 +715,16 @@ async function flows(browser, base) {
     need('This week: #week opens its own page, Monday to Sunday, a record per album logged, the best of the week', seeded === 2 && w.page && w.days === 7 && w.on >= 1 && w.recs >= 2 && w.best && w.sideScroll <= 1, w);
     need('This week: a day lists what was logged; its home-screen manifest opens #week; Open Playback leaves and drops the hash', l >= 2 && /#week$/.test(mf || '') && !out.view && out.hash === '' && !out.page, { l, mf, out });
     await page.evaluate(() => { for (const x of __wk) S.marks[x.id] = x.m; touch(); UI.sel.music = S.music[0].id; render(); }); await page.waitForTimeout(700); }
+  // Movies & TV switcher (11.30-e): the selected section pill ends up fully in view at phone width, and a redraw keeps the strip where it was
+  { await page.evaluate(() => { window.__own3 = window.PB_OWNER; window.PB_OWNER = 1; UI.view = null; render(); }); await page.waitForTimeout(400); await click('[data-act="tab"][data-v="screen"]'); await page.waitForTimeout(1500);
+    const segs = await page.evaluate(() => [...document.querySelectorAll('.sc-top .pvseg [data-sc="seg"]')].map(b => b.dataset.v)); const last = segs[segs.length - 1];
+    await page.evaluate(v => { const b = document.querySelector(`.sc-top .pvseg [data-sc="seg"][data-v="${v}"]`); if (b) b.click(); }, last); await page.waitForTimeout(1200);
+    const sv = await page.evaluate(() => { const sg = document.querySelector('.sc-top .pvseg'), b = sg && sg.querySelector('[aria-pressed="true"]'); if (!b) return { pill: false }; const R = b.getBoundingClientRect(), G = sg.getBoundingClientRect();
+      return { pill: true, v: b.dataset.v, inView: R.left >= G.left - 1 && R.right <= G.right + 1, scrolls: sg.scrollWidth > sg.clientWidth + 1, x: Math.round(sg.scrollLeft) }; });
+    await page.evaluate(() => { SC.render && render(); }); await page.waitForTimeout(500);
+    const kept = await page.evaluate(() => Math.round(document.querySelector('.sc-top .pvseg').scrollLeft));
+    need('Movies & TV switcher: the selected section is fully in view, and stays put through a redraw', sv.pill && sv.v === last && sv.inView && (!sv.scrolls || (sv.x > 0 && Math.abs(kept - sv.x) <= 2)), { segs, sv, kept });
+    await click('[data-sc="seg"][data-v="films"]'); await page.waitForTimeout(400); await click('[data-act="tab"][data-v="music"]'); await page.evaluate(() => { window.PB_OWNER = window.__own3; UI.sel.music = S.music[0].id; render(); }); await page.waitForTimeout(800); }
   // Ticket stub (11.30-a): rating a film's watch prints a stub (title, the score as the seat), its end tears off, then it goes; a show's own score prints one too; the Screen redraw leaves it alone
   { await page.evaluate(() => { window.__own = window.PB_OWNER; window.PB_OWNER = 1; UI.view = null; render(); }); await page.waitForTimeout(500); const tab = await click('[data-act="tab"][data-v="screen"]'); await page.waitForTimeout(1600);
     await click('[data-sc="seg"][data-v="films"]'); await page.waitForTimeout(700);
