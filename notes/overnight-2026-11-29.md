@@ -165,11 +165,15 @@ Decisions (Skyler, 01:15): 46 = the score prints onto a stub (title, date, score
 - [x] build 2026.11.30-j: History has a "Friends this week" card (only signed in, with friends sharing): up to 6 of the friends feed's ratings from the last 7 days, newest first: cover (or initial), the friend's face on its corner, title, friend · artist · day, score; tap opens it like the Friends feed. History asks for the feed in the background (at most once a minute) and the card appears when it lands. New flow check (older than a week left out). Chrome flows 90/90 (the desktop-1920 spark missed once in Chrome, passed on the re-run). 58. Friends' recent spins: a small History card of what friends rated this week, with their scores; only when signed in with friends loaded.
 - [x] (run 06:28, bench only) new flow check: Settings' backup file (bkDownload, caught as a real download) → wipe the device's log → restore that file → reload: a fingerprint of every mark (ratings, listens, liner notes, heard), the Listen list, film watches and shelf cards, the Collection and every artist/album id is identical. Passes. 59. Bench: backup round-trip (export, wipe, restore: every rating, note and list comes back).
 
-### Added 07:51 Denver (Skyler, awake): for the 08:15 run, one per build
+### Added 07:51–07:53 Denver (Skyler, awake): for the last run (moved up to 07:56), one per build, in order 60 → 67
 - [ ] 60. Search: when the box opens empty, your last few searches as chips (tap to search again; × clears them).
 - [ ] 61. Listen list crate: a Shuffle button that deals a random record from the crate to the front, with a little riffle.
 - [ ] 62. This week: ‹ › to walk back to earlier weeks (and forward to this one), the page title and cards following.
 - [ ] 63. Housekeeping: the CHANGELOG array in index.html has grown past ~25 entries; move the oldest to CHANGELOG.md, unchanged, newest first (as its header says).
+- [ ] 64. Search also finds Listen list entries and Collection copies (records you've saved but not logged).
+- [ ] 65. Ticket stub for a 10: prints in gold with a little "★ PERFECT" stamp.
+- [ ] 66. This week streak: how many days in a row you've logged something, as a line of little records.
+- [ ] 67. History relisten rows show the change ("7 → 8.5").
 
 ## G. Housekeeping
 - [x] (run 07:08, docs only): CLAUDE.md now says WebKit runs are `ONLY=flows` day to day (full WebKit only when an animation could crash it), lists its known headless misses, adds `PERSIST=1`, and time-boxes new bench checks to ~15 min. Not written: the 2026.11.22-a crease lesson (no record of why it was needed was found in the notes). 50. CLAUDE.md lessons: WebKit = flows only; time-box new bench checks; why the old 2026.11.22-a crease sizes needed overriding.
