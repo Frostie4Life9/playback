@@ -5278,6 +5278,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.30-t', note:'On a computer: press / (or ⌘K, Ctrl+K) anywhere to open the search box.'},
   {v:'2026.11.30-s', note:'History: a relistened album now shows how its score moved since the listen before, like "7 → 8.5" (green when it went up, red when it went down).'},
   {v:'2026.11.30-r', note:'This week page: a Streak card. It counts the days in a row you\'ve logged something (a day you haven\'t logged yet today doesn\'t break it) and shows your last 14 days as little records, lit on the days you logged.'},
   {v:'2026.11.30-q', note:'Movies & TV: give a film (or a show) a 10 and its ticket stub prints in gold, with a red ★ PERFECT stamp that thumps on.'},
@@ -9381,6 +9382,10 @@ document.addEventListener('toggle',ev=>{if(ev.target.id==='syncpanel')UI.syncOpe
 const UI={view:null,libOpen:false,addOpen:false,rOpen:null,lq:{music:'',screen:''},tab:'music',sel:{music:null,screen:null},filter:'all',armed:null,addType:'show',copied:false,epOpen:{},dxOpen:{},wEdit:null,dEdit:null};
 if(location.hash==='#week')UI.view='week';
 addEventListener('hashchange',()=>{if(location.hash==='#week'&&UI.view!=='week'){UI.view='week';UI.wkAnim=true;render()}});
+/* 2026.11.30-t: "/" or ⌘K / Ctrl+K opens the search box from the keyboard (not while typing in a field) */
+addEventListener('keydown',e=>{if(e.defaultPrevented||e.altKey)return;const t=e.target,typing=t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+  const k=(e.key==='k'||e.key==='K')&&(e.metaKey||e.ctrlKey);if(!(k||(e.key==='/'&&!typing&&!e.metaKey&&!e.ctrlKey)))return;if(typing&&!k)return;
+  if(typeof sqOpen!=='function')return;e.preventDefault();if(SQ.el){const q=SQ.el.querySelector('#sqq');if(q)q.focus();return}sqOpen()});
 
 /* ---------- rating history ----------
    Every album, EP and deluxe you have rated, as a dated list (the day is rd on the rating). Newest or
@@ -12326,7 +12331,7 @@ function topHTML0(){return `
     <div class="topr">
       <button class="sync" data-act="opensync" data-s="${SYS.status}"><i></i>${esc(syncLabel())}</button>
       ${!UI.view?`<div class="topact">${UI.tab==='music'?`<button class="tact tlab" data-l="Listen list" data-act="llopen" aria-label="Listen list, ${llCount()} to hear${nrList().length?', '+nrList().length+' new release'+(nrList().length===1?'':'s'):''}">${ICO.mark}${llCount()+nrList().length?`<i class="tbadge">${llCount()+nrList().length}</i>`:''}</button>`:`<button class="tact tlab" data-l="Add" data-sc="add" aria-label="Add a film or show">${ICO.plus}</button>`}${UI.tab==='music'?`<button class="tact tmob tlab" data-l="Add artist" data-act="addart" aria-label="Add an artist">${ICO.plus}</button>`:''}</div>`:''}
-      <button class="tact tlab tsq" data-l="Search" data-act="sqopen" aria-haspopup="dialog" aria-label="Search artists, albums, songs and films">${ICO.search}</button>${friendsBtn()}${accBtn()}
+      <button class="tact tlab tsq" data-l="Search" data-act="sqopen" aria-haspopup="dialog" aria-label="Search artists, albums, songs and films" title="Search ( / )">${ICO.search}</button>${friendsBtn()}${accBtn()}
     </div>
   </header>
   ${UI.frOpen&&GCID?friendsSheet():''}

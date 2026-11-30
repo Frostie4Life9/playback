@@ -828,6 +828,12 @@ async function flows(browser, base) {
     need('<year> in tickets: the year\'s films as a roll of stubs, best first, score as the seat, with the spread; a stub opens its film', tk.card && tk.h === '2025 in tickets' && tk.n === 3 && tk.seats.join() === '9,8,6.5' && tk.first === sd && tk.bars === 10 && op === sd, { tk, op, sd });
     await page.evaluate(() => { for (const x of __tkw) { x.f.w = x.w; if (x.m) S.marks[x.f.id] = x.m; else delete S.marks[x.f.id]; } touch(); SC.U.sy = ''; SC.U.seg = 'films'; const c = document.querySelector('[data-sc="close"]'); if (c) c.click(); }); await page.waitForTimeout(800);
     await click('[data-act="tab"][data-v="music"]'); await page.evaluate(() => { window.PB_OWNER = window.__own4; UI.sel.music = S.music[0].id; render(); }); await page.waitForTimeout(800); }
+  // keyboard (11.30-t): "/" opens search, but not while typing in a field; Ctrl+K too
+  { await page.evaluate(() => { UI.view = null; render(); }); await page.waitForTimeout(400);
+    await page.keyboard.press('/'); await page.waitForTimeout(300); const k1 = await page.evaluate(() => ({ open: !!document.querySelector('.sq'), focus: document.activeElement && document.activeElement.id }));
+    await page.keyboard.type('/x'); const typed = await page.evaluate(() => document.getElementById('sqq') && document.getElementById('sqq').value);
+    await page.evaluate(() => sqClose(true)); await page.keyboard.press('Control+k'); await page.waitForTimeout(300); const k2 = await page.evaluate(() => !!document.querySelector('.sq')); await page.evaluate(() => sqClose(true));
+    need('Search from the keyboard: / and Ctrl+K open it; / typed in the box is just a letter', k1.open && k1.focus === 'sqq' && typed === '/x' && k2, { k1, typed, k2 }); }
   // Search finds saved-but-unlogged records (11.30-p): a Listen list entry with no album in the log, and (owner) a Collection copy; the Listen one opens the Listen list
   { const sv = await page.evaluate(async () => { window.__svl = S.listen; window.__svc = S.collection; window.__own5 = window.PB_OWNER; window.PB_OWNER = 1;
       S.listen = (S.listen || []).concat([{ id: 'sv1', artist: 'Nobody Known', title: 'Ghost Record', added: Date.now() }]); S.collection = (S.collection || []).concat([{ id: 'svc', artist: 'Nobody Known', title: 'Ghost Pressing', fmt: 'LP' }]);
