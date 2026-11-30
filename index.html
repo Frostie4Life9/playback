@@ -3852,6 +3852,16 @@ html.pbstill .wk-r{animation:none}
 .hfw-r em{font:850 15px var(--body);font-style:normal;padding:2px 10px;min-width:2.4em;text-align:center;border-radius:999px;background:#fff;color:#141414}
 .pvnoanim .hfw-r,html.pbstill .hfw-r{animation:none}
 @media (prefers-reduced-motion:reduce){.hfw-r{animation:none}}
+
+/* recent searches (2026.11.30-l) */
+.sqrec{padding:4px 4px 2px}
+.sqrech{display:flex;align-items:center;justify-content:space-between;margin:10px 6px 6px}
+.sqrech h4{margin:0;font:800 11px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.sqrecx{all:unset;cursor:pointer;font:600 12px var(--body);color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.sqchips{display:flex;flex-wrap:wrap;gap:8px;padding:0 6px}
+.sqchip{border:1px solid var(--line);background:color-mix(in srgb,var(--ink) 6%,transparent);color:inherit;font:600 14px var(--body);padding:7px 13px;border-radius:999px;cursor:pointer;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:sqRow .24s calc(var(--i,0) * 25ms) ease both}
+.sq.still .sqchip{animation:none}
+@media (prefers-reduced-motion:reduce){.sqchip{animation:none}}
 </style>
 <style id="pv-css">
 /* 2026.11.22-b THE PAGE REDESIGN (Account, Friends, Stats, Listen list, History, Settings) in the Sleeve/Crate look:
@@ -5255,6 +5265,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.30-l', note:'Search remembers: open the search box with nothing typed and your last few searches are there as chips. Tap one to search it again, or Clear to forget them.'},
   {v:'2026.11.30-k', note:'Quicker start: the app no longer measures every shelf row for its edge fades before showing the first screen; the fades are added a moment after the page appears. In the test bench the first screen now shows sooner.'},
   {v:'2026.11.30-j', note:'History: when you\'re signed in with friends, a new "Friends this week" card shows what your friends rated in the last seven days, newest first, with their face and their score. Tap one to see it on their page.'},
   {v:'2026.11.30-i', note:'Movies & TV → Stats: a new "<year> in tickets" card. Your five best-rated films of the year come out as a roll of ticket stubs, the top one marked Film of the year, with your score as the seat, plus your show of the year and the spread of your ratings. Pick a year with the chips at the top; tap a stub to open the film.'},
@@ -14482,8 +14493,14 @@ function sqRow(e,i){const ini=esc(String(e.t||'?').trim().charAt(0).toUpperCase(
   if(e.k==='a')return `<button type="button" class="sqr" ${d} data-act="hgo" data-a="${esc(e.a.id)}" data-g=""><span class="sqi ar">${ini}</span><span class="sqt"><b>${esc(e.t)}</b><small>Artist · ${(e.a.groups||[]).length} releases</small></span></button>`;
   if(e.k==='g'||e.k==='s'){const u=gArt(e.g);return `<button type="button" class="sqr" ${d} data-act="hgo" data-a="${esc(e.a.id)}" data-g="${esc(e.g.id)}" data-dx=""><span class="sqi">${u?`<img src="${esc(u)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}<em>${esc(String(e.g.title||'?').charAt(0).toUpperCase())}</em></span><span class="sqt"><b>${esc(e.t)}</b><small>${e.k==='s'?'Song · '+esc(e.g.title)+' · ':esc(e.g.kind||'Album')+' · '}${esc(e.a.name)}</small></span></button>`}
   return `<button type="button" class="sqr" ${d} data-act="sqfilm" data-id="${esc(e.x.id)}"><span class="sqi tk">${ini}</span><span class="sqt"><b>${esc(e.t)}</b><small>${e.x.type==='show'?'Show':'Film'}${e.x.year?' · '+esc(e.x.year):''}</small></span></button>`}
+/* 2026.11.30-l: recent searches. What you searched before opening a result is kept (last 6, newest first) and shown as chips
+   when the box opens empty; a chip searches it again, Clear forgets them. */
+const SQR_K='pb_sqrecent';
+function sqRecent(){try{const a=JSON.parse(localStorage.getItem(SQR_K)||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string').slice(0,6):[]}catch(e){return []}}
+function sqRemember(){const el=SQ.el&&SQ.el.querySelector('#sqq'),t=el?String(el.value).trim().slice(0,60):'';if(t.length<2)return;
+  const k=nrm(t),a=sqRecent().filter(x=>nrm(x)!==k);a.unshift(t);try{localStorage.setItem(SQR_K,JSON.stringify(a.slice(0,6)))}catch(e){}}
 function sqDraw(){if(!SQ.el)return;const q=SQ.el.querySelector('#sqq').value,box=SQ.el.querySelector('.sqres'),r=sqFind(q);
-  if(!r){box.innerHTML=`<p class="sqhint">Artists, albums, songs${isOwnerUI()?', films and shows':''}.</p>`;return}
+  if(!r){const R=sqRecent();box.innerHTML=(R.length?`<div class="sqrec"><div class="sqrech"><h4>Recent</h4><button type="button" class="sqrecx" aria-label="Clear recent searches">Clear</button></div><div class="sqchips">${R.map((t,i)=>`<button type="button" class="sqchip" data-q="${esc(t)}" style="--i:${i}">${esc(t)}</button>`).join('')}</div></div>`:'')+`<p class="sqhint">Artists, albums, songs${isOwnerUI()?', films and shows':''}.</p>`;return}
   const G=[['a','Artists'],['g','Albums'],['s','Songs'],['f','Films & TV']].filter(([k])=>r[k].length);let i=0;
   box.innerHTML=G.length?G.map(([k,l])=>`<div class="sqg"><h4>${l}</h4>${r[k].map(e=>sqRow(e,i++)).join('')}</div>`).join(''):`<p class="sqhint">Nothing matches “${esc(q)}”.</p>`}
 function sqOpen(){if(SQ.el)return;SQ.ix=sqIndex();
@@ -14492,7 +14509,7 @@ function sqOpen(){if(SQ.el)return;SQ.ix=sqIndex();
   document.body.appendChild(o);SQ.el=o;sqDraw();const q=o.querySelector('#sqq');q.focus();
   q.addEventListener('input',()=>{clearTimeout(SQ.t);SQ.t=setTimeout(sqDraw,70)});
   q.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();sqClose()}else if(e.key==='Enter'){e.preventDefault();clearTimeout(SQ.t);sqDraw();const f=o.querySelector('.sqr');if(f)f.click()}});
-  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('.sqx'))sqClose()})}
+  o.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.sqchip');if(c){q.value=c.dataset.q;sqDraw();q.focus();return}if(e.target.closest&&e.target.closest('.sqrecx')){try{localStorage.removeItem(SQR_K)}catch(x){}sqDraw();q.focus();return}if(e.target===o||e.target.closest('.sqx'))sqClose()})}
 function sqClose(quick){const o=SQ.el;if(!o)return;SQ.el=null;SQ.ix=null;clearTimeout(SQ.t);
   if(quick||noMotion()){o.remove();return}o.classList.add('out');setTimeout(()=>o.remove(),200)}
 /* the crate's flip (2026.11.30-c): only classes and one variable per sleeve change, nothing is redrawn */
@@ -15976,7 +15993,7 @@ document.addEventListener('click',ev=>{
   const act=b.dataset.act,id=b.dataset.id;
   if(act==='sqopen'){sqOpen();return}
   if(act==='crxs'){crxGo(b.closest('.crx'),(+b.closest('.crx').dataset.i||0)+(+b.dataset.d));return}
-  if(b.closest('.sq'))sqClose(true);
+  if(b.closest('.sq')){sqRemember();sqClose(true)}
   const mmWas=!!UI.mm;UI.mm=false;UI.mmAnim=false;   /* any tap closes the Music menu; tapping Music again below toggles it */
   if(['tog','ropen','rclear','dedit','oedit','rvedit','rvdel','grpall','lsnew','lltog'].includes(act)&&b.closest('.lsold'))return;   /* an earlier listen is view only */
   if(act!=='del'&&act!=='delg'&&act!=='lsrm')UI.armed=null;

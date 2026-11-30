@@ -730,6 +730,16 @@ async function flows(browser, base) {
     const hit = await page.evaluate(g => { const b = document.querySelector(`.sq .sqr[data-g="${g}"]`); if (!b) return false; b.click(); return true; }, tg.g); await page.waitForTimeout(1800);
     const r3 = await page.evaluate(g => ({ alb: !!(UI.alb && String(UI.alb.g) === g), sheet: !!document.querySelector('.group.sleeve.gf'), gone: !document.querySelector('.sq') }), tg.g);
     need('Search: an album result opens that album', hit && r3.alb && r3.gone, { hit, ...r3, t: tg.t });
+    // recent searches (11.30-l): opening a result remembers what was typed; the empty box shows it as a chip that searches again; Clear forgets
+    await click('[data-act="sqopen"]', false); await page.waitForTimeout(400);
+    const rc1 = await page.evaluate(() => ({ chips: [...document.querySelectorAll('.sq .sqchip')].map(c => c.textContent) }));
+    await page.evaluate(() => { const c = document.querySelector('.sq .sqchip'); if (c) c.click(); }); await page.waitForTimeout(200);
+    const rc2 = await page.evaluate(() => ({ q: document.getElementById('sqq').value, rows: document.querySelectorAll('.sq .sqr').length }));
+    await page.evaluate(() => { const i = document.getElementById('sqq'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); }); await page.waitForTimeout(200);
+    await page.evaluate(() => { const c = document.querySelector('.sq .sqrecx'); if (c) c.click(); }); await page.waitForTimeout(200);
+    const rc3 = await page.evaluate(() => document.querySelectorAll('.sq .sqchip').length);
+    await page.evaluate(() => sqClose(true));
+    need('Search: recent searches show as chips when empty, a chip searches again, Clear forgets them', rc1.chips[0] === tg.t && rc1.chips.includes('Bench Artist 3') && rc2.q === tg.t && rc2.rows > 0 && rc3 === 0, { rc1, rc2, rc3 });
     if (r3.sheet) await close();
     await page.evaluate(() => { window.__own2 = window.PB_OWNER; window.PB_OWNER = 1; render(); }); await page.waitForTimeout(400);
     await click('[data-act="sqopen"]', false); await page.waitForTimeout(400); await typeQ('bench film 3');

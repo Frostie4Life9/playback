@@ -166,7 +166,7 @@ Decisions (Skyler, 01:15): 46 = the score prints onto a stub (title, date, score
 - [x] (run 06:28, bench only) new flow check: Settings' backup file (bkDownload, caught as a real download) → wipe the device's log → restore that file → reload: a fingerprint of every mark (ratings, listens, liner notes, heard), the Listen list, film watches and shelf cards, the Collection and every artist/album id is identical. Passes. 59. Bench: backup round-trip (export, wipe, restore: every rating, note and list comes back).
 
 ### Added 07:51–07:53 Denver (Skyler, awake): for the last run (moved up to 07:56), one per build, in order 60 → 67
-- [ ] 60. Search: when the box opens empty, your last few searches as chips (tap to search again; × clears them).
+- [x] build 2026.11.30-l: what you typed before opening a result (or Enter) is kept, last 6, newest first, duplicates folded; the empty box shows them as chips under RECENT (tap searches again, Clear forgets). New flow check. Chrome flows 96/96. 60. Search: when the box opens empty, your last few searches as chips (tap to search again; × clears them).
 - [ ] 61. Listen list crate: a Shuffle button that deals a random record from the crate to the front, with a little riffle.
 - [ ] 62. This week: ‹ › to walk back to earlier weeks (and forward to this one), the page title and cards following.
 - [ ] 63. Housekeeping: the CHANGELOG array in index.html has grown past ~25 entries; move the oldest to CHANGELOG.md, unchanged, newest first (as its header says).
