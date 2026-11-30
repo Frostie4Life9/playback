@@ -9,7 +9,7 @@ Playback is Skyler's music + movie/TV app, live at https://frostie4life9.github.
   - `CACHE` in `sw.js` (`playback-YYYY.MM.DD-x`).
   Letters go a, b, c… within a day.
 - Changelog notes are plain English about what he'll notice, not code names.
-- "Quick fix" means: make the change, one sanity check, push. No harness run, no write-up.
+- "Quick fix" means: make the change, one sanity check, push. No harness run, no write-up. For the sanity check, `cd tools/bench && npm run smoke` (~45 s: the core album flows, open → rate → clear → heard → album score → close → background update) is enough.
 - One feature per release where possible, so a phone report points at one change.
 
 ## Usage and testing

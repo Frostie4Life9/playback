@@ -3,7 +3,7 @@
 // library and real JPEG covers, then times the album and the 7-inch single: open, rating taps, close after rating,
 // and estimates graphics-layer memory while the album opens. Exits 1 if any budget in BUDGET is over.
 //
-// Options (env): SCROLL=1 (flows: frames while scrolling the artist page down/up and an era row sideways)  RM=1 (flows with reduced motion on: lists every animation that still moves something anywhere, and what's running with an album open; the checks for motion itself, pool carry-over, color glide and the desktop spark, fail by design there)  DXLOG=1 (flows: what the open album shows before/after each Deluxe switch, and a frame log of the switch)  BOOT=1 (pages: the loader's first frame, lift, frame gaps and main-thread blocks while it's up, and whether its spin is on the compositor in Chrome; BOOTTRACE=file saves the trace)  STARTS=n (restart n times)  WARM=1 (each restart only once all cover colors and library records are done)  TDSTAT=1 (library records kept after each restart)  CHROME=/path/to/chrome   ONLY=album|single   RUNS=2 (best of N per step)   JSON=1 (machine output)
+// Options (env): SMOKE=1 (npm run smoke: the first album flows only, ~1 min)  SCROLL=1 (flows: frames while scrolling the artist page down/up and an era row sideways)  RM=1 (flows with reduced motion on: lists every animation that still moves something anywhere, and what's running with an album open; the checks for motion itself, pool carry-over, color glide and the desktop spark, fail by design there)  DXLOG=1 (flows: what the open album shows before/after each Deluxe switch, and a frame log of the switch)  BOOT=1 (pages: the loader's first frame, lift, frame gaps and main-thread blocks while it's up, and whether its spin is on the compositor in Chrome; BOOTTRACE=file saves the trace)  STARTS=n (restart n times)  WARM=1 (each restart only once all cover colors and library records are done)  TDSTAT=1 (library records kept after each restart)  CHROME=/path/to/chrome   ONLY=album|single   RUNS=2 (best of N per step)   JSON=1 (machine output)
 //                ENGINE=webkit (Playwright WebKit, needs PLAYWRIGHT_BROWSERS_PATH; no CPU throttle there, so timings are info only)
 import { chromium, webkit } from 'playwright-core';
 import http from 'node:http';
@@ -444,6 +444,7 @@ async function flows(browser, base) {
       g.items.forEach((i, k) => { i.ms = 180000 + k * 1000; }); renderSoon(); await new Promise(r => setTimeout(r, 400)); window.renderFull = rf; return { full, open: !!document.querySelector('.group.sleeve.gf') }; });
     need('a background update under an open album patches it (no page redraw)', r.full === 0 && r.open, r);
     need('the page catches up after closing', (await close()) && await page.evaluate(() => !document.querySelector('.group.sleeve.gf'))); }
+  if (process.env.SMOKE) { const e = new Error('smoke'); e.smoke = 1; throw e; }   // npm run smoke: the core album checks above (open, rate, re-rate, clear, heard, album score, close, background update) and stop
   // accessibility in an open phone album: every button and control has a name, a rated song's row says its score in words,
   // and an album opened from the keyboard takes focus (and gives it back to its tile on close). A tap moves no focus (that cost rating taps ~6 ms).
   const kbOpen = async g => { await page.evaluate(t => { const e = document.querySelector(t); if (e) e.scrollIntoView({ block: 'center' }); }, tile(g)); await page.waitForTimeout(200);
@@ -843,7 +844,7 @@ async function flows(browser, base) {
     need('Settings: every switch takes the tap', flipped.length === SET.length, { want, before });
     need('Settings: every switch survives a reload', !lost.length, { lost, before, after });
     await page.evaluate(() => { UI.view = null; render(); }); await page.waitForTimeout(400); }
-  } catch (e) { fails.push(crashed ? crashed + ' (last step after: ' + (ok[ok.length - 1] || 'start') + ')' : 'stopped: ' + String(e.message).split('\n')[0].slice(0, 160)); }
+  } catch (e) { if (e && e.smoke && !crashed) return { kind: 'flows', sleeve: '-', steps: {}, errors, fails, ok }; fails.push(crashed ? crashed + ' (last step after: ' + (ok[ok.length - 1] || 'start') + ')' : 'stopped: ' + String(e.message).split('\n')[0].slice(0, 160)); }
   if (process.env.RM) { const M = await page.evaluate(() => window.__rm).catch(() => null); console.log('  RM: animations that still move with reduced motion on (name on element [properties]: samples)');
     for (const [k, v] of Object.entries(M || {}).sort((a, b) => b[1] - a[1])) console.log('   ', k + ':', v); }
   await ctx.close().catch(() => {});
