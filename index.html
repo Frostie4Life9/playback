@@ -3606,6 +3606,8 @@ html.lite .hx .hxfp{-webkit-backdrop-filter:none;backdrop-filter:none;background
   .gf.s7>.s7-act .sl-ic{position:relative;top:auto;right:auto;left:auto}
   .gf.s7>.s7-act>.sl-foot{display:flex;align-items:center;gap:8px;margin:0;padding:0;border:0}
   .gf.s7>.s7-act>.fr-strip,.gf.s7>.s7-act>.lsp{flex-basis:100%;display:flex;justify-content:center}
+  /* 2026.11.30-f: the 7-inch's buttons sit over the shelf, so they get a solid printed-card backing instead of a see-through wash */
+  .gf.s7>.s7-act .sl-bar>.sl-ic:not(.sl-play):not([aria-pressed="true"]),.gf.s7>.s7-act .sl-share,.gf.s7>.s7-act .gmore>summary{background:#f1e8d3;color:#2a2019;border-color:rgb(42 32 25 / .22)}
   .gf.s7:has(>.rater) :is(.s7-hint,.s7-act){opacity:0;pointer-events:none}
   .gf.s7>.rater.jkins{top:calc(var(--t) + var(--S) + 14px);left:20px;right:20px;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 60px - var(--t) - var(--S) - 36px - env(safe-area-inset-bottom,0px))}
   @media (prefers-reduced-motion:reduce){.gf.s7 .s7-rec,.gf.s7 .s7-lab,.gf.s7 .s7-lab b{animation:none}}
@@ -5232,6 +5234,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.30-f', note:'Singles on the phone: the buttons under the 7-inch (Add to list, Share, ⋯) now sit on solid printed card, so they read clearly over the shelf behind instead of fading into it.'},
   {v:'2026.11.30-e', note:'Movies & TV on the phone: the section switcher (Films, Box sets … Stats) now slides the one you pick fully into view, and stays where you left it when the page redraws, so Stats no longer sits half off the edge.'},
   {v:'2026.11.30-d', note:'New: a This week page, made for your iPhone home screen. Open frostie4life9.github.io/playback/#week in Safari, tap Share, then Add to Home Screen: the "This week" icon opens straight to it. It shows Monday to Sunday with a little record for everything you logged each day (tap a day for the list), the week\'s best album and film, and what\'s next in your crate.'},
   {v:'2026.11.30-c', note:'Listen list: "Next in the crate" is now a real crate you flip through. The albums stand in a stack with the next one up front and the rest peeking over it; swipe (or tap ‹ ›, or tap a sleeve behind) to flip to the next, and tap the front sleeve to open that album.'},
