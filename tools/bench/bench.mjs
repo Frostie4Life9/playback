@@ -658,6 +658,25 @@ async function flows(browser, base) {
     await page.evaluate(() => { const e = document.querySelector('.hx .hxer.ovr'); if (e) e.scrollIntoView({ block: 'center' }); }); await page.waitForTimeout(500);
     await rec('era row', async () => { await page.evaluate(async () => { const e = document.querySelector('.hx .hxer.ovr'); if (!e) return; for (let i = 0; i < 30; i++) { e.scrollLeft += 40; await new Promise(r => requestAnimationFrame(r)); } }); });
     await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(500); }
+  // Backup round trip (item 59): Settings' backup file holds everything; wipe this device, restore that file, reload: every rating, listen, list entry, film watch and copy comes back the same
+  { const fp = () => page.evaluate(() => { const m = Object.keys(S.marks).sort().map(k => k + ':' + JSON.stringify(S.marks[k])).join('|');
+      return { marks: Object.keys(S.marks).length, h: [...(m + JSON.stringify(S.listen || []) + JSON.stringify((S.screen || []).map(x => [x.id, x.w || null, x.card || null])) + JSON.stringify(S.collection || []) + S.music.map(a => a.id + ':' + a.groups.map(g => g.id).join(',')).join(';'))].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) }; });
+    await page.evaluate(() => { S.listen = (S.listen || []).concat([{ id: 'bk1', artist: S.music[0].name, title: 'Backup Test', added: 1 }]); S.collection = (S.collection || []).concat([{ id: 'bkc', artist: 'X', title: 'Y', fmt: 'LP' }]); touch(); });
+    const before = await fp();
+    const dl = page.waitForEvent('download', { timeout: 8000 }).catch(() => null); await page.evaluate(() => bkDownload()); const d = await dl;
+    let txt = ''; if (d) { const p = await d.path(); txt = p ? fs.readFileSync(p, 'utf8') : ''; }
+    const wiped = await page.evaluate(() => { S.music = []; S.marks = {}; S.listen = []; S.screen = []; S.collection = []; touch(); return S.music.length === 0; });
+    const back = await page.evaluate(t => { bkPick(t); const ok = !!BKX.pending; bkApply(); UI.bkOpen = false; return ok; }, txt);
+    await page.waitForTimeout(1500); await load(); const after = await fp();
+    need('Backup round trip: the file restores every rating, listen, list entry, film watch and copy, and it survives a reload', !!txt && wiped && back && after.marks === before.marks && after.h === before.h, { file: txt.length, back, before, after });
+    await page.evaluate(() => { S.listen = (S.listen || []).filter(x => x.id !== 'bk1'); S.collection = (S.collection || []).filter(x => x.id !== 'bkc'); UI.view = null; touch(); render(); }); await page.waitForTimeout(600); }
+  // The loader (item 30): on a real start it always lifts (gone within a few seconds, even when the artist photo never arrives: the network is blocked here), stops catching taps as soon as it starts fading, and leaves nothing over the page
+  { await page.goto(base + '/index.html', { waitUntil: 'commit' }); const t0 = Date.now(); let fadeTaps = null, gone = 0;
+    for (let i = 0; i < 120 && !gone; i++) { const st = await page.evaluate(() => { const b = document.getElementById('pbboot'); if (!b) return { b: false }; return { b: true, fading: b.style.opacity === '0', pe: b.style.pointerEvents }; }).catch(() => ({ b: true }));
+      if (st.b && st.fading && fadeTaps == null) fadeTaps = st.pe === 'none'; if (!st.b && Date.now() - t0 > 100) gone = Date.now() - t0; else await page.waitForTimeout(50); }
+    await page.waitForSelector('.hxsl[data-g]', { timeout: 20000 }); await page.waitForTimeout(600);
+    const top = await page.evaluate(() => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return { cls: document.documentElement.classList.contains('pbboot'), over: !!(e && e.closest('#pbboot')) }; });
+    need('The loader lifts on a real start (photo or not), lets taps through as it fades, and leaves nothing over the page', gone > 0 && gone < 6000 && fadeTaps !== false && !top.cls && !top.over, { gone, fadeTaps, ...top }); }
   // Start (11.30-k): the era rows' edge fades are measured just after the first frame, not inside the first draw; every row that scrolls has its fade
   { const ed = await page.evaluate(() => { const es = [...document.querySelectorAll('.hx .hxer')]; return { n: es.length, wide: es.filter(e => e.scrollWidth - e.clientWidth > 4).length, faded: es.filter(e => e.scrollWidth - e.clientWidth > 4 && e.classList.contains('ovr')).length, on: !!hxerEdges.on }; });
     need('Start: every era row that scrolls has its edge fade (measured after the first frame)', ed.on && ed.wide === ed.faded, ed); }
