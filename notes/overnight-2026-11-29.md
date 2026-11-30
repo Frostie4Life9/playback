@@ -1,4 +1,4 @@
-# Overnight list — night of Nov 28→29, 2026
+# Overnight list — night of Nov 28→29, 2026 (continued Nov 29→30)
 
 ## Morning summary (updated 07:45 Denver by the last run)
 
@@ -116,6 +116,17 @@ Live at the start: **2026.11.28-u** (commit 4083544).
 - [ ] 47. One search box across artists, albums, songs and films.
 - [ ] 48. "Still to hear" as a crate you flip through.
 - [ ] 49. A "this week" page meant for adding to the iPhone home screen.
+
+### Night of Nov 29→30 (added 01:15 Denver; Skyler approved all, and took the defaults below)
+Order tonight: 46 → 47 → 48 → 49 → 53 → 54 → 55 → 56 → 57 → 58, then 27 → 26 → 25 → 33 → 59 → 30 → 31.
+Decisions (Skyler, 01:15): 46 = the score prints onto a stub (title, date, score as the seat), then it tears along the perforation on Done (reduced motion: it just appears). 47 = a magnifier in the app bar opens one field; results grouped Artists / Albums / Songs / Films & TV; a tap opens in place. 48 = "Still to hear" means albums in the log that aren't rated yet, as sleeves you flip through in a crate (swipe or tap to flip, tap to open); if the app already has a Still to hear list, use that. 49 = a `#week` page opened in Safari and added from there; don't touch the main app's manifest or install. Item 23: keep the variety (don't prefer kept looks).
+- [ ] 53. Movies & TV section switcher: the selected pill scrolls fully into view (Stats sits half off at 430 wide).
+- [ ] 54. 7-inch "Add to…" button: a solid printed-card backing so it reads over the shelf (faint in WebKit).
+- [ ] 55. Relisten then → now: rerating an album shows the old score next to the new one on the rating card ("7 → 8.5"); History keeps both.
+- [ ] 56. Liner notes for films/shows, printed on the back of the ticket stub (needs 46).
+- [ ] 57. "<year> in tickets": the Movies & TV Year in records — a roll of stubs, top films, top show, rating spread.
+- [ ] 58. Friends' recent spins: a small History card of what friends rated this week, with their scores; only when signed in with friends loaded.
+- [ ] 59. Bench: backup round-trip (export, wipe, restore: every rating, note and list comes back).
 
 ## G. Housekeeping
 - [x] (run 07:08, docs only): CLAUDE.md now says WebKit runs are `ONLY=flows` day to day (full WebKit only when an animation could crash it), lists its known headless misses, adds `PERSIST=1`, and time-boxes new bench checks to ~15 min. Not written: the 2026.11.22-a crease lesson (no record of why it was needed was found in the notes). 50. CLAUDE.md lessons: WebKit = flows only; time-box new bench checks; why the old 2026.11.22-a crease sizes needed overriding.
