@@ -610,6 +610,15 @@ async function flows(browser, base) {
       need('Then → now: a relisten\'s rating card shows last listen\'s score, and the new one and the change follow the slider', tn.line && /Last listen/i.test(tn.text0) && /7/.test(tn.text0) && /–/.test(tn.text0) && tn.now === '8.5' && tn.d === '+1.5' && tn.up, tn);
       await close(); } else need('Then → now: album opens', false);
     await page.evaluate(id => { if (__lsm) S.marks[id] = __lsm; else delete S.marks[id]; touch(); render(); }, gid); await page.waitForTimeout(500); }
+  // Friends this week (11.30-j): signed in with friends, History lists what they rated in the last seven days (not older), newest first, with their score
+  { const fw = await page.evaluate(async () => { window.__acc2 = { token: ACC.token, me: ACC.me, rows: FEED.rows, at: FEED.at };
+      const d = n => { const t = new Date(); t.setDate(t.getDate() - n); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
+      ACC.token = 'bench'; ACC.me = { uid: 'me', name: 'Me' }; FEED.rows = [{ uid: 'f1', name: 'Mia', n: 'Blue Album', a: 'Weezer', r: 8.5, d: d(1), kind: 'a', k: 'ta:x|blue album' }, { uid: 'f2', name: 'Sam', n: 'Red', a: 'Taylor', r: 7, d: d(3), kind: 'a', k: 'ta:y|red' }, { uid: 'f1', name: 'Mia', n: 'Old One', a: 'Z', r: 9, d: d(20), kind: 'a', k: 'ta:z|old' }]; FEED.at = Date.now();
+      UI.view = 'history'; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.hfw'); if (!c) return { card: false };
+      return { card: true, rows: [...c.querySelectorAll('.hfw-r')].map(r => r.querySelector('.hfw-t b').textContent + ' ' + r.querySelector('em').textContent), sub: c.querySelector('.pvsm').textContent }; });
+    if (process.env.SHOTS && fw.card) await page.locator('.hfw').screenshot({ path: path.join(OUT, 'friends-week.png') });
+    await page.evaluate(() => { ACC.token = __acc2.token; ACC.me = __acc2.me; FEED.rows = __acc2.rows; FEED.at = __acc2.at; UI.view = null; render(); }); await page.waitForTimeout(600);
+    need('Friends this week: History lists friends\' ratings from the last seven days, newest first, with scores', fw.card && fw.rows.join('|') === 'Blue Album 8.5|Red 7' && /2 friends/.test(fw.sub), fw); }
   // Compare two albums (-m): from History, two rated albums side by side with their groove maps and the songs head to head; either side can be changed; a record opens its album
   { await page.evaluate(() => { UI.view = 'history'; render(); }); await page.waitForTimeout(700); const there = await click('[data-act="view"][data-v="compare"]', false); await page.waitForTimeout(1400);
     const c = await page.evaluate(() => { const s = document.querySelector('.pvcmp'); if (!s) return { view: false };

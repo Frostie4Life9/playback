@@ -3836,6 +3836,22 @@ button.wk-d{cursor:pointer}
 @keyframes wkDrop{from{opacity:0;transform:translateY(-18px)}}
 @media (prefers-reduced-motion:reduce){.wk-r{animation:none}}
 html.pbstill .wk-r{animation:none}
+
+/* Friends this week (2026.11.30-j) */
+.hfw{flex:1 1 420px;gap:10px;padding:18px 20px;min-width:0}
+.hfw-l{display:flex;flex-direction:column;gap:4px}
+.hfw-r{all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;padding:6px 4px;border-radius:10px;animation:pvRise .45s calc(var(--i) * 50ms) cubic-bezier(.2,.8,.2,1) both}
+.hfw-r:hover,.hfw-r:focus-visible{background:rgb(255 255 255 / .07)}
+.hfw-cv{position:relative;flex:0 0 46px;width:46px;height:46px;border-radius:5px;background:hsl(var(--c) 35% 38%);display:grid;place-items:center}
+.hfw-cv>b{font:800 15px var(--body);color:rgb(255 255 255 / .8)}
+.hfw-cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:5px}
+.hfw-cv .fav{position:absolute;right:-6px;bottom:-6px;width:22px;height:22px;font-size:10px;box-shadow:0 0 0 2px rgb(0 0 0 / .35)}
+.hfw-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hfw-t b{font:700 15px var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hfw-t small{font:500 12px var(--body);opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hfw-r em{font:850 15px var(--body);font-style:normal;padding:2px 10px;min-width:2.4em;text-align:center;border-radius:999px;background:#fff;color:#141414}
+.pvnoanim .hfw-r,html.pbstill .hfw-r{animation:none}
+@media (prefers-reduced-motion:reduce){.hfw-r{animation:none}}
 </style>
 <style id="pv-css">
 /* 2026.11.22-b THE PAGE REDESIGN (Account, Friends, Stats, Listen list, History, Settings) in the Sleeve/Crate look:
@@ -5239,6 +5255,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.30-j', note:'History: when you\'re signed in with friends, a new "Friends this week" card shows what your friends rated in the last seven days, newest first, with their face and their score. Tap one to see it on their page.'},
   {v:'2026.11.30-i', note:'Movies & TV → Stats: a new "<year> in tickets" card. Your five best-rated films of the year come out as a roll of ticket stubs, the top one marked Film of the year, with your score as the seat, plus your show of the year and the spread of your ratings. Pick a year with the chips at the top; tap a stub to open the film.'},
   {v:'2026.11.30-h', note:'Movies & TV: when the ticket stub prints after you rate a film, your note is written across it: the first line of your review of that watch, or the film\'s shelf card if there\'s no review. The stub stays up a moment longer so you can read it.'},
   {v:'2026.11.30-g', note:'Relistens: when you rate an album you\'ve heard again, its rating card shows what you gave it last listen next to this one, like "LAST LISTEN 7 · Mar 3 → 8.5 +1.5", and the new number and the change follow the slider as you drag.'},
@@ -9609,6 +9626,14 @@ function historyList(anim){
   /* "No date" sort puts the albums with no day first (so they are easy to fill in); the rest follow newest first */
   return UI.hs==='none'?undHtml()+datedHtml():datedHtml()+undHtml();
 }
+/* 2026.11.30-j: FRIENDS THIS WEEK. On History, when you're signed in with friends: what they rated in the last seven days,
+   newest first, each with their face and score (tap: the same page the Friends feed opens). The feed loads in the background. */
+function hFriends(){if(!accOn())return '';if(!FEED.loading&&Date.now()-FEED.at>60000)setTimeout(()=>accFeed(false),0);if(!FEED.rows)return '';
+  const t=new Date();t.setDate(t.getDate()-7);const since=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+  const L=FEED.rows.filter(x=>x&&x.d&&String(x.d).slice(0,10)>=since&&x.r).slice(0,6);if(!L.length)return '';
+  const who=new Set(L.map(x=>x.uid)).size;
+  return `<div class="pvcard hfw pvrise" style="--d:3"><div class="pvch"><h3 class="pvh3">Friends this week</h3><span class="pvsm">${L.length} rating${L.length===1?'':'s'} from ${who} friend${who===1?'':'s'}</span></div>
+    <div class="hfw-l">${L.map((x,i)=>{const w=accWho(x),u=accCover(x);return `<button type="button" class="hfw-r" data-act="fdopen" data-u="${esc(x.uid)}" data-key="${esc(accPk(x))}" data-kind="${x.kind==='a'?'a':'s'}" style="--i:${i}"><span class="hfw-cv" style="--c:${accHue(x.n)}"><b aria-hidden="true">${accIni(x.n)}</b>${u?`<img src="${esc(u)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}<i class="fav${accPicOf(w)?' pic':''}" style="--h:${accHueOf(w)}" aria-hidden="true">${accFace(w)}</i></span><span class="hfw-t"><b>${esc(x.n||'Untitled')}</b><small>${esc(x.name)} · ${esc([accArtText(x),fmtRd(String(x.d).slice(0,10))].filter(Boolean).join(' · '))}</small></span><em>${fmt(x.r)}</em></button>`}).join('')}</div></div>`}
 function historyView(){
   const anim=UI.hAnim||PVIN;UI.hAnim=false;
   const every=rhAll(true),all=every.filter(e=>!e.sg),sgs=every.filter(e=>e.sg),und=all.filter(e=>!e.d).length,avg=all.length?all.reduce((t,e)=>t+e.r,0)/all.length:0;
@@ -9618,7 +9643,7 @@ function historyView(){
   return `<section class="pv pvhist${anim?'':' pvnoanim'}" aria-labelledby="hist-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><span class="pvk">${sgs.length?'Albums &amp; singles you rated':'Albums you rated'}</span><h2 id="hist-h" class="pvh">History</h2><p class="pvsub">${esc(line)}</p>
       <div class="pvset-sb">${und?`<button class="pvb pvg" data-act="hsort" data-v="none">+ Add the ${und} missing day${und===1?'':'s'}</button>`:''}<button class="pvb pvg" data-act="hspin">◎ Spin something</button><button class="pvb pvg" data-act="view" data-v="compare">⇆ Compare two albums</button><button class="pvb pvg" data-act="expalbums">↓ Export CSV</button></div></div>
-      ${hSpin()}${hYear(every)}${hCal(every)}${hYir(every)}${hOnDay(every)}</div>
+      ${hSpin()}${hYear(every)}${hCal(every)}${hYir(every)}${hOnDay(every)}${hFriends()}</div>
     <div class="htools pvrise" style="--d:3"><label class="pvin pvg htq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="pvsr">Search rated albums</span><input id="hq" type="search" autocomplete="off" placeholder="Search albums &amp; artists" value="${esc(UI.hq||'')}"></label>
       ${pvSeg('hkind',UI.hk,kinds,'Show',false)}
       <label class="pvb pvg hsel"><span class="pvsr">Sort</span><select id="hsortsel" aria-label="Sort">${[['new','Newest'],['old','Oldest'],['high','Highest'],['none','No day first']].map(([v,t])=>`<option value="${v}"${UI.hs===v?' selected':''}>${t}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></label></div>
