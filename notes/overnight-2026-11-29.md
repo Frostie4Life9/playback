@@ -1,8 +1,8 @@
 # Overnight list — night of Nov 28→29, 2026 (continued Nov 29→30)
 
-## Morning summary, Nov 30 (written 07:20 Denver by run 7; the 08:15 run checks it)
+## Morning summary, Nov 30 (updated 09:10 Denver)
 
-**Live now: 2026.11.30-k.** Eleven builds tonight, plus seven bench additions (no app change). Every new feature on the list is in.
+**Live now: 2026.11.30-u.** Twenty-one builds since 01:16 (eleven overnight, ten this morning 07:54–09:10), plus bench additions. Every item on the list is done except 25 (your call), 51 (branch delete) and 35 (dropped).
 
 | Build | What you'll notice |
 |---|---|
@@ -17,6 +17,16 @@
 | 30-i | Movies & TV → Stats: "<year> in tickets": your top five films of the year as a roll of stubs, show of the year, rating spread |
 | 30-j | History: "Friends this week" (signed in with friends): what they rated in the last seven days |
 | 30-k | The first screen shows a little sooner after a start (bench first paint 1796 → 1428 ms) |
+| 30-l | Search remembers: open it empty and your last few searches are chips |
+| 30-m | Listen list crate: ⤨ Shuffle riffles to a random record |
+| 30-n | This week: ‹ › walk back through earlier weeks |
+| 30-o | (tidy-up) What's new list trimmed to the latest 25; older notes moved to CHANGELOG.md |
+| 30-p | Search also finds records you've saved but not logged (Listen list, Collection) |
+| 30-q | A 10 prints a gold ticket stub with a ★ PERFECT stamp |
+| 30-r | This week: Streak card (days in a row, last 14 days as little records) |
+| 30-s | History: a relistened album shows "7 → 8.5" |
+| 30-t | On a computer, / or ⌘K / Ctrl+K opens search |
+| 30-u | This week: ↗ Share the week |
 
 **Try on the iPhone first:**
 1. The This week icon (-d): add it from Safari on `#week`, open it from the home screen. Does it open straight to This week, and does it show your data? iOS may give a second home-screen icon its own storage; if it's empty, sign in / sync there.
@@ -176,7 +186,7 @@ Decisions (Skyler, 01:15): 46 = the score prints onto a stub (title, date, score
 - [x] build 2026.11.30-s: a relistened album's History row shows a chip "7 → 8.5" (green up, red down) from the listen before to this one (both row styles); not for singles or Deluxe rows. New flow check. Chrome flows 102/102. 67. History relisten rows show the change ("7 → 8.5").
 - [x] build 2026.11.30-t: "/" (when not typing in a field) or ⌘K / Ctrl+K opens the search box, or refocuses it if it's open; the magnifier's tooltip says so. New flow check. Chrome flows 103/103. 68. Search from the keyboard: "/" or ⌘K / Ctrl+K opens the search box (desktop).
 - [x] build 2026.11.30-u: "↗ Share the week" next to Open Playback: the share sheet with a short text (which week and its dates, counts, best album, film of the week, streak); copies it ("Copied ✓") where there's no share sheet. New flow check. Chrome flows 104/104. 69. This week: Share the week (the share sheet with a short text summary: dates, counts, best album and film, streak).
-- [ ] 70. Check: WebKit flows over all of this morning's builds (-l → -s), since none had a WebKit run.
+- [x] (run 07:54, bench only) WebKit flows on -u (so over -l → -u): 97 passed, the only misses are the known headless desktop ones (spark at 1440/1920, the 1920 rating card, and once the album at 1440 closing after its failed spark). Every new check from this morning passes in WebKit: recent searches, Shuffle, earlier weeks, saved-but-unlogged search, PERFECT stub, Streak, relisten change, / to search, Share the week. No crash. 70. Check: WebKit flows over all of this morning's builds (-l → -s), since none had a WebKit run.
 
 ## G. Housekeeping
 - [x] (run 07:08, docs only): CLAUDE.md now says WebKit runs are `ONLY=flows` day to day (full WebKit only when an animation could crash it), lists its known headless misses, adds `PERSIST=1`, and time-boxes new bench checks to ~15 min. Not written: the 2026.11.22-a crease lesson (no record of why it was needed was found in the notes). 50. CLAUDE.md lessons: WebKit = flows only; time-box new bench checks; why the old 2026.11.22-a crease sizes needed overriding.
@@ -200,3 +210,4 @@ Decisions (Skyler, 01:15): 46 = the score prints onto a stub (title, date, score
 - Run 04:54–05:37 Denver (night 2, run 5): shipped 2026.11.30-i (<year> in tickets on Screen stats) and -j (Friends this week on History). Bench: Chrome flows 90/90; WebKit flows on -i: known headless misses, plus one-off Search and Liner-notes misses that passed on re-run (watch these). -j is a History card only (no WebKit run). All new features from F are now done; next: 27 (startup: what blocks the first screen), then 26, 25, 33, 59, 30, 31.
 - Run 05:41–06:25 Denver (night 2, run 6): shipped 2026.11.30-k (the first screen shows sooner: era row fades measured after the first frame; bench first paint 1796 → 1428 ms). Checked 26 (new `SCROLL=1`: no frame over 50 ms scrolling the artist page or an era row in Chrome, small or BIG) and measured 25 (layers; findings in the item, nothing changed yet). Bench: Chrome flows 91/91; full bench: rating taps 51–58 ms on some runs, the same noise as every build tonight. Next: 25 (drop the era layer while the cover flies), then 33, 59, 30, 31.
 - Run 06:28–07:22 Denver (night 2, run 7): bench and checks, no app build. `npm run smoke` (33, ~45 s), backup round trip (59), loader lifts and lets taps through (30), desktop Deluxe + close at 1440 (29), automatic re-run of timing-only misses (32); 31 was already covered; 25 measured and parked for Skyler (the transient era layer comes from the record's composited tuck, a motion you approved). Chrome flows 94/94. Then 15 (offline start from cache, new flow; covers can't be checked in the bench). Wrote the morning summary (52).
+- Run 07:54–09:10 Denver (Skyler awake, asked for 60–67 then more): shipped 2026.11.30-l (recent searches), -m (crate Shuffle), -n (earlier weeks), -o (changelog trim), -p (search finds saved records), -q (PERFECT stub), -r (Streak), -s (History relisten change), -t (/ to search), -u (Share the week); added and did 68–70. Chrome flows 104/104; WebKit flows 97/101 (known headless desktop misses only), no crash. None of these touch the album, sleeves or rating card, so no timing bench.
