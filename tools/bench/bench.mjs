@@ -680,6 +680,26 @@ async function flows(browser, base) {
     need('Search: a film result opens it on Screen', fr.btn && fr.label === 'Bench Film 3' && r4.tab === 'screen' && r4.open === fr.id, { fr, r4 });
     await page.evaluate(() => { const c = document.querySelector('[data-sc="close"]'); if (c) c.click(); }); await page.waitForTimeout(700);
     await click('[data-act="tab"][data-v="music"]'); await page.evaluate(() => { window.PB_OWNER = window.__own2; UI.sel.music = S.music[0].id; UI.libOpen = false; render(); }); await page.waitForTimeout(900); }
+  // Still to hear crate (11.30-c): the Listen list's next records stand in a flip-through stack; › / swipe / a tap on a sleeve behind flips; the front one opens its album
+  { const seed = await page.evaluate(() => { window.__ll = S.listen; const L = []; let t = Date.now();
+      for (const a of S.music) for (const g of a.groups) { if (L.length >= 5) break; const its = stdItems(g); if (!its.length || rating(g.id) || its.every(i => isDone(i.id))) continue; L.push({ id: 'crx' + L.length, artist: a.name, title: g.title, added: t-- }); }
+      S.listen = L; UI.crI = 0; UI.view = null; UI.tab = 'music'; UI.llOpen = true; render(); return L.length; });
+    await page.waitForTimeout(1200);
+    const c0 = await page.evaluate(() => { const x = document.querySelector('.crx'); if (!x) return { crate: false }; const C = [...x.querySelectorAll('.crx-c')];
+      const tops = C.slice(0, 3).map(c => Math.round(c.getBoundingClientRect().top)); return { crate: true, n: C.length, front: C.findIndex(c => c.classList.contains('front')), t: x.querySelector('.crx-t b').textContent, peek: tops[0] > tops[1] && tops[1] > tops[2] }; });
+    if (process.env.SHOTS && c0.crate) { await page.evaluate(() => document.querySelector('.crx').scrollIntoView({ block: 'center' })); await page.waitForTimeout(500); await page.screenshot({ path: path.join(OUT, 'crate.png') }); }
+    await click('.crx [data-act="crxs"][data-d="1"]', false); await page.waitForTimeout(600);
+    const c1 = await page.evaluate(() => { const x = document.querySelector('.crx'); return { i: +x.dataset.i, t: x.querySelector('.crx-t b').textContent, gone: x.querySelectorAll('.crx-c.gone').length, still: !!document.querySelector('#listenpanel') }; });
+    const sw = await page.evaluate(async () => { const st = document.querySelector('.crx-st'), r = st.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      st.dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, bubbles: true })); document.dispatchEvent(new PointerEvent('pointerup', { clientX: x - 90, clientY: y, bubbles: true })); await new Promise(r => setTimeout(r, 500)); return +document.querySelector('.crx').dataset.i; });
+    const back = await page.evaluate(async () => { const c = document.querySelector('.crx-c[style*="--o: 1"] .crx-b, .crx-c[style*="--o:1"] .crx-b'); if (!c) return -1; c.click(); await new Promise(r => setTimeout(r, 500)); return { i: +document.querySelector('.crx').dataset.i, panel: !!document.querySelector('#listenpanel') }; });
+    const g = await page.evaluate(() => { const b = document.querySelector('.crx-c.front .crx-b'); const g = b && b.dataset.g; if (b) b.click(); return g; }); await page.waitForTimeout(1800);
+    const op = await page.evaluate(g => ({ panel: !!document.querySelector('#listenpanel'), alb: !!(UI.alb && String(UI.alb.g) === g) || UI.toAlb === g }), g);
+    need('Still to hear crate: the rest of the list stands in a stack, the next up front and the others peeking over it', seed >= 4 && c0.crate && c0.n === seed - 1 && c0.front === 0 && c0.peek, { seed, c0 });
+    need('Still to hear crate: › flips to the next record (no redraw), a swipe flips, a tap on one behind flips to it', c1.i === 1 && c1.gone === 1 && c1.t !== c0.t && c1.still && sw === 2 && back.i === 3 && back.panel, { c1, sw, back });
+    need('Still to hear crate: tapping the front sleeve opens that album', !!g && !op.panel && op.alb, { g, op });
+    if (await page.$('.group.sleeve.gf')) await close();
+    await page.evaluate(() => { S.listen = __ll; UI.llOpen = false; UI.sel.music = S.music[0].id; render(); }); await page.waitForTimeout(800); }
   // Ticket stub (11.30-a): rating a film's watch prints a stub (title, the score as the seat), its end tears off, then it goes; a show's own score prints one too; the Screen redraw leaves it alone
   { await page.evaluate(() => { window.__own = window.PB_OWNER; window.PB_OWNER = 1; UI.view = null; render(); }); await page.waitForTimeout(500); const tab = await click('[data-act="tab"][data-v="screen"]'); await page.waitForTimeout(1600);
     await click('[data-sc="seg"][data-v="films"]'); await page.waitForTimeout(700);

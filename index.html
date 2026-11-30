@@ -3786,6 +3786,26 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;text-ali
 @keyframes sqOut{to{opacity:0;transform:translateY(-10px)}}
 @keyframes sqRow{from{opacity:0;transform:translateY(4px)}}
 @media (prefers-reduced-motion:reduce){.sq,.sqp,.sqr{animation:none!important}}
+
+/* Still to hear crate (2026.11.30-c) */
+.crx{display:flex;flex-direction:column;align-items:center;gap:14px;padding:6px 0 4px}
+.crx-st{position:relative;width:min(230px,62vw);aspect-ratio:1;margin-top:74px;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.crx-c{position:absolute;inset:0;transform:translateY(calc(var(--o) * -13px)) scale(calc(1 - var(--o) * .045));transform-origin:50% 0;z-index:calc(60 - var(--o));transition:transform .42s cubic-bezier(.2,.85,.25,1.04),opacity .3s ease,filter .3s ease}
+.crx-c::after{content:'';position:absolute;inset:0;border-radius:12%;background:#000;opacity:calc(var(--o) * .1);pointer-events:none;transition:opacity .3s ease}
+.crx-c.far{opacity:0;visibility:hidden;transition:none}
+.crx-c.gone{transform:translateY(58%) scale(1.05) rotate(-3deg);opacity:0;pointer-events:none;z-index:70}
+.crx-c:not(.front) .crx-b{cursor:pointer}
+.crx-b{all:unset;display:block;width:100%;height:100%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.crx-b .pvslv{--s:100%!important;width:100%;height:100%;font-size:64px;box-shadow:0 18px 36px -12px rgb(0 0 0 / .55)}
+.crx-c.front .crx-b:focus-visible{outline:2px solid #fff;outline-offset:4px;border-radius:12px}
+.crx-i{display:flex;align-items:center;gap:12px;width:min(360px,100%)}
+.crx-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}
+.crx-t b{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:800 17px var(--body)}
+.crx-t .pvsm{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crx-n{opacity:.7;font-size:11px;letter-spacing:.12em}
+.crx-x{all:unset;cursor:pointer;margin-top:4px;font:600 12px var(--body);opacity:.65;text-decoration:underline;text-underline-offset:3px}
+.crx.still .crx-c{transition:none}
+@media (prefers-reduced-motion:reduce){.crx-c{transition:none}}
 </style>
 <style id="pv-css">
 /* 2026.11.22-b THE PAGE REDESIGN (Account, Friends, Stats, Listen list, History, Settings) in the Sleeve/Crate look:
@@ -5184,6 +5204,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.30-c', note:'Listen list: "Next in the crate" is now a real crate you flip through. The albums stand in a stack with the next one up front and the rest peeking over it; swipe (or tap ‹ ›, or tap a sleeve behind) to flip to the next, and tap the front sleeve to open that album.'},
   {v:'2026.11.30-b', note:'One search box: the new magnifier at the top opens a search over your whole log. Type and it finds artists, albums, songs, and films and shows, grouped; tap one (or press Enter for the top match) and it opens right there. The album or artist opens just like tapping it on the shelf.'},
   {v:'2026.11.30-a', note:'Movies & TV: rating a film now prints a ticket stub at the bottom of the screen, with the title, the date, where you watched it and your score as the seat number. A moment later its end tears off along the perforation and the stub drops away (tap it to send it off sooner). A show\'s own score prints one too. With Reduce Motion on, the stub just appears and fades.'},
   {v:'2026.11.29-r', note:'Friends on the rating card: when you rate an album your friends have rated, each of them shows as a little face pinned above the slider at their score, with their average and names under the numbers, so you can see where you land next to them.'},
@@ -14395,6 +14416,20 @@ function sqOpen(){if(SQ.el)return;SQ.ix=sqIndex();
   o.addEventListener('click',e=>{if(e.target===o||e.target.closest('.sqx'))sqClose()})}
 function sqClose(quick){const o=SQ.el;if(!o)return;SQ.el=null;SQ.ix=null;clearTimeout(SQ.t);
   if(quick||noMotion()){o.remove();return}o.classList.add('out');setTimeout(()=>o.remove(),200)}
+/* the crate's flip (2026.11.30-c): only classes and one variable per sleeve change, nothing is redrawn */
+function crxGo(cx,i){if(!cx)return;const C=[...cx.querySelectorAll('.crx-c')];if(!C.length)return;i=Math.max(0,Math.min(C.length-1,i));if(i===+cx.dataset.i)return;
+  cx.dataset.i=i;UI.crI=i;
+  C.forEach((c,k)=>{const o=k-i;c.style.setProperty('--o',o);c.classList.toggle('gone',o<0);c.classList.toggle('far',o>5);c.classList.toggle('front',o===0);const b=c.querySelector('.crx-b');if(b){if(o)b.setAttribute('tabindex','-1');else b.removeAttribute('tabindex')}});
+  const f=C[i],t=cx.querySelector('.crx-t');if(t){t.querySelector('b').textContent=f.dataset.t;t.querySelector('.pvsm').textContent=f.dataset.ar;t.querySelector('.crx-n').textContent=(i+1)+' OF '+C.length;const x=t.querySelector('.crx-x');if(x)x.dataset.id=f.dataset.id}
+  const nb=cx.querySelectorAll('[data-act="crxs"]');if(nb[0])nb[0].disabled=i<=0;if(nb[1])nb[1].disabled=i>=C.length-1}
+{let P=null,SW=0;
+  document.addEventListener('pointerdown',e=>{const st=e.target.closest&&e.target.closest('.crx-st');P=st?{st,x:e.clientX,y:e.clientY}:null},{passive:true});
+  document.addEventListener('pointerup',e=>{if(!P)return;const dx=e.clientX-P.x,dy=e.clientY-P.y,cx=P.st.closest('.crx');P=null;
+    if(Math.max(Math.abs(dx),Math.abs(dy))<36)return;SW=Date.now();const d=Math.abs(dx)>Math.abs(dy)?(dx<0?1:-1):(dy>0?1:-1);crxGo(cx,(+cx.dataset.i||0)+d)},{passive:true});
+  document.addEventListener('pointercancel',()=>{P=null},{passive:true});
+  /* a swipe isn't a tap; a tap on a sleeve behind flips to it instead of opening it */
+  window.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.crx-c');if(!c)return;
+    if(Date.now()-SW<400||!c.classList.contains('front')){e.preventDefault();e.stopPropagation();if(Date.now()-SW>=400)crxGo(c.closest('.crx'),+c.dataset.k)}},true)}
 function stdItems(g){return hasDx(g)?g.items.filter(i=>!i.dx):g.items}
 function dxOn(g){return hasDx(g)&&!!UI.dxOpen[g.id]}
 function viewItems(g){return dxOn(g)?g.items:stdItems(g)}
@@ -15031,11 +15066,11 @@ function listenSide(){
         ${f.n?`<div class="crf-p">${f.n<=40?`<span class="pvsegs" style="--c:#fff">${Array.from({length:f.n},(_,i)=>`<i><u style="--f:${i<f.d?100:0}%"></u></i>`).join('')}</span>`:`<span class="pvbar" style="flex:1"><i style="--w:${f.d/f.n*100}%"></i></span>`}<span class="pvmono">${f.d} of ${f.n} heard</span></div>`:`<p class="pvsm">${f.g?'No songs listed yet.':'Not in your log yet. Add the artist and this fills in by itself.'}</p>`}
         <p class="pvsm crf-f">${fr?fr+'. ':''}${f.g?'Lit grooves on the record fill in as you check off each song.':''}</p>
         <div class="pvset-sb">${f.g&&f.a&&f.n?`<button class="pvb w" data-act="alplay" data-a="${esc(f.a.id)}" data-g="${esc(f.g.id)}">${ICO_PLAY} ${nx>0?'Play (next: song '+(nx+1)+')':'Play'}</button>`:''}${f.a?`<button class="pvb" data-act="llgo" data-a="${f.a.id}"${f.g?` data-g="${f.g.id}"`:''}>Open album</button>`:''}${todo.length>1?`<button class="pvb" data-act="llback" data-id="${esc(f.x.id)}">Move to back</button>`:''}<button class="pvb ic" data-act="lldel" data-id="${esc(f.x.id)}" aria-label="Remove ${esc(f.x.title)} from the listen list">${ICO.close}</button></div></div></div>`}
-  const crate=todo.slice(1).map((r,i)=>{const c=llCol(r);return `<div class="crt pvhov pvrise" style="--d:${i+2}"><button type="button" class="crt-b" ${r.a?`data-act="llgo" data-a="${r.a.id}"${r.g?` data-g="${r.g.id}"`:''}`:'disabled'} aria-label="${esc(r.x.title)} by ${esc(r.x.artist)}">${pvPack(168,r.art,c,r.x.title,r.n?r.d/r.n*100:null)}</button>
-    <b>${esc(r.x.title)}</b><span class="pvsm">${esc(r.x.artist)}</span>
-    <span class="crt-p"><span class="pvbar" style="flex:1"><i style="--w:${r.n?r.d/r.n*100:0}%"></i></span><span class="pvmono">${r.n?r.d?r.d+'/'+r.n:'new':'–'}</span></span>
-    <span class="pvmono crt-s"${!r.g?' style="color:#ffd27a"':''}>${!r.g?'NOT IN YOUR LOG YET':r.x.from?'FROM '+esc(r.x.from).toUpperCase():r.x.added?'ADDED '+esc(new Date(r.x.added).toLocaleDateString([],{month:'short',day:'numeric'})).toUpperCase():''}</span>
-    <button type="button" class="crt-x" data-act="lldel" data-id="${esc(r.x.id)}" aria-label="Remove ${esc(r.x.title)}">${ICO.close}</button></div>`}).join('');
+  /* 2026.11.30-c: Still to hear as a crate you flip through: the rest of the list stands in a stack, the one at the front
+     upright and the ones behind peeking over it; swipe (or ‹ ›, or tap a sleeve behind) to flip, tap the front one to open it. */
+  const CX=todo.slice(1),ci=Math.max(0,Math.min(CX.length-1,UI.crI||0));
+  const crx=CX.length?`<div class="crx${noMotion()?' still':''}" data-i="${ci}"><div class="crx-st" role="group" aria-roledescription="crate" aria-label="Next in the crate, ${CX.length} records">${CX.map((r,k)=>{const o=k-ci;return `<div class="crx-c${o<0?' gone':''}${o>5?' far':''}${o===0?' front':''}" style="--o:${o}" data-k="${k}" data-t="${esc(r.x.title)}" data-ar="${esc(r.x.artist||'')}" data-p="${r.n?r.d?r.d+' of '+r.n+' heard':r.n+' songs, none heard yet':!r.g?'Not in your log yet':''}" data-id="${esc(r.x.id)}"><button type="button" class="crx-b" ${r.a?`data-act="llgo" data-a="${r.a.id}"${r.g?` data-g="${r.g.id}"`:''}`:'disabled'} aria-label="${esc(r.x.title)} by ${esc(r.x.artist||'')}"${o?' tabindex="-1"':''}>${pvSleeve(0,r.art,llCol(r),r.x.title)}</button></div>`}).join('')}</div>
+    <div class="crx-i"><button type="button" class="pvb pvg ic" data-act="crxs" data-d="-1" aria-label="Flip back"${ci<=0?' disabled':''}>‹</button><span class="crx-t" aria-live="polite"><b>${esc(CX[ci].x.title)}</b><span class="pvsm">${esc(CX[ci].x.artist||'')}</span><span class="pvmono crx-n">${ci+1} OF ${CX.length}</span><button type="button" class="crx-x" data-act="lldel" data-id="${esc(CX[ci].x.id)}">Remove from the list</button></span><button type="button" class="pvb pvg ic" data-act="crxs" data-d="1" aria-label="Flip forward"${ci>=CX.length-1?' disabled':''}>›</button></div></div>`:'';
   const fresh=NRL.map((x,i)=>{const up=x.d>todayISO(),dd=hYmd(x.d);return `<div class="crn pvhov${an?' pvrise':''}" style="--d:${i}"><span class="crn-a">${pvSleeve(88,x.img,acolFallback({title:x.t,id:x.id}),x.t)}<span class="crn-d pvmono${up?' up':''}">${up?'OUT ':''}${dd?esc(dd.toLocaleDateString([],up?{weekday:'short',month:'short',day:'numeric'}:{month:'short',day:'numeric'}).toUpperCase()):''}</span></span>
     <span class="crn-t"><b>${esc(x.t)}</b><span class="pvsm">${esc(x.a)} · ${x.ep?'EP':'Album'}</span><span class="crn-b"><button class="pvb xs w" data-act="nradd" data-id="${esc(x.id)}">+ Add</button>${S.music.some(y=>y.id===x.aid)?`<button class="pvb xs" data-act="nrgo" data-id="${esc(x.id)}">Artist</button>`:''}<button class="pvb xs ic" data-act="nrx" data-id="${esc(x.id)}" aria-label="Dismiss ${esc(x.t)}">${ICO.close}</button></span></span></div>`}).join('');
   return `<div class="llsheet crate" id="listenpanel" role="dialog" aria-modal="true" aria-label="Listen list">${pvBg(f?[fc,f.g?acolFallback({title:f.x.artist}):fc,fc]:['#6a5a3a','#4a5a2a','#d9c9a3'])}<div class="cr-in">
@@ -15044,7 +15079,7 @@ function listenSide(){
       <form class="cr-add pvg" data-form="listen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><input id="wl-artist" name="artist" list="wl-artists" placeholder="Artist" autocomplete="off" required aria-label="Artist"><i aria-hidden="true"></i><input id="wl-title" name="title" placeholder="Album" autocomplete="off" required aria-label="Album"><button class="pvb sm w">Add</button><datalist id="wl-artists">${S.music.map(a=>`<option value="${esc(a.name)}"></option>`).join('')}</datalist></form>
       <button class="pvb pvg ic cr-x" data-act="llclose" aria-label="Close listen list">${ICO.close}</button></div>
     ${front||`<p class="pvsub crf-none pvrise">Nothing in the crate. Add the albums you want to get to here, or tap Add to listen list under any album in your log. An entry fills in its cover and your progress by itself once the artist is in your log, and moves to Heard when you've heard it.</p>`}
-    ${crate?`<section class="cr-s"><div class="pvch"><h3 class="pvh2">Next in the crate</h3><span class="pvmono pvmut">newest first</span></div><div class="cr-row">${crate}</div></section>`:''}
+    ${crx?`<section class="cr-s"><div class="pvch"><h3 class="pvh2">Next in the crate</h3><span class="pvmono pvmut">flip through · newest first</span></div>${crx}</section>`:''}
     <section class="cr-s"><div class="pvch"><h3 class="pvh2">Fresh pressings</h3><span class="pvmono pvmut">new from your artists, last two months, checked daily</span><span style="flex:1"></span><button class="pvb xs" data-act="nrcheck"${NR.busy?' disabled':''}>${NR.busy?'Checking…':'↻ Check now'}</button><button class="pvb xs" data-act="nrauto">${loc.off?'Daily checks off':'Daily checks on'}</button>${NRL.length>1?'<button class="pvb xs" data-act="nrclear">Dismiss all</button>':''}</div>
       ${NRL.length?`<div class="cr-nr">${fresh}</div>`:'<p class="pvsm">Nothing new right now. Playback looks at Apple Music once a day while it’s open and lists any album or EP from your artists that came out in the last two months.</p>'}
       ${NR.msg?`<p class="pvsm" role="status">${esc(NR.msg)}</p>`:''}</section>
@@ -15827,6 +15862,7 @@ document.addEventListener('click',ev=>{
   if(!b){if(UI.mm&&!ev.target.closest('.mmenu')){UI.mm=false;UI.mmAnim=false;render()}return}
   const act=b.dataset.act,id=b.dataset.id;
   if(act==='sqopen'){sqOpen();return}
+  if(act==='crxs'){crxGo(b.closest('.crx'),(+b.closest('.crx').dataset.i||0)+(+b.dataset.d));return}
   if(b.closest('.sq'))sqClose(true);
   const mmWas=!!UI.mm;UI.mm=false;UI.mmAnim=false;   /* any tap closes the Music menu; tapping Music again below toggles it */
   if(['tog','ropen','rclear','dedit','oedit','rvedit','rvdel','grpall','lsnew','lltog'].includes(act)&&b.closest('.lsold'))return;   /* an earlier listen is view only */
