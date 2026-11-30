@@ -596,6 +596,20 @@ async function flows(browser, base) {
     await page.evaluate(async () => { const c = document.querySelector('.group.sleeve.gf .rater [data-act="rclose"]'); if (c) c.click(); await new Promise(r => setTimeout(r, 500)); ACC.token = __acc.token; ACC.me = __acc.me; ACX.rows = __acc.rows; });
     need('Friends on the insert card: a face per friend at their score, stacked on a shared score, with their average', fr.rater && fr.pins === 3 && fr.at[0] === 8 && fr.at[1] === 8 && Math.abs(fr.at[2] - 6.5) <= .5 && /avg 7\.5/.test(fr.line) && /Mia/.test(fr.line) && fr.stacked, fr);
     await close(); }
+  // Then → now (11.30-g): rating an album on a relisten shows last listen's score next to this one, and the new score and change follow the slider
+  await page.evaluate(() => { UI.view = null; render(); }); await page.waitForTimeout(700);
+  { const gid = await page.evaluate(() => { const g = S.music[0].groups[4]; window.__lsm = S.marks[g.id] ? JSON.parse(JSON.stringify(S.marks[g.id])) : null;
+      S.marks[g.id] = { ...(S.marks[g.id] || {}), r: 0, ls: [{ d: '2026-03-03', r: 7, s: {} }, { d: '', r: 0, s: {} }] }; delete S.marks[g.id].rd; touch(); render(); return g.id; });
+    await page.waitForTimeout(600);
+    if (await open('a0g4')) { const tn = await page.evaluate(async () => { const b = document.querySelector('.group.sleeve.gf .sl-rate.gfr'); if (!b) return { btn: false }; b.click(); await new Promise(r => setTimeout(r, 900));
+        const rt = document.querySelector('.group.sleeve.gf .rater'), ls = rt && rt.querySelector('.rt-ls'); if (!ls) return { btn: true, line: false, rater: !!rt };
+        const o = { btn: true, line: true, text0: ls.textContent }; const s = rt.querySelector('.rt-s'); s.value = '8.5'; s.dispatchEvent(new Event('input', { bubbles: true }));
+        o.now = ls.querySelector('.rt-lsn').textContent; o.d = ls.querySelector('.rt-lsd').textContent; o.up = ls.querySelector('.rt-lsd').classList.contains('up'); return o; });
+      if (process.env.SHOTS) await page.screenshot({ path: path.join(OUT, 'then-now.png') });
+      await page.evaluate(async () => { const c = document.querySelector('.group.sleeve.gf .rater [data-act="rclose"]'); if (c) c.click(); await new Promise(r => setTimeout(r, 500)); });
+      need('Then → now: a relisten\'s rating card shows last listen\'s score, and the new one and the change follow the slider', tn.line && /Last listen/i.test(tn.text0) && /7/.test(tn.text0) && /–/.test(tn.text0) && tn.now === '8.5' && tn.d === '+1.5' && tn.up, tn);
+      await close(); } else need('Then → now: album opens', false);
+    await page.evaluate(id => { if (__lsm) S.marks[id] = __lsm; else delete S.marks[id]; touch(); render(); }, gid); await page.waitForTimeout(500); }
   // Compare two albums (-m): from History, two rated albums side by side with their groove maps and the songs head to head; either side can be changed; a record opens its album
   { await page.evaluate(() => { UI.view = 'history'; render(); }); await page.waitForTimeout(700); const there = await click('[data-act="view"][data-v="compare"]', false); await page.waitForTimeout(1400);
     const c = await page.evaluate(() => { const s = document.querySelector('.pvcmp'); if (!s) return { view: false };

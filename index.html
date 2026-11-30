@@ -4092,6 +4092,11 @@ html.lite .pvdg{background:rgb(10 12 12 / .55)}
 .rt-frl{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-top:6px;font-size:12px;color:var(--muted)}
 .rt-frl .rt-frk{font:600 10px var(--mono);letter-spacing:.12em;text-transform:uppercase}
 .rt-frl b{color:var(--ink);font-variant-numeric:tabular-nums}
+.rt-ls i{font-style:normal;opacity:.6}
+.rt-ls .rt-lsd{font:700 11px var(--mono);padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.rt-ls .rt-lsd.up{color:#2f9e5b;background:color-mix(in srgb,#2f9e5b 16%,transparent)}
+.rt-ls .rt-lsd.dn{color:#c2493b;background:color-mix(in srgb,#c2493b 14%,transparent)}
+.rt-ls .rt-lsd:empty{display:none}
 .gf .rt-fp .fav{box-shadow:0 0 0 2px color-mix(in srgb,var(--ink) 14%,transparent)}
 @media (prefers-reduced-motion:no-preference){.rater.rt-in .rt-fp{animation:rtFp .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.18s + var(--i) * 50ms)}@keyframes rtFp{from{opacity:0;translate:0 -10px}}}
 /* 2026.11.29-q: liner notes printed on the inside card */
@@ -5234,6 +5239,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.30-g', note:'Relistens: when you rate an album you\'ve heard again, its rating card shows what you gave it last listen next to this one, like "LAST LISTEN 7 · Mar 3 → 8.5 +1.5", and the new number and the change follow the slider as you drag.'},
   {v:'2026.11.30-f', note:'Singles on the phone: the buttons under the 7-inch (Add to list, Share, ⋯) now sit on solid printed card, so they read clearly over the shelf behind instead of fading into it.'},
   {v:'2026.11.30-e', note:'Movies & TV on the phone: the section switcher (Films, Box sets … Stats) now slides the one you pick fully into view, and stays where you left it when the page redraws, so Stats no longer sits half off the edge.'},
   {v:'2026.11.30-d', note:'New: a This week page, made for your iPhone home screen. Open frostie4life9.github.io/playback/#week in Safari, tap Share, then Add to Home Screen: the "This week" icon opens straight to it. It shows Monday to Sunday with a little record for everything you logged each day (tap a day for the list), the week\'s best album and film, and what\'s next in your crate.'},
@@ -14332,12 +14338,17 @@ function rtFriends(fr){if(!fr||!fr.length)return {pins:'',line:''};const at={},L
   const pins=L.map((x,i)=>{const w=accWho(x),k=String(x.r),st=at[k]=(at[k]||0)+1;return `<i class="rt-fp" style="--fp:${((x.r-1)/9*100).toFixed(2)}%;--s:${st-1};--i:${i}" title="${esc(x.name)}: ${esc(fmt(x.r))}"><i class="fav${accPicOf(w)?' pic':''}" style="--h:${accHueOf(w)}">${accFace(w)}</i></i>`}).join('');
   const avg=fr.reduce((t,x)=>t+x.r,0)/fr.length;
   return {st:Object.values(at).some(n=>n>1),pins:`<span class="rt-frs" aria-hidden="true">${pins}</span>`,line:`<div class="rt-frl"><span class="rt-frk">Friends</span>${fr.length>1?`<b>avg ${avg.toFixed(1)}</b>`:''}<span>${L.map(x=>`${esc(x.name)} <b>${esc(fmt(x.r))}</b>`).join(' · ')}${fr.length>L.length?' · +'+(fr.length-L.length):''}</span></div>`}}
+/* 2026.11.30-g: THEN → NOW. Rating an album you've heard again shows the score you gave it last listen next to this one
+   ("LAST LISTEN 7 · Mar 3 → 8.5", with the change), following the slider as you drag. */
+function rtThen(id,r){if(LSV!==null)return '';const l=lsRaw(id);if(l.length<2)return '';const p=l[l.length-2];if(!p||!p.r)return '';
+  const now=r&&!rtCarried(id)?r:0,d=now?Math.round((now-p.r)*10)/10:null;
+  return `<div class="rt-frl rt-ls" data-prev="${p.r}"><span class="rt-frk">Last listen</span><b>${esc(fmt(p.r))}</b>${p.d?`<span>${esc(fmtRd(p.d)||'')}</span>`:''}<i aria-hidden="true">→</i><b class="rt-lsn">${now?esc(fmt(now)):'–'}</b><span class="rt-lsd${d>0?' up':d<0?' dn':''}">${d?(d>0?'+':'')+fmt(d):d===0?'same':''}</span></div>`}
 function rateMeter(id,label,extra,song,fr){const r=rating(id),om=song&&isOmit(id),F=rtFriends(fr);
   return `<div class="rater${UI.rAnim===id?' rt-in':''}${F.pins?' hasfr':''}${F.st?' frst':''}" role="group" aria-label="Rate ${esc(label)}" style="--p:${((r||5)-1)/9*100}%">
     <div class="rt-top"><span class="rt-l">${esc(label)}</span>${song&&song.a&&plSrc()!=='am'?`<button type="button" class="rt-play" data-act="songplay" data-a="${esc(song.a)}" data-g="${esc(song.g)}" data-id="${esc(id)}" aria-label="Play ${esc(label)} on Spotify" title="Play this song on Spotify">${ICO_PLAY}<span>Play</span></button>`:''}<b class="rt-v">${r?fmt(r):'\u2013'}</b></div>
     <div class="rt-wrap"><div class="rt-rail" aria-hidden="true"><i class="rt-fill"></i>${F.pins}<i class="rt-thumb"></i></div>
       <input class="rt-s${r?'':' unset'}" type="range" min="1" max="10" step="0.5" value="${r||5}" data-rate="${id}" aria-label="Rating for ${esc(label)}, out of 10"></div>
-    <div class="rt-ticks" aria-hidden="true">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<span>${n}</span>`).join('')}</div>${F.line}
+    <div class="rt-ticks" aria-hidden="true">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<span>${n}</span>`).join('')}</div>${F.line}${song?'':rtThen(id,r)}
     <div class="rt-foot">${r?`<button class="link" data-act="rclear" data-id="${id}">Clear</button>`:'<span class="rt-hint">Drag or tap to rate</span>'}${song?`<button type="button" class="rt-om" data-act="romit" data-id="${id}" aria-pressed="${om}">${om?'Left out of avg':'Leave out of avg'}</button>`:''}<button class="link rt-done" data-act="rclose">Done</button></div>
     ${extra||''}
   </div>`}
@@ -16287,7 +16298,8 @@ document.addEventListener('input',ev=>{
   if(ev.target.id==='acc-hue'){const h=ev.target.value;document.querySelectorAll('.al-av,.pf-hero,.tacc.on').forEach(el=>el.style.setProperty('--h',h));return}   /* the preview follows the slider; it is saved when you let go */
   const rt=ev.target.dataset&&ev.target.dataset.rate;
   if(rt){const el=ev.target,box=el.closest('.rater'),v=+el.value;el.classList.remove('unset');
-    if(box){box.style.setProperty('--p',((v-1)/9*100)+'%');const o=box.querySelector('.rt-v');if(o)o.textContent=fmt(v)}
+    if(box){box.style.setProperty('--p',((v-1)/9*100)+'%');const o=box.querySelector('.rt-v');if(o)o.textContent=fmt(v);
+      const ls=box.querySelector('.rt-ls');if(ls){const p=+ls.dataset.prev,d=Math.round((v-p)*10)/10,n=ls.querySelector('.rt-lsn'),dd=ls.querySelector('.rt-lsd');if(n)n.textContent=fmt(v);if(dd){dd.textContent=d?(d>0?'+':'')+fmt(d):'same';dd.className='rt-lsd'+(d>0?' up':d<0?' dn':'')}}}
     /* the song's row follows the slider: its colour wash, number and ring grow and shrink as you drag */
     const row=document.querySelector('.track.sl-t[data-id="'+(window.CSS&&CSS.escape?CSS.escape(rt):rt)+'"]');
     if(row&&v){let w=row.querySelector(':scope>.wash');
