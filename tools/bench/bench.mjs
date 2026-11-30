@@ -620,6 +620,12 @@ async function flows(browser, base) {
     if (process.env.SHOTS && fw.card) await page.locator('.hfw').screenshot({ path: path.join(OUT, 'friends-week.png') });
     await page.evaluate(() => { ACC.token = __acc2.token; ACC.me = __acc2.me; FEED.rows = __acc2.rows; FEED.at = __acc2.at; UI.view = null; render(); }); await page.waitForTimeout(600);
     need('Friends this week: History lists friends\' ratings from the last seven days, newest first, with scores', fw.card && fw.rows.join('|') === 'Blue Album 8.5|Red 7' && /2 friends/.test(fw.sub), fw); }
+  // History relisten change (11.30-s): a relistened album's row shows "7 → 8.5"
+  { const hr = await page.evaluate(async () => { const g = S.music[0].groups[5]; window.__hrm = S.marks[g.id] ? JSON.parse(JSON.stringify(S.marks[g.id])) : null; const t = todayISO();
+      S.marks[g.id] = { ...(S.marks[g.id] || {}), r: 8.5, rd: t, ls: [{ d: '2026-02-02', r: 7, s: {} }, { d: t, r: 8.5, s: {} }] }; touch(); UI.view = 'history'; UI.hk = 'all'; render(); await new Promise(r => setTimeout(r, 900));
+      const rows = [...document.querySelectorAll('.hth')].map(x => x.textContent.replace(/\s+/g, ' ').trim()); return { gid: g.id, rows, up: !!document.querySelector('.hth.up') }; });
+    need('History: a relistened album shows how its score moved ("7 → 8.5")', hr.rows.some(t => /7 ?→ ?(8\.5)?/.test(t)) && hr.up, hr);
+    await page.evaluate(id => { if (__hrm) S.marks[id] = __hrm; else delete S.marks[id]; touch(); UI.view = null; render(); }, hr.gid); await page.waitForTimeout(500); }
   // Compare two albums (-m): from History, two rated albums side by side with their groove maps and the songs head to head; either side can be changed; a record opens its album
   { await page.evaluate(() => { UI.view = 'history'; render(); }); await page.waitForTimeout(700); const there = await click('[data-act="view"][data-v="compare"]', false); await page.waitForTimeout(1400);
     const c = await page.evaluate(() => { const s = document.querySelector('.pvcmp'); if (!s) return { view: false };
