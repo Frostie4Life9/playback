@@ -137,6 +137,7 @@ async function step(page, sel, { wait = true, tail = 0 } = {}) {
     window.__T0 = t0; window.__TAP = tap; window.__ERR = () => err;
     return { tap };
   }, sel);
+  if (onTap) await onTap();
   if (r.err) return r;
   if (wait) await settle(page); else await page.waitForTimeout(450);
   if (tail) await page.waitForTimeout(tail);   // deferred work (the hero repaint after a close) counts too
@@ -161,11 +162,15 @@ async function layersMB(cdp, dpr) {
 }
 
 // PROF=<step> prints where the main-thread time went in that step (self time by function, and inclusive time of the app's own functions)
+// PROFTAP=1: only the tap itself (stops once the frame after the tap is painted), not the background work that follows
+let onTap = null;
 async function prof(cdp, name, fn) {
   if (!cdp || process.env.PROF !== name) return fn();
   await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 200 }); await cdp.send('Profiler.start');
-  const r = await fn();
-  const { profile } = await cdp.send('Profiler.stop');
+  let profile = null;
+  if (process.env.PROFTAP) onTap = async () => { onTap = null; profile = (await cdp.send('Profiler.stop')).profile; };
+  const r = await fn(); onTap = null;
+  if (!profile) profile = (await cdp.send('Profiler.stop')).profile;
   const byId = new Map(profile.nodes.map(n => [n.id, n])), self = new Map(), dt = profile.timeDeltas, par = new Map();
   for (const n of profile.nodes) for (const c of n.children || []) par.set(c, n.id);
   const incl = new Map();
