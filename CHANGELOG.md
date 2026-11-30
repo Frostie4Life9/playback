@@ -2,6 +2,242 @@
 
 The newest builds live in the `CHANGELOG` array at the top of `index.html` (the live site reads its first entry as the build id). When that array grows past about 25 entries, the oldest move here, newest first, unchanged in wording.
 
+## 2026.11.29-g
+
+With a keyboard, opening an album moves focus into it (onto its close button) and closing puts you back on the record you opened; screen readers now announce the open album by its title.
+
+## 2026.11.29-f
+
+Opening History (and Stats and Settings) is a little quicker with a big library: the app no longer checks the artist page's scroll when there is no artist page, which made the phone lay out the whole new page twice.
+
+## 2026.11.29-e
+
+Movies & TV diary: a film without a poster now shows its title neatly on its little poster, instead of a few letters broken down the strip.
+
+## 2026.11.29-d
+
+If your phone is set to Reduce Motion, Playback now really holds still: the artist's background colors stop circling and wobbling, the library's big record and colors stop drifting, and the songs page, the "Tap a record" hint and the tab bar fade in without sliding.
+
+## 2026.11.29-c
+
+LONG ALBUM TITLES FIT. On your phone, an album with a very long name (the Expanded Anniversary Remaster kind) is set a little smaller and kept to three lines on the open sleeve, so the songs still show under it instead of the title filling the whole card.
+
+## 2026.11.29-b
+
+Opening an album on your phone has one less stall while the cover flies: the app used to check where the songs page had scrolled to right after setting it itself, which made the phone lay out the whole page again mid-flight. Your Suggest box showed opening albums as the slowest thing you tap (frames up to half a second).
+
+## 2026.11.29-a
+
+The spinning record loader is only for starting the app now. Tapping Playback in your app bar (the app you are already in) used to reload the whole app behind the loader; it now just tucks the bar away. Coming back to the app with the browser's back button never replays the loader either.
+
+## 2026.11.28-y
+
+Closing an album: the color field behind the artist no longer jumps as the album lands. Its slow drifting colors now carry on exactly where they were.
+
+## 2026.11.28-x
+
+Opening an album on your phone does a little less work in the moment you tap, so the cover should start moving sooner.
+
+## 2026.11.28-w
+
+Closing an album on your phone: the tab bar at the bottom now fades and rises back in, instead of popping in the moment the album lands.
+
+## 2026.11.28-v
+
+Opening an album on your phone: the record now flies up with the cover, tucked behind it, and slides out of the jacket's edge while it swings open, instead of vanishing from the shelf and appearing later.
+
+## 2026.11.28-u
+
+The opening record is bigger and easier to see, and it now waits for the artist photo too, so the page fades in complete instead of the photo and colors popping in afterwards.
+
+## 2026.11.28-t
+
+Closing an album: the artist's background colors now bloom back in gently over about a second, instead of jumping back the moment the album closes.
+
+## 2026.11.28-s
+
+Opening Playback now shows a little spinning record while the first screen gets ready (at most about a second), then fades into the page, so it doesn't appear half-drawn.
+
+## 2026.11.28-r
+
+Closing an album no longer makes the artist's background colors jump: the drifting color pools carry on from where they were, and when a rating changes the artist's colors they glide to the new ones instead of snapping.
+
+## 2026.11.28-q
+
+The cover photo inside an open album now really is one picture across the whole jacket: the last update was being overruled by an older setting, so the two halves still didn't meet at the crease.
+
+## 2026.11.28-p
+
+The cover photo printed inside an open album is now one picture spread across the whole jacket, zoomed in a little, instead of looking split at the crease. On a computer, rating a song for the first time sends a little spark from its row across the spine to its groove on the record peeking out of the left page, and the groove lights as it lands.
+
+## 2026.11.28-o
+
+The little records peeking out of each artist sleeve in All artists are now kept on your phone as ready-made pictures, one for each look an artist can be dealt, so after a few opens they come straight back instead of being drawn again every start. They also survive updates now, and a record is only redrawn once its cover colors are really in, not at every color read.
+
+## 2026.11.28-n
+
+A small follow-up to the last update: the color field behind an open album is now pinned in the first frame of the opening rather than in the tap itself, so opening an album never has to measure the page twice.
+
+## 2026.11.28-m
+
+LESS MEMORY WITH AN ALBUM OPEN, AGAIN. The artist's color field behind an open album used to follow the page as you scroll, even though nothing scrolls while an album is open, and that kept it and the whole page painted over it in graphics memory as two page-tall layers. It now stays put while the album is open and picks up again when you close it. It looks exactly the same, and opening an album on your phone needs about a quarter less graphics memory (about 240 down to 180 MB in the test), which is what the phone runs out of when it reloads.
+
+## 2026.11.28-l
+
+READY FOR A FLIGHT. Settings → Your data has a new Save art for offline button: it saves every album and EP cover (Deluxe ones too) and each artist's photos, so your whole library shows its art on a plane, not just the albums you happened to open lately. It shows its progress, can be stopped, and remembers when you last did it. Ratings already save on the phone offline and sync once you're back online.
+
+## 2026.11.28-k
+
+ON THIS DAY. History has a new card under Your rating year: the albums and singles you rated on today's date in earlier years ("a year ago", "2 years ago"), each as its sleeve with the record peeking out and your score. If nothing landed on the exact day, it shows the same week in other years. Tap one to open it. Also: the little records on the library's artist sleeves work out their colors ahead of time, so opening the library is a bit quicker with your whole collection.
+
+## 2026.11.28-j
+
+A CRASH FIX FOR OPENING ALBUMS. The first time you opened an album whose song lengths Playback didn't have yet, Apple's answer arrived a few seconds later and the whole artist page was rebuilt behind the open album, which is what made your phone drop the page 3 to 5 seconds after opening mini mix vol. 2, Mercurial World and LONG.LIVE.A$AP (and why each one opened fine the next time). Now only the album itself is updated, and the page behind catches up when you close it. Going back to All artists is smoother too: the record flying home no longer makes the phone re-measure the whole page on every frame.
+
+## 2026.11.28-i
+
+Switching artists is a little quicker again: the first of the library's little sleeve records is no longer painted inside the page change itself.
+
+## 2026.11.28-h
+
+Small fixes from a review of tonight's work: the splatter records being prepared in the background are now painted one at a time (warming up several artists in the library could start several at once), and the slow-start report now times the app itself rather than how long the covers take to download.
+
+## 2026.11.28-g
+
+A LOT LESS MEMORY WITH AN ALBUM OPEN. While an album is open on your phone, the artist's spinning record behind it now pauses (and picks up where it left off when you close), the page's frosted buttons under the album stop blurring, and the bottom bar steps out of the way. Together those stopped the phone keeping the whole artist page as several page-sized pictures in graphics memory: an open album now needs about half what it did yesterday (≈500 → ≈240 MB est.), which is what the phone runs out of when it reloads the page.
+
+## 2026.11.28-f
+
+THE APP OPENS FASTER. Every time it started (including after the phone reloads it), the app re-tidied your whole log: matching artists filed twice, tidying MusicBrainz lists and applying waiting ratings, across ~2,000 releases. It now skips that when nothing has changed since the last time, so a normal start is about a third quicker. Any change you make, and every update, still runs it once.
+
+## 2026.11.28-e
+
+SMOOTHER WITH A BIG LIBRARY, PART 2. Saving your log (about 15 ms on the phone with your ~2,000 releases) now waits for a quiet moment instead of landing in the middle of a score's flight or the 7-inch's label turn, and cover colors are no longer worked out right after a tap or written to storage after every single cover.
+
+## 2026.11.28-d
+
+FASTER WITH A BIG LIBRARY. The little splatter records on every artist's sleeve in the library used to be painted all at once the first time after you opened the app, which with your ~90 artists froze the artist page for about a second at phone speed (and made the first trip to the library lag). They're now painted a few at a time between frames, the artist you're on first. Opening the app is quicker too.
+
+## 2026.11.28-c
+
+Speed watch now also notes when the app takes more than 2.5 seconds to open on your phone, so slow starts show up in your Suggest box alongside slow taps.
+
+## 2026.11.28-b
+
+LESS MEMORY WHILE AN ALBUM IS OPEN. With an album open on your phone, the shelf rows behind it stop their scroll-linked rise-in and the album's big record lets go of a layer per groove ring (its groove effects are off under the jacket anyway), about 40 MB less graphics memory at the moment the phone has been dropping the page. Nothing looks different.
+
+## 2026.11.28-a
+
+A CRASH FIX FOR SINGLES. Finishing the rating on a 7-inch made the "Rated (date)" line fade in with a soft blur, and that blur animation made Safari's engine drop the whole page about a second after you tapped Done (it happened every time in testing, so it's very likely the reload you've been seeing after rating singles). The line now slides in without the blur. The artist name's entrance when you switch artists had the same kind of blur and lost it too. Behind the scenes, every update is now checked in Safari's engine and against a list of things the app must do (ratings stick, survive a reload, Clear, heard, Next record), and an animated blur can never ship again.
+
+## 2026.11.27-aa
+
+SWITCHING ARTISTS IS QUICKER ON YOUR PHONE. Going to another artist used to stop and paint the whole splatter record before the page could show, then work out every cover's colors at once (about half a second of freeze at phone speed). Now the page comes up first, the record's paint flows in a moment later, and cover colors are worked out in the quiet moments in between, one at a time and with less work each.
+
+## 2026.11.27-z
+
+ALBUMS OPEN FASTER, AND THE 7-INCH IS EASIER TO READ. Opening an album on your phone no longer works out its colors and its next and previous records the slow way, so the tap is about twice as quick. Albums that open the long way (light mode, a Deluxe, coming back after a reload) now close the quick way too, without redrawing the artist page. When a single is open, the page behind it is dimmed a little more and the singles' Collapse pill no longer shows through, so "Tap the song to rate it" and the buttons under the record are clear. The app is also about 100 KB lighter to load (older build notes moved out of the page).
+
+## 2026.11.27-y
+
+FASTER AND STEADIER UNDER THE HOOD, AND THE 7-INCH LABEL SPINS PROPERLY. Changing a score on a single now turns its label a full circle like a record starting up: the old score rides round out of sight behind the sleeve and comes back as the new one (it used to drop into a little box and vanish), and the record's shadow no longer turns with it. Every kind of record, including albums in light mode, now updates in place when you rate, so nothing redraws the whole artist page behind it. Rating is lighter too: the spinning record on the artist page stops repainting while it's covered, opening an album lets go of the page's big moving colors at once (less graphics memory, which is what makes the phone reload), and the splatter record is repainted in small pieces after you close instead of one freeze. Albums that crashed before get one full try again on each new update, so you can tell whether a fix worked (if one crashes again it goes back to light mode until the next update). If a tap or an animation is slow on your phone, the details now go to your Suggest box on their own, like crashes do.
+
+## 2026.11.27-x
+
+SMOOTHER RATING ON YOUR PHONE. Tapping a song to rate it, and tapping Done, no longer rebuilds the whole artist page behind the record, so the card comes and goes without the freeze (singles were the worst, about five times faster now). Closing a record after rating no longer stalls at the end either: the artist's splatter record at the top repaints a moment later, once you've stopped. On a single, the record stays hidden inside the sleeve while it flips over, and a new score really rolls onto the label now: the record spins round once, the old number rolls out and the new one rolls in. With an album open, the drifting colors behind it fade away, which frees a lot of the phone's graphics memory (the cause of the crashes on Mercurial World and LONG.LIVE.A$AP).
+
+## 2026.11.27-w
+
+SINGLES ARE 7-INCHES, AND THE DESKTOP ALBUM MATCHES THE MOCKUPS. On your phone a single now opens as a 7-inch in its picture sleeve: the sleeve flies out of the row, flips over to its printed back (year, 45 RPM, the A-side and B-sides), and the record slides out of the edge with your score on its label. Tapping a song pulls the same rating card out of the bottom as an album, and the new score rolls onto the label. On a computer, the right-hand record now sits about two thirds out of the jacket so its label shows, the label shows the song you are rating with its groove lit, and the score is on a yellow sticker on the inside left that stamps on when it changes.
+
+## 2026.11.27-v
+
+DELUXE CRASH FIX (TRY). Reopening an album you had closed on its Deluxe edition could crash the page on iPhone. Closing on the Deluxe now does the full page refresh it used to, so the phone frees memory before you open it again. The Deluxe sleeve still stays in front.
+
+## 2026.11.27-u
+
+DELUXE STAYS PUT, AND A LIGHTER CLOSE. Closing an album you had on its Deluxe edition now leaves the Deluxe sleeve in front of the row, where the cover lands; it no longer trades places with the Standard sleeve right after, which is what looked like the Deluxe cover flashing. It goes back to Standard when you leave the artist. Closing an album after rating, marking heard or adding a listen no longer rebuilds the whole artist page: only the progress record, its lines and the grooves on the sleeves are updated, so the moment the cover lands is about a sixth of a second lighter on a slowed phone.
+
+## 2026.11.27-t
+
+A NEW SONG RATING MOMENT. Nothing flies across the album any more. When you tap Done, the score sinks away on the card as it tucks back in, a band of the album’s color sweeps across that song’s row, and the score rolls up into the little record’s label while its ring sweeps round to your rating, finishing with one small pop.
+
+## 2026.11.27-s
+
+CALMER RECORDS, A FULL SWING, NO SNAP ON THE SHELF. Rating a song lands with a softer pop and a smaller ring, and the score on the little record no longer blinks out for a moment as it lands (the record’s spin was drawing over it on the iPhone, so the spin is gone). Marking a song heard or not heard and clearing a rating are gentler too, and Mark all heard drops the records on one after another. Opening an album now shows the whole swing: the view follows the cover as it opens past upright, so you see its printed back before it settles on the songs (it used to swing off the left edge halfway through), and closing does the same in reverse. When an album is put back, its record slides back out of the sleeve smoothly instead of freezing and snapping into place at the end, and tucking it in on open is smoother too. Tapping another record while one is still closing now opens it once the first is put away (before, nothing ended up open).
+
+## 2026.11.27-r
+
+ALBUM AND RATING POLISH FROM YOUR RECORDING. The artist page now stays in view behind an open album (dimmed slightly, no more solid color) with the album lifted in front of it. Opening an album no longer jumps: the cover used to snap from its sleeve to full size because its flight ran while the album was still being built; now the flight waits for the album and plays all the way. Rating a song is punchier: the number flies off the card as a little paper label, arcs over, stamps onto the song’s record, which pops and spins as a ring of the album’s color bursts off it (before, it flew as dark ink you could barely see, and the record’s ring shrank and jumped back). Clearing a rating spins the score off the record, and marking a song heard drops a record onto it with a spin (not heard lifts it off to a ghost), without redrawing the whole page. The Done button on the rating card is a light pill like the others instead of a dark slab.
+
+## 2026.11.27-q
+
+RATING LANDING, LESS LAG. Tapping Done used to redraw the whole album on the same frame, so the screen froze and the number seemed to jump straight onto the little record. Now the number lifts first, the album only updates the song you rated and the lines that changed, and then the number flies. The record keeps its label while the number lands, so it no longer goes blank for a beat before the ring draws.
+
+## 2026.11.27-p
+
+RATING POLISH FROM YOUR RECORDING. Tapping Done no longer drops the card out from under the number (it was left floating in dark ink over the dark page): the card holds while the number lifts off it, then tucks away as the number flies. The song list no longer slides as the number flies, so it lands on the right song (it was landing a row low). The little record’s landing is one calm move now: the label settles in, the ring draws round and the number bumps, instead of the label ballooning into a white flash while the record spun and a halo pulsed. And the album rating finally animates: its number flies up into the score printed on the jacket, which bumps as it lands with its line darkening for a moment.
+
+## 2026.11.27-o
+
+SMOOTHER RATING ON A PHONE, AND NO MORE STICKER. When you tap Done on a first rating, the jacket now redraws right away while the card tucks back up, so the number flies into the song’s little record with nothing else running, instead of waiting for the redraw and stalling partway. The flight only moves and shrinks the number, which the phone can do smoothly even when it is busy. The big records sleeved in the jacket’s edges no longer run their glint and ripple effects while it is open (you could barely see them, and they stuttered the landing); their grooves still light up. The gold album sticker is gone: your album score is printed on the jacket’s top corner like a catalog line, a small Your album label over the number in the card’s own ink (tap it to rate), with the Mark all heard button as a small inked circle under it.
+
+## 2026.11.27-n
+
+THE RATING CARD SITS UNDER THE JACKET NOW. On an iPhone the card that comes out when you rate a song was stuck inside the songs panel: it sat over your songs, got cut off by the record peeking out of the jacket, and jumped and replayed its slide every time you changed a rating. It now lives in the open space under the jacket. It slides out once when you open it, stays still while you drag, rate or tap Leave out of avg, swaps in place when you tap another song, and tucks back up when you tap Done. The song you are rating stays in view on the jacket.
+
+## 2026.11.27-m
+
+FIXES FROM YOUR SECOND RECORDING. The open album is a square record jacket now, like a real one, instead of a long card running down the screen: the cover swings open onto a panel its own size, and the record peeking out of each edge is the jacket’s size too. The cover art is printed into the inside of the jacket again, stronger than before. Rating a song pulls the card out of the jacket’s bottom edge into the space below, so it no longer covers your songs. Rating is much quicker: the artist header behind the album no longer redraws on every rating, and your log is saved half a second after you stop instead of on the tap (it is still saved right away if you leave the app). Closing an album you did not change no longer rebuilds the artist page. You can now give a song the same score you gave it on your last listen (a 9 again on listen 2 would not stick). The listen-to-listen changes under Listen 2 of 2 are readable on the card. And the swinging cover can no longer show its back see-through and backwards while the page is busy.
+
+## 2026.11.27-l
+
+THE COVER SWINGS OPEN SHOWING ITS ART ON AN IPHONE. When the cover swung open (and closed), iPhones showed its plain back with the album title printed backwards instead of the cover art, which is why the swing was hard to see. The cover now shows one side at a time, switching exactly when it is edge-on. Builds are now also checked in WebKit, the engine every iPhone browser uses, before they ship.
+
+## 2026.11.27-k
+
+OPENING AN ALBUM ON A PHONE IS QUICKER. Tapping a record used to rebuild the whole artist page behind the lifting cover just to add the album. Now only the album is built and laid over the page that is already there, so the cover swings open sooner and with less stutter (about 35 to 50 percent less work on the tap). Everything looks the same.
+
+## 2026.11.27-j
+
+THE PHONE JACKET, FIRST PASS OF FIXES FROM YOUR RECORDING. The cover is real art the whole way: lifting, swinging open, closing and flying home (on an iPhone it was a flat tan or brown square). Its back is printed card with the title, and it swings with more depth. The black blade over the songs is gone: the records slide straight out of the jacket edges, and they are whole discs now, so the edge that sticks out reads as a record. The title is already printed when the cover opens. The panels are solid card, so the cover no longer shows through like frosted glass. Closing brightens the page while the cover is still on its way home. Rating: opening the card, Done, Clear and Leave out redraw just the album instead of the whole page (about 6x less work each time), the song you are rating rides up above the card, the card is no longer faded at its bottom, and the "album vs songs" line keeps its spot so the list no longer jumps.
+
+## 2026.11.27-i
+
+THE JACKET IS LIGHTER ON AN IPHONE. Opening Imaginal Disk on 27-h made the iPhone drop the page mid-swing while the screen was zoomed in (it read 269 px wide, about 1.6x). Double-tap no longer zooms the app (pinch still does), a zoomed-in screen opens albums the plain way, and the back of the swinging cover only prints the square you can see instead of a full copy of the details panel and its record. The crash note now records the zoom too.
+
+## 2026.11.27-h
+
+ON A PHONE AN ALBUM IS A RECORD JACKET NOW (board 4 of the album mockups, from your Magdalena Bay recording). Tapping a record lifts its cover on the very frame you tap and warms the page to the album’s own color, instead of snapping to grey and sitting still while the page was rebuilt underneath. The cover flies straight to its final size and swings open on its spine, and its back is the details panel itself, so there is no black slab, no second zoom into a full-screen card and nothing fading in late. It opens on your songs: the open jacket’s two panels sit side by side with the records sleeved in them, peeking out of the outer edges, and you swipe across the spine to the details panel (no more Details / Ratings tabs; where you are is printed at the top). The songs are printed on the panel with a groove line under each one drawn to its rating, the stats are printed liner-note lines instead of grey tiles, and your album score is a hype sticker on the corner of the jacket (tap it to rate the album). Rating a song or the album pulls a printed insert card out of the bottom of the jacket. Closing plays it all backwards (sliding back to your songs first if you were on details) and leaves the page exactly where it was. Singles and the computer layout are unchanged.
+
+## 2026.11.27-g
+
+THE UPDATE BANNER IS BACK: builds 27-d to 27-f were pushed without moving the offline copy's build number along, so the app's quick check thought nothing was new and your phone could keep serving 27-c. Both now say 27-g, so this build (with the record-mask fix from 27-f) actually reaches your phone.
+
+## 2026.11.27-f
+
+THE RECORD NO LONGER CLIPS OVER THE ARTIST HEADER (from your screen recording): Since 27-c the library on its way out stays on the page for a moment, and the record's flight saw your sleeve still there, so it kept the sleeve-shaped mask (the cut-out that makes the record look like it slides out of its sleeve) for the whole trip. The square you saw over the header was that mask. On a phone it now drops away as soon as the record is out, like before.
+
+## 2026.11.27-d
+
+TWO ARTIST ↔ LIBRARY FIXES (from your screen recording): Opening an artist on a phone, the library on its way out (and the sleeve you tapped) sat on top of the flying record and the artist header, so the record looked like it clipped through the photo. It now leaves underneath the record. Going back to the library, scrolling while the record was flying home sent it to where its sleeve used to be; the record now follows its sleeve as you scroll.
+
+## 2026.11.27-c
+
+QUICKER INTO AN ARTIST, AND MUCH LIGHTER ON YOUR PHONE (from your screen recording and two refresh notes): On a phone, every artist page was quietly building a hidden copy of the whole All artists wall (about 1,300 pieces and 175 covers you never saw), and tapping a sleeve copied the library again just to animate it leaving. Now the artist page is only the artist page, and the library you tapped is the one that dips away; afterwards it is set aside for next time as before. Tapping a sleeve now shows the artist page in about half the time, the longest stall is about a third shorter, and after twenty quick switches the app holds about a tenth of the page pieces it used to (the build-up iPhone answers by refreshing the page). The splatter records are also stored compactly now, and only the last dozen are kept.
+
+## 2026.11.27-b
+
+SMOOTHER INTO AN ARTIST, AND YOUR APP BAR TUCKED AWAY: The record flying out of its sleeve to the turntable, and back into its sleeve when you return to All artists, now runs on the phone’s graphics chip as one planned path, so it keeps moving at full speed while the page is being built (it used to be moved frame by frame by the page itself, which is the lag you saw in the air). Going home, it now aims for where its sleeve ends up once it has finished rising in, and tucks in there. Tapping an artist in the library no longer measures the fading copy of the library piece by piece (that alone was about a sixth of a second on a slowed phone). The artist photo starts loading the moment your finger touches a sleeve, and its fade waits until the picture is ready instead of playing over nothing. Your app bar (links to your other apps) is now hidden on every page; a small arrow at the top, only on your devices, pulls it down, and the arrow, a tap elsewhere or Esc puts it away. New: if the phone throws the page away and reloads it (iPhone does this when it runs short of memory), the next start sends a note to your Suggest box with what you were doing, so the cause of the occasional refresh can be found.
+
+## 2026.11.27-a
+
+ALL ARTISTS NO LONGER STALLS ON AN EMPTY PAGE (from your screen recording): leaving an artist on a phone showed a plain wash of color for 0.7 to 1.6 seconds before any sleeve appeared, and switching back and forth quickly got worse. Four fixes. The library is now kept between visits: opening an artist sets the wall of sleeves aside, and All artists puts it back with its pictures already decoded, redrawing only the sections that changed (a new rating, a new artist). Only the sections on screen are drawn; the rest are boxes of the right height until you scroll to them. The little records peeking out of each sleeve were kept in the page’s styles as about 3 MB of text, which the phone re-read on every open; they are now handed over once as in-memory pictures. And the color stand-in now fades the moment the library is ready, with the sleeves on screen rising straight away one after another, instead of the library playing its entrance hidden under the stand-in for another half second. In testing (a slowed-down phone, 88 artists) the time until sleeves show dropped by about 40% and the longest freeze by about half.
+
+## 2026.11.26-c
+
+NO MORE FROZEN TAP ON A PHONE: tapping All artists now answers in the very next frame. The library’s colors fade in over the artist page straight away, and the library is built underneath while that fade keeps moving, instead of the artist page sitting frozen for half a second first. The other way round, tapping an artist in the library starts the other sleeves dipping away the instant you tap, and the artist page is built under them. Also fixed: the still copy of the library used for that hand-over showed blank sleeves for a few frames on iPhone while its pictures were decoded again.
+
 ## 2026.11.26-b
 
 NO MORE POP-IN IN THE LIBRARY (from your screen recording): opening All artists on a phone showed the headers with empty space under them for about half a second, then every sleeve popped in at once. The sleeves’ rise-in was starting while the phone was still decoding their pictures, so it was already over by the time anything could be shown. Now the sleeves on screen wait, hidden, until their pictures are ready (never more than about half a second), then rise in one after another from the start. Also: the splatter-record painting added in -a now only happens when the phone is truly idle (it could land in the middle of the rise-in), and a background date lookup no longer saves your whole log during the animation.
