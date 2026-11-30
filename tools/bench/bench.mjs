@@ -781,6 +781,12 @@ async function flows(browser, base) {
     if (process.env.SHOTS && w.page) { await page.waitForTimeout(600); await page.screenshot({ path: path.join(OUT, 'week.png'), fullPage: true }); }
     await click('.wk-d.on', false); await page.waitForTimeout(500);
     const l = await page.evaluate(() => document.querySelectorAll('.pvweek .lc-sel li').length);
+    // earlier weeks (11.30-n): ‹ goes to last week (its own dates, nothing logged in the bench), › comes back
+    await page.evaluate(() => { const b = document.querySelector('.pvweek [data-act="wkstep"][data-d="1"]'); if (b && !b.disabled) b.click(); else UI.__wkno = 1; }); await page.waitForTimeout(700);
+    const wp = await page.evaluate(() => ({ k: (document.querySelector('.pvweek .wk-nav .pvk') || {}).textContent, h: (document.querySelector('#wk-h') || {}).textContent, on: document.querySelectorAll('.pvweek .wk-d.on').length }));
+    await page.evaluate(() => { const b = document.querySelector('.pvweek [data-act="wkstep"][data-d="-1"]'); if (b) b.click(); }); await page.waitForTimeout(700);
+    const wn = await page.evaluate(() => ({ k: (document.querySelector('.pvweek .wk-nav .pvk') || {}).textContent, h: (document.querySelector('#wk-h') || {}).textContent, fwd: document.querySelector('.pvweek [data-act="wkstep"][data-d="-1"]').disabled }));
+    need('This week: ‹ goes back a week (its own dates), › returns to this week', wp.k === 'Last week' && wp.h !== w.h && wn.k === 'This week' && wn.h === w.h && wn.fwd, { wp, wn, h: w.h });
     const mf = await page.evaluate(async () => { const r = await fetch('week.webmanifest'); const j = await r.json(); return j.start_url; });
     await click('[data-act="wkout"]', false); await page.waitForTimeout(900);
     const out = await page.evaluate(() => ({ view: UI.view, hash: location.hash, page: !!document.querySelector('.pvweek') }));

@@ -3833,6 +3833,7 @@ button.wk-d{cursor:pointer}
 .wk-sc{align-self:flex-start;margin-top:4px;font:850 15px var(--body);padding:2px 10px;border-radius:999px;background:var(--c);color:var(--ci)}
 .wk-tk{flex:0 0 auto;display:grid;place-items:center;width:72px;height:54px;border-radius:6px;background:#efe6d2;color:#2a2019;font:800 10px/1.2 var(--body);letter-spacing:.14em;text-align:center;border-right:2px dashed rgb(42 32 25 / .35)}
 .wk-hint{opacity:.75;max-width:40ch}
+.wk-nav{display:flex;align-items:center;gap:10px}.wk-nav .pvk{min-width:7.5em;text-align:center}.wk-nav button[disabled]{opacity:.3;pointer-events:none}
 .pvnoanim .wk-r{animation:none}
 @keyframes wkDrop{from{opacity:0;transform:translateY(-18px)}}
 @media (prefers-reduced-motion:reduce){.wk-r{animation:none}}
@@ -5266,6 +5267,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.30-n', note:'This week page: ‹ › at the top walk back through earlier weeks (Last week, 2 weeks ago …) and forward again to this one. Each week shows its own days, best album and film.'},
   {v:'2026.11.30-m', note:'Listen list: a Shuffle button on the crate. Tap it and the crate riffles through to a random record and puts it up front; tap the front sleeve to open it.'},
   {v:'2026.11.30-l', note:'Search remembers: open the search box with nothing typed and your last few searches are there as chips. Tap one to search it again, or Clear to forget them.'},
   {v:'2026.11.30-k', note:'Quicker start: the app no longer measures every shelf row for its edge fades before showing the first screen; the fades are added a moment after the page appears. In the test bench the first screen now shows sooner.'},
@@ -14536,14 +14538,15 @@ function crxShuffle(cx){if(!cx||cx._rf)return;const n=cx.querySelectorAll('.crx-
    A page of its own at #week, meant to be saved to the iPhone home screen from Safari (Share → Add to Home Screen; the
    head swaps in week.webmanifest so the icon opens straight here). Monday to Sunday: what you logged each day as little
    records, the week's best album and film, and what's up next in the crate. */
-function wkRange(){const t=new Date(),d=(t.getDay()+6)%7,m=new Date(t.getFullYear(),t.getMonth(),t.getDate()-d);
+function wkRange(off){const t=new Date(),d=(t.getDay()+6)%7+7*(off||0),m=new Date(t.getFullYear(),t.getMonth(),t.getDate()-d);
   const ks=[];for(let i=0;i<7;i++){const x=new Date(m.getFullYear(),m.getMonth(),m.getDate()+i);ks.push(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'))}return ks}
 function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
-  const ks=wkRange(),D=lcDays(rhAll(true)),today=todayISO(),W=ks.map(k=>D[k]||[]),all=W.flat();
+  /* 2026.11.30-n: ‹ › walk back through earlier weeks (UI.wkOff weeks ago) and forward to this one */
+  const off=Math.max(0,UI.wkOff|0),ks=wkRange(off),D=lcDays(rhAll(true)),today=todayISO(),W=ks.map(k=>D[k]||[]),all=W.flat(),first=Object.keys(D).sort()[0]||today,more=first<ks[0];
   const al=all.filter(x=>x.e&&!x.e.sg&&/^Rated/.test(x.w)),sg=all.filter(x=>x.e&&x.e.sg),re=all.filter(x=>x.e&&x.w==='Relistened'),fl=all.filter(x=>x.f);
   const best=al.slice().sort((x,y)=>y.r-x.r)[0],bf=fl.filter(x=>x.r).sort((x,y)=>y.r-x.r)[0];
   const cols=[...new Set(all.filter(x=>x.e).map(x=>x.c))].slice(0,3);
-  const line=[al.length?al.length+' album'+(al.length===1?'':'s')+' rated':'',sg.length?sg.length+' single'+(sg.length===1?'':'s'):'',re.length?re.length+' relisten'+(re.length===1?'':'s'):'',fl.length?fl.length+' film'+(fl.length===1?'':'s'):''].filter(Boolean).join(' · ')||'Nothing logged yet this week';
+  const line=[al.length?al.length+' album'+(al.length===1?'':'s')+' rated':'',sg.length?sg.length+' single'+(sg.length===1?'':'s'):'',re.length?re.length+' relisten'+(re.length===1?'':'s'):'',fl.length?fl.length+' film'+(fl.length===1?'':'s'):''].filter(Boolean).join(' · ')||(off?'Nothing logged that week':'Nothing logged yet this week');
   const d0=hYmd(ks[0]),d6=hYmd(ks[6]),rng=d0.toLocaleDateString([],{month:'short',day:'numeric'})+' – '+d6.toLocaleDateString([],{month:d6.getMonth()===d0.getMonth()?undefined:'short',day:'numeric'});
   let n=0;
   const days=ks.map((k,i)=>{const L=W[i],dt=hYmd(k),wd=dt.toLocaleDateString([],{weekday:'short'}),fut=k>today,sel=UI.wkD===k;
@@ -14558,10 +14561,10 @@ function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
   const bestH=best?card('Best of the week',`<button type="button" class="wk-b" data-act="hgo" data-a="${esc(best.e.a.id)}" data-g="${esc(best.e.g.id)}" data-dx="${best.e.dx?1:''}">${pvPack(96,best.e.art,best.c,best.e.title,null,true)}<span><b>${esc(best.e.title)}</b><span class="pvsm">${esc(best.e.a.name)}</span><span class="wk-sc" style="--c:${best.c};--ci:${pvInk(best.c)}">${fmt(best.r)}</span></span></button>`,3):'';
   const filmH=bf&&isOwnerUI()?card('Film of the week',`<button type="button" class="wk-b" data-act="sqfilm" data-id="${esc(bf.f.id)}"><span class="wk-tk">ADMIT<br>ONE</span><span><b>${esc(bf.f.title)}</b><span class="pvsm">${bf.f.year?esc(bf.f.year):'Film'}</span><span class="wk-sc" style="--c:#d9b25c;--ci:#141414">${fmt(bf.r)}</span></span></button>`,4):'';
   const nx=listenAll().map(llResolve).filter(r=>!r.heard).sort((p,q)=>(q.x.added||0)-(p.x.added||0))[0];
-  const nxH=nx?card('Up next in the crate',`<button type="button" class="wk-b" ${nx.a?`data-act="llgo" data-a="${nx.a.id}"${nx.g?` data-g="${nx.g.id}"`:''}`:'disabled'}>${pvSleeve(72,nx.art,llCol(nx),nx.x.title)}<span><b>${esc(nx.x.title)}</b><span class="pvsm">${esc(nx.x.artist||'')}${nx.n?' · '+nx.d+' of '+nx.n+' heard':''}</span></span></button>`,5):'';
+  const nxH=nx&&!off?card('Up next in the crate',`<button type="button" class="wk-b" ${nx.a?`data-act="llgo" data-a="${nx.a.id}"${nx.g?` data-g="${nx.g.id}"`:''}`:'disabled'}>${pvSleeve(72,nx.art,llCol(nx),nx.x.title)}<span><b>${esc(nx.x.title)}</b><span class="pvsm">${esc(nx.x.artist||'')}${nx.n?' · '+nx.d+' of '+nx.n+' heard':''}</span></span></button>`,5):'';
   const home=!navigator.standalone&&!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
   return `<section class="pv pvweek${anim?'':' pvnoanim'}" aria-labelledby="wk-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
-    <div class="pvhero"><div class="pvht pvrise"><span class="pvk">This week</span><h2 id="wk-h" class="pvh">${esc(rng)}</h2><p class="pvsub">${esc(line)}</p></div>
+    <div class="pvhero"><div class="pvht pvrise"><div class="wk-nav"><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="1" aria-label="Earlier week"${more?'':' disabled'}>‹</button><span class="pvk">${off===0?'This week':off===1?'Last week':off+' weeks ago'}</span><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="-1" aria-label="Later week"${off?'':' disabled'}>›</button></div><h2 id="wk-h" class="pvh">${esc(rng)}</h2><p class="pvsub">${esc(line)}</p></div>
       <div class="pvcard wk-wk pvrise" style="--d:2"><div class="wk-g">${days}</div>${list}</div>
       <div class="wk-cs">${bestH}${filmH}${nxH}</div>
       <div class="pvset-sb pvrise" style="--d:6"><button class="pvb w" data-act="wkout">Open Playback</button><button class="pvb pvg" data-act="mmgo" data-v="history">History</button></div>
@@ -16089,6 +16092,7 @@ document.addEventListener('click',ev=>{
   else if(act==='hspin'){spinDeal()}
   else if(act==='hspinx'){UI.spin=null}
   else if(act==='lcm'){UI.lcM=b.dataset.v;UI.lcD='';UI.lcT=Date.now()}
+  else if(act==='wkstep'){UI.wkOff=Math.max(0,(UI.wkOff|0)+(+b.dataset.d));UI.wkD='';UI.wkAnim=true}
   else if(act==='wkday'){UI.wkD=UI.wkD===b.dataset.v?'':b.dataset.v}
   else if(act==='wkout'){UI.view=null;UI.tab='music'}
   else if(act==='lcday'){UI.lcD=UI.lcD===b.dataset.v?'':b.dataset.v}
