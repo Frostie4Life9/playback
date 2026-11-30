@@ -845,6 +845,14 @@ async function flows(browser, base) {
       if (process.env.SHOTS) await page.screenshot({ path: path.join(OUT, `desk-${W}.png`) });
       await close(); } }
   }
+  // desktop 1440 (item 29): Standard → Deluxe → Standard in an open gatefold shows the extra songs and back, and closing leaves nothing behind
+  { await page.setViewportSize({ width: 1440, height: 900 }); await page.waitForTimeout(700);
+    if (await open('a0g7')) { const rows = () => page.evaluate(() => { const el = document.querySelector('.group.sleeve.gf'); return el ? el.querySelectorAll('.track.sl-t').length : -1; });
+      await page.waitForTimeout(900); const std = await rows(); await click('.group.sleeve.gf [data-act="dxsel"][data-v="1"]'); await page.waitForTimeout(1800); const dlx = await rows();
+      await click('.group.sleeve.gf [data-act="dxsel"][data-v="0"]'); await page.waitForTimeout(1800); const back = await rows(); const shut = await close(); await page.waitForTimeout(600);
+      const left = await page.evaluate(() => ({ gf: document.querySelectorAll('.group.sleeve.gf').length, copies: document.querySelectorAll('.gfcopy,.gfdx-shade').length, sh: document.documentElement.classList.contains('gfsh'), sideScroll: document.scrollingElement.scrollWidth - innerWidth }));
+      need('desktop 1440: Deluxe switches to its extra songs and back in an open gatefold, and closing leaves nothing behind', std > 0 && dlx > std && back === std && shut && !left.gf && !left.copies && !left.sh && left.sideScroll <= 1, { std, dlx, back, shut, ...left }); }
+    else need('desktop 1440: the Deluxe opens', false); }
   await page.setViewportSize({ width: 430, height: 932 });
   // Settings: flip every switch and segmented control to a value other than its current one, reload, and each one reads back.
   // Runs last: it leaves Lite mode on and Motion off.
