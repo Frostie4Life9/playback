@@ -3777,6 +3777,7 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;text-ali
 .sqi em{font-style:normal}
 .sqi.ar{border-radius:50%}
 .sqi.tk{border-radius:4px;background:#efe6d2;color:#2a2019}
+.sqi.sv{border-radius:50%;background:repeating-radial-gradient(circle,#141212 0 1.4px,#1f1b1b 1.4px 2.6px);color:#fff}
 .sqt{display:flex;flex-direction:column;min-width:0}
 .sqt b{font:700 15px/1.25 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sqt small{font:500 12.5px/1.3 var(--body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -5267,6 +5268,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.30-p', note:'Search also finds records you\'ve saved but not logged yet: albums on your Listen list that aren\'t in your log, and copies in your Collection or wishlist. They show under "Saved, not logged yet"; a tap opens the Listen list (with it in the crate) or the Collection with that copy open.'},
   {v:'2026.11.30-o', note:'Tidy-up, nothing you\'ll see: the What\'s new list kept in the app is trimmed to the latest 25 builds; the older notes moved to the changelog file in the project.'},
   {v:'2026.11.30-n', note:'This week page: ‹ › at the top walk back through earlier weeks (Last week, 2 weeks ago …) and forward again to this one. Each week shows its own days, best album and film.'},
   {v:'2026.11.30-m', note:'Listen list: a Shuffle button on the crate. Tap it and the crate riffles through to a random record and puts it up front; tap the front sleeve to open it.'},
@@ -14427,17 +14429,21 @@ function sqIndex(){const L=[];
     for(const g of a.groups||[]){L.push({k:'g',n:nrm(g.title),t:g.title,a,g});
       for(const i of stdItems(g)||[])if(i&&i.title)L.push({k:'s',n:nrm(i.title),t:i.title,a,g})}}
   if(isOwnerUI())for(const x of S.screen||[])if(x&&x.title&&!x.example)L.push({k:'f',n:nrm(x.title),t:x.title,x});
+  /* 2026.11.30-p: records you've saved but not logged: Listen list entries whose album isn't in your log yet, and (owner) Collection copies with no match */
+  for(const x of listenAll()){if(!x||!x.title)continue;const r=llResolve(x);if(r.g||r.heard)continue;L.push({k:'v',n:nrm(x.title),t:x.title,x,sub:'Listen list · '+(x.artist||''),act:'sqll'})}
+  if(isOwnerUI())for(const x of colAll()){if(!x||!x.title)continue;let m=null;try{m=colMatch(x)}catch(e){}if(m&&m.g)continue;L.push({k:'v',n:nrm(x.title),t:x.title,x,sub:(x.wish?'Wishlist':'Collection')+' · '+(x.artist||''),act:'sqcol'})}
   return L}
-function sqFind(q){q=nrm(q);if(!q||!SQ.ix)return null;const out={a:[],g:[],s:[],f:[]},cap={a:4,g:6,s:6,f:5},seen=new Set();
+function sqFind(q){q=nrm(q);if(!q||!SQ.ix)return null;const out={a:[],g:[],s:[],f:[],v:[]},cap={a:4,g:6,s:6,f:5,v:4},seen=new Set();
   const sc=e=>e.n===q?0:e.n.startsWith(q)?1:(' '+e.n).includes(' '+q)?2:e.n.includes(q)?3:9;
   const hits=[];for(const e of SQ.ix){const v=sc(e);if(v<9)hits.push([v,e])}
   hits.sort((x,y)=>x[0]-y[0]||x[1].t.length-y[1].t.length);
-  for(const [,e] of hits){const L=out[e.k];if(L.length>=cap[e.k])continue;const key=e.k+(e.k==='s'?e.g.id+'|'+e.n:e.k==='g'?e.g.id:e.k==='a'?e.a.id:e.x.id);if(seen.has(key))continue;seen.add(key);L.push(e)}
+  for(const [,e] of hits){const L=out[e.k];if(L.length>=cap[e.k])continue;const key=e.k+(e.k==='s'?e.g.id+'|'+e.n:e.k==='g'?e.g.id:e.k==='a'?e.a.id:e.k==='v'?e.act+e.x.id:e.x.id);if(seen.has(key))continue;seen.add(key);L.push(e)}
   return out}
 function sqRow(e,i){const ini=esc(String(e.t||'?').trim().charAt(0).toUpperCase());
   const d=`style="--i:${i}"`;
   if(e.k==='a')return `<button type="button" class="sqr" ${d} data-act="hgo" data-a="${esc(e.a.id)}" data-g=""><span class="sqi ar">${ini}</span><span class="sqt"><b>${esc(e.t)}</b><small>Artist · ${(e.a.groups||[]).length} releases</small></span></button>`;
   if(e.k==='g'||e.k==='s'){const u=gArt(e.g);return `<button type="button" class="sqr" ${d} data-act="hgo" data-a="${esc(e.a.id)}" data-g="${esc(e.g.id)}" data-dx=""><span class="sqi">${u?`<img src="${esc(u)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}<em>${esc(String(e.g.title||'?').charAt(0).toUpperCase())}</em></span><span class="sqt"><b>${esc(e.t)}</b><small>${e.k==='s'?'Song · '+esc(e.g.title)+' · ':esc(e.g.kind||'Album')+' · '}${esc(e.a.name)}</small></span></button>`}
+  if(e.k==='v')return `<button type="button" class="sqr" ${d} data-act="${e.act}" data-id="${esc(e.x.id)}"><span class="sqi sv">${ini}</span><span class="sqt"><b>${esc(e.t)}</b><small>${esc(e.sub)}</small></span></button>`;
   return `<button type="button" class="sqr" ${d} data-act="sqfilm" data-id="${esc(e.x.id)}"><span class="sqi tk">${ini}</span><span class="sqt"><b>${esc(e.t)}</b><small>${e.x.type==='show'?'Show':'Film'}${e.x.year?' · '+esc(e.x.year):''}</small></span></button>`}
 /* 2026.11.30-l: recent searches. What you searched before opening a result is kept (last 6, newest first) and shown as chips
    when the box opens empty; a chip searches it again, Clear forgets them. */
@@ -14447,7 +14453,7 @@ function sqRemember(){const el=SQ.el&&SQ.el.querySelector('#sqq'),t=el?String(el
   const k=nrm(t),a=sqRecent().filter(x=>nrm(x)!==k);a.unshift(t);try{localStorage.setItem(SQR_K,JSON.stringify(a.slice(0,6)))}catch(e){}}
 function sqDraw(){if(!SQ.el)return;const q=SQ.el.querySelector('#sqq').value,box=SQ.el.querySelector('.sqres'),r=sqFind(q);
   if(!r){const R=sqRecent();box.innerHTML=(R.length?`<div class="sqrec"><div class="sqrech"><h4>Recent</h4><button type="button" class="sqrecx" aria-label="Clear recent searches">Clear</button></div><div class="sqchips">${R.map((t,i)=>`<button type="button" class="sqchip" data-q="${esc(t)}" style="--i:${i}">${esc(t)}</button>`).join('')}</div></div>`:'')+`<p class="sqhint">Artists, albums, songs${isOwnerUI()?', films and shows':''}.</p>`;return}
-  const G=[['a','Artists'],['g','Albums'],['s','Songs'],['f','Films & TV']].filter(([k])=>r[k].length);let i=0;
+  const G=[['a','Artists'],['g','Albums'],['s','Songs'],['f','Films & TV'],['v','Saved, not logged yet']].filter(([k])=>r[k].length);let i=0;
   box.innerHTML=G.length?G.map(([k,l])=>`<div class="sqg"><h4>${l}</h4>${r[k].map(e=>sqRow(e,i++)).join('')}</div>`).join(''):`<p class="sqhint">Nothing matches “${esc(q)}”.</p>`}
 function sqOpen(){if(SQ.el)return;SQ.ix=sqIndex();
   const o=document.createElement('div');o.className='sq'+(noMotion()?' still':'');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Search');
@@ -16187,6 +16193,9 @@ document.addEventListener('click',ev=>{
   else if(act==='hcancel'){UI.hEdit=null}
   else if(act==='hclear'&&(g=>g&&g.kind==='Single')(lsGrp(id))){sgSet(lsGrp(id),'');UI.hEdit=null;touch()}
   else if(act==='hclear'){const m0={...(S.marks[id]||{})};delete m0.rd;S.marks[id]=m0;lsFromMark(id);UI.hEdit=null;touch()}
+  else if(act==='sqll'){UI.view=null;UI.tab='music';UI.libOpen=false;UI.llOpen=true;UI.llAnim=true;
+    const T=listenAll().map(llResolve).filter(r=>!r.heard).sort((p,q)=>(q.x.added||0)-(p.x.added||0)),k=T.findIndex(r=>r.x.id===b.dataset.id);UI.crI=Math.max(0,k-1)}
+  else if(act==='sqcol'){UI.view='collection';UI.colOpen=b.dataset.id;UI.colEdit=null}
   else if(act==='sqfilm'){UI.view=null;UI.tab='screen';UI.scGo=b.dataset.id;UI.libOpen=false}
   else if(act==='hgo'){const a=S.music.find(x=>x.id===b.dataset.a),g=a&&a.groups.find(x=>x.id===b.dataset.g);
     UI.view=null;UI.rel=null;UI.tab='music';UI.sel.music=b.dataset.a;UI.libOpen=false;UI.rOpen=null;UI.filter='all';UI.toAlb=b.dataset.g;
