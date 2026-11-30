@@ -645,6 +645,9 @@ async function flows(browser, base) {
     for (let i = 0; i < 40 && !rec; i++) { await page.waitForTimeout(250); rec = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('pb_offart') || 'null'); } catch (e) { return null; } }); }
     need('Save art for offline saves every cover', there && rec && rec.n > 0 && !rec.bad, { there, rec });
     await page.evaluate(() => { UI.view = null; render(); }); await page.waitForTimeout(600); }
+  // Start (11.30-k): the era rows' edge fades are measured just after the first frame, not inside the first draw; every row that scrolls has its fade
+  { const ed = await page.evaluate(() => { const es = [...document.querySelectorAll('.hx .hxer')]; return { n: es.length, wide: es.filter(e => e.scrollWidth - e.clientWidth > 4).length, faded: es.filter(e => e.scrollWidth - e.clientWidth > 4 && e.classList.contains('ovr')).length, on: !!hxerEdges.on }; });
+    need('Start: every era row that scrolls has its edge fade (measured after the first frame)', ed.on && ed.wide === ed.faded, ed); }
   // the loader is for a real start only: gone after the load, and never back (nor a reload) on in-app moves or the app bar's own Playback link
   const boot0 = await page.evaluate(() => { window.__pbNav = 1; return !!document.getElementById('pbboot'); });
   // library search: type a name, Enter opens that artist

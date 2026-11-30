@@ -5255,6 +5255,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.11.30-k', note:'Quicker start: the app no longer measures every shelf row for its edge fades before showing the first screen; the fades are added a moment after the page appears. In the test bench the first screen now shows sooner.'},
   {v:'2026.11.30-j', note:'History: when you\'re signed in with friends, a new "Friends this week" card shows what your friends rated in the last seven days, newest first, with their face and their score. Tap one to see it on their page.'},
   {v:'2026.11.30-i', note:'Movies & TV → Stats: a new "<year> in tickets" card. Your five best-rated films of the year come out as a roll of ticket stubs, the top one marked Film of the year, with your score as the seat, plus your show of the year and the spread of your ratings. Pick a year with the chips at the top; tap a stub to open the film.'},
   {v:'2026.11.30-h', note:'Movies & TV: when the ticket stub prints after you rate a film, your note is written across it: the first line of your review of that watch, or the film\'s shelf card if there\'s no review. The stub stays up a moment longer so you can read it.'},
@@ -10288,7 +10289,11 @@ function placeRestore(){
 /* 2026.11.21-a: phone era rows that hold more than fits fade at the edge they continue past (.ovr = it scrolls, .sl = slid along, .end = at the end) */
 function hxerEdge(e){const m=e.scrollWidth-e.clientWidth;e.classList.toggle('ovr',m>4);e.classList.toggle('sl',e.scrollLeft>4);e.classList.toggle('end',m>4&&e.scrollLeft>=m-4)}
 function hxerEdges(keep){
-  if(lxEl()&&UI.libOpen)return;   /* 2026.11.24-d: the artist page is under the library; its rows are measured when it is back */
+  if(lxEl()&&UI.libOpen)return;
+  /* 2026.11.30-k: on the very first draw, measuring every row forced the whole new page's first layout inside the start's
+     long task (~200 ms at 4×), then the class changes made a second one before the first paint. The fades are decoration,
+     so the first time they're measured just after the first frame is up, when layout is already done and reading is free. */
+  if(!hxerEdges.on){hxerEdges.on=1;if(!(keep&&keep.some(Boolean))){requestAnimationFrame(()=>setTimeout(()=>hxerEdges(),0));return}}   /* 2026.11.24-d: the artist page is under the library; its rows are measured when it is back */
   const es=[...document.querySelectorAll('.hx .hxer')];
   es.forEach((e,i)=>{if(keep&&keep[i])e.scrollLeft=keep[i]});
   const m=es.map(e=>[e.scrollWidth-e.clientWidth,e.scrollLeft]);   /* every row measured first, then classed (one layout, not one per row) */
