@@ -654,6 +654,25 @@ async function flows(browser, base) {
   const lab = () => page.evaluate(() => { const b = document.querySelector('.gf.s7 .s7-lab b:not(.s7-gh)'); return b ? b.textContent.trim() : ''; });
   need('7-inch label shows the score', (await lab()) === '6.5', await lab());
   await close(); need('7-inch reopens with its score', (await open(SG)) && (await lab()) === '6.5', await lab()); await close();
+  // Ticket stub (11.30-a): rating a film's watch prints a stub (title, the score as the seat), its end tears off, then it goes; a show's own score prints one too; the Screen redraw leaves it alone
+  { await page.evaluate(() => { window.__own = window.PB_OWNER; window.PB_OWNER = 1; UI.view = null; render(); }); await page.waitForTimeout(500); const tab = await click('[data-act="tab"][data-v="screen"]'); await page.waitForTimeout(1600);
+    await click('[data-sc="seg"][data-v="films"]'); await page.waitForTimeout(700);
+    const fid = await page.evaluate(() => { const f = S.screen.find(x => x.type === 'film' && Array.isArray(x.w) && x.w.length); return f ? f.id : ''; });
+    await page.evaluate(id => { const b = document.querySelector(`[data-sc="open"][data-id="${id}"]`); if (b) b.click(); }, fid); await page.waitForTimeout(1500);
+    const st = await page.evaluate(async fid => { const b = document.querySelector('[data-sc="rate"][data-v="9"]'); if (!b) return { bar: false, fid, tab: UI.tab, open: window.SC && SC.U.open, tiles: document.querySelectorAll('[data-sc="open"]').length, rates: document.querySelectorAll('[data-sc="rate"]').length }; b.click();
+      await new Promise(r => setTimeout(r, 650)); const t = document.querySelector('.sc-tix'); if (!t) return { bar: true, stub: false };
+      const tk = t.querySelector('.txk').getBoundingClientRect(), o = { bar: true, stub: true, seat: (t.querySelector('.txseat b') || {}).textContent, title: (t.querySelector('.txt') || {}).textContent, inView: tk.top >= 0 && tk.bottom <= innerHeight && tk.left >= 0 && tk.right <= innerWidth, still: t.classList.contains('still') };
+      await new Promise(r => setTimeout(r, 1400)); const bR = t.querySelector('.txb'); o.torn = o.still || getComputedStyle(bR).opacity < .5; o.kept = document.body.contains(t);
+      await new Promise(r => setTimeout(r, 1500)); o.gone = !document.querySelector('.sc-tix'); return o; }, fid);
+    if (process.env.SHOTS) { await page.evaluate(() => { const b = document.querySelector('[data-sc="rate"][data-v="8"]'); if (b) b.click(); }); await page.waitForTimeout(600); await page.evaluate(() => document.getAnimations().forEach(a => a.pause())); await page.screenshot({ path: path.join(OUT, 'stub-print.png') }); await page.evaluate(() => document.getAnimations().forEach(a => a.play())); await page.waitForTimeout(800); await page.screenshot({ path: path.join(OUT, 'stub-tear.png') }); await page.waitForTimeout(2200); }
+    need('Ticket stub: rating a film prints a stub with the score as the seat, tears its end off, then goes', tab && st.stub && st.seat === '9' && /Bench Film/.test(st.title || '') && st.inView && st.torn && st.kept && st.gone, st);
+    await page.evaluate(() => { const c = document.querySelector('[data-sc="close"]'); if (c) c.click(); }); await page.waitForTimeout(900);
+    await click('[data-sc="seg"][data-v="boxes"]'); await page.waitForTimeout(700); await click('[data-sc="box"]'); await page.waitForTimeout(900);
+    const sh = await page.evaluate(async () => { const id = SC.U.box, b = id && document.querySelector(`[data-sc="mr"][data-id="${id}"][data-v="8"]`); if (!b) return { bar: false }; b.click();
+      await new Promise(r => setTimeout(r, 650)); const t = document.querySelector('.sc-tix'); return { bar: true, stub: !!t, seat: t && (t.querySelector('.txseat b') || {}).textContent }; });
+    need('Ticket stub: a show\'s own score prints a stub too', sh.stub && sh.seat === '8', sh);
+    await page.evaluate(() => { document.querySelectorAll('.sc-tix').forEach(e => e.remove()); const c = document.querySelector('[data-sc="closebox"]'); if (c) c.click(); }); await page.waitForTimeout(600);
+    await click('[data-act="tab"][data-v="music"]'); await page.evaluate(() => { window.PB_OWNER = window.__own; render(); }); await page.waitForTimeout(900); }
   // desktop gatefold (board 1): first rating a song sends a spark to its groove on the left record, and the groove lights
   // desktop widths (1280 / 1440 / 1920): the open gatefold fits the window (nothing clipped, no sideways scroll), its two halves don't overlap,
   // and the first rating's spark reaches its groove at every width. SHOTS=1 saves each open gatefold.

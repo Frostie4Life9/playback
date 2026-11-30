@@ -464,3 +464,38 @@ textarea.sc-in{padding:10px 12px;min-height:84px;resize:vertical;line-height:1.4
 .scx-sheet .mberr,.sc-shp .mberr{background:rgb(214 53 63 / .2);color:#ffdfe1;border-radius:12px;padding:10px 12px;margin:0}
 @media (max-width:760px){.sc-deck{aspect-ratio:1.25}.sc-deck .scd{--d:min(56vw,220px)}}
 .sc-tlr .scpo .t,.sc-recs .scpo .t,.sc-hit .scpo .t{font-size:12px;left:7px;right:5px;bottom:7px}
+
+/* the ticket stub (2026.11.30-a): printed card, poster-color band, perforated end that tears off */
+.sc-tix{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));z-index:98;width:min(360px,calc(100vw - 32px));margin-left:calc(min(360px,calc(100vw - 32px)) / -2);cursor:pointer;-webkit-tap-highlight-color:transparent}
+@media (max-width:760px){.sc-tix{bottom:calc(104px + env(safe-area-inset-bottom,0px))}}
+.sc-tix .txk{display:flex;height:112px;animation:scTixIn .52s cubic-bezier(.2,.8,.3,1) both}
+.sc-tix .txa,.sc-tix .txb{background:#f1e8d3;color:#2a2019;box-shadow:0 14px 30px rgb(0 0 0 / .38)}
+.sc-tix .txa{flex:1 1 auto;min-width:0;position:relative;display:flex;flex-direction:column;gap:3px;padding:10px 14px 10px 22px;border-radius:10px 0 0 10px;
+  background:linear-gradient(90deg,var(--t1) 0 8px,transparent 8px),repeating-linear-gradient(0deg,transparent 0 5px,rgb(90 60 30 / .035) 5px 6px),#f1e8d3;
+  -webkit-mask:radial-gradient(circle 8px at 100% 0,#0000 97%,#000) top/100% 51% no-repeat,radial-gradient(circle 8px at 100% 100%,#0000 97%,#000) bottom/100% 51% no-repeat;
+  mask:radial-gradient(circle 8px at 100% 0,#0000 97%,#000) top/100% 51% no-repeat,radial-gradient(circle 8px at 100% 100%,#0000 97%,#000) bottom/100% 51% no-repeat}
+.sc-tix .txh{display:flex;justify-content:space-between;font:800 9px/1 var(--body);letter-spacing:.16em;color:color-mix(in srgb,var(--t1) 70%,#2a2019)}
+.sc-tix .txh b{font:inherit}
+.sc-tix .txt{font:850 18px/1.05 Archivo,var(--display);letter-spacing:-.02em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.sc-tix .txm{font:600 11px/1.2 var(--body);opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-tix .txs{display:flex;gap:14px;margin-top:auto;font:700 8.5px/1 var(--body);letter-spacing:.14em;opacity:.85}
+.sc-tix .txs>span{display:flex;flex-direction:column;gap:2px}
+.sc-tix .txs b{font:850 15px/1 Archivo,var(--display);letter-spacing:0}
+.sc-tix .txseat b{color:color-mix(in srgb,var(--t1) 75%,#2a2019)}
+.sc-tix .txb{flex:0 0 84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:0 10px 10px 0;border-left:2px dashed rgb(42 32 25 / .3);
+  background:linear-gradient(0deg,var(--t1) 0 7px,transparent 7px),#ebe0c8;transform-origin:2px 0;animation:scTixTear .7s 1.15s cubic-bezier(.5,0,.75,.4) forwards;
+  -webkit-mask:radial-gradient(circle 8px at 0 0,#0000 97%,#000) top/100% 51% no-repeat,radial-gradient(circle 8px at 0 100%,#0000 97%,#000) bottom/100% 51% no-repeat;
+  mask:radial-gradient(circle 8px at 0 0,#0000 97%,#000) top/100% 51% no-repeat,radial-gradient(circle 8px at 0 100%,#0000 97%,#000) bottom/100% 51% no-repeat}
+.sc-tix .txb span{font:800 8px/1 var(--body);letter-spacing:.14em;opacity:.7}
+.sc-tix .txb b{font:900 28px/1 Archivo,var(--display);letter-spacing:-.03em}
+.sc-tix.again .txk{animation:none}
+.sc-tix.out .txk{animation:scTixOut .4s cubic-bezier(.5,0,.8,.5) forwards}
+.sc-tix.still .txk,.sc-tix.still .txb{animation:none}
+.sc-tix.still{animation:scTixFade .2s ease both}
+.sc-tix.still.out{opacity:0;transition:opacity .26s ease}
+.sc-tix.still.out .txk{animation:none}
+@keyframes scTixIn{from{transform:translateY(135%)}64%{transform:translateY(-5%)}to{transform:none}}
+@keyframes scTixTear{0%{transform:none}16%{transform:rotate(-5deg)}to{transform:translate(30px,180px) rotate(24deg);opacity:0}}
+@keyframes scTixOut{to{transform:translateY(150%);opacity:0}}
+@keyframes scTixFade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.sc-tix .txk,.sc-tix .txb,.sc-tix.out .txk{animation:none}}
