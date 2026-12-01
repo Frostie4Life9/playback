@@ -5374,6 +5374,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-t', note:'Stats opens in one go the first time after the app starts: your play history is loaded in a quiet moment beforehand instead of after you tap.'},
   {v:'2026.12.01-s', note:'History: Your scores, looked at. Small cards on how you rate: the artists you\'re kindest to and hardest on, the most consistent ones, your best decades, where your favorite song tends to sit on an album, short vs long albums, debuts vs latest, whether you\'re getting harsher, the day you rate most, and your biggest changes on a relisten. History also opens quicker again with a big library (the song shelf is kept, and dates are set up in a quiet moment after the app starts).'},
   {v:'2026.12.01-r', note:'This week: Worth another spin? brings back an album you rated very high or very low more than six months ago, to see if it still holds up (or has grown on you). Not now hides it for a month.'},
   {v:'2026.12.01-q', note:'Goals: pick how many albums a week on This week (a ring fills as you rate or relisten), and a goal for the year on History, a record whose grooves light up as you go, with whether you\'re ahead of pace.'},
@@ -14715,7 +14716,9 @@ function sqGet(){const k=sqKey();if(SQX.s!==S||SQX.k!==k||!SQX.ix){SQX.ix=sqInde
 function sqWarm(ms){if(SQX.w)return;SQX.w=1;setTimeout(()=>{const go=()=>{SQX.w=0;if(SQ.el||!READY)return;
     if(performance.now()-LASTTAP<700||(typeof GFP!=='undefined'&&GFP)){sqWarm(500);return}try{sqGet()}catch(e){}
     /* 2026.12.01-s: the first date formatter of a session costs ~30 ms (ICU setup); make the common ones here, in a quiet moment */
-    if(!SQX.dt){SQX.dt=1;try{const d=new Date();for(const o of [{month:'short',day:'numeric',year:'numeric'},{month:'short'},{month:'long',year:'numeric'},{month:'short',day:'numeric'},{weekday:'short'},{weekday:'long',month:'long',day:'numeric'}])d.toLocaleDateString([],o);(1234).toLocaleString()}catch(e){}}};
+    if(!SQX.dt){SQX.dt=1;try{const d=new Date();for(const o of [{month:'short',day:'numeric',year:'numeric'},{month:'short'},{month:'long',year:'numeric'},{month:'short',day:'numeric'},{weekday:'short'},{weekday:'long',month:'long',day:'numeric'}])d.toLocaleDateString([],o);(1234).toLocaleString()}catch(e){}
+      /* 2026.12.01-t: and load the play history, so the first Stats of a session draws once (it drew "Loading…" and then again) */
+      try{if(typeof plLoad==='function'&&S.music.length)plLoad()}catch(e){}}};
   if(window.requestIdleCallback)requestIdleCallback(go,{timeout:1500});else go()},ms||1500)}
 function sqOpen(){if(SQ.el)return;SQ.ix=sqGet();
   const o=document.createElement('div');o.className='sq'+(noMotion()?' still':'');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Search');
