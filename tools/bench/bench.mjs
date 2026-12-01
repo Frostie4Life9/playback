@@ -702,6 +702,15 @@ async function flows(browser, base) {
       need('Then → now: a relisten\'s rating card shows last listen\'s score, and the new one and the change follow the slider', tn.line && /Last listen/i.test(tn.text0) && /7/.test(tn.text0) && /–/.test(tn.text0) && tn.now === '8.5' && tn.d === '+1.5' && tn.up, tn);
       await close(); } else need('Then → now: album opens', false);
     await page.evaluate(id => { if (__lsm) S.marks[id] = __lsm; else delete S.marks[id]; touch(); render(); }, gid); await page.waitForTimeout(500); }
+  // Blind rerating (12.01-u): with it on, a relisten's rating card hides last listen's score (?) and dragging doesn't give it away
+  { await page.evaluate(() => { localStorage.setItem('pb_blind', '1'); const g = S.music[0].groups[4]; window.__lsb = S.marks[g.id] ? JSON.parse(JSON.stringify(S.marks[g.id])) : null;
+      S.marks[g.id] = { ...(S.marks[g.id] || {}), r: 0, ls: [{ d: '2026-03-03', r: 7, s: {} }, { d: '', r: 0, s: {} }] }; delete S.marks[g.id].rd; UI.view = null; touch(); render(); }); await page.waitForTimeout(600);
+    if (await open('a0g4')) { const bl = await page.evaluate(async () => { const b = document.querySelector('.group.sleeve.gf .sl-rate.gfr'); if (!b) return { btn: false }; b.click(); await new Promise(r => setTimeout(r, 900));
+        const rt = document.querySelector('.group.sleeve.gf .rater'), ls = rt && rt.querySelector('.rt-ls'); if (!ls) return { line: false }; const t0 = ls.textContent, s = rt.querySelector('.rt-s'); s.value = '8.5'; s.dispatchEvent(new Event('input', { bubbles: true }));
+        const t1 = ls.textContent; const c = rt.querySelector('[data-act="rclose"]'); if (c) c.click(); await new Promise(r => setTimeout(r, 500)); return { line: true, t0, t1 }; });
+      need('Blind rerating: the last listen\'s score stays hidden on the rating card, even while dragging', bl.line && /\?/.test(bl.t0) && !/7/.test(bl.t0) && !/7|\+1\.5/.test(bl.t1), bl);
+      await close(); } else need('Blind rerating: album opens', false);
+    await page.evaluate(() => { localStorage.removeItem('pb_blind'); const g = S.music[0].groups[4]; if (__lsb) S.marks[g.id] = __lsb; else delete S.marks[g.id]; touch(); render(); }); await page.waitForTimeout(500); }
   // Friends this week (11.30-j): signed in with friends, History lists what they rated in the last seven days (not older), newest first, with their score
   { const fw = await page.evaluate(async () => { window.__acc2 = { token: ACC.token, me: ACC.me, rows: FEED.rows, at: FEED.at };
       const d = n => { const t = new Date(); t.setDate(t.getDate() - n); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };

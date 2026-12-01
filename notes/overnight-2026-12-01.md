@@ -10,6 +10,48 @@ Skyler (01:00 Denver): "another round of sleep builds… keep going". **01:16: "
 
 Live at the start: **2026.11.30-v** (f74eb8e). Builds tonight: `2026.12.01-a`, `-b`, …
 
+## Morning summary, Dec 1 (written 06:30 Denver)
+
+**Live: 2026.12.01-u.** 21 builds tonight, all with Chrome flows passing (126 checks now) and the full Chrome bench met on every build that touched albums, sleeves or the rating card. Nothing from yesterday has been checked on the phone yet, so yesterday's "Try on the iPhone first" still stands, plus the items below.
+
+| Build | What you'll notice |
+|---|---|
+| a | Search opens with its index already built (first open's work 43 → ~5 ms at your library size) |
+| b | Speed watch stops logging a fake "slow start" when the app was loaded in the background |
+| c | This week: **Song of the day**, a 7-inch sliding out of its sleeve (one of your 8+ songs, new each day) |
+| d | History: **Month in records**, the month pressed into a record; ‹ › through months; ↗ Share makes a picture |
+| e | **Mood tags** on an album's inside card (late night, rainy day… or your own), and **Your crates** on History: each tag is a crate you flip through |
+| f | Artist page: a gold **Discography complete** seal when every studio album is rated |
+| g | A gold **crown** sticker on each artist's top-rated album on the shelf |
+| h | **Colored vinyl** for a 9 and a **picture disc** for a 10, on the shelf and in the open album |
+| i | **Settings opens much quicker** (draw 102 → 44 ms at your size): closed panels aren't worked out until opened |
+| j | This week: **On this day** (what you rated on this date in earlier years) |
+| k | History: **Heavy rotation**, your most-relistened albums |
+| l | History rows: **↗ grower / ↘ faded** when a relisten moved the score a full point |
+| m | History: **The 10s**, every perfect 10 in gold frames |
+| n | History: **The song shelf**, your top songs as 7-inches |
+| o | Listen list records you haven't heard are still in **shrink-wrap** |
+| p | **Ring wear** on sleeves you've played 3+ times (deeper at 6+) |
+| q | **Goals**: albums a week (a ring on This week) and a year goal (a record that lights up on History, with pace) |
+| r | This week: **Worth another spin?** brings back a 9+ or a 4-or-less from 6+ months ago |
+| s | History: **Your scores, looked at** (kindest/hardest artists, decades, where your best song sits, drift, weekdays…), and History back to ~93 ms after tonight's cards |
+| t | Play history loads in a quiet moment after start, so Stats should draw once on its first open |
+| u | Settings: **Blind rerating** hides your last score on the rating card until you've picked the new one |
+
+**Try on the iPhone first (tonight's):**
+1. Open History and scroll it top to bottom: lots of new cards (Month in records, Your crates, The 10s, song shelf, Heavy rotation, Your scores looked at, year goal). Does it open quickly and look right?
+2. Open an album → Details → **+ Add a mood tag**, stamp a couple, then History → Your crates.
+3. Rate an album 9, close and reopen it: colored vinyl. Rate one 10: picture disc. Look at both on the shelf.
+4. This week page: Song of the day, the weekly goal ring, On this day, Worth another spin?
+5. Settings: does it open faster? Try Blind rerating on a relistened album.
+6. Watch for the color field jumping when an album closes: headless WebKit showed it once tonight (passed on the re-run).
+
+**Already in the app (no build needed):** taste match with friends (F12: on a friend's page), per-song then vs now (F16), On this day on History.
+
+**Parked:** item 4 (switching artist): the cost is the new page's one required first layout; cutting it means laying out fewer sleeves up front, a bigger change. Item 25 closed yesterday.
+
+**Still open on the list:** F20 onward (next record, unheard discography, crate dig, custom shelves…), items 6–11, and your Movies & TV picks G1–G4. The ideas needing a server or outside data are noted at the end of F.
+
 ## How each run works
 - `git pull` first; read CLAUDE.md and follow it (CHANGELOG + sw.js CACHE together, one change per build, plain-English notes, bench before pushes that touch album/sleeves/rating/artist page, `BIG=1` for anything that scales with the library, WebKit `ONLY=flows`).
 - Take the next open item from the top. Mark `[~] (run HH:MM)` when starting, `[x] build -X, commit, one line` when shipped, `[!] reason` if dropped/parked.
@@ -31,7 +73,7 @@ Live at the start: **2026.11.30-v** (f74eb8e). Builds tonight: `2026.12.01-a`, `
 - [ ] 9. `RM=1` over the new features: nothing left moving with reduced motion on.
 - [ ] 10. `LAYERS=1` on the new pieces (ticket stub over the tab bar, search sheet, crate, This week): no big composited layers left behind after they settle (iPhone memory).
 - [ ] 11. `BIG=1` flows: new features at Skyler's library size (search typing, This week, calendar, Year in records, Friends this week); any tap over ~100 ms at 4× gets an item.
-- [ ] 12. Check the Suggest box again at the end of the night; fix any new `[crash]`/`[dropped]`.
+- [x] (06:25) no new notes since Nov 30 08:21 (no phone use today). 12. Check the Suggest box again at the end of the night; fix any new `[crash]`/`[dropped]`.
 
 ## F. Music features (Skyler 01:16: all of them, best first)
 Each is one build unless marked. Where an idea needs something the app doesn't have, it's at the end (F-later) with what it needs.
@@ -50,8 +92,8 @@ Each is one build unless marked. Where an idea needs something the app doesn't h
 - [x] build 2026.12.01-o: Listen list crate sleeves and the UP NEXT front sleeve wear a clear film (glare streaks, crinkle edge) via .pvslv.sw::before; the tear-off on rating isn't built (a rated album leaves the list). Flows 120/120. F13. Shrink-wrap (7): Listen list sleeves wear clear shrink-wrap; rating the album tears it off (once).
 - [x] build 2026.12.01-p: shelf sleeves (.hxc) get a worn ring at 3+ listens, deeper at 6+ (plain white gradients, no blend mode). Full Chrome bench: budgets met, flows 121/121. WebKit flows twice: only the known desktop misses repeated; one-off misses that passed on the other run: the color field after rating + background update (166 px, run 1), pools carry-over (run 1), the loader checks (run 2). Watch on the phone: the color field shouldn't jump when an album closes. F14. Ring wear (1): sleeves get a faint worn ring with relistens (3+). Sleeve change → bench.
 - [x] build 2026.12.01-q: S.goals {wk,yr}; This week "Weekly goal" ring (albums rated or relistened this week / goal, chips 1–7), History "<year> goal" record (12 grooves light up, pace line, chips 25–200). Flows 123/123. F15. Album goal (70) + year goal (73): set a pace (a day / N a week) and a yearly target; a ring on This week and a record that fills on History.
-- [ ] F16. Then vs now (19): first vs latest rating of an album, song by song (album Details, relistened albums only).
-- [ ] F17. Blind rate (18): an option to hide the old score while rerating, then reveal the change.
+- [x] already in the app (no build): an album's song rows show each song's change from the listen before (lsSongDelta), and its rating card shows last listen → now (11.30-g). F16. Then vs now (19): first vs latest rating of an album, song by song (album Details, relistened albums only).
+- [x] build 2026.12.01-u: Settings "Blind rerating" (this device): a relisten's rating card shows "Last listen ?" until this listen is scored; dragging doesn't reveal it. Full Chrome bench: album close 152 ms on the first full run (over by 2; the build doesn't touch closing), 144 ms on the album re-run with all budgets met; flows 126/126. WebKit flows: known headless misses. F17. Blind rate (18): an option to hide the old score while rerating, then reveal the change.
 - [x] build 2026.12.01-r (done before F16/F17, which need the album bench): This week "Worth another spin?" — an album rated 9+ or ≤4 last listened 6+ months ago, same pick all week; Not now hides it 30 days (this device). Flows 124/124. F18. Rerate reminder (16): after 6 months, a "worth another spin?" card for an album you rated very high or low (This week).
 - [x] build 2026.12.01-s: built as ONE History card "Your scores, looked at" with tiles (kindest/hardest, consistency, decades, best-song position, length, debut vs latest, drift, weekday, biggest changes; fingerprint vs friends left out: it needs friends' full logs). Also: History had grown to ~183 ms at BIG with tonight's cards; the song shelf is now cached per change and the common date formatters are made in the idle moment after start: back to ~93 ms. Flows 125/125. F19. Stats cards, one per build: harshest/kindest artists (33), consistency per artist (34), era map by decade (36), track-position favorites (37), length vs score (38), debut vs latest (39), hours listened (40), rating drift (41), weekday patterns (45), biggest jumps (44), rating fingerprint vs friends (32).
 - [ ] F20. Next record (46): on an artist you're mid-way through, the next unheard album in release order (artist page + This week).
@@ -96,7 +138,7 @@ Each is one build unless marked. Where an idea needs something the app doesn't h
 - [ ] G4. Double feature: a film paired with an album you rated the same day (This week + the stub).
 
 ## C. Housekeeping
-- [ ] 13. Morning summary at the top of this list (last run): every build, what to try on the phone first (yesterday's list still stands), anything parked.
+- [x] (06:47) written at the top. 13. Morning summary at the top of this list (last run): every build, what to try on the phone first (yesterday's list still stands), anything parked.
 
 ## Run log
 - Run 1 01:00–01:55 Denver (Skyler awake until ~01:16, then asleep): shipped 2026.12.01-a (search index kept ready), -b (Speed watch: no fake starts), -c (Song of the day), -d (Month in records). Added every music idea to the list (F1–F52, G1–G4) per Skyler 01:16. Chrome flows 108/108. Bench: `OKS=1` lists passing checks. Next: F3 (mood tags + crates).
@@ -105,3 +147,4 @@ Each is one build unless marked. Where an idea needs something the app doesn't h
 - Run 4 03:58–04:40 Denver: shipped 2026.12.01-i (Settings: closed panels built only when opened, counts without colors, shared number formatter; BIG Settings draw 102 → 44 ms, tap 254 → 119 ms), -j (On this day on This week), -k (Heavy rotation on History), -l (grower / faded). Item 4 (artist switch) measured and parked: the cost is the new page's one required first layout. Flows 117/117. Next: F10 (Perfect 10 wall).
 - Run 5 04:41–05:35 Denver: shipped 2026.12.01-m (The 10s wall), -n (The song shelf), -o (shrink-wrap on Listen list records), -p (ring wear). F12 was already in the app (taste match on a friend's page). Flows 121/121; -p full Chrome bench: budgets met. WebKit flows noisy tonight: one-off misses (color field after a background update, pools carry-over, loader) that passed on the other run. Next: F15 (goals).
 - Run 6 05:41–06:15 Denver: shipped 2026.12.01-q (weekly + year goals), -r (Worth another spin?), -s (Your scores, looked at; History back to ~93 ms at BIG after tonight's cards). F16/F17 (album inside card / rating card) left for later: they need the full album bench. Flows 125/125. Next: item 5 (Stats double redraw), F16, F17, F20.
+- Run 7 (last) 06:15–06:50 Denver: shipped 2026.12.01-t (play history loaded in the idle moment after start) and -u (Blind rerating). F16 already in the app. Suggest box: nothing new. Wrote the morning summary. Flows 126/126.

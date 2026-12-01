@@ -4197,6 +4197,7 @@ html.lite .pvdg{background:rgb(10 12 12 / .55)}
 .rt-ls .rt-lsd.up{color:#2f9e5b;background:color-mix(in srgb,#2f9e5b 16%,transparent)}
 .rt-ls .rt-lsd.dn{color:#c2493b;background:color-mix(in srgb,#c2493b 14%,transparent)}
 .rt-ls .rt-lsd:empty{display:none}
+.rt-ls.blind .rt-lsp{display:inline-grid;place-items:center;min-width:22px;border-radius:5px;background:color-mix(in srgb,var(--ink) 14%,transparent)}.rt-ls.blind .pvsm{opacity:.7}
 .gf .rt-fp .fav{box-shadow:0 0 0 2px color-mix(in srgb,var(--ink) 14%,transparent)}
 @media (prefers-reduced-motion:no-preference){.rater.rt-in .rt-fp{animation:rtFp .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.18s + var(--i) * 50ms)}@keyframes rtFp{from{opacity:0;translate:0 -10px}}}
 /* 2026.11.29-q: liner notes printed on the inside card */
@@ -5374,6 +5375,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-u', note:'Settings: Blind rerating. Turn it on and, when you rate an album you\'ve heard before, your last score stays hidden on the rating card until you\'ve picked the new one, then the change shows.'},
   {v:'2026.12.01-t', note:'Stats opens in one go the first time after the app starts: your play history is loaded in a quiet moment beforehand instead of after you tap.'},
   {v:'2026.12.01-s', note:'History: Your scores, looked at. Small cards on how you rate: the artists you\'re kindest to and hardest on, the most consistent ones, your best decades, where your favorite song tends to sit on an album, short vs long albums, debuts vs latest, whether you\'re getting harsher, the day you rate most, and your biggest changes on a relisten. History also opens quicker again with a big library (the song shelf is kept, and dates are set up in a quiet moment after the app starts).'},
   {v:'2026.12.01-r', note:'This week: Worth another spin? brings back an album you rated very high or very low more than six months ago, to see if it still holds up (or has grown on you). Not now hides it for a month.'},
@@ -12389,6 +12391,7 @@ function settingsView(){
     ${pvRow('album covers apple spotify artwork default','Album covers','Apple Music covers and photos by default; each artist’s own photo switch still flips just that artist',pvSeg('phdef',phDef(),[['am','Apple'],['sp','Spotify']],'Album cover default'))}
     ${pvRow('play button spotify apple music','Play button opens','Spotify starts the album on whichever device has it open. Apple Music opens the album, then you tap play there',pvSeg('plsrc',plSrc(),[['sp','Spotify'],['am','Apple Music']],'Play button'))}
     ${pvRow('lite mode performance effects',  'Lite mode',liteNote(),pvSeg('litepick',LITE.pref,[['auto','Auto'],['on','Always on'],['off','Always off']],'Lite mode'))}
+    ${pvRow('blind rerate relisten hide old score','Blind rerating','When you rate an album you\u2019ve heard before, hide your last score until you\u2019ve picked the new one',pvTg('pvblind',rtBlind(),rtBlind()?'Blind rerating on':'Blind rerating off'))}
     ${pvRow('motion animation spin reduce','Motion','Spinning records, sliding sleeves and color shifts. Your system’s reduce-motion setting always wins',pvTg('pvmotion',pvMotion(),pvMotion()?'Motion on':'Motion off'))}
     ${pvRow('tour help how playback works','How Playback works','A short tour of the buttons and tabs',`<button class="pvb sm" data-act="tourgo">Show the tour</button>`)}
   </section>`;
@@ -14583,8 +14586,11 @@ function rtFriends(fr){if(!fr||!fr.length)return {pins:'',line:''};const at={},L
   return {st:Object.values(at).some(n=>n>1),pins:`<span class="rt-frs" aria-hidden="true">${pins}</span>`,line:`<div class="rt-frl"><span class="rt-frk">Friends</span>${fr.length>1?`<b>avg ${avg.toFixed(1)}</b>`:''}<span>${L.map(x=>`${esc(x.name)} <b>${esc(fmt(x.r))}</b>`).join(' · ')}${fr.length>L.length?' · +'+(fr.length-L.length):''}</span></div>`}}
 /* 2026.11.30-g: THEN → NOW. Rating an album you've heard again shows the score you gave it last listen next to this one
    ("LAST LISTEN 7 · Mar 3 → 8.5", with the change), following the slider as you drag. */
+const rtBlind=()=>{try{return localStorage.getItem('pb_blind')==='1'}catch(e){return false}};
 function rtThen(id,r){if(LSV!==null)return '';const l=lsRaw(id);if(l.length<2)return '';const p=l[l.length-2];if(!p||!p.r)return '';
   const now=r&&!rtCarried(id)?r:0,d=now?Math.round((now-p.r)*10)/10:null;
+  /* 2026.12.01-u: BLIND RERATE (Settings): the last listen's score stays hidden until you've scored this listen, then it shows with the change */
+  if(rtBlind()&&!now)return `<div class="rt-frl rt-ls blind" data-blind="1"><span class="rt-frk">Last listen</span><b class="rt-lsp" aria-label="hidden until you rate">?</b><i aria-hidden="true">→</i><b class="rt-lsn">–</b><span class="rt-lsd"></span><span class="pvsm">rate first, then see</span></div>`;
   return `<div class="rt-frl rt-ls" data-prev="${p.r}"><span class="rt-frk">Last listen</span><b>${esc(fmt(p.r))}</b>${p.d?`<span>${esc(fmtRd(p.d)||'')}</span>`:''}<i aria-hidden="true">→</i><b class="rt-lsn">${now?esc(fmt(now)):'–'}</b><span class="rt-lsd${d>0?' up':d<0?' dn':''}">${d?(d>0?'+':'')+fmt(d):d===0?'same':''}</span></div>`}
 function rateMeter(id,label,extra,song,fr){const r=rating(id),om=song&&isOmit(id),F=rtFriends(fr);
   return `<div class="rater${UI.rAnim===id?' rt-in':''}${F.pins?' hasfr':''}${F.st?' frst':''}" role="group" aria-label="Rate ${esc(label)}" style="--p:${((r||5)-1)/9*100}%">
@@ -16362,6 +16368,7 @@ document.addEventListener('click',ev=>{
   else if(act==='pvmore'){UI.pvOpen=UI.pvOpen||{};const k=b.dataset.v,o=!(UI.pvOpen[k]||(k==='sync'&&UI.syncOpen));UI.pvOpen[k]=o;if(k==='sync')UI.syncOpen=o}
   else if(act==='pvsec'){const el=document.getElementById('pvs-'+b.dataset.v);UI.setSec=b.dataset.v;document.querySelectorAll('.pvset .pvnav button').forEach(x=>x.setAttribute('aria-current',String(x===b)));if(el)el.scrollIntoView({behavior:noMotion()?'auto':'smooth',block:'start'});return}
   else if(act==='phdef'){try{localStorage.setItem('pb_phdef',b.dataset.v==='sp'?'sp':'am')}catch(e){}LXC.k=null}
+  else if(act==='pvblind'){try{localStorage.setItem('pb_blind',rtBlind()?'0':'1')}catch(e){}}
   else if(act==='pvmotion'){try{localStorage.setItem('pb_motion',pvMotion()?'0':'1')}catch(e){}pvMotionApply()}
   else if(act==='bkevery'){bkSet({every:+b.dataset.v||0})}
   else if(act==='hyr'){UI.hYr=+b.dataset.v}
@@ -16649,7 +16656,7 @@ document.addEventListener('input',ev=>{
   const rt=ev.target.dataset&&ev.target.dataset.rate;
   if(rt){const el=ev.target,box=el.closest('.rater'),v=+el.value;el.classList.remove('unset');
     if(box){box.style.setProperty('--p',((v-1)/9*100)+'%');const o=box.querySelector('.rt-v');if(o)o.textContent=fmt(v);
-      const ls=box.querySelector('.rt-ls');if(ls){const p=+ls.dataset.prev,d=Math.round((v-p)*10)/10,n=ls.querySelector('.rt-lsn'),dd=ls.querySelector('.rt-lsd');if(n)n.textContent=fmt(v);if(dd){dd.textContent=d?(d>0?'+':'')+fmt(d):'same';dd.className='rt-lsd'+(d>0?' up':d<0?' dn':'')}}}
+      const ls=box.querySelector('.rt-ls');if(ls&&!ls.dataset.blind){const p=+ls.dataset.prev,d=Math.round((v-p)*10)/10,n=ls.querySelector('.rt-lsn'),dd=ls.querySelector('.rt-lsd');if(n)n.textContent=fmt(v);if(dd){dd.textContent=d?(d>0?'+':'')+fmt(d):'same';dd.className='rt-lsd'+(d>0?' up':d<0?' dn':'')}}}
     /* the song's row follows the slider: its colour wash, number and ring grow and shrink as you drag */
     const row=document.querySelector('.track.sl-t[data-id="'+(window.CSS&&CSS.escape?CSS.escape(rt):rt)+'"]');
     if(row&&v){let w=row.querySelector(':scope>.wash');
