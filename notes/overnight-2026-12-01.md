@@ -35,7 +35,7 @@ Live at the start: **2026.11.30-v** (f74eb8e). Builds tonight: `2026.12.01-a`, `
 
 ## F. Music features (Skyler 01:16: all of them, best first)
 Each is one build unless marked. Where an idea needs something the app doesn't have, it's at the end (F-later) with what it needs.
-- [ ] F1. Song of the day (11): This week deals one of your 8+ songs each day (same song all day, different each day), with its album to open.
+- [x] build 2026.12.01-c: a 7-inch in its sleeve on This week (record slides half out and turns once; still with reduced motion), seeded by the date, songs 8+, deduped by artist+title, in Share the week. Flows 106/106 (bench: OKS=1 lists passing checks). F1. Song of the day (11): This week deals one of your 8+ songs each day (same song all day, different each day), with its album to open.
 - [ ] F2. Month in records (31): History card (month picker) — a pressed record of the month: albums rated, best album, rating spread as grooves; Share makes a picture.
 - [ ] F3. Mood tags + crates (20): tag an album (on its Details / inside card: a few starter tags + your own); Listen/History gets a Tags shelf, each tag opens a crate you flip through (reuse the Listen list crate).
 - [ ] F4. Discography complete stamp (26): every studio album of an artist rated → a gold "Complete" seal on the artist page (and a quiet note on the shelf).

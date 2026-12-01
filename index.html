@@ -3846,6 +3846,19 @@ button.wk-d{cursor:pointer}
 .wk-nav{display:flex;align-items:center;gap:10px}.wk-nav .pvk{min-width:7.5em;text-align:center}.wk-nav button[disabled]{opacity:.3;pointer-events:none}
 .pvnoanim .wk-r{animation:none}
 @keyframes wkDrop{from{opacity:0;transform:translateY(-18px)}}
+/* 2026.12.01-c: song of the day — a 7-inch in a little paper sleeve; the record slides half out and turns once */
+.wk-7{position:relative;flex:0 0 auto;width:96px;height:72px}
+.wk-7s{position:absolute;left:0;top:4px;width:64px;height:64px;border-radius:4px;overflow:hidden;background:var(--c);box-shadow:0 6px 14px rgb(0 0 0 / .35);z-index:1}
+.wk-7s img{width:100%;height:100%;object-fit:cover;display:block}
+.wk-7r{position:absolute;left:30px;top:6px;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;
+  background:conic-gradient(from 30deg,rgb(255 255 255 / 0),rgb(255 255 255 / .14) 10%,rgb(255 255 255 / 0) 22%,rgb(255 255 255 / 0) 52%,rgb(255 255 255 / .1) 62%,rgb(255 255 255 / 0) 74%),repeating-radial-gradient(circle,#141212 0 1.4px,#1d1a1a 1.4px 2.6px);
+  box-shadow:0 3px 8px rgb(0 0 0 / .4);animation:wk7Out .7s .35s cubic-bezier(.2,.8,.2,1) both}
+.wk-7r::before{content:"";position:absolute;inset:33%;border-radius:50%;background:var(--c)}
+.wk-7r::after{content:"";position:absolute;inset:47%;border-radius:50%;background:#0d0d0d}
+.wk-7r i{position:relative;z-index:1;font:800 8px var(--mono);font-style:normal;color:var(--ci);transform:translateY(-9px)}
+@keyframes wk7Out{from{transform:translateX(-26px) rotate(-200deg)}}
+.pvnoanim .wk-7r,html.pbstill .wk-7r{animation:none}
+@media (prefers-reduced-motion:reduce){.wk-7r{animation:none}}
 @media (prefers-reduced-motion:reduce){.wk-r{animation:none}}
 html.pbstill .wk-r{animation:none}
 
@@ -5287,6 +5300,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-c', note:'This week page: Song of the day. One of your songs rated 8 or more, the same all day and a new one tomorrow, as a little 7-inch sliding out of its sleeve. Tap it to open the album. It\'s in Share the week too.'},
   {v:'2026.12.01-b', note:'Speed watch no longer reports a "slow start" when the app was only loaded in the background and opened minutes later.'},
   {v:'2026.12.01-a', note:'Search opens a little quicker: its index of your artists, albums, songs and films is kept ready (built in a quiet moment after the app starts and after changes) instead of being rebuilt every time you open it.'},
   {v:'2026.11.30-v', note:'History (and other pages with lots of dates) opens quicker from the menu with a big library: dates are written with one reused formatter instead of a new one for every date. Same dates, same wording.'},
@@ -14531,6 +14545,14 @@ function crxShuffle(cx){if(!cx||cx._rf)return;const n=cx.querySelectorAll('.crx-
    records, the week's best album and film, and what's up next in the crate. */
 function wkRange(off){const t=new Date(),d=(t.getDay()+6)%7+7*(off||0),m=new Date(t.getFullYear(),t.getMonth(),t.getDate()-d);
   const ks=[];for(let i=0;i<7;i++){const x=new Date(m.getFullYear(),m.getMonth(),m.getDate()+i);ks.push(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'))}return ks}
+/* 2026.12.01-c: SONG OF THE DAY. One of your songs rated 8 or more, the same all day and a different one each day (a pick seeded by
+   the date), shown on This week as a 7-inch single in its album's color; tap opens the album. Kept per day and change count. */
+const SOTD={k:'',v:null};
+function sotdPick(day){const k=day+'|'+CHG+'|'+(S.music||[]).length;if(SOTD.k===k)return SOTD.v;
+  const L=[],seen=new Set();for(const a of S.music||[])for(const g of a.groups||[])for(const i of stdItems(g)||[]){if(!i||!i.title)continue;const r=avgR(i.id);if(r<8)continue;
+    const nk=nrm(a.name)+'|'+nrm(i.title);if(seen.has(nk))continue;seen.add(nk);L.push({a,g,i,r})}
+  let v=null;if(L.length){L.sort((x,y)=>x.i.id<y.i.id?-1:1);let h=2166136261;for(const c of 'sotd'+day){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}v=L[(h>>>0)%L.length]}
+  SOTD.k=k;SOTD.v=v;return v}
 function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
   /* 2026.11.30-n: ‹ › walk back through earlier weeks (UI.wkOff weeks ago) and forward to this one */
   const off=Math.max(0,UI.wkOff|0),ks=wkRange(off),D=lcDays(rhAll(true)),today=todayISO(),W=ks.map(k=>D[k]||[]),all=W.flat(),first=Object.keys(D).sort()[0]||today,more=first<ks[0];
@@ -14555,14 +14577,16 @@ function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
   const dk=n=>{const t=new Date();t.setDate(t.getDate()-n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
   let stk=0;for(let n=D[today]?0:1;D[dk(n)];n++)stk++;
   const l14=Array.from({length:14},(_,i)=>dk(13-i)),strH=off?'':`<div class="pvcard wk-str pvrise" style="--d:2"><div class="wk-strh"><span class="pvlab">Streak</span><b>${stk?stk+' day'+(stk===1?'':'s')+' in a row':'Log something today to start one'}</b></div><div class="wk-strr" aria-hidden="true">${l14.map((k,i)=>{const L=D[k];return `<span class="lc-r wk-sr${L?'':' off'}${k===today?' now':''}" style="--c:${L?L[0].c:'#555'};--ci:${L?pvInk(L[0].c):'#fff'};--i:${i}"></span>`}).join('')}</div><span class="pvmono wk-strk">LAST 14 DAYS</span></div>`;
+  const so=off?null:sotdPick(today),soC=so?gCol(so.g,gArt(so.g),true):'';
+  const soH=so?`<div class="pvcard wk-c wk-so pvrise" style="--d:3"><span class="pvlab">Song of the day</span><button type="button" class="wk-b" data-act="hgo" data-a="${esc(so.a.id)}" data-g="${esc(so.g.id)}" aria-label="Song of the day: ${esc(so.i.title)} by ${esc(so.a.name)}, rated ${fmt(so.r)}. Open ${esc(so.g.title)}"><span class="wk-7" style="--c:${soC};--ci:${pvInk(soC)}" aria-hidden="true"><span class="wk-7r"><i>${fmt(so.r)}</i></span><span class="wk-7s">${so.g.art||gArt(so.g)?`<img src="${esc(gArt(so.g))}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}</span></span><span><b>${esc(so.i.title)}</b><span class="pvsm">${esc(so.a.name)} · ${esc(so.g.title)}</span></span></button></div>`:'';
   const nx=listenAll().map(llResolve).filter(r=>!r.heard).sort((p,q)=>(q.x.added||0)-(p.x.added||0))[0];
   const nxH=nx&&!off?card('Up next in the crate',`<button type="button" class="wk-b" ${nx.a?`data-act="llgo" data-a="${nx.a.id}"${nx.g?` data-g="${nx.g.id}"`:''}`:'disabled'}>${pvSleeve(72,nx.art,llCol(nx),nx.x.title)}<span><b>${esc(nx.x.title)}</b><span class="pvsm">${esc(nx.x.artist||'')}${nx.n?' · '+nx.d+' of '+nx.n+' heard':''}</span></span></button>`,5):'';
-  UI.wkTxt=[(off===0?'My week':off===1?'Last week':'Week of '+rng)+' in Playback ('+rng+')',line,best?'Best album: '+best.e.title+' by '+best.e.a.name+' ('+fmt(best.r)+')':'',bf?'Film of the week: '+bf.f.title+' ('+fmt(bf.r)+')':'',!off&&stk?'Streak: '+stk+' day'+(stk===1?'':'s')+' in a row':''].filter(Boolean).join('\n');
+  UI.wkTxt=[(off===0?'My week':off===1?'Last week':'Week of '+rng)+' in Playback ('+rng+')',line,best?'Best album: '+best.e.title+' by '+best.e.a.name+' ('+fmt(best.r)+')':'',bf?'Film of the week: '+bf.f.title+' ('+fmt(bf.r)+')':'',!off&&stk?'Streak: '+stk+' day'+(stk===1?'':'s')+' in a row':'',so?'Song of the day: '+so.i.title+' by '+so.a.name:''].filter(Boolean).join('\n');
   const home=!navigator.standalone&&!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
   return `<section class="pv pvweek${anim?'':' pvnoanim'}" aria-labelledby="wk-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><div class="wk-nav"><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="1" aria-label="Earlier week"${more?'':' disabled'}>‹</button><span class="pvk">${off===0?'This week':off===1?'Last week':off+' weeks ago'}</span><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="-1" aria-label="Later week"${off?'':' disabled'}>›</button></div><h2 id="wk-h" class="pvh">${esc(rng)}</h2><p class="pvsub">${esc(line)}</p></div>
       <div class="pvcard wk-wk pvrise" style="--d:2"><div class="wk-g">${days}</div>${list}</div>${strH}
-      <div class="wk-cs">${bestH}${filmH}${nxH}</div>
+      <div class="wk-cs">${soH}${bestH}${filmH}${nxH}</div>
       <div class="pvset-sb pvrise" style="--d:6"><button class="pvb w" data-act="wkout">Open Playback</button><button class="pvb pvg" data-act="wkshare">↗ Share the week</button><button class="pvb pvg" data-act="mmgo" data-v="history">History</button></div>
       ${home?`<p class="pvsm wk-hint pvrise" style="--d:7">Keep this on your iPhone: in Safari tap Share, then Add to Home Screen. The icon opens straight to this week.</p>`:''}</div></section>`}
 function stdItems(g){return hasDx(g)?g.items.filter(i=>!i.dx):g.items}

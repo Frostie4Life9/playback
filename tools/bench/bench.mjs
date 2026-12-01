@@ -807,6 +807,15 @@ async function flows(browser, base) {
     // Share the week (11.30-u): the share sheet gets a summary with the dates, the counts and the best album
     const shr = await page.evaluate(async () => { let got = null; const o = navigator.share; navigator.share = d => { got = d; return Promise.resolve(); }; const b = document.querySelector('.pvweek [data-act="wkshare"]'); if (b) b.click(); await new Promise(r => setTimeout(r, 200)); navigator.share = o; return got && got.text; });
     need('This week: Share the week hands the share sheet a summary (dates, counts, best album)', !!shr && /My week in Playback/.test(shr) && /albums? rated/.test(shr) && /Best album: /.test(shr), shr);
+    // Song of the day (12.01-c): a song rated 8+, the same pick on a redraw, its record sleeved half out, and the tap opens its album
+    const so = await page.evaluate(async () => { const c = document.querySelector('.pvweek .wk-so'); if (!c) return { card: false };
+      const t1 = c.querySelector('.wk-b b').textContent, b = c.querySelector('.wk-b'), a = b.dataset.a, g = b.dataset.g;
+      const pick = sotdPick(todayISO()); render(); await new Promise(r => setTimeout(r, 300)); const c2 = document.querySelector('.pvweek .wk-so');
+      const t2 = c2 && c2.querySelector('.wk-b b').textContent, r = c2.querySelector('.wk-7r').getBoundingClientRect(), sl = c2.querySelector('.wk-7s').getBoundingClientRect();
+      return { card: true, t1, t2, r: pick && pick.r, sameSong: pick && pick.i.title === t1, a, g, out: r.right > sl.right + 10 && r.left < sl.right }; });
+    need('This week: Song of the day shows a song rated 8+, the same on a redraw, its record half out of the sleeve', so.card && so.t1 === so.t2 && so.r >= 8 && so.sameSong && so.out, so);
+    const sop = await page.evaluate(() => { const p = sotdPick(todayISO()); return p && { a: p.a.id, g: p.g.id }; });
+    need('This week: Song of the day opens its own album (the History rows\' hgo tap)', !!sop && sop.a === so.a && sop.g === so.g, { sop, a: so.a, g: so.g });
     const mf = await page.evaluate(async () => { const r = await fetch('week.webmanifest'); const j = await r.json(); return j.start_url; });
     await click('[data-act="wkout"]', false); await page.waitForTimeout(900);
     const out = await page.evaluate(() => ({ view: UI.view, hash: location.hash, page: !!document.querySelector('.pvweek') }));
@@ -1029,7 +1038,7 @@ try {
     console.log(`Playback bench · build ${build} · ${IS_WK ? 'WebKit (no CPU throttle)' : 'Chrome 4x CPU'} · 430x932 @3x · best of ${RUNS}`);
     for (const r of res) {
       if (r.kind === 'stress') { console.log(`\nSTRESS  ${r.ok.length} steps (Deluxe and features albums opened, switched and closed 4 times)${r.fails.length ? ', FAILED' : ''}`); for (const f of r.fails) console.log('  x ' + f); continue; }
-    if (r.kind === 'flows') { console.log(`\nFLOWS  ${r.ok.length} passed${r.fails.length ? ', ' + r.fails.length + ' FAILED' : ''}`); for (const f of r.fails) console.log('  x ' + f); continue; }
+    if (r.kind === 'flows') { console.log(`\nFLOWS  ${r.ok.length} passed${r.fails.length ? ', ' + r.fails.length + ' FAILED' : ''}`); for (const f of r.fails) console.log('  x ' + f); if (process.env.OKS) for (const f of r.ok) console.log('  ok ' + f.slice(0, 110)); continue; }
       console.log(`\n${r.kind.toUpperCase()}  (sleeve patchers: ${r.sleeve})`);
       for (const [k, s] of Object.entries(r.steps)) console.log(`  ${k.padEnd(10)}${process.env.TASKS && s.tasks ? " tasks " + JSON.stringify(s.tasks) : ""} tap ${String(s.tap).padStart(6)} ms  block ${String(s.block).padStart(6)} ms  renders ${s.renders} (${s.renderMs} ms)  worst frame ${s.worstFrame} ms${s.layersMB ? `  layers ~${s.layersMB} MB` : ''}${s.lateMB ? ` (after 1.3 s ~${s.lateMB})` : ''}${s.spin ? `  label ${s.spin.turning ? 'turning ' + s.spin.rot : 'still'}${s.spin.old ? ', old score riding out' : ''}` : ''}${s.err ? '  ERR ' + s.err : ''}`);
       if (process.env.WHY) for (const [k, s] of Object.entries(r.steps)) for (const w of (s.why || [])) console.log(`    full redraw under the open album in ${k}: ${w}`);
