@@ -605,6 +605,12 @@ async function flows(browser, base) {
       const m0 = { ...S.marks[st[0].id] }; delete m0.r; S.marks[st[0].id] = m0; touch(); render(); await new Promise(r => setTimeout(r, 300)); const off = !document.querySelector('.hxdone');
       keep.forEach(([id, m]) => { if (m) S.marks[id] = m; else delete S.marks[id]; }); touch(); render(); return { n: st.length, on, txt, off, fits: !!H && Math.round(H.right) <= innerWidth + 1 }; });
     need('Discography complete: every studio album rated stamps the seal on the artist page (gone when one is unrated)', dc.n < 2 || (dc.on && dc.off && dc.fits && new RegExp('all ' + dc.n + ' studio albums').test(dc.txt)), dc); }
+  // Peak album (12.01-g): the artist's top-rated album wears the crown sticker on its shelf sleeve, and only that one
+  { const pk = await page.evaluate(async () => { UI.view = null; const a = S.music.find(x => x.id === UI.sel.music) || S.music[0], L = a.groups.filter(g => RATEABLE.includes(g.kind) && rating(g.id));
+      const mx = Math.max(...L.map(g => rating(g.id))), want = L.filter(g => rating(g.id) === mx).map(g => String(g.id)); render(); await new Promise(r => setTimeout(r, 300));
+      const got = [...document.querySelectorAll('.hxsl .hxcrown')].map(c => c.closest('.hxsl').dataset.g), c0 = document.querySelector('.hxcrown'), H = c0 && c0.getBoundingClientRect(), S0 = c0 && c0.closest('.hxsl').querySelector('.hxc').getBoundingClientRect();
+      return { rated: L.length, want, got, inside: !!H && H.top >= S0.top - 1 && H.left >= S0.left - 1 }; });
+    need('Peak album: the top-rated album (and only it) wears the crown on its shelf sleeve', pk.rated < 2 || (pk.want.length > 2 ? pk.got.length === 0 : pk.got.sort().join() === pk.want.sort().join() && pk.inside), pk); }
   // Mood tags (12.01-e): in an open album, + Add a mood tag, stamp 'late night' and a tag of your own, Done: printed on the card, no full redraw;
   // History's Your crates then stands that album in the 'late night' crate, and tapping the front sleeve opens it
   await page.evaluate(() => { UI.view = null; render(); }); await page.waitForTimeout(900);
