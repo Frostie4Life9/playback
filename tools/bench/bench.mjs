@@ -599,6 +599,7 @@ async function flows(browser, base) {
       a.groups.forEach((g, i) => { if (i < 2) S.marks[g.id] = { ...(S.marks[g.id] || {}), r: 8, rd: '2026-01-0' + (i + 1) }; else { const m = { ...(S.marks[g.id] || {}) }; delete m.r; S.marks[g.id] = m; } }); touch();
       UI.view = 'history'; UI.hp = 'crates'; UI.dgI = 0; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.dig'); const out = c ? { card: true, n: c.querySelectorAll('.crx-c').length, sealed: c.querySelectorAll('.crx-c .pvslv.sw').length, want: a.groups.filter((g, i) => i >= 2 && (g.kind === 'Studio album' || g.kind === 'EP')).length } : { card: false };
       for (const [id, m] of k) { if (m) S.marks[id] = m; else delete S.marks[id]; } touch(); render(); return out; });
+    if (process.env.SHOTS && dg.card) { await page.evaluate(() => document.querySelector('.dig').scrollIntoView({ block: 'center' })); await page.waitForTimeout(900); await page.locator('.dig').screenshot({ path: path.join(OUT, 'dig.png') }); }
     need('History: Crate dig holds the unrated albums of an artist you rate highly, still sealed', dg.card && dg.n === dg.want && dg.sealed === dg.n, dg); }
   // Month in records (12.01-d): History presses a month into a record; ‹ walks to an earlier rated month; Share hands the share sheet a PNG
   { const m = await page.evaluate(async () => { UI.view = 'history'; UI.hp = 'year'; UI.hMo = ''; render(); await new Promise(r => setTimeout(r, 1200)); const c = document.querySelector('.mir'); if (!c) return { card: false };
