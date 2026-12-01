@@ -4900,6 +4900,9 @@ html.pbstill *,html.pbstill *::before,html.pbstill *::after{animation-duration:.
     const k=(typeof l==='string'?l:'')+'|'+(o?JSON.stringify(o):'');let f=F.get(k);
     if(!f){try{f=new Intl.DateTimeFormat(typeof l==='string'?l:undefined,o&&(o.weekday||o.era||o.year||o.month||o.day)?o:{...(o||{}),year:'numeric',month:'numeric',day:'numeric'})}catch(e){return own.call(this,l,o)}F.set(k,f)}
     return f.format(this)}})();
+/* 2026.12.01-i: the same for numbers written with a plain toLocaleString() (1,234): one shared formatter instead of a new one each time */
+(()=>{const own=Number.prototype.toLocaleString;let F=null;
+  Number.prototype.toLocaleString=function(l,o){if(l!==undefined||o!==undefined)return own.call(this,l,o);try{return (F||(F=new Intl.NumberFormat())).format(this)}catch(e){return own.call(this)}}})();
 (function(){
   document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[aria-current="page"]');
     if(!a||!a.closest('.sx-bar,#sx-menu')||e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;
@@ -5330,6 +5333,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-i', note:'Settings opens quicker with a big library: closed panels (the rating breakdown, exports, imports and the rest) are only worked out when you open them, and the counts at the top no longer wait for cover colors. Numbers are written with one shared formatter.'},
   {v:'2026.12.01-h', note:'Special pressings: an album you rate 9 presses on colored vinyl in its own color, and a 10 is a picture disc of its cover, on the shelf and in the open album (it shows the next time the album opens).'},
   {v:'2026.12.01-g', note:'Artist page: each artist\'s top-rated album wears a little gold crown sticker on its sleeve (a tie crowns both).'},
   {v:'2026.12.01-f', note:'Artist page: rate every studio album an artist has made (two or more) and a gold Discography complete seal stamps itself under Your progress, with the count and your average.'},
@@ -9957,6 +9961,11 @@ function lxGeo(){const side=lxEl(),box=lxScroller(),sp=side&&side.querySelector(
 addEventListener('resize',()=>{if(lxEl())lxGeo()},{passive:true});
 function lxCols(a){const P=heroPalette(a,true).map(x=>x.col),f=acolFallback({title:a.name,id:a.id});
   return [P[0]||f,P[1]||P[0]||f,P[2]||P[1]||P[0]||f]}
+/* 2026.12.01-i: Settings only needs the counts; lxStats also gathers artist colors, so it was worked out again every time a cover color arrived */
+const LXN={k:'',v:null};
+function lxCounts(){const k=(S.mtime||0)+':'+S.music.length;if(LXN.k===k)return LXN.v;const seen=new Set();let rel=0,heard=0;
+  for(const a of S.music){rel+=a.groups.length;for(const g of a.groups)for(const i of g.items){if(seen.has(i.id))continue;seen.add(i.id);if(rating(i.id))heard++}}
+  LXN.k=k;LXN.v={n:S.music.length,rel,heard};return LXN.v}
 function lxStats(){const k=(S.mtime||0)+':'+S.music.length+':'+ACOLV;if(LXC.k===k)return LXC.v;
   let alb=[];try{alb=rhAll(true).filter(e=>!e.sg)}catch(x){}
   const aAvg=alb.length?(alb.reduce((t,e)=>t+e.r,0)/alb.length).toFixed(1):'';
@@ -12190,7 +12199,8 @@ function pvTg(act,on,lab,v){return `<button type="button" class="pvtg" data-act=
 /* a panel of the older controls (forms, guides, imports) that opens under its row */
 const pvOpen=k=>!!(UI.pvOpen&&UI.pvOpen[k]);
 function pvMoreBtn(k,lab,cls){return `<button type="button" class="pvb sm${cls?' '+cls:''}" data-act="pvmore" data-v="${k}" aria-expanded="${pvOpen(k)}">${pvOpen(k)?'Close':lab}</button>`}
-function pvPanel(k,html,id){return pvOpen(k)?`<div class="pvmore"${id?` id="${id}"`:''}><div class="pvold">${html}</div></div>`:''}
+/* 2026.12.01-i: a panel's contents can be a function, built only when the panel is open (Settings used to work out every closed panel, the rating breakdown over the whole log among them, on each draw) */
+function pvPanel(k,html,id){return pvOpen(k)?`<div class="pvmore"${id?` id="${id}"`:''}><div class="pvold">${typeof html==='function'?html():html}</div></div>`:''}
 /* motion: on by default; Settings can turn the spinning and sliding off on this device (the system's reduce-motion still wins) */
 function pvMotion(){try{return localStorage.getItem('pb_motion')!=='0'}catch(e){return true}}
 function pvMotionApply(){document.documentElement.classList.toggle('pbstill',!pvMotion())}
@@ -12261,7 +12271,7 @@ function settingsView(){
       ${tile('#ba478f','MB','MusicBrainz',want==='mb'?'Import source':'Fallback source',true,['Used when Spotify and Apple don’t have a release'],src==='mb'?'':`<button class="pvb xs" data-act="impsrc" data-v="mb">Make default</button>`)}
       ${tile('#2a6bb0','R','Rate Your Music',pend?pend+' waiting for their artist':'Ready',!pend,['Album ratings from RYM’s CSV export','The helper userscript catches song ratings from album pages you open'],pvMoreBtn('rym','Import CSV')+pvMoreBtn('rt','Song ratings'))}
     </div>
-    ${pvPanel('sp',sfe('spSide',spSide))}${pvPanel('rym',sfe('rymSide',rymSide))}${pvPanel('rt',sfe('rtSide',rtSide))}
+    ${pvPanel('sp',()=>sfe('spSide',spSide))}${pvPanel('rym',()=>sfe('rymSide',rymSide))}${pvPanel('rt',()=>sfe('rtSide',rtSide))}
     ${pvRow('import source spotify apple musicbrainz automatic','Import source','Where new discographies come from first. Right now: <b>'+esc(SRC_NAME[want]||want)+'</b>',pvSeg('impsrc',src,[['','Automatic'],['apple','Apple Music'],['mb','MusicBrainz']],'Import source'))}
   </section>`;
   /* Look & playback */
@@ -12282,7 +12292,7 @@ function settingsView(){
       ${pvRow('friend code add friends','Friend code','Friends enter this to add you',`<span class="pvmono pvset-code">${esc(me.code)}</span><button class="pvb sm" data-act="acccopy">${ACX.copied?'Copied':'Copy'}</button>`)}
       ${GCID?pvRow('friends list requests','Friends','Requests, activity and adding friends',`<button class="pvb sm" data-act="fropen">Open Friends</button>`):''}`
     :pvRow('sign in google account','Sign in','Sign in with Google to get a page of your own, add friends and see their ratings',`<button class="pvb sm w" data-act="view" data-v="account">Sign in</button>`)}
-    ${!own?pvRow('suggest idea feedback','Suggest something','Send an idea or a problem straight to Skyler',pvMoreBtn('sug','Write one'),pvPanel('sug',sfe('sugCard',sugCard))):''}
+    ${!own?pvRow('suggest idea feedback','Suggest something','Send an idea or a problem straight to Skyler',pvMoreBtn('sug','Write one'),pvPanel('sug',()=>sfe('sugCard',sugCard))):''}
   </section>`:'';
   /* Sync & backup */
   let host='';try{host=SY.url?new URL(SY.url).host:''}catch(e){}
@@ -12310,16 +12320,16 @@ function settingsView(){
       pvOpen('paste')?`<div class="pvmore" id="backup"><div class="pvold"><textarea id="backup-text" aria-label="Backup data"></textarea><div class="tools"><button class="btn" data-act="copy">${UI.copied?'Copied':'Copy backup text'}</button><button class="btn" data-act="restore">Restore from pasted text</button></div></div></div>`:'')}
   </section>`;
   /* Your data */
-  let L={n:0,rel:0,heard:0};try{L=lxStats()}catch(e){}
+  let L={n:0,rel:0,heard:0};try{L=lxCounts()}catch(e){}
   const plays=PL.d&&PL.d.ts?PL.d.ts.length:0;
   const data=`<section id="pvs-data" class="pvcard pvdg pvrise" data-sec="data" style="--d:4"><div class="pvch"><h2 class="pvh2">Your data</h2><span class="pvmono pvmut">the numbers behind your log</span></div>
     ${pvRow('offline plane flight art covers photos download','Ready for a flight','Ratings save on this device and sync when you land. This saves every cover and artist photo so your whole library looks right with no connection',offRow())}
     <div class="pvset-num">${[[L.n,'artists'],[L.rel,'releases'],[L.heard,'songs rated'],[plays,'plays kept']].map(([n,t],i)=>`<div class="pvtile pvrise" style="--d:${i}"><b>${stN(n||0)}</b><span class="pvsm">${t}</span></div>`).join('')}</div>
-    ${pvRow('export ratings csv spreadsheet','Export ratings','Spreadsheets (CSV). They double as a backup, since RYM has no import',`<button class="pvb sm" data-act="expalbums">Albums</button><button class="pvb sm" data-act="expsongs">Songs</button>${own?'<button class="pvb sm" data-act="expscreen">Shows &amp; films</button>':''}${pvMoreBtn('exp','More')}`,pvPanel('exp',(EXP.open=true,sfe('expSide',expSide))))}
+    ${pvRow('export ratings csv spreadsheet','Export ratings','Spreadsheets (CSV). They double as a backup, since RYM has no import',`<button class="pvb sm" data-act="expalbums">Albums</button><button class="pvb sm" data-act="expsongs">Songs</button>${own?'<button class="pvb sm" data-act="expscreen">Shows &amp; films</button>':''}${pvMoreBtn('exp','More')}`,pvPanel('exp',()=>(EXP.open=true,sfe('expSide',expSide))))}
     ${pvRow('original release dates reissue mixtape streaming year era','Original release dates',ORF.all&&ORF.busy?`Checking ${ORF.n} of ${ORF.of} artists on MusicBrainz\u2026`:'Moves records that reached streaming years later (like a free mixtape) back to the year they first came out. Each artist page also checks itself once a month',
       `<button class="pvb sm" data-act="origall"${ORF.busy?' disabled':''}>${ORF.busy&&ORF.all?'Checking\u2026':'Check all artists'}</button>`,
       ORF.all&&!ORF.busy&&(ORF.msg||ORF.moved.length)?`<div class="pvmore"><div class="pvold">${ORF.msg?`<p class="msg" role="status">${esc(ORF.msg)}</p>`:''}${ORF.moved.length?`<p class="pvsm">${ORF.moved.length} moved. To undo one, open it and tap its Streaming date.</p><ol class="pvorl">${ORF.moved.map(m=>`<li><span><b>${esc(m.title)}</b> \u00b7 ${esc(m.artist)}</span><span>${esc(m.from.slice(0,4))} \u2192 ${esc(origShow(m.to))}</span></li>`).join('')}</ol>`:''}</div></div>`:'')}
-    ${pvRow('numbers breakdown ratings statistics','Rating breakdown','How your scores spread across albums, songs and shows',pvMoreBtn('stat','Show'),pvPanel('stat',(STAT.open=true,sfe('statSide',statSide))))}
+    ${pvRow('numbers breakdown ratings statistics','Rating breakdown','How your scores spread across albums, songs and shows',pvMoreBtn('stat','Show'),pvPanel('stat',()=>(STAT.open=true,sfe('statSide',statSide))))}
     ${pvRow('listening history plays stats import','Listening history',plays?stN(plays)+' plays kept. Imports and the Spotify history backfill live on the Stats page':'Imports and the Spotify history backfill live on the Stats page',`<button class="pvb sm" data-act="mmgo" data-v="stats">Open Stats</button>`)}
   </section>`;
   /* Help & feedback */
@@ -12333,10 +12343,10 @@ function settingsView(){
   </section>`;
   /* Owner tools */
   const ownS=own?`<section id="pvs-own" class="pvcard pvdg pvrise" data-sec="own" style="--d:6"><div class="pvch"><h2 class="pvh2">Owner tools</h2><span class="pvmono pvmut">only you see these</span></div>
-    ${ownSync()&&GCID?pvRow('people using playback users','People using Playback',USX.list?USX.list.length+' accounts':'Everyone who made an account',pvMoreBtn('users','Open'),pvPanel('users',sfe('usersCard',usersCard))):''}
-    ${ownSync()?pvRow('bug reports suggestions inbox crash errors ideas','Bugs &amp; suggestions',BUG.list?BUG.list.length+' waiting':'Bug reports and suggestions from you and friends, with the page, taps and details behind each one',pvMoreBtn('bugs','Open'),pvPanel('bugs',sfe('bugCard',bugCard))):''}
-    ${pvRow('suggestions inbox friends','Suggestions inbox','What friends send from their Suggest box',pvMoreBtn('sugo','Open'),pvPanel('sugo',sfe('sugCard',sugCard)))}
-    ${pvRow('rating dates private history','Rating dates','Your private list on the Worker',pvMoreBtn('rd','Manage'),pvPanel('rd',sfe('rdSide',rdSide)))}
+    ${ownSync()&&GCID?pvRow('people using playback users','People using Playback',USX.list?USX.list.length+' accounts':'Everyone who made an account',pvMoreBtn('users','Open'),pvPanel('users',()=>sfe('usersCard',usersCard))):''}
+    ${ownSync()?pvRow('bug reports suggestions inbox crash errors ideas','Bugs &amp; suggestions',BUG.list?BUG.list.length+' waiting':'Bug reports and suggestions from you and friends, with the page, taps and details behind each one',pvMoreBtn('bugs','Open'),pvPanel('bugs',()=>sfe('bugCard',bugCard))):''}
+    ${pvRow('suggestions inbox friends','Suggestions inbox','What friends send from their Suggest box',pvMoreBtn('sugo','Open'),pvPanel('sugo',()=>sfe('sugCard',sugCard)))}
+    ${pvRow('rating dates private history','Rating dates','Your private list on the Worker',pvMoreBtn('rd','Manage'),pvPanel('rd',()=>sfe('rdSide',rdSide)))}
     ${pvRow('screen collection hidden','Screen &amp; Collection','Hidden from friends while they’re in progress','<span class="pvmono pvmut">owner only</span>')}
   </section>`:'';
   return `<section class="pv pvset${anim?'':' pvnoanim'}" aria-labelledby="set-h">${pvBg(cols||['#3d5048','#5a6e78','#7a6650'],true)}
