@@ -2658,6 +2658,12 @@ button.st-t:hover{color:var(--accent);text-decoration:underline}
 .hxdone.new svg{animation:hxStamp .45s .5s cubic-bezier(.2,.9,.3,1.25) both}.hxdone.new>span{animation:hxStampT .4s .8s ease both}
 @keyframes hxStamp{from{scale:1.7;opacity:0;rotate:-22deg}}@keyframes hxStampT{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.hxdone.new svg,.hxdone.new>span{animation:none}}html.pbstill .hxdone svg,html.pbstill .hxdone>span{animation:none}
+.wk-df .df-p{display:flex;align-items:center;gap:10px;margin-top:8px}.wk-df .df-x{font:800 20px var(--body);opacity:.6}
+.wk-df .df-t{all:unset;cursor:pointer;flex:0 0 auto;display:flex;flex-direction:column;gap:2px;max-width:42%;padding:10px 14px;border-radius:8px;background:#f1e8d3;color:#2a2019;box-shadow:0 8px 18px -8px rgb(0 0 0 / .55);transform:rotate(-2deg)}
+.wk-df .df-t b{font:800 15px/1.15 var(--body);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.wk-df .df-t .pvsm{color:rgb(42 32 25 / .7)}
+.wk-df .df-k{font:800 10px var(--mono);letter-spacing:.16em;color:rgb(42 32 25 / .6)}
+.wk-df .df-a{all:unset;cursor:pointer;flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:12px}.wk-df .df-a>span:last-child{display:flex;flex-direction:column;min-width:0}.wk-df .df-a b{font:700 15px/1.2 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (prefers-reduced-motion:no-preference){.pv:not(.pvnoanim) .wk-df .df-t{animation:dfT .6s .25s cubic-bezier(.2,.9,.3,1.2) backwards}@keyframes dfT{from{transform:translateX(-14px) rotate(-8deg);opacity:0}}}
 .hxnxw{display:block;margin-top:10px}.hxnx{all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;margin-top:5px;padding:6px 12px 6px 6px;border-radius:14px;background:rgb(255 255 255 / .08);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .12);max-width:100%;box-sizing:border-box;-webkit-tap-highlight-color:transparent;transition:transform .2s,background .2s}
 .hxnx:active{transform:scale(.97);background:rgb(255 255 255 / .14)}.hxnx:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .hxnx>span:last-child{display:flex;flex-direction:column;min-width:0}.hxnx b{font:700 14px/1.2 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hxnx .pvsm{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -5410,6 +5416,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-zi', note:'Double feature: a film you watched and an album you rated the same day, as a pair. This week shows the week\'s best pairing (or your latest), and a film\'s ticket stub says what album you rated that day.'},
   {v:'2026.12.01-zh', note:'Movies & TV → Diary: the Stub book. Every film you\'ve rated keeps its ticket stub pasted in a little book, newest first; ‹ › turns the page. Tap a stub to open the film.'},
   {v:'2026.12.01-zg', note:'Movies & TV → Box sets: Next episode. Every show you\'re partway through shows its next unwatched episode at the top, with one tap to mark it watched; the card moves on to the one after.'},
   {v:'2026.12.01-zf', note:'Movies & TV: Up next is a crate now. Your list stands as posters you flip through (swipe, ‹ ›, Shuffle); tap the front one to open its case. See all as a row is still there.'},
@@ -14845,6 +14852,11 @@ function rrPick(ev,wk){const no=rrNo(),now=Date.now(),cut=new Date(now-182*864e5
 const goalOf=k=>(S.goals&&+S.goals[k])||0;
 function goalPick(k,opts){const cur=goalOf(k);return `<div class="gl-pick pvseg pvg sm" role="group" aria-label="${k==='wk'?'Albums a week':'Albums this year'}">${opts.map(v=>`<button type="button" data-act="goalset" data-k="${k}" data-v="${v}" aria-pressed="${cur===v}">${v}</button>`).join('')}${cur?`<button type="button" data-act="goalset" data-k="${k}" data-v="0" aria-label="No goal">×</button>`:''}</div>`}
 function goalRing(n,g,c){const p=Math.min(1,n/g),R=34,C=2*Math.PI*R;return `<svg class="gl-ring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="${R}" class="t"/><circle cx="40" cy="40" r="${R}" class="f" style="stroke:${c};stroke-dasharray:${(p*C).toFixed(1)} ${C.toFixed(1)};--l:${C.toFixed(1)}"/><text x="40" y="44">${n}/${g}</text></svg>`}
+/* 2026.12.01-zi: DOUBLE FEATURE. A film you watched and an album you rated on the same day, as a pair: on This week (that week's
+   best pairing, else your latest one) and printed on the film's ticket stub. */
+function dfPick(D,days){let best=null;for(const k of days){const L=D[k]||[],a=L.filter(x=>x.e&&!x.e.sg&&!/^Relistened/.test(x.w)).sort((p,q)=>q.r-p.r)[0],f=L.filter(x=>x.f).sort((p,q)=>q.r-p.r)[0];
+  if(a&&f){const v=a.r+f.r;if(!best||v>best.v)best={k,a:a.e,f:f.f,fr:f.r,v}}}return best}
+function dfAlbumOn(d){if(!d||typeof rhAll!=='function')return null;return rhAll(true).filter(e=>!e.sg&&e.d&&e.d.slice(0,10)===d).sort((p,q)=>q.r-p.r)[0]||null}
 function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
   /* 2026.11.30-n: ‹ › walk back through earlier weeks (UI.wkOff weeks ago) and forward to this one */
   const off=Math.max(0,UI.wkOff|0),ks=wkRange(off),EV=rhAll(true),D=lcDays(EV),today=todayISO(),W=ks.map(k=>D[k]||[]),all=W.flat(),first=Object.keys(D).sort()[0]||today,more=first<ks[0];
@@ -14876,6 +14888,8 @@ function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
   const so=off?null:sotdPick(today),soC=so?gCol(so.g,gArt(so.g),true):'';
   const soH=so?`<div class="pvcard wk-c wk-so pvrise" style="--d:3"><span class="pvlab">Song of the day</span><button type="button" class="wk-b" data-act="hgo" data-a="${esc(so.a.id)}" data-g="${esc(so.g.id)}" aria-label="Song of the day: ${esc(so.i.title)} by ${esc(so.a.name)}, rated ${fmt(so.r)}. Open ${esc(so.g.title)}"><span class="wk-7" style="--c:${soC};--ci:${pvInk(soC)}" aria-hidden="true"><span class="wk-7r"><i>${fmt(so.r)}</i></span><span class="wk-7s">${so.g.art||gArt(so.g)?`<img src="${esc(gArt(so.g))}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}</span></span><span><b>${esc(so.i.title)}</b><span class="pvsm">${esc(so.a.name)} · ${esc(so.g.title)}</span></span></button></div>`:'';
   const nx=listenAll().map(llResolve).filter(r=>!r.heard).sort((p,q)=>(q.x.added||0)-(p.x.added||0))[0];
+  const df=isOwnerUI()?(dfPick(D,ks)||(off?null:(()=>{const all=Object.keys(D).filter(k=>k<ks[0]).sort().reverse().slice(0,400);for(const k of all){const x=dfPick(D,[k]);if(x)return x}return null})())):null;
+  const dfH=df?`<div class="pvcard wk-c wk-df pvrise" style="--d:5"><span class="pvlab">Double feature${ks.includes(df.k)?'':' · '+esc(hYmd(df.k).toLocaleDateString([],{month:'short',day:'numeric'}))}</span><div class="df-p"><button type="button" class="df-t" data-act="sqfilm" data-id="${esc(df.f.id)}" aria-label="${esc(df.f.title)}"><span class="df-k">ADMIT ONE</span><b>${esc(df.f.title)}</b><span class="pvsm">${df.fr?'Seat '+fmt(df.fr):'Film'}</span></button><span class="df-x" aria-hidden="true">+</span><button type="button" class="df-a" data-act="hgo" data-a="${esc(df.a.a.id)}" data-g="${esc(df.a.g.id)}" aria-label="${esc(df.a.title)} by ${esc(df.a.a.name)}">${pvPack(64,df.a.art,pvECol(df.a),df.a.title,null,true)}<span><b>${esc(df.a.title)}</b><span class="pvsm">${esc(df.a.a.name)} · ${fmt(df.a.r)}</span></span></button></div></div>`:'';
   const nr=off?null:nxWeek(),nrH=nr?card('Next record',`<button type="button" class="wk-b" data-act="hgo" data-a="${esc(nr.a.id)}" data-g="${esc(nr.g.id)}">${pvPack(72,gArt(nr.g),gCol(nr.g,gArt(nr.g),true),nr.g.title,null,true)}<span><b>${esc(nr.g.title)}</b><span class="pvsm">${esc(nr.a.name)} · album ${nr.pos} of ${nr.n}, ${nr.left} to go</span></span></button>`,5):'';
   const nxH=nx&&!off?card('Up next in the crate',`<button type="button" class="wk-b" ${nx.a?`data-act="llgo" data-a="${nx.a.id}"${nx.g?` data-g="${nx.g.id}"`:''}`:'disabled'}>${pvSleeve(72,nx.art,llCol(nx),nx.x.title)}<span><b>${esc(nx.x.title)}</b><span class="pvsm">${esc(nx.x.artist||'')}${nx.n?' · '+nx.d+' of '+nx.n+' heard':''}</span></span></button>`,5):'';
   UI.wkTxt=[(off===0?'My week':off===1?'Last week':'Week of '+rng)+' in Playback ('+rng+')',line,best?'Best album: '+best.e.title+' by '+best.e.a.name+' ('+fmt(best.r)+')':'',bf?'Film of the week: '+bf.f.title+' ('+fmt(bf.r)+')':'',!off&&stk?'Streak: '+stk+' day'+(stk===1?'':'s')+' in a row':'',so?'Song of the day: '+so.i.title+' by '+so.a.name:''].filter(Boolean).join('\n');
@@ -14883,7 +14897,7 @@ function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
   return `<section class="pv pvweek${anim?'':' pvnoanim'}" aria-labelledby="wk-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><div class="wk-nav"><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="1" aria-label="Earlier week"${more?'':' disabled'}>‹</button><span class="pvk">${off===0?'This week':off===1?'Last week':off+' weeks ago'}</span><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="-1" aria-label="Later week"${off?'':' disabled'}>›</button></div><h2 id="wk-h" class="pvh">${esc(rng)}</h2><p class="pvsub">${esc(line)}</p></div>
       <div class="pvcard wk-wk pvrise" style="--d:2"><div class="wk-g">${days}</div>${list}</div>${strH}${off?'':hOnDay(EV)}
-      <div class="wk-cs">${glH}${soH}${bestH}${filmH}${nxH}${nrH}${rrH}</div>
+      <div class="wk-cs">${glH}${soH}${bestH}${filmH}${dfH}${nxH}${nrH}${rrH}</div>
       <div class="pvset-sb pvrise" style="--d:6"><button class="pvb w" data-act="wkout">Open Playback</button><button class="pvb pvg" data-act="wkshare">↗ Share the week</button><button class="pvb pvg" data-act="mmgo" data-v="history">History</button></div>
       ${home?`<p class="pvsm wk-hint pvrise" style="--d:7">Keep this on your iPhone: in Safari tap Share, then Add to Home Screen. The icon opens straight to this week.</p>`:''}</div></section>`}
 function stdItems(g){return hasDx(g)?g.items.filter(i=>!i.dx):g.items}
