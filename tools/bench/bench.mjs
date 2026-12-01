@@ -626,6 +626,12 @@ async function flows(browser, base) {
       const m0 = { ...S.marks[st[0].id] }; delete m0.r; S.marks[st[0].id] = m0; touch(); render(); await new Promise(r => setTimeout(r, 300)); const off = !document.querySelector('.hxdone');
       keep.forEach(([id, m]) => { if (m) S.marks[id] = m; else delete S.marks[id]; }); touch(); render(); return { n: st.length, on, txt, off, fits: !!H && Math.round(H.right) <= innerWidth + 1 }; });
     need('Discography complete: every studio album rated stamps the seal on the artist page (gone when one is unrated)', dc.n < 2 || (dc.on && dc.off && dc.fits && new RegExp('all ' + dc.n + ' studio albums').test(dc.txt)), dc); }
+  // Ring wear (12.01-p): 3 listens wears a ring into the shelf sleeve, 6 a deeper one; 1 listen, none
+  { const rw = await page.evaluate(async () => { const a = S.music[0], g3 = a.groups[1], g6 = a.groups[2], k = [g3, g6].map(g => [g.id, S.marks[g.id] ? { ...S.marks[g.id] } : null]);
+      const L = n => Array.from({ length: n }, (_, i) => ({ d: '2025-0' + (i % 9 + 1) + '-01', r: 7, s: {} })); S.marks[g3.id] = { ...(S.marks[g3.id] || {}), r: 7, ls: L(3) }; S.marks[g6.id] = { ...(S.marks[g6.id] || {}), r: 7, ls: L(6) }; touch();
+      UI.view = null; render(); await new Promise(r => setTimeout(r, 400)); const w = id => { const e = document.querySelector(`.hxsl[data-g="${id}"] .hxc .hxw`); return e ? e.className : ''; };
+      const out = { three: w(g3.id), six: w(g6.id), none: w(a.groups[0].id) }; for (const [id, m] of k) { if (m) S.marks[id] = m; else delete S.marks[id]; } touch(); render(); return out; });
+    need('Ring wear: 3 listens wears a ring into the shelf sleeve, 6 a deeper one', rw.three === 'hxw' && rw.six === 'hxw w2' && rw.none === '', rw); }
   // Peak album (12.01-g): the artist's top-rated album wears the crown sticker on its shelf sleeve, and only that one
   { const pk = await page.evaluate(async () => { UI.view = null; const a = S.music.find(x => x.id === UI.sel.music) || S.music[0], L = a.groups.filter(g => RATEABLE.includes(g.kind) && rating(g.id));
       const mx = Math.max(...L.map(g => rating(g.id))), want = L.filter(g => rating(g.id) === mx).map(g => String(g.id)); render(); await new Promise(r => setTimeout(r, 300));
