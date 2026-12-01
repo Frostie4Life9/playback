@@ -4162,6 +4162,9 @@ html.lite .pvdg{background:rgb(10 12 12 / .55)}
 .rt-ls i{font-style:normal;opacity:.6}
 .hth.up{color:#5fd08a}.hth.dn{color:#ff8a7a}
 .hgw.grower{color:#5fd08a}.hgw.faded{color:#d9a37a}
+.ss-i{flex:0 0 auto;width:112px;display:flex;flex-direction:column;gap:6px;border:0;background:none;padding:0;color:inherit;text-align:left;cursor:pointer;scroll-snap-align:start;min-width:0}
+.ss-i b{font:700 13px/1.2 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.ss-i .pvsm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ss-r{gap:18px}
 .t10{flex:1 1 100%;gap:12px;padding:18px 20px 16px;min-width:0}
 .t10-w{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:16px 14px}
 .t10-i{display:flex;flex-direction:column;gap:5px;border:0;background:none;padding:0;color:inherit;text-align:left;cursor:pointer;min-width:0}
@@ -5342,6 +5345,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-n', note:'History: The song shelf. Your top-rated songs as 7-inch singles half out of their sleeves, on a shelf you scroll sideways. Tap one to open its album.'},
   {v:'2026.12.01-m', note:'History: The 10s. Every album you\'ve rated a perfect 10, in gold frames on one wall, in the order you rated them.'},
   {v:'2026.12.01-l', note:'History: an album whose score went up a full point or more since your first listen is marked ↗ grower; down a point or more, ↘ faded.'},
   {v:'2026.12.01-k', note:'History: Heavy rotation. The albums you\'ve listened to again the most, most listens first, each with its ↻ count. Tap one to open it.'},
@@ -9674,6 +9678,15 @@ async function hMirShare(){const D=hMirData(rhAll(true));if(!D)return;
     if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:D.name+' in records'})}
     else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
   }catch(e){if(e&&e.name==='AbortError')return;try{toast('Couldn\'t make the picture')}catch(x){}}}
+/* 2026.12.01-n: THE SONG SHELF. Your top-rated songs (up to 12, one per artist+title), as 7-inch singles half out of their sleeves on a
+   shelf you scroll; tap opens the album. */
+function hSongs(){const L=[],seen=new Set();for(const a of S.music||[])for(const g of a.groups||[])for(const i of stdItems(g)||[]){if(!i||!i.title)continue;const r=avgR(i.id);if(r<8)continue;
+    const nk=nrm(a.name)+'|'+nrm(i.title);if(seen.has(nk))continue;seen.add(nk);L.push({a,g,i,r,ar:rating(g.id)})}
+  if(L.length<3)return '';L.sort((x,y)=>y.r-x.r||y.ar-x.ar||x.i.title.localeCompare(y.i.title));
+  const items=L.slice(0,12).map((x,k)=>{const c=gCol(x.g,gArt(x.g),true),art=gArt(x.g);return `<button type="button" class="ss-i" style="--i:${k}" data-act="hgo" data-a="${esc(x.a.id)}" data-g="${esc(x.g.id)}" aria-label="${esc(songShow(x.i).t||x.i.title)} by ${esc(x.a.name)}, ${fmt(x.r)}. Open ${esc(x.g.title)}">
+      <span class="wk-7" style="--c:${c};--ci:${pvInk(c)}" aria-hidden="true"><span class="wk-7r"><i>${fmt(x.r)}</i></span><span class="wk-7s">${art?`<img src="${esc(art)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}</span></span>
+      <b>${esc(songShow(x.i).t||x.i.title)}</b><span class="pvsm">${esc(x.a.name)}</span></button>`}).join('');
+  return `<div class="pvdg pvcard otd ss pvrise" style="--d:2"><div class="otd-h"><h3 class="pvh3">The song shelf</h3><span class="pvmono pvmut">your top songs</span></div><div class="otd-r ss-r">${items}</div></div>`}
 /* 2026.12.01-m: PERFECT 10 WALL. Every album you've rated 10, in the order you rated them, as gold-framed sleeves with a picture disc
    peeking out; tap opens it. */
 function hTens(every){const L=every.filter(e=>!e.sg&&e.r>=10).sort((x,y)=>(x.d||'9')<(y.d||'9')?-1:1);if(!L.length)return '';
@@ -9759,7 +9772,7 @@ function historyView(){
   return `<section class="pv pvhist${anim?'':' pvnoanim'}" aria-labelledby="hist-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><span class="pvk">${sgs.length?'Albums &amp; singles you rated':'Albums you rated'}</span><h2 id="hist-h" class="pvh">History</h2><p class="pvsub">${esc(line)}</p>
       <div class="pvset-sb">${und?`<button class="pvb pvg" data-act="hsort" data-v="none">+ Add the ${und} missing day${und===1?'':'s'}</button>`:''}<button class="pvb pvg" data-act="hspin">◎ Spin something</button><button class="pvb pvg" data-act="view" data-v="compare">⇆ Compare two albums</button><button class="pvb pvg" data-act="expalbums">↓ Export CSV</button></div></div>
-      ${hSpin()}${hYear(every)}${hCal(every)}${hYir(every)}${hMir(every)}${hTags(every)}${hTens(every)}${hHeavy(every)}${hOnDay(every)}${hFriends()}</div>
+      ${hSpin()}${hYear(every)}${hCal(every)}${hYir(every)}${hMir(every)}${hTags(every)}${hTens(every)}${hSongs()}${hHeavy(every)}${hOnDay(every)}${hFriends()}</div>
     <div class="htools pvrise" style="--d:3"><label class="pvin pvg htq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="pvsr">Search rated albums</span><input id="hq" type="search" autocomplete="off" placeholder="Search albums &amp; artists" value="${esc(UI.hq||'')}"></label>
       ${pvSeg('hkind',UI.hk,kinds,'Show',false)}
       <label class="pvb pvg hsel"><span class="pvsr">Sort</span><select id="hsortsel" aria-label="Sort">${[['new','Newest'],['old','Oldest'],['high','Highest'],['none','No day first']].map(([v,t])=>`<option value="${v}"${UI.hs===v?' selected':''}>${t}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></label></div>

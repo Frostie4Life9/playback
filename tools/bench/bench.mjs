@@ -570,6 +570,10 @@ async function flows(browser, base) {
       UI.view = 'history'; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.t10'), ids = c ? [...c.querySelectorAll('.t10-i')].map(b => b.dataset.g) : [];
       const W = c && c.getBoundingClientRect(); if (k) S.marks[g.id] = k; else delete S.marks[g.id]; touch(); render(); return { card: !!c, ids, fits: !!W && Math.round(W.right) <= innerWidth + 1 }; });
     need('History: an album rated 10 hangs on The 10s wall', t.card && t.ids.includes('a0g3') && t.fits, t); }
+  // The song shelf (12.01-n): History shows the top-rated songs as 7-inches, best first
+  { const ss = await page.evaluate(async () => { UI.view = 'history'; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.ss'); if (!c) return { card: false };
+      const sc = [...c.querySelectorAll('.wk-7r i')].map(x => parseFloat(x.textContent)); return { card: true, n: sc.length, sorted: sc.every((v, i) => !i || v <= sc[i - 1]), min: Math.min(...sc) }; });
+    need('History: The song shelf shows your top songs (8+) best first', ss.card && ss.n >= 3 && ss.sorted && ss.min >= 8, ss); }
   // Month in records (12.01-d): History presses a month into a record; ‹ walks to an earlier rated month; Share hands the share sheet a PNG
   { const m = await page.evaluate(async () => { UI.view = 'history'; UI.hMo = ''; render(); await new Promise(r => setTimeout(r, 1200)); const c = document.querySelector('.mir'); if (!c) return { card: false };
       const h0 = c.querySelector('h3').textContent, g = c.querySelectorAll('.yr-g').length, al = c.querySelectorAll('.yr-a').length, H = c.getBoundingClientRect(), ms = hMoList(rhAll(true));
