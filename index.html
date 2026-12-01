@@ -4161,6 +4161,19 @@ html.lite .pvdg{background:rgb(10 12 12 / .55)}
 .gf-ln.add span{font-size:15px;line-height:1}
 .gf-ln.ed{width:100%}.gf-ln.ed input{width:100%;box-sizing:border-box;font:italic 16px Georgia,serif;padding:8px 10px;border-radius:8px;border:1px solid color-mix(in srgb,currentColor 30%,transparent);background:color-mix(in srgb,currentColor 7%,transparent);color:inherit}
 .gf-lnb{display:flex;gap:12px;align-items:center}
+/* 2026.12.01-e: mood tags, rubber-stamped on the card */
+.gf-tg{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:6px calc(var(--P,0px) * .07) 4px;align-self:stretch;min-width:0}
+.tgs{display:flex;flex-wrap:wrap;gap:7px 8px;align-items:center}
+.tgc{display:inline-flex;align-items:center;gap:5px;border:1.5px solid currentColor;border-radius:4px;padding:3px 8px;background:none;color:inherit;font:700 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;rotate:var(--r,0deg);opacity:.62;cursor:default}
+.tgc.on{opacity:.95}
+button.tgc{cursor:pointer;opacity:.45;border-style:dashed}button.tgc.on{opacity:1;border-style:solid;background:color-mix(in srgb,currentColor 12%,transparent)}
+.tgc i{font-style:normal;opacity:.6}
+.tgc.new{animation:tgStamp .38s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes tgStamp{from{scale:1.45;opacity:0}}
+@media (prefers-reduced-motion:reduce){.tgc.new{animation:none}}html.pbstill .tgc.new{animation:none}
+.tg-add{display:flex;gap:10px;align-items:center;width:100%}.tg-add input{flex:1;min-width:0;font:600 14px var(--mono);padding:7px 10px;border-radius:8px;border:1px solid color-mix(in srgb,currentColor 30%,transparent);background:color-mix(in srgb,currentColor 7%,transparent);color:inherit}
+.gf-tga{margin-top:2px}
+.htg{flex:1 1 100%;gap:14px;padding:22px 24px;min-width:0}.htg-t{justify-content:flex-start}
 @media (max-width:1099px){.gf-ln{margin-inline:22px}}
 @media (prefers-reduced-motion:no-preference){.gf-ln.new blockquote{animation:lnPrint .9s steps(24,end) both}@keyframes lnPrint{from{clip-path:inset(0 100% 0 0)}}
   .gf-ln.new .gf-lnk{animation:lnInk .5s ease-out both}@keyframes lnInk{from{opacity:0}}}
@@ -5301,6 +5314,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-e', note:'Mood tags: on an album\'s inside card (Details on the phone), + Add a mood tag gives you late night, rainy day, driving and more, or your own words, stamped on the card. History gets Your crates: each tag is a crate you flip through (swipe, ‹ ›, Shuffle), best rated at the front.'},
   {v:'2026.12.01-d', note:'History: Month in records. Your month pressed into a record (its grooves are that month\'s scores), with its top albums and songs; ‹ › walk back through the months, and ↗ Share makes a picture of it to send.'},
   {v:'2026.12.01-c', note:'This week page: Song of the day. One of your songs rated 8 or more, the same all day and a new one tomorrow, as a little 7-inch sliding out of its sleeve. Tap it to open the album. It\'s in Share the week too.'},
   {v:'2026.12.01-b', note:'Speed watch no longer reports a "slow start" when the app was only loaded in the background and opened minutes later.'},
@@ -9695,7 +9709,7 @@ function historyView(){
   return `<section class="pv pvhist${anim?'':' pvnoanim'}" aria-labelledby="hist-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><span class="pvk">${sgs.length?'Albums &amp; singles you rated':'Albums you rated'}</span><h2 id="hist-h" class="pvh">History</h2><p class="pvsub">${esc(line)}</p>
       <div class="pvset-sb">${und?`<button class="pvb pvg" data-act="hsort" data-v="none">+ Add the ${und} missing day${und===1?'':'s'}</button>`:''}<button class="pvb pvg" data-act="hspin">◎ Spin something</button><button class="pvb pvg" data-act="view" data-v="compare">⇆ Compare two albums</button><button class="pvb pvg" data-act="expalbums">↓ Export CSV</button></div></div>
-      ${hSpin()}${hYear(every)}${hCal(every)}${hYir(every)}${hMir(every)}${hOnDay(every)}${hFriends()}</div>
+      ${hSpin()}${hYear(every)}${hCal(every)}${hYir(every)}${hMir(every)}${hTags(every)}${hOnDay(every)}${hFriends()}</div>
     <div class="htools pvrise" style="--d:3"><label class="pvin pvg htq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="pvsr">Search rated albums</span><input id="hq" type="search" autocomplete="off" placeholder="Search albums &amp; artists" value="${esc(UI.hq||'')}"></label>
       ${pvSeg('hkind',UI.hk,kinds,'Show',false)}
       <label class="pvb pvg hsel"><span class="pvsr">Sort</span><select id="hsortsel" aria-label="Sort">${[['new','Newest'],['old','Oldest'],['high','Highest'],['none','No day first']].map(([v,t])=>`<option value="${v}"${UI.hs===v?' selected':''}>${t}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></label></div>
@@ -14567,7 +14581,7 @@ function sqClose(quick){const o=SQ.el;if(!o)return;SQ.el=null;SQ.ix=null;clearTi
   if(quick||noMotion()){o.remove();return}o.classList.add('out');setTimeout(()=>o.remove(),200)}
 /* the crate's flip (2026.11.30-c): only classes and one variable per sleeve change, nothing is redrawn */
 function crxGo(cx,i){if(!cx)return;const C=[...cx.querySelectorAll('.crx-c')];if(!C.length)return;i=Math.max(0,Math.min(C.length-1,i));if(i===+cx.dataset.i)return;
-  cx.dataset.i=i;UI.crI=i;
+  cx.dataset.i=i;if(cx.dataset.tg)UI.tgI=i;else UI.crI=i;
   C.forEach((c,k)=>{const o=k-i;c.style.setProperty('--o',o);c.classList.toggle('gone',o<0);c.classList.toggle('far',o>5);c.classList.toggle('front',o===0);const b=c.querySelector('.crx-b');if(b){if(o)b.setAttribute('tabindex','-1');else b.removeAttribute('tabindex')}});
   const f=C[i],t=cx.querySelector('.crx-t');if(t){t.querySelector('b').textContent=f.dataset.t;t.querySelector('.pvsm').textContent=f.dataset.ar;t.querySelector('.crx-n').textContent=(i+1)+' OF '+C.length;const x=t.querySelector('.crx-x');if(x)x.dataset.id=f.dataset.id}
   const nb=cx.querySelectorAll('[data-act="crxs"]');if(nb[0])nb[0].disabled=i<=0;if(nb[1])nb[1].disabled=i>=C.length-1}
@@ -15362,6 +15376,30 @@ function linerHtml(g,rid){if(!RATEABLE.includes(g.kind))return '';const ln=liner
   if(UI.lnEdit===rid&&!ro)return `<form class="gf-ln ed" data-form="gln" data-id="${esc(rid)}"><label class="gf-lnk" for="ln-${esc(rid)}">Liner notes</label><input id="ln-${esc(rid)}" name="ln" type="text" maxlength="${LNMAX}" autocomplete="off" enterkeyhint="done" value="${esc(ln)}" placeholder="One line about this record"><span class="gf-lnb"><button class="sl-wb">Save</button><button type="button" class="link" data-act="lncancel">Cancel</button>${ln?`<button type="button" class="link" data-act="lndel" data-id="${esc(rid)}">Remove</button>`:''}</span></form>`;
   if(ln)return `<figure class="gf-ln${UI.lnAnim===rid?' new':''}"><span class="gf-lnk" aria-hidden="true">Liner notes</span><blockquote aria-label="Your liner note">${esc(ln)}</blockquote>${ro?'':`<button type="button" class="link" data-act="lnedit" data-id="${esc(rid)}" aria-label="Edit your liner note">Edit</button>`}</figure>`;
   return ro?'':`<button type="button" class="gf-ln add" data-act="lnedit" data-id="${esc(rid)}"><span aria-hidden="true">+</span> Add a liner note</button>`}
+/* 2026.12.01-e: MOOD TAGS. Tag a record (late night, rainy day… or your own words), printed on the inside card under the liner note
+   like rubber-stamped labels. Kept per edition on the mark as tg (up to 8). Each tag is a crate on History you flip through. */
+const TAG0=['late night','rainy day','driving','focus','workout','summer','comfort','party'],TGMAX=8;
+const tagsOf=id=>(S.marks[id]&&Array.isArray(S.marks[id].tg))?S.marks[id].tg:[];
+function tagCounts(){const m=new Map();for(const id in S.marks){const t=S.marks[id]&&S.marks[id].tg;if(Array.isArray(t))for(const x of t)m.set(x,(m.get(x)||0)+1)}return m}
+const tagNorm=v=>String(v||'').replace(/\s+/g,' ').trim().toLowerCase().slice(0,24);
+function tagsHtml(g,rid){if(!RATEABLE.includes(g.kind))return '';const T=tagsOf(rid),ro=LSV!==null,rot=k=>[-1.6,1.1,-.6,1.7,-1.2,.8][k%6];
+  const chip=(t,k,on,act)=>`<${act?'button type="button"':'span'} class="tgc${on?' on':''}${UI.tgAnim===rid+'|'+t?' new':''}" style="--r:${rot(k)}deg"${act?` data-act="tgtog" data-id="${esc(rid)}" data-t="${esc(t)}" aria-pressed="${on}"`:''}>${esc(t)}</${act?'button':'span'}>`;
+  if(UI.tgEdit===rid&&!ro){const all=[...new Set([...T,...TAG0,...[...tagCounts().keys()]])];
+    return `<div class="gf-tg ed" role="group" aria-label="Mood tags"><span class="gf-lnk">Mood tags</span><div class="tgs">${all.map((t,k)=>chip(t,k,T.includes(t),true)).join('')}</div>
+      <form class="tg-add" data-form="gtg" data-id="${esc(rid)}"><input name="t" type="text" maxlength="24" autocomplete="off" enterkeyhint="done" placeholder="Your own tag" aria-label="New tag"><button class="sl-wb">Add</button><button type="button" class="link" data-act="tgdone">Done</button></form></div>`}
+  if(T.length)return `<div class="gf-tg"><span class="gf-lnk" aria-hidden="true">Mood tags</span><div class="tgs" aria-label="Mood tags: ${esc(T.join(', '))}">${T.map((t,k)=>chip(t,k,true,false)).join('')}${ro?'':`<button type="button" class="link" data-act="tgedit" data-id="${esc(rid)}" aria-label="Edit mood tags">Edit</button>`}</div></div>`;
+  return ro?'':`<button type="button" class="gf-ln add gf-tga" data-act="tgedit" data-id="${esc(rid)}"><span aria-hidden="true">+</span> Add a mood tag</button>`}
+/* History: your tags as crates; the picked one stands as a crate you flip through (best rated at the front) */
+function hTags(every){const byId=new Map(every.map(e=>[e.id,e])),C=tagCounts();if(!C.size)return '';
+  const tags=[...C.entries()].sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0])).map(x=>x[0]);const T=tags.includes(UI.tgC)?UI.tgC:tags[0];
+  const L=[];for(const a of S.music||[])for(const g of a.groups||[])for(const [rid,dx] of [[g.id,false],[dxId(g),true]]){if(!tagsOf(rid).includes(T))continue;if(dx&&!hasDx(g))continue;const e=byId.get(rid);
+    L.push({a,g,dx,id:rid,t:dx?dxName(g):g.title,art:dx?(g.dxImg||gArt(g)):gArt(g),r:e?e.r:rating(rid),c:e?pvECol(e):gCol(g,gArt(g),true)})}
+  L.sort((x,y)=>(y.r||0)-(x.r||0)||x.t.localeCompare(y.t));if(!L.length)return '';
+  const ci=Math.max(0,Math.min(L.length-1,UI.tgI||0));
+  const crx=`<div class="crx${noMotion()?' still':''}" data-tg="1" data-i="${ci}"><div class="crx-st" role="group" aria-roledescription="crate" aria-label="${esc(T)} crate, ${L.length} records">${L.map((r,k)=>{const o=k-ci;return `<div class="crx-c${o<0?' gone':''}${o>5?' far':''}${o===0?' front':''}" style="--o:${o}" data-k="${k}" data-t="${esc(r.t)}" data-ar="${esc(r.a.name)}${r.r?' · '+fmt(r.r):''}" data-id="${esc(r.id)}"><button type="button" class="crx-b" data-act="hgo" data-a="${esc(r.a.id)}" data-g="${esc(r.g.id)}" data-dx="${r.dx?1:''}" aria-label="${esc(r.t)} by ${esc(r.a.name)}"${o?' tabindex="-1"':''}>${pvSleeve(0,r.art,r.c,r.t)}</button></div>`}).join('')}</div>
+    <div class="crx-i"><button type="button" class="pvb pvg ic" data-act="crxs" data-d="-1" aria-label="Flip back"${ci<=0?' disabled':''}>‹</button><span class="crx-t" aria-live="polite"><b>${esc(L[ci].t)}</b><span class="pvsm">${esc(L[ci].a.name)}${L[ci].r?' · '+fmt(L[ci].r):''}</span><span class="pvmono crx-n">${ci+1} OF ${L.length}</span></span><button type="button" class="pvb pvg ic" data-act="crxs" data-d="1" aria-label="Flip forward"${ci>=L.length-1?' disabled':''}>›</button></div>${L.length>2?`<button type="button" class="pvb pvg sm" data-act="crxsh">⤨ Shuffle</button>`:''}</div>`;
+  return `<div class="pvdg pvcard htg pvrise" style="--d:3"><div class="hy-h"><h3 class="pvh3">Your crates</h3><span class="pvmono pvmut">${C.size} tag${C.size===1?'':'s'}</span></div>
+    <div class="tgs htg-t" role="group" aria-label="Crates">${tags.map((t,k)=>`<button type="button" class="tgc${t===T?' on':''}" style="--r:${[-1.6,1.1,-.6,1.7,-1.2,.8][k%6]}deg" data-act="tgcrate" data-v="${esc(t)}" aria-pressed="${t===T}">${esc(t)} <i>${C.get(t)}</i></button>`).join('')}</div>${crx}</div>`}
 function gfInfo(a,g,dx,shown){
   const can=RATEABLE.includes(g.kind),rid=dx?dxId(g):g.id,rt=shown.map(i=>({i,r:avgR(i.id)})).filter(x=>x.r);
   const plays=shown.reduce((t,i)=>t+plN(i.id),0),facts=[];
@@ -15444,6 +15482,7 @@ function gfHtml(a,g){return lsWith(g,()=>{
           </div>
           ${dxs.length?`<div class="dxseg" role="group" aria-label="Edition" data-dx="${dx?1:0}"><button type="button" data-act="dxsel" data-g="${g.id}" data-v="0" aria-pressed="${!dx}">Standard<span class="mono">${sd}/${std.length}</span></button><button type="button" class="dx" data-act="dxsel" data-g="${g.id}" data-v="1" aria-pressed="${dx}">Deluxe<span class="mono">${dd}/${g.items.length}</span></button></div>`:''}
           ${linerHtml(g,dx?dxId(g):g.id)}
+          ${tagsHtml(g,dx?dxId(g):g.id)}
           ${gfInfo(a,g,dx,shown)}
           </div>
         </div>
@@ -16070,6 +16109,7 @@ document.addEventListener('click',ev=>{
   const act=b.dataset.act,id=b.dataset.id;
   if(act==='sqopen'){sqOpen();return}
   if(act==='crxs'){crxGo(b.closest('.crx'),(+b.closest('.crx').dataset.i||0)+(+b.dataset.d));return}
+  if(act==='crxsh'){crxShuffle(b.closest('.crx'));return}
   if(act==='crxshuf'){crxShuffle(b.closest('.cr-s')&&b.closest('.cr-s').querySelector('.crx'));return}
   if(b.closest('.sq')){sqRemember();sqClose(true)}
   const mmWas=!!UI.mm;UI.mm=false;UI.mmAnim=false;   /* any tap closes the Music menu; tapping Music again below toggles it */
@@ -16338,6 +16378,12 @@ document.addEventListener('click',ev=>{
   else if(act==='rvcancel'){UI.rvEdit=null}
   else if(act==='lnedit'){UI.lnEdit=b.dataset.id;UI.lnAnim=null;if(gfPhOpen())UI.gfQ=true;setTimeout(()=>{const t=document.querySelector('.gf-ln.ed input');if(t){t.focus({preventScroll:true});t.setSelectionRange(t.value.length,t.value.length)}},60)}
   else if(act==='lncancel'){UI.lnEdit=null;if(gfPhOpen())UI.gfQ=true}
+  else if(act==='tgedit'){UI.tgEdit=b.dataset.id;UI.tgAnim=null;if(gfPhOpen())UI.gfQ=true}
+  else if(act==='tgdone'){UI.tgEdit=null;if(gfPhOpen())UI.gfQ=true}
+  else if(act==='tgtog'){const rid=b.dataset.id,t=b.dataset.t,m0={...(S.marks[rid]||{})},T=Array.isArray(m0.tg)?m0.tg.slice():[];const k=T.indexOf(t);
+    if(k>=0)T.splice(k,1);else if(T.length<TGMAX){T.push(t);UI.tgAnim=rid+'|'+t;setTimeout(()=>{UI.tgAnim=null},900)}
+    if(T.length)m0.tg=T;else delete m0.tg;S.marks[rid]=m0;touch();if(gfPhOpen())UI.gfQ=true}
+  else if(act==='tgcrate'){UI.tgC=b.dataset.v;UI.tgI=0}
   else if(act==='lndel'){const rid=b.dataset.id;if(S.marks[rid]&&S.marks[rid].ln){const m0={...S.marks[rid]};delete m0.ln;S.marks[rid]=m0;touch()}UI.lnEdit=null;if(gfPhOpen())UI.gfQ=true}
   else if(act==='rvdel'){const rid=b.dataset.id;if(S.marks[rid]&&S.marks[rid].rv){const m0={...S.marks[rid]};delete m0.rv;S.marks[rid]=m0;touch()}UI.rvEdit=null}
   else if(act==='yrcard'){yrOpen(b.dataset.y)}
@@ -16528,6 +16574,9 @@ document.addEventListener('submit',ev=>{
       else if(!v){origUndo(g);a.orig[k]={d:'',src:'hand'}}
       touch()}
     UI.oEdit=null;render();return}
+  if(kind==='gtg'){const id=f.dataset.id,t=tagNorm(d.t),m0={...(S.marks[id]||{})},T=Array.isArray(m0.tg)?m0.tg.slice():[];
+    if(t&&!T.includes(t)&&T.length<TGMAX){T.push(t);m0.tg=T;S.marks[id]=m0;touch();UI.tgAnim=id+'|'+t;setTimeout(()=>{UI.tgAnim=null},900)}
+    if(gfPhOpen())UI.gfQ=true;render();setTimeout(()=>{const i=document.querySelector('.gf-tg.ed .tg-add input');if(i)i.focus({preventScroll:true})},60);return}
   if(kind==='gln'){const id=f.dataset.id,v=String(d.ln||'').replace(/\s+/g,' ').trim().slice(0,LNMAX),m0={...(S.marks[id]||{})};
     if(v!==(m0.ln||'')){if(v)m0.ln=v;else delete m0.ln;S.marks[id]=m0;touch()}
     UI.lnEdit=null;UI.lnAnim=v?id:null;if(v)setTimeout(()=>{UI.lnAnim=null},1200);if(gfPhOpen())UI.gfQ=true;render();return}

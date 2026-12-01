@@ -598,6 +598,24 @@ async function flows(browser, base) {
     need('Liner notes: still there after close and reopen', (await open('a0g5')) && (await page.evaluate(() => (document.querySelector('.group.sleeve.gf .gf-ln blockquote') || {}).textContent)) === txt);
     await close(); }
   else need('Liner notes: album opens', false);
+  // Mood tags (12.01-e): in an open album, + Add a mood tag, stamp 'late night' and a tag of your own, Done: printed on the card, no full redraw;
+  // History's Your crates then stands that album in the 'late night' crate, and tapping the front sleeve opens it
+  await page.evaluate(() => { UI.view = null; render(); }); await page.waitForTimeout(900);
+  if (await open('a0g6')) { await page.evaluate(() => { const rf = window.renderFull; window.__tgFull = 0; window.__tgRf = rf; window.renderFull = function () { window.__tgFull++; return rf.apply(this, arguments); }; });
+    const can = await click('.group.sleeve.gf .gf-tga', false); await page.waitForTimeout(300);
+    await click('.group.sleeve.gf .gf-tg.ed [data-t="late night"]', false); await page.waitForTimeout(300);
+    await page.evaluate(() => { const i = document.querySelector('.group.sleeve.gf .tg-add input'); if (i) { i.value = 'Sunday  Morning '; i.form.requestSubmit(); } }); await page.waitForTimeout(500);
+    await click('.group.sleeve.gf [data-act="tgdone"]', false); await page.waitForTimeout(500);
+    const tg = await page.evaluate(() => { const full = window.__tgFull; window.renderFull = window.__tgRf; const g = S.music[0].groups[6], c = [...document.querySelectorAll('.group.sleeve.gf .gf-tg .tgc')].map(x => x.textContent);
+      return { can: true, chips: c, mark: (S.marks[g.id] || {}).tg || [], full }; });
+    need('Mood tags: stamped in an open album (a starter tag and your own), printed on the card, without a full redraw', can && tg.chips.join('|') === 'late night|sunday morning' && tg.mark.join('|') === 'late night|sunday morning' && tg.full === 0, tg);
+    await close(); await page.waitForTimeout(300);
+    const cr = await page.evaluate(async () => { UI.view = 'history'; UI.tgC = 'late night'; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.htg'); if (!c) return { card: false };
+      const f = c.querySelector('.crx-c.front .crx-b'); return { card: true, tags: [...c.querySelectorAll('.htg-t .tgc')].map(x => x.textContent.replace(/\s*\d+$/, '')), front: f && f.dataset.g, n: c.querySelectorAll('.crx-c').length }; });
+    need('Mood tags: History\'s Your crates holds the tagged album in its crate', cr.card && cr.tags.includes('late night') && cr.tags.includes('sunday morning') && cr.front === 'a0g6' && cr.n === 1, cr);
+    if (cr.front) { await click('.htg .crx-c.front .crx-b'); await page.waitForTimeout(1500); need('Mood tags: the crate\'s front sleeve opens its album', await page.evaluate(() => !UI.view && !!(UI.alb && String(UI.alb.g) === 'a0g6'))); await close(); }
+    await page.evaluate(() => { const g = S.music[0].groups[6], m = { ...(S.marks[g.id] || {}) }; delete m.tg; S.marks[g.id] = m; touch(); UI.view = null; render(); }); await page.waitForTimeout(600); }
+  else need('Mood tags: album opens', false);
   // Friends on the insert card (-r): with friends who rated the album, the album's rating card pins each one's face above the slider at their score, with their average under the numbers
   await page.evaluate(() => { UI.view = null; render(); }); await page.waitForTimeout(900);
   if (await open('a0g4')) { const fr = await page.evaluate(async () => { const a = S.music[0], g = a.groups[4], { k, t } = accKeys(a, g); window.__acc = { token: ACC.token, me: ACC.me, rows: ACX.rows };
