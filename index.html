@@ -4016,6 +4016,12 @@ html.lite .pvdg{background:rgb(10 12 12 / .55)}
 .pvslv{position:relative;flex:none;display:grid;place-items:center;width:var(--s,72px);height:var(--s,72px);border-radius:calc(var(--s,72px) * .12);overflow:hidden;background:var(--c,#444);box-shadow:0 14px 30px rgb(0 0 0 / .32),0 0 0 1px rgb(255 255 255 / .12) inset;color:#fff;font:900 calc(var(--s,72px) * .34) Archivo,var(--display)}
 .pvslv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .pvslv::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgb(255 255 255 / .16),rgb(255 255 255 / 0) 40%,rgb(0 0 0 / .12));pointer-events:none}
+/* 2026.12.01-o: SHRINK-WRAP. Records on the Listen list (not heard yet) are still sealed: a clear plastic film with a long glare,
+   a crinkle along one edge */
+.pvslv.sw::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(118deg,transparent 18%,rgb(255 255 255 / .28) 24%,rgb(255 255 255 / .05) 31%,transparent 38%,transparent 58%,rgb(255 255 255 / .14) 63%,transparent 69%),
+    repeating-linear-gradient(90deg,rgb(255 255 255 / .05) 0 2px,transparent 2px 7px) right/9% 100% no-repeat;
+  box-shadow:inset 0 0 0 1.5px rgb(255 255 255 / .22),inset 0 0 14px rgb(255 255 255 / .1)}
 .pvpack{position:relative;display:block;flex:none;width:calc(var(--ps,72px) * 1.1);height:var(--ps,72px)}
 .pvpack>.pvslv{--s:var(--ps,72px)}
 .pvpack>.pvrec{position:absolute;top:5%;left:calc(var(--ps,72px) * .12);--s:calc(var(--ps,72px) * .9);transition:transform .7s cubic-bezier(.2,.8,.2,1)}
@@ -5345,6 +5351,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-o', note:'Listen list: records you haven\'t heard yet are still in their shrink-wrap, with a glare across the plastic, in the crate and at the front.'},
   {v:'2026.12.01-n', note:'History: The song shelf. Your top-rated songs as 7-inch singles half out of their sleeves, on a shelf you scroll sideways. Tap one to open its album.'},
   {v:'2026.12.01-m', note:'History: The 10s. Every album you\'ve rated a perfect 10, in gold frames on one wall, in the order you rated them.'},
   {v:'2026.12.01-l', note:'History: an album whose score went up a full point or more since your first listen is marked ↗ grower; down a point or more, ↘ faded.'},
@@ -15354,7 +15361,7 @@ function listenSide(){
   const yr=r=>r.x.year||(r.g&&/^\d{4}/.test(r.g.year)?String(r.g.year).slice(0,4):'');
   let front='';
   if(f){const fr=llFriends(f),nx=f.g?stdItems(f.g).findIndex(i=>!isDone(i.id)):-1;
-    front=`<div class="crf pvhov pvrise" style="--d:1"><div class="crf-a">${pvPack(300,f.art,fc,f.x.title,f.n?f.d/f.n*100:0,true)}<span class="crf-tag pvmono">UP NEXT</span></div>
+    front=`<div class="crf pvhov pvrise" style="--d:1"><div class="crf-a">${pvPack(300,f.art,fc,f.x.title,f.n?f.d/f.n*100:0,true).replace('class="pvslv"','class="pvslv sw"')}<span class="crf-tag pvmono">UP NEXT</span></div>
       <div class="crf-t"><span class="pvlab">Front of the crate${f.x.added?' · added '+esc(llAgo(f.x.added)):''}${f.x.from?' · from '+esc(f.x.from):''}</span>
         <h3>${esc(f.x.title)}</h3><p class="pvsub">${esc([f.x.artist,yr(f),f.n?f.n+' songs':''].filter(Boolean).join(' · '))}</p>
         ${f.n?`<div class="crf-p">${f.n<=40?`<span class="pvsegs" style="--c:#fff">${Array.from({length:f.n},(_,i)=>`<i><u style="--f:${i<f.d?100:0}%"></u></i>`).join('')}</span>`:`<span class="pvbar" style="flex:1"><i style="--w:${f.d/f.n*100}%"></i></span>`}<span class="pvmono">${f.d} of ${f.n} heard</span></div>`:`<p class="pvsm">${f.g?'No songs listed yet.':'Not in your log yet. Add the artist and this fills in by itself.'}</p>`}
@@ -15363,7 +15370,7 @@ function listenSide(){
   /* 2026.11.30-c: Still to hear as a crate you flip through: the rest of the list stands in a stack, the one at the front
      upright and the ones behind peeking over it; swipe (or ‹ ›, or tap a sleeve behind) to flip, tap the front one to open it. */
   const CX=todo.slice(1),ci=Math.max(0,Math.min(CX.length-1,UI.crI||0));
-  const crx=CX.length?`<div class="crx${noMotion()?' still':''}" data-i="${ci}"><div class="crx-st" role="group" aria-roledescription="crate" aria-label="Next in the crate, ${CX.length} records">${CX.map((r,k)=>{const o=k-ci;return `<div class="crx-c${o<0?' gone':''}${o>5?' far':''}${o===0?' front':''}" style="--o:${o}" data-k="${k}" data-t="${esc(r.x.title)}" data-ar="${esc(r.x.artist||'')}" data-p="${r.n?r.d?r.d+' of '+r.n+' heard':r.n+' songs, none heard yet':!r.g?'Not in your log yet':''}" data-id="${esc(r.x.id)}"><button type="button" class="crx-b" ${r.a?`data-act="llgo" data-a="${r.a.id}"${r.g?` data-g="${r.g.id}"`:''}`:'disabled'} aria-label="${esc(r.x.title)} by ${esc(r.x.artist||'')}"${o?' tabindex="-1"':''}>${pvSleeve(0,r.art,llCol(r),r.x.title)}</button></div>`}).join('')}</div>
+  const crx=CX.length?`<div class="crx${noMotion()?' still':''}" data-i="${ci}"><div class="crx-st" role="group" aria-roledescription="crate" aria-label="Next in the crate, ${CX.length} records">${CX.map((r,k)=>{const o=k-ci;return `<div class="crx-c${o<0?' gone':''}${o>5?' far':''}${o===0?' front':''}" style="--o:${o}" data-k="${k}" data-t="${esc(r.x.title)}" data-ar="${esc(r.x.artist||'')}" data-p="${r.n?r.d?r.d+' of '+r.n+' heard':r.n+' songs, none heard yet':!r.g?'Not in your log yet':''}" data-id="${esc(r.x.id)}"><button type="button" class="crx-b" ${r.a?`data-act="llgo" data-a="${r.a.id}"${r.g?` data-g="${r.g.id}"`:''}`:'disabled'} aria-label="${esc(r.x.title)} by ${esc(r.x.artist||'')}"${o?' tabindex="-1"':''}>${pvSleeve(0,r.art,llCol(r),r.x.title).replace('class="pvslv"','class="pvslv sw"')}</button></div>`}).join('')}</div>
     <div class="crx-i"><button type="button" class="pvb pvg ic" data-act="crxs" data-d="-1" aria-label="Flip back"${ci<=0?' disabled':''}>‹</button><span class="crx-t" aria-live="polite"><b>${esc(CX[ci].x.title)}</b><span class="pvsm">${esc(CX[ci].x.artist||'')}</span><span class="pvmono crx-n">${ci+1} OF ${CX.length}</span><button type="button" class="crx-x" data-act="lldel" data-id="${esc(CX[ci].x.id)}">Remove from the list</button></span><button type="button" class="pvb pvg ic" data-act="crxs" data-d="1" aria-label="Flip forward"${ci>=CX.length-1?' disabled':''}>›</button></div></div>`:'';
   const fresh=NRL.map((x,i)=>{const up=x.d>todayISO(),dd=hYmd(x.d);return `<div class="crn pvhov${an?' pvrise':''}" style="--d:${i}"><span class="crn-a">${pvSleeve(88,x.img,acolFallback({title:x.t,id:x.id}),x.t)}<span class="crn-d pvmono${up?' up':''}">${up?'OUT ':''}${dd?esc(dd.toLocaleDateString([],up?{weekday:'short',month:'short',day:'numeric'}:{month:'short',day:'numeric'}).toUpperCase()):''}</span></span>
     <span class="crn-t"><b>${esc(x.t)}</b><span class="pvsm">${esc(x.a)} · ${x.ep?'EP':'Album'}</span><span class="crn-b"><button class="pvb xs w" data-act="nradd" data-id="${esc(x.id)}">+ Add</button>${S.music.some(y=>y.id===x.aid)?`<button class="pvb xs" data-act="nrgo" data-id="${esc(x.id)}">Artist</button>`:''}<button class="pvb xs ic" data-act="nrx" data-id="${esc(x.id)}" aria-label="Dismiss ${esc(x.t)}">${ICO.close}</button></span></span></div>`}).join('');

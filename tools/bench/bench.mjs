@@ -838,6 +838,10 @@ async function flows(browser, base) {
     const c0 = await page.evaluate(() => { const x = document.querySelector('.crx'); if (!x) return { crate: false }; const C = [...x.querySelectorAll('.crx-c')];
       const tops = C.slice(0, 3).map(c => Math.round(c.getBoundingClientRect().top)); return { crate: true, n: C.length, front: C.findIndex(c => c.classList.contains('front')), t: x.querySelector('.crx-t b').textContent, peek: tops[0] > tops[1] && tops[1] > tops[2] }; });
     if (process.env.SHOTS && c0.crate) { await page.evaluate(() => document.querySelector('.crx').scrollIntoView({ block: 'center' })); await page.waitForTimeout(500); await page.screenshot({ path: path.join(OUT, 'crate.png') }); }
+    // Shrink-wrap (12.01-o): every record in the crate and the one at the front are still sealed
+    const swr = await page.evaluate(() => ({ crate: document.querySelectorAll('#listenpanel .crx-c').length, wrapped: document.querySelectorAll('#listenpanel .crx-c .pvslv.sw').length, front: !!document.querySelector('#listenpanel .crf .pvslv.sw'),
+      film: (() => { const e = document.querySelector('#listenpanel .crx-c .pvslv.sw'); return e ? getComputedStyle(e, '::before').backgroundImage.includes('gradient') : false; })() }));
+    need('Listen list: records not heard yet are in shrink-wrap (crate and front)', swr.crate > 0 && swr.wrapped === swr.crate && swr.front && swr.film, swr);
     await click('.crx [data-act="crxs"][data-d="1"]', false); await page.waitForTimeout(600);
     const c1 = await page.evaluate(() => { const x = document.querySelector('.crx'); return { i: +x.dataset.i, t: x.querySelector('.crx-t b').textContent, gone: x.querySelectorAll('.crx-c.gone').length, still: !!document.querySelector('#listenpanel') }; });
     const sw = await page.evaluate(async () => { const st = document.querySelector('.crx-st'), r = st.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;

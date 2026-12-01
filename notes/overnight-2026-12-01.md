@@ -46,8 +46,8 @@ Each is one build unless marked. Where an idea needs something the app doesn't h
 - [x] build 2026.12.01-l: History rows (both styles): ↗ grower / ↘ faded when the latest score is ≥1 above/below the first listen's (album page not done: History is where relistens are shown). Flows 117/117. F9. Grower / faded (17): albums whose score went up on relistens get a "grower" tag, down a "faded" one (History rows + album page).
 - [x] build 2026.12.01-m: History "The 10s": every album rated 10, gold frames in a grid, in rating order; stagger in, still with reduced motion. Flows 118/118. F10. Perfect 10 wall (42): every 10 on one wall (History).
 - [x] build 2026.12.01-n: History "The song shelf": up to 12 songs rated 8+ (one per artist+title), best first, as 7-inches (Song of the day's record) on a sideways shelf. Flows 119/119. F11. Song shelf (65): your all-time top songs as 7-inch singles on a shelf (History or Stats).
-- [ ] F12. Taste match + friend overlap (50, 49): % match with each friend and the albums where you disagree most (Friends).
-- [ ] F13. Shrink-wrap (7): Listen list sleeves wear clear shrink-wrap; rating the album tears it off (once).
+- [x] already in the app (no build): a friend's page shows "% taste match" from everything you both rated, the albums you split on most and agree on (pfTaste / accMatch). F12. Taste match + friend overlap (50, 49): % match with each friend and the albums where you disagree most (Friends).
+- [x] build 2026.12.01-o: Listen list crate sleeves and the UP NEXT front sleeve wear a clear film (glare streaks, crinkle edge) via .pvslv.sw::before; the tear-off on rating isn't built (a rated album leaves the list). Flows 120/120. F13. Shrink-wrap (7): Listen list sleeves wear clear shrink-wrap; rating the album tears it off (once).
 - [ ] F14. Ring wear (1): sleeves get a faint worn ring with relistens (3+). Sleeve change → bench.
 - [ ] F15. Album goal (70) + year goal (73): set a pace (a day / N a week) and a yearly target; a ring on This week and a record that fills on History.
 - [ ] F16. Then vs now (19): first vs latest rating of an album, song by song (album Details, relistened albums only).
