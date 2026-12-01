@@ -484,13 +484,22 @@ function personView(pid){
 
 /* ===== DIARY ===== */
 function allWatches(){const a=[];for(const f of films())W(f).forEach((w,i)=>a.push({f,w,i}));a.sort((x,y)=>(y.w.d||'').localeCompare(x.w.d||'')||(y.w.t||0)-(x.w.t||0));return a}
+/* 2026.12.01-zh: THE STUB BOOK. Every film you've rated keeps its ticket stub (its latest rated watch) pasted into a little book,
+   newest first, a few to a page; ‹ › turns the page. A theater trip says ADMIT ONE, a home watch says HOME. Tap a stub to open it. */
+function stubBook(){const best=new Map();for(const x of allWatches()){if(!x.w.r)continue;const b=best.get(x.f);if(!b||(x.w.d||'')>(b.w.d||''))best.set(x.f,x)}
+  const L=[...best.values()].sort((p,q)=>(q.w.d||'').localeCompare(p.w.d||'')||q.w.r-p.w.r);if(!L.length)return '';
+  const per=PHONE()?4:5,pages=Math.ceil(L.length/per),pg=Math.max(0,Math.min(pages-1,U.sbP|0)),on=L.slice(pg*per,pg*per+per),tilt=[-1.6,1.2,-.6,1.8,-1.1];
+  const st=(x,i)=>{const p=palOf(x.f),th=x.w.at==='theater';return `<button type="button" class="tk-s sb-s" data-sc="open" data-id="${x.f.id}" style="--t1:${p[0]};--i:${i};--tl:${tilt[i%5]}deg" aria-label="${esc(x.f.title)}, ${f1(x.w.r)}, ${esc(dS(x.w.d))}"><span class="tk-a"><span class="tk-k">${th?'ADMIT ONE':'HOME'}${x.w.svc?' · '+esc(String(x.w.svc).toUpperCase()):''}</span><b>${esc(x.f.title)}</b><span class="tk-m">${esc(dS(x.w.d))}${x.f.year?' · '+esc(x.f.year):''}</span></span><span class="tk-b"><small>SEAT</small><b>${f1(x.w.r)}</b></span></button>`};
+  return `<div class="pvcard sb${noMotion()?' still':''}" style="--i:1"><div class="pvch"><h3 class="pvh3">Stub book</h3><span class="pvsm">${plural(L.length,'film')} rated · newest first</span></div>
+    <div class="sb-bk"><div class="sb-pg${T.sbTurn?' in '+T.sbTurn:''}" data-p="${pg}">${on.map(st).join('')}<span class="sb-n pvmono">${pg+1}</span></div></div>
+    ${pages>1?`<div class="sb-nav"><button type="button" class="pvb pvg ic" data-sc="sbp" data-d="-1" aria-label="Turn back a page"${pg<=0?' disabled':''}>‹</button><span class="pvmono">PAGE ${pg+1} OF ${pages}</span><button type="button" class="pvb pvg ic" data-sc="sbp" data-d="1" aria-label="Turn the page"${pg>=pages-1?' disabled':''}>›</button></div>`:''}</div>`}
 function diaryView(){
   const A=allWatches(),ys=[...new Set(A.map(x=>(x.w.d||'').slice(0,4)).filter(Boolean))].sort().reverse();
   const y=U.dy&&ys.includes(U.dy)?U.dy:'',L=y?A.filter(x=>(x.w.d||'').startsWith(y)):A;
   const g=new Map();for(const x of L){const k=(x.w.d||'').slice(0,7)||'none';if(!g.has(k))g.set(k,[]);g.get(k).push(x)}
   return `<div class="sc-sec sc-in-up"><div class="sc-sech" style="--i:0"><h2 class="sc-h2">Diary</h2><span class="sc-sub">${plural(L.length,'watch','watches')}. Theater trips are ticket stubs</span><span class="sp"></span>
       <div class="sc-chips"><button type="button" class="pvchip" data-sc="dy" data-v="" aria-pressed="${!y}">All</button>${ys.map(v=>`<button type="button" class="pvchip" data-sc="dy" data-v="${v}" aria-pressed="${y===v}">${v}</button>`).join('')}</div></div>
-    ${L.length?[...g.entries()].map(([k,l],gi)=>{const d=k==='none'?null:dOf(k+'-01');const sc=l.filter(x=>x.w.r);
+    ${stubBook()}${L.length?[...g.entries()].map(([k,l],gi)=>{const d=k==='none'?null:dOf(k+'-01');const sc=l.filter(x=>x.w.r);
       return `<div class="sc-dmon" style="--i:${Math.min(gi+1,8)}"><h3>${d?esc(d.toLocaleDateString([],{month:'long',year:'numeric'})):'No date'}<small>${plural(l.length,'watch','watches')}${sc.length?' · avg '+f1(Math.round(sc.reduce((a,x)=>a+x.w.r,0)/sc.length*10)/10):''}</small></h3>
         <div class="sc-dl">${l.map(({f,w,i})=>{P(f);const dl=delta(f,i);return `<button type="button" class="sc-dr${w.at==='theater'?' th':''}" data-sc="open" data-id="${f.id}" data-w="${i}" data-scp="${f.id}" style="${pv(f)}"><span class="cb"></span><span class="ph">${poster(f,{w:'w92'})}</span><span class="bd"><span class="k">${esc((w.at==='theater'?'THEATER':'HOME')+(w.svc?' · '+w.svc.toUpperCase():''))} · ${i?'WATCH '+(i+1):'FIRST WATCH'}</span><b>${esc(f.title)}</b>${w.rv?`<small>${esc(w.rv)}</small>`:`<small>${esc([f.year,dirNames(f)[0]].filter(Boolean).join(' · '))}</small>`}</span>
           <span class="st"><span>${esc(dK(w.d).replace(/^\w+, /,''))}</span><b>${w.r?f1(w.r):'–'}</b><i class="${dCls(dl)}">${esc(dl||'')}</i></span></button>`}).join('')}</div></div>`}).join('')
@@ -755,6 +764,7 @@ document.addEventListener('click',ev=>{
     case 'season':U.season[id]=+b.dataset.n;uSave();break;
     case 'ep':{const m={...(S.marks[id]||{})};if(m.done){delete m.done;m.r=0;delete m.rd}else m.done=true;S.marks[id]=m;touch();break}
     case 'epx':T.eps[id]=!T.eps[id];break;
+    case 'sbp':{const d=+b.dataset.d;U.sbP=Math.max(0,(U.sbP|0)+d);T.sbTurn=d>0?'fw':'bk';clearTimeout(T._sb);T._sb=setTimeout(()=>{T.sbTurn=null},700);uSave();break}
     case 'epnext':{const m={...(S.marks[id]||{})};m.done=true;m.t=Date.now();S.marks[id]=m;T.nxNew=b.dataset.s;setTimeout(()=>{T.nxNew=null},900);touch();break}
     case 'mr':{const v=+b.dataset.v;setMark(id,rating(id)===v?0:v);touch();if(f&&f.type==='show')stub(f,rating(id));break}
     case 'mrx':setMark(id,0);touch();break;
