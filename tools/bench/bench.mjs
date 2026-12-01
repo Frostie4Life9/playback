@@ -548,52 +548,60 @@ async function flows(browser, base) {
   // the stacked singles (12.01-w): the stack's covers stay square (a class shared with the score line squashed them to a strip, 11.29-n → 12.01-v)
   { const st = await page.evaluate(() => { const s = document.querySelector('.hx .hxstk .hxsc'); if (!s) return { stack: false }; const r = s.getBoundingClientRect(); return { stack: true, w: Math.round(r.width), h: Math.round(r.height) }; });
     if (st.stack) need('artist page: the stacked singles stay square', st.h >= st.w * .9 && st.w >= 60, st); else console.log('  (no stacked singles on this artist page; square-stack check skipped)'); }
+  // History sections (12.01-x): five tabs; only the open one is drawn, Log has the list, the choice is remembered
+  { const hp = await page.evaluate(async () => { const w = () => new Promise(r => setTimeout(r, 700)), out = {}; UI.view = 'history'; UI.hp = 'log'; render(); await w();
+      out.log = { list: !!document.getElementById('hlist'), tabs: document.querySelectorAll('.hpseg button').length, yr: !!document.querySelector('.yr') };
+      document.querySelector('.hpseg [data-v="year"]').click(); await w(); out.year = { list: !!document.getElementById('hlist'), yr: !!document.querySelector('.yr'), on: (document.querySelector('.hpseg [aria-pressed="true"]') || {}).dataset?.v };
+      out.saved = localStorage.getItem(KEY + '_hpane'); document.querySelector('.hpseg [data-v="shelves"]').click(); await w(); out.shelves = { yr: !!document.querySelector('.yr'), t10: !!document.querySelector('.t10') };
+      UI.hp = 'log'; try { localStorage.setItem(KEY + '_hpane', 'log') } catch (e) {} render(); await w(); return out; });
+    if (process.env.SHOTS) for (const pn of ['log', 'year', 'shelves', 'crates', 'insights']) { await page.evaluate(pn => { UI.view = 'history'; UI.hp = pn; render(); scrollTo(0, 0); }, pn); await page.waitForTimeout(1200); await page.screenshot({ path: path.join(OUT, 'hist-' + pn + '.png'), fullPage: true }); }
+    need('History: five section tabs; Log has the list, Year the year cards, the open tab is remembered', hp.log.tabs === 5 && hp.log.list && !hp.log.yr && !hp.year.list && hp.year.yr && hp.year.on === 'year' && hp.saved === 'year' && !hp.shelves.yr, hp); }
   // Year in records (-l): History presses the year into a record (10 grooves, the year on its label) with top albums that open, top songs and the artist of the year
-  { const y = await page.evaluate(async () => { UI.view = 'history'; UI.hAnim = true; render(); await new Promise(r => setTimeout(r, 1600)); const c = document.querySelector('.yr');
+  { const y = await page.evaluate(async () => { UI.view = 'history'; UI.hp = 'year'; UI.hAnim = true; render(); await new Promise(r => setTimeout(r, 1600)); const c = document.querySelector('.yr');
       if (!c) return { card: false }; const top = c.querySelector('.yr-a'), H = c.getBoundingClientRect(); return { card: true, grooves: c.querySelectorAll('.yr-g').length, year: (c.querySelector('.yr-y') || {}).textContent, albums: c.querySelectorAll('.yr-a').length,
         songs: c.querySelectorAll('.yr-s li').length, artist: !!c.querySelector('.yr-t b'), gid: top ? top.dataset.g : '', fits: Math.round(H.right) <= innerWidth + 1, moving: document.getAnimations().filter(a => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('.yr') && a.effect.getTiming().iterations === Infinity).length }; });
-    if (process.env.SHOTS && y.card) { await page.evaluate(() => document.querySelector('.yr').scrollIntoView({ block: 'center' })); await page.waitForTimeout(1800); await page.locator('.yr').screenshot({ path: path.join(OUT, 'yir-phone.png') }); }
+    if (process.env.SHOTS && y.card) { await page.evaluate(() => document.querySelector('.yr').scrollIntoView({ block: 'center' })); await page.waitForTimeout(1800); await page.locator('.yr').first().screenshot({ path: path.join(OUT, 'yir-phone.png') }); }
     need('History: the year pressed into a record, with top albums, songs and artist', y.card && y.grooves === 10 && /^\d{4}$/.test(y.year || '') && y.albums >= 2 && y.songs >= 1 && y.artist && y.fits && !y.moving, y);
     if (y.gid) { await click(`.yr-a[data-g="${y.gid}"]`); await page.waitForTimeout(1500);
       need('Year in records: a top album opens', await page.evaluate(g => !UI.view && !!(UI.alb && String(UI.alb.g) === g), y.gid)); await close(); } }
   // Heavy rotation (12.01-k): an album with 3 listens leads History's Heavy rotation with ↻ 3
   { const hv = await page.evaluate(async () => { const g = S.music[0].groups[2], k = S.marks[g.id] ? { ...S.marks[g.id] } : null, t = todayISO();
       S.marks[g.id] = { ...(S.marks[g.id] || {}), r: 8, rd: '2026-01-05', ls: [{ d: '2025-06-01', r: 7, s: {} }, { d: '2025-11-01', r: 7.5, s: {} }, { d: '2026-01-05', r: 8, s: {} }] }; touch();
-      UI.view = 'history'; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.hv'), f = c && c.querySelector('.hv-i');
+      UI.view = 'history'; UI.hp = 'shelves'; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.hv'), f = c && c.querySelector('.hv-i');
       const out = { card: !!c, first: f && f.dataset.g, count: f && f.querySelector('.otd-y i').textContent };
       if (k) S.marks[g.id] = k; else delete S.marks[g.id]; touch(); render(); return out; });
     need('History: Heavy rotation leads with the most-listened album and its count', hv.card && hv.first === 'a0g2' && /3$/.test(hv.count || ''), hv); }
   // Grower / faded (12.01-l): first listen 6, latest 8 = a grower chip on its History row
   { const gw = await page.evaluate(async () => { const g = S.music[0].groups[2], k = S.marks[g.id] ? { ...S.marks[g.id] } : null;
-      S.marks[g.id] = { ...(S.marks[g.id] || {}), r: 8, rd: '2026-01-05', ls: [{ d: '2025-06-01', r: 6, s: {} }, { d: '2026-01-05', r: 8, s: {} }] }; touch(); UI.view = 'history'; UI.hk = 'all'; render(); await new Promise(r => setTimeout(r, 900));
+      S.marks[g.id] = { ...(S.marks[g.id] || {}), r: 8, rd: '2026-01-05', ls: [{ d: '2025-06-01', r: 6, s: {} }, { d: '2026-01-05', r: 8, s: {} }] }; touch(); UI.view = 'history'; UI.hp = 'log'; UI.hk = 'all'; render(); await new Promise(r => setTimeout(r, 900));
       const c = document.querySelector('.hgw.grower'); const out = { chip: !!c, txt: c && c.textContent }; if (k) S.marks[g.id] = k; else delete S.marks[g.id]; touch(); render(); return out; });
     need('History: an album up 2 points since its first listen is marked grower', gw.chip, gw); }
   // The 10s (12.01-m): an album rated 10 hangs on History's wall of 10s
   { const t = await page.evaluate(async () => { const g = S.music[0].groups[3], k = S.marks[g.id] ? { ...S.marks[g.id] } : null; S.marks[g.id] = { ...(S.marks[g.id] || {}), r: 10, rd: '2026-02-02' }; touch();
-      UI.view = 'history'; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.t10'), ids = c ? [...c.querySelectorAll('.t10-i')].map(b => b.dataset.g) : [];
+      UI.view = 'history'; UI.hp = 'shelves'; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.t10'), ids = c ? [...c.querySelectorAll('.t10-i')].map(b => b.dataset.g) : [];
       const W = c && c.getBoundingClientRect(); if (k) S.marks[g.id] = k; else delete S.marks[g.id]; touch(); render(); return { card: !!c, ids, fits: !!W && Math.round(W.right) <= innerWidth + 1 }; });
     need('History: an album rated 10 hangs on The 10s wall', t.card && t.ids.includes('a0g3') && t.fits, t); }
   // The song shelf (12.01-n): History shows the top-rated songs as 7-inches, best first
-  { const ss = await page.evaluate(async () => { UI.view = 'history'; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.ss'); if (!c) return { card: false };
+  { const ss = await page.evaluate(async () => { UI.view = 'history'; UI.hp = 'shelves'; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.ss'); if (!c) return { card: false };
       const sc = [...c.querySelectorAll('.wk-7r i')].map(x => parseFloat(x.textContent)); return { card: true, n: sc.length, sorted: sc.every((v, i) => !i || v <= sc[i - 1]), min: Math.min(...sc) }; });
     need('History: The song shelf shows your top songs (8+) best first', ss.card && ss.n >= 3 && ss.sorted && ss.min >= 8, ss); }
   // Year goal (12.01-q): tapping 50 on History sets the year's goal; a record with 12 grooves shows N OF 50
-  { await page.evaluate(() => { UI.view = 'history'; render(); }); await page.waitForTimeout(800); await click('.gly [data-act="goalset"][data-v="50"]', false); await page.waitForTimeout(700);
+  { await page.evaluate(() => { UI.view = 'history'; UI.hp = 'year'; render(); }); await page.waitForTimeout(800); await click('.gly [data-act="goalset"][data-v="50"]', false); await page.waitForTimeout(700);
     const gy = await page.evaluate(() => { const c = document.querySelector('.gly'); const out = { set: (S.goals || {}).yr, grooves: c ? c.querySelectorAll('.gl-rec g circle').length : 0, of: c && [...c.querySelectorAll('.gl-rec text')].map(t => t.textContent).join(' ') }; delete S.goals; touch(); render(); return out; });
     need('History: a year goal of 50 shows a record filling toward it', gy.set === 50 && gy.grooves === 12 && /OF 50/.test(gy.of || ''), gy); }
   // Your scores, looked at (12.01-s): History shows insight tiles that fit the phone and don't throw
-  { const ins = await page.evaluate(async () => { const ks = []; S.music.slice(0, 3).forEach((a, ai) => a.groups.forEach((g, i) => { ks.push([g.id, S.marks[g.id] ? { ...S.marks[g.id] } : null]); S.marks[g.id] = { ...(S.marks[g.id] || {}), r: [6, 8, 7.5, 9, 5, 8.5, 7, 6.5][(i + ai) % 8], rd: (2025 + (i % 2)) + '-0' + (i % 9 + 1) + '-1' + (i % 9) }; })); window.__insk = ks; touch(); UI.view = 'history'; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.ins'); if (!c) return { card: false, every: rhAll(true).filter(e => !e.sg && e.r).length };
+  { const ins = await page.evaluate(async () => { const ks = []; S.music.slice(0, 3).forEach((a, ai) => a.groups.forEach((g, i) => { ks.push([g.id, S.marks[g.id] ? { ...S.marks[g.id] } : null]); S.marks[g.id] = { ...(S.marks[g.id] || {}), r: [6, 8, 7.5, 9, 5, 8.5, 7, 6.5][(i + ai) % 8], rd: (2025 + (i % 2)) + '-0' + (i % 9 + 1) + '-1' + (i % 9) }; })); window.__insk = ks; touch(); UI.view = 'history'; UI.hp = 'insights'; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.ins'); if (!c) return { card: false, every: rhAll(true).filter(e => !e.sg && e.r).length };
       const W = c.getBoundingClientRect(); return { card: true, tiles: [...c.querySelectorAll('.ins-t .pvlab')].map(x => x.textContent), fits: Math.round(W.right) <= innerWidth + 1, side: document.documentElement.scrollWidth <= innerWidth + 1 }; });
     need('History: Your scores, looked at shows insight tiles that fit', ins.card && ins.tiles.length >= 2 && ins.fits && ins.side, ins);
     await page.evaluate(() => { for (const [id, m] of window.__insk || []) { if (m) S.marks[id] = m; else delete S.marks[id]; } touch(); render(); }); }
   // Crate dig (12.01-v): with an artist averaging 8 over 2 albums, their unrated albums stand in History's Crate dig, sealed
   { const dg = await page.evaluate(async () => { const a = S.music[0], k = a.groups.map(g => [g.id, S.marks[g.id] ? { ...S.marks[g.id] } : null]);
       a.groups.forEach((g, i) => { if (i < 2) S.marks[g.id] = { ...(S.marks[g.id] || {}), r: 8, rd: '2026-01-0' + (i + 1) }; else { const m = { ...(S.marks[g.id] || {}) }; delete m.r; S.marks[g.id] = m; } }); touch();
-      UI.view = 'history'; UI.dgI = 0; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.dig'); const out = c ? { card: true, n: c.querySelectorAll('.crx-c').length, sealed: c.querySelectorAll('.crx-c .pvslv.sw').length, want: a.groups.filter((g, i) => i >= 2 && (g.kind === 'Studio album' || g.kind === 'EP')).length } : { card: false };
+      UI.view = 'history'; UI.hp = 'crates'; UI.dgI = 0; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.dig'); const out = c ? { card: true, n: c.querySelectorAll('.crx-c').length, sealed: c.querySelectorAll('.crx-c .pvslv.sw').length, want: a.groups.filter((g, i) => i >= 2 && (g.kind === 'Studio album' || g.kind === 'EP')).length } : { card: false };
       for (const [id, m] of k) { if (m) S.marks[id] = m; else delete S.marks[id]; } touch(); render(); return out; });
     need('History: Crate dig holds the unrated albums of an artist you rate highly, still sealed', dg.card && dg.n === dg.want && dg.sealed === dg.n, dg); }
   // Month in records (12.01-d): History presses a month into a record; ‹ walks to an earlier rated month; Share hands the share sheet a PNG
-  { const m = await page.evaluate(async () => { UI.view = 'history'; UI.hMo = ''; render(); await new Promise(r => setTimeout(r, 1200)); const c = document.querySelector('.mir'); if (!c) return { card: false };
+  { const m = await page.evaluate(async () => { UI.view = 'history'; UI.hp = 'year'; UI.hMo = ''; render(); await new Promise(r => setTimeout(r, 1200)); const c = document.querySelector('.mir'); if (!c) return { card: false };
       const h0 = c.querySelector('h3').textContent, g = c.querySelectorAll('.yr-g').length, al = c.querySelectorAll('.yr-a').length, H = c.getBoundingClientRect(), ms = hMoList(rhAll(true));
       const pb = c.querySelector('[data-act="hmo"][aria-label="Earlier month"]'); let h1 = h0; if (pb && !pb.disabled) { pb.click(); await new Promise(r => setTimeout(r, 700)); h1 = document.querySelector('.mir h3').textContent; }
       let got = null; const os = navigator.share, oc = navigator.canShare; navigator.canShare = () => true; navigator.share = d => { got = d; return Promise.resolve(); };
@@ -602,7 +610,7 @@ async function flows(browser, base) {
     need('History: Month in records presses a month into a record with its top albums, and ‹ walks to an earlier month', m.card && /in records$/.test(m.h0) && m.g === 10 && m.al >= 1 && m.fits && (m.months < 2 || m.h1 !== m.h0), m);
     need('Month in records: Share makes a PNG picture', !!m.file && /^image\/png \d{4,}/.test(m.file), m); }
   // Spin something (-o): from History, deals a high-rated album you haven't come back to; Another deals a different one; Open it opens it
-  { await page.evaluate(() => { UI.view = 'history'; UI.spin = null; render(); }); await page.waitForTimeout(700); const there = await click('.pvset-sb [data-act="hspin"]', false); await page.waitForTimeout(900);
+  { await page.evaluate(() => { UI.view = 'history'; UI.hp = 'log'; UI.spin = null; render(); }); await page.waitForTimeout(700); const there = await click('.pvset-sb [data-act="hspin"]', false); await page.waitForTimeout(900);
     const sp = await page.evaluate(() => { const c = document.querySelector('.spn'); if (!c || !UI.spin) return { card: false }; const e = rhAll(false).find(x => String(x.id) === UI.spin.id);
       return { card: true, id: UI.spin.id, r: e ? e.r : 0, title: (c.querySelector('.spn-t>b') || {}).textContent, pool: spinPool().length, sideScroll: document.scrollingElement.scrollWidth - innerWidth }; });
     if (process.env.SHOTS && sp.card) { await page.locator('.spn').screenshot({ path: path.join(OUT, 'spin-phone.png') }); }
@@ -611,7 +619,7 @@ async function flows(browser, base) {
     if (sp.card) { const g = await page.evaluate(() => document.querySelector('.spn [data-act="hgo"]').dataset.g); await click('.spn [data-act="hgo"]'); await page.waitForTimeout(1500);
       need('Spin something: Open it opens the album', await page.evaluate(g => !UI.view && !!(UI.alb && String(UI.alb.g) === g), g)); await close(); } }
   // Listening calendar (-p): History shows the month as a calendar with a little record on each day you logged something; tapping a day lists it, an album there opens; the arrows walk months
-  { await page.evaluate(() => { UI.view = 'history'; UI.lcM = ''; UI.lcD = ''; UI.hAnim = true; render(); }); await page.waitForTimeout(1400);
+  { await page.evaluate(() => { UI.view = 'history'; UI.hp = 'year'; UI.lcM = ''; UI.lcD = ''; UI.hAnim = true; render(); }); await page.waitForTimeout(1400);
     const lc = await page.evaluate(() => { const c = document.querySelector('.lc'); if (!c) return { card: false }; const D = lcDays(rhAll(true)), M = c.querySelector('.lc-g').dataset.m, want = Object.keys(D).filter(k => k.startsWith(M)).length, H = c.getBoundingClientRect();
       const r = c.querySelector('.lc-d.on'); return { card: true, M, recs: c.querySelectorAll('.lc-d.on .lc-r').length, want, cells: c.querySelectorAll('.lc-d').length, day: r ? r.dataset.v : '', n: r ? D[r.dataset.v].length : 0, fits: Math.round(H.right) <= innerWidth + 1, sideScroll: document.scrollingElement.scrollWidth - innerWidth,
         moving: document.getAnimations().filter(a => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('.lc') && a.effect.getTiming().iterations === Infinity).length }; });
@@ -622,7 +630,7 @@ async function flows(browser, base) {
       if (process.env.SHOTS && sel) await page.locator('.lc').screenshot({ path: path.join(OUT, 'cal-day.png') });
       need('Listening calendar: tapping a day lists what you logged', sel && sel.items === lc.n, { sel, n: lc.n });
       if (sel && sel.g) { await click(`.lc-sel [data-act="hgo"][data-g="${sel.g}"]`); await page.waitForTimeout(1500); need('Listening calendar: an album from a day opens', await page.evaluate(g => !UI.view && !!(UI.alb && String(UI.alb.g) === g), sel.g)); await close(); } }
-    await page.evaluate(() => { UI.view = 'history'; render(); }); await page.waitForTimeout(600);
+    await page.evaluate(() => { UI.view = 'history'; UI.hp = 'year'; render(); }); await page.waitForTimeout(600);
     const pv = await page.evaluate(() => { const b = document.querySelector('.lc [data-act="lcm"][aria-label="Previous month"]'); return b && !b.disabled ? b.dataset.v : ''; });
     if (pv) { await click('.lc [data-act="lcm"][aria-label="Previous month"]'); await page.waitForTimeout(800); need('Listening calendar: the arrow walks to the previous month', await page.evaluate(v => (document.querySelector('.lc-g') || { dataset: {} }).dataset.m === v, pv), pv); } }
   // Liner notes (-q): inside an open album, + Add a liner note, type a line, Save: it's printed on the inside card with no full redraw, and it's still there after close/reopen
@@ -678,7 +686,7 @@ async function flows(browser, base) {
       return { can: true, chips: c, mark: (S.marks[g.id] || {}).tg || [], full }; });
     need('Mood tags: stamped in an open album (a starter tag and your own), printed on the card, without a full redraw', can && tg.chips.join('|') === 'late night|sunday morning' && tg.mark.join('|') === 'late night|sunday morning' && tg.full === 0, tg);
     await close(); await page.waitForTimeout(300);
-    const cr = await page.evaluate(async () => { UI.view = 'history'; UI.tgC = 'late night'; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.htg'); if (!c) return { card: false };
+    const cr = await page.evaluate(async () => { UI.view = 'history'; UI.hp = 'crates'; UI.tgC = 'late night'; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.htg'); if (!c) return { card: false };
       const f = c.querySelector('.crx-c.front .crx-b'); return { card: true, tags: [...c.querySelectorAll('.htg-t .tgc')].map(x => x.textContent.replace(/\s*\d+$/, '')), front: f && f.dataset.g, n: c.querySelectorAll('.crx-c').length }; });
     need('Mood tags: History\'s Your crates holds the tagged album in its crate', cr.card && cr.tags.includes('late night') && cr.tags.includes('sunday morning') && cr.front === 'a0g6' && cr.n === 1, cr);
     if (cr.front) { await click('.htg .crx-c.front .crx-b'); await page.waitForTimeout(1500); need('Mood tags: the crate\'s front sleeve opens its album', await page.evaluate(() => !UI.view && !!(UI.alb && String(UI.alb.g) === 'a0g6'))); await close(); }
@@ -724,19 +732,19 @@ async function flows(browser, base) {
   { const fw = await page.evaluate(async () => { window.__acc2 = { token: ACC.token, me: ACC.me, rows: FEED.rows, at: FEED.at };
       const d = n => { const t = new Date(); t.setDate(t.getDate() - n); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
       ACC.token = 'bench'; ACC.me = { uid: 'me', name: 'Me' }; FEED.rows = [{ uid: 'f1', name: 'Mia', n: 'Blue Album', a: 'Weezer', r: 8.5, d: d(1), kind: 'a', k: 'ta:x|blue album' }, { uid: 'f2', name: 'Sam', n: 'Red', a: 'Taylor', r: 7, d: d(3), kind: 'a', k: 'ta:y|red' }, { uid: 'f1', name: 'Mia', n: 'Old One', a: 'Z', r: 9, d: d(20), kind: 'a', k: 'ta:z|old' }]; FEED.at = Date.now();
-      UI.view = 'history'; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.hfw'); if (!c) return { card: false };
+      UI.view = 'history'; UI.hp = 'log'; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.hfw'); if (!c) return { card: false };
       return { card: true, rows: [...c.querySelectorAll('.hfw-r')].map(r => r.querySelector('.hfw-t b').textContent + ' ' + r.querySelector('em').textContent), sub: c.querySelector('.pvsm').textContent }; });
     if (process.env.SHOTS && fw.card) await page.locator('.hfw').screenshot({ path: path.join(OUT, 'friends-week.png') });
     await page.evaluate(() => { ACC.token = __acc2.token; ACC.me = __acc2.me; FEED.rows = __acc2.rows; FEED.at = __acc2.at; UI.view = null; render(); }); await page.waitForTimeout(600);
     need('Friends this week: History lists friends\' ratings from the last seven days, newest first, with scores', fw.card && fw.rows.join('|') === 'Blue Album 8.5|Red 7' && /2 friends/.test(fw.sub), fw); }
   // History relisten change (11.30-s): a relistened album's row shows "7 → 8.5"
   { const hr = await page.evaluate(async () => { const g = S.music[0].groups[5]; window.__hrm = S.marks[g.id] ? JSON.parse(JSON.stringify(S.marks[g.id])) : null; const t = todayISO();
-      S.marks[g.id] = { ...(S.marks[g.id] || {}), r: 8.5, rd: t, ls: [{ d: '2026-02-02', r: 7, s: {} }, { d: t, r: 8.5, s: {} }] }; touch(); UI.view = 'history'; UI.hk = 'all'; render(); await new Promise(r => setTimeout(r, 900));
+      S.marks[g.id] = { ...(S.marks[g.id] || {}), r: 8.5, rd: t, ls: [{ d: '2026-02-02', r: 7, s: {} }, { d: t, r: 8.5, s: {} }] }; touch(); UI.view = 'history'; UI.hp = 'log'; UI.hk = 'all'; render(); await new Promise(r => setTimeout(r, 900));
       const rows = [...document.querySelectorAll('.hth')].map(x => x.textContent.replace(/\s+/g, ' ').trim()); return { gid: g.id, rows, up: !!document.querySelector('.hth.up') }; });
     need('History: a relistened album shows how its score moved ("7 → 8.5")', hr.rows.some(t => /7 ?→ ?(8\.5)?/.test(t)) && hr.up, hr);
     await page.evaluate(id => { if (__hrm) S.marks[id] = __hrm; else delete S.marks[id]; touch(); UI.view = null; render(); }, hr.gid); await page.waitForTimeout(500); }
   // Compare two albums (-m): from History, two rated albums side by side with their groove maps and the songs head to head; either side can be changed; a record opens its album
-  { await page.evaluate(() => { UI.view = 'history'; render(); }); await page.waitForTimeout(700); const there = await click('[data-act="view"][data-v="compare"]', false); await page.waitForTimeout(1400);
+  { await page.evaluate(() => { UI.view = 'history'; UI.hp = 'log'; render(); }); await page.waitForTimeout(700); const there = await click('[data-act="view"][data-v="compare"]', false); await page.waitForTimeout(1400);
     const c = await page.evaluate(() => { const s = document.querySelector('.pvcmp'); if (!s) return { view: false };
       return { view: true, sides: s.querySelectorAll('.cm-s').length, grooves: [...s.querySelectorAll('.cm-rec')].map(r => r.querySelectorAll('.cm-g').length), rows: s.querySelectorAll('.cm-list li').length,
         a: (s.querySelector('#cmpa') || {}).value, b: (s.querySelector('#cmpb') || {}).value, sideScroll: document.scrollingElement.scrollWidth - innerWidth }; });
@@ -750,7 +758,7 @@ async function flows(browser, base) {
   // On this day: an album rated on today's date last year shows on History, and opens from there
   { const r = await page.evaluate(async () => { const g = S.music[0].groups[3], d = new Date(); d.setFullYear(d.getFullYear() - 1);
       const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-      S.marks[g.id] = Object.assign({}, S.marks[g.id], { r: 9, rd: k }); UI.view = 'history'; render(); await new Promise(r => setTimeout(r, 900));
+      S.marks[g.id] = Object.assign({}, S.marks[g.id], { r: 9, rd: k }); UI.view = 'history'; UI.hp = 'log'; render(); await new Promise(r => setTimeout(r, 900));
       const b = document.querySelector('.otd-i[data-g="' + g.id + '"]'); return { shown: !!b, gid: String(g.id) }; });
     need('On this day shows last year\'s rating on History', r.shown, r);
     if (r.shown) { await click(`.otd-i[data-g="${r.gid}"]`); await page.waitForTimeout(1500);

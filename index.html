@@ -4036,6 +4036,10 @@ html.lite .pvdg{background:rgb(10 12 12 / .55)}
 .pvpill{display:inline-flex;align-items:center;justify-content:center;font:700 14px var(--mono);padding:4px 10px;border-radius:999px;box-shadow:0 0 0 1px rgb(255 255 255 / .22) inset;white-space:nowrap;background:var(--c,rgb(255 255 255 / .16));color:var(--ci,#fff)}
 .pvpill.l{font-size:22px;padding:7px 15px}
 .pvpill.xl{font:900 30px Archivo,var(--display);padding:9px 18px}
+.hpseg{display:flex;flex:1 1 100%;width:100%;margin:6px 0 -14px;box-sizing:border-box}.hpseg button{flex:1 1 0;justify-content:center;padding:0 6px}   /* 2026.12.01-x: History's five sections */
+@media (max-width:520px){.hpseg{overflow:visible}.hpseg button{flex:1 1 0;padding:0 4px;font-size:13.5px}}
+.hpc{flex:1 1 100%;min-width:0;display:flex;flex-wrap:wrap;gap:inherit;align-items:stretch}.hpc:empty{display:none}.hpe{margin:22px 4px;color:rgb(255 255 255 / .7);font:500 15px/1.5 var(--body)}
+@media (prefers-reduced-motion:no-preference){.pvhist:not(.pvnoanim) .hpc>*{animation:hpIn .42s cubic-bezier(.2,.8,.2,1) backwards}.pvhist:not(.pvnoanim) .hpc>:nth-child(2){animation-delay:.06s}.pvhist:not(.pvnoanim) .hpc>:nth-child(n+3){animation-delay:.12s}@keyframes hpIn{from{opacity:0;transform:translateY(14px)}}}
 .pvsegs{display:flex;gap:3px}
 .pvsegs i{flex:1;height:6px;border-radius:3px;background:rgb(255 255 255 / .2);overflow:hidden;display:block}
 .pvsegs i u{display:block;height:100%;width:var(--f,0%);background:var(--c,#fff);border-radius:3px}
@@ -5375,6 +5379,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-x', note:'History is split into five tabs under its header (Log, Year, Shelves, Crates, Insights), so each is a short scroll and History opens quicker. Log has your rated albums; it remembers the tab you were on.'},
   {v:'2026.12.01-w', note:'Artist page: stacked singles are square covers again (they had been squashed into a thin strip).'},
   {v:'2026.12.01-v', note:'History: Crate dig. Albums and EPs you haven\'t rated yet by the artists you rate highest, still in shrink-wrap, in a crate you flip through (swipe, ‹ ›, Shuffle). Tap the front one to open it.'},
   {v:'2026.12.01-u', note:'Settings: Blind rerating. Turn it on and, when you rate an album you\'ve heard before, your last score stays hidden on the rating card until you\'ve picked the new one, then the change shows.'},
@@ -9836,8 +9841,11 @@ function hFriends(){if(!accOn())return '';if(!FEED.loading&&Date.now()-FEED.at>6
   const who=new Set(L.map(x=>x.uid)).size;
   return `<div class="pvcard hfw pvrise" style="--d:3"><div class="pvch"><h3 class="pvh3">Friends this week</h3><span class="pvsm">${L.length} rating${L.length===1?'':'s'} from ${who} friend${who===1?'':'s'}</span></div>
     <div class="hfw-l">${L.map((x,i)=>{const w=accWho(x),u=accCover(x);return `<button type="button" class="hfw-r" data-act="fdopen" data-u="${esc(x.uid)}" data-key="${esc(accPk(x))}" data-kind="${x.kind==='a'?'a':'s'}" style="--i:${i}"><span class="hfw-cv" style="--c:${accHue(x.n)}"><b aria-hidden="true">${accIni(x.n)}</b>${u?`<img src="${esc(u)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}<i class="fav${accPicOf(w)?' pic':''}" style="--h:${accHueOf(w)}" aria-hidden="true">${accFace(w)}</i></span><span class="hfw-t"><b>${esc(x.n||'Untitled')}</b><small>${esc(x.name)} · ${esc([accArtText(x),fmtRd(String(x.d).slice(0,10))].filter(Boolean).join(' · '))}</small></span><em>${fmt(x.r)}</em></button>`}).join('')}</div></div>`}
+/* 2026.12.01-x: History in five sections (Log, Year, Shelves, Crates, Insights); only the open one is drawn. Remembered on this device. */
+const HPANES=[['log','Log'],['year','Year'],['shelves','Shelves'],['crates','Crates'],['insights','Insights']];
+function hPane(){if(!UI.hp){let v='';try{v=localStorage.getItem(KEY+'_hpane')||''}catch(e){}UI.hp=HPANES.some(x=>x[0]===v)?v:'log'}return UI.hp}
 function historyView(){
-  const anim=UI.hAnim||PVIN;UI.hAnim=false;
+  const anim=UI.hAnim||PVIN;UI.hAnim=false;const hp=hPane();
   const every=rhAll(true),all=every.filter(e=>!e.sg),sgs=every.filter(e=>e.sg),und=all.filter(e=>!e.d).length,avg=all.length?all.reduce((t,e)=>t+e.r,0)/all.length:0;
   const newest=every.filter(e=>e.d).sort((x,y)=>x.d<y.d?1:-1),nm=newest.length?newest[0].d.slice(0,7):'',cols=[...new Set(newest.filter(e=>e.d.slice(0,7)===nm).map(pvECol))];
   const line=[all.length+' rated',all.length?'Average '+avg.toFixed(1):'',sgs.length?sgs.length+' single'+(sgs.length===1?'':'s'):'',und?und+' with no day yet':''].filter(Boolean).join(' · ');
@@ -9845,11 +9853,11 @@ function historyView(){
   return `<section class="pv pvhist${anim?'':' pvnoanim'}" aria-labelledby="hist-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><span class="pvk">${sgs.length?'Albums &amp; singles you rated':'Albums you rated'}</span><h2 id="hist-h" class="pvh">History</h2><p class="pvsub">${esc(line)}</p>
       <div class="pvset-sb">${und?`<button class="pvb pvg" data-act="hsort" data-v="none">+ Add the ${und} missing day${und===1?'':'s'}</button>`:''}<button class="pvb pvg" data-act="hspin">◎ Spin something</button><button class="pvb pvg" data-act="view" data-v="compare">⇆ Compare two albums</button><button class="pvb pvg" data-act="expalbums">↓ Export CSV</button></div></div>
-      ${hSpin()}${hYear(every)}${hCal(every)}${hYir(every)}${hGoalYr(every)}${hMir(every)}${hInsights(every)}${hTags(every)}${hDig(every)}${hTens(every)}${hSongs()}${hHeavy(every)}${hOnDay(every)}${hFriends()}</div>
-    <div class="htools pvrise" style="--d:3"><label class="pvin pvg htq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="pvsr">Search rated albums</span><input id="hq" type="search" autocomplete="off" placeholder="Search albums &amp; artists" value="${esc(UI.hq||'')}"></label>
+      ${hSpin()}${pvSeg('hpane',hp,HPANES,'History sections',false).replace('class="pvseg','class="pvseg hpseg')}<div class="hpc" data-p="${hp}">${hp==='year'?hYear(every)+hCal(every)+hYir(every)+hGoalYr(every)+hMir(every):hp==='shelves'?hTens(every)+hSongs()+hHeavy(every):hp==='crates'?hTags(every)+hDig(every):hp==='insights'?(hInsights(every)||'<p class="hpe">Rate a few more albums and your scores get looked at here.</p>'):hOnDay(every)+hFriends()}</div></div>
+    ${hp!=='log'?'':`<div class="htools pvrise" style="--d:3"><label class="pvin pvg htq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="pvsr">Search rated albums</span><input id="hq" type="search" autocomplete="off" placeholder="Search albums &amp; artists" value="${esc(UI.hq||'')}"></label>
       ${pvSeg('hkind',UI.hk,kinds,'Show',false)}
       <label class="pvb pvg hsel"><span class="pvsr">Sort</span><select id="hsortsel" aria-label="Sort">${[['new','Newest'],['old','Oldest'],['high','Highest'],['none','No day first']].map(([v,t])=>`<option value="${v}"${UI.hs===v?' selected':''}>${t}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></label></div>
-    <div id="hlist">${historyList(anim)}</div>
+    <div id="hlist">${historyList(anim)}</div>`}
   </section>`;
 }
 function hRedraw(){const el=document.getElementById('hlist');if(el){el.innerHTML=historyList(false);hWatch()}}
@@ -16535,7 +16543,9 @@ document.addEventListener('click',ev=>{
   else if(act==='spcopy'){const t=SP_REDIRECT;if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>{SPX.copied=true;render()},()=>{});return}
   else if(act==='rdimp'){rdRun();return}
   else if(stAct(act,b)){}
-  else if(act==='hsort'){UI.hs=b.dataset.v;UI.hAnim=true}
+  else if(act==='hsort'){UI.hs=b.dataset.v;UI.hAnim=true;if(b.closest('.pvset-sb'))UI.hp='log'}
+  else if(act==='hpane'){const v=b.dataset.v;if(v!==UI.hp){UI.hp=v;try{localStorage.setItem(KEY+'_hpane',v)}catch(e){}UI.hAnim=true;
+    const sg=document.querySelector('.hpseg'),y=sg?sg.getBoundingClientRect().top:0;if(y<0)requestAnimationFrame(()=>{const s2=document.querySelector('.hpseg');if(s2)window.scrollTo({top:Math.max(0,scrollY+s2.getBoundingClientRect().top-70)})})}}
   else if(act==='lsnew'){const g=lsGrp(b.dataset.g);if(g)lsNew(g)}
   else if(act==='lsgo'){const g=lsGrp(b.dataset.g);if(g)lsGo(g,+b.dataset.k)}
   else if(act==='lsrm'){const g=lsGrp(b.dataset.g),k=b.dataset.g+'|ls';if(g){if(UI.armed===k){UI.armed=null;lsRemove(g)}else UI.armed=k}}
