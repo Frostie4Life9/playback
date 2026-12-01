@@ -579,8 +579,11 @@ async function flows(browser, base) {
   // The 10s (12.01-m): an album rated 10 hangs on History's wall of 10s
   { const t = await page.evaluate(async () => { const g = S.music[0].groups[3], k = S.marks[g.id] ? { ...S.marks[g.id] } : null; S.marks[g.id] = { ...(S.marks[g.id] || {}), r: 10, rd: '2026-02-02' }; touch();
       UI.view = 'history'; UI.hp = 'shelves'; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.t10'), ids = c ? [...c.querySelectorAll('.t10-i')].map(b => b.dataset.g) : [];
-      const W = c && c.getBoundingClientRect(); if (k) S.marks[g.id] = k; else delete S.marks[g.id]; touch(); render(); return { card: !!c, ids, fits: !!W && Math.round(W.right) <= innerWidth + 1 }; });
-    need('History: an album rated 10 hangs on The 10s wall', t.card && t.ids.includes('a0g3') && t.fits, t); }
+      const W = c && c.getBoundingClientRect(), it = c && c.querySelector('.t10-i'), d = it && it.querySelector('.t10-d'), sl = it && it.querySelector('.pvslv'), D = d && d.getBoundingClientRect(), L = sl && sl.getBoundingClientRect(); const disc = !!(D && L && D.right > L.right + 8 && !!it.querySelector('.t10-k')); if (k) S.marks[g.id] = k; else delete S.marks[g.id]; touch(); render(); return { card: !!c, ids, disc, fits: !!W && Math.round(W.right) <= innerWidth + 1 }; });
+    need('History: an album rated 10 hangs on The 10s wall, a jacket with its picture disc out to the right', t.card && t.ids.includes('a0g3') && t.fits && t.disc, t); 
+    if (process.env.SHOTS) { await page.evaluate(() => { window.__t10k = S.music[0].groups.slice(0, 3).map(g => [g.id, S.marks[g.id] ? { ...S.marks[g.id] } : null]); for (const [id] of window.__t10k) S.marks[id] = { ...(S.marks[id] || {}), r: 10, rd: '2026-03-0' + (1 + window.__t10k.findIndex(x => x[0] === id)) }; touch(); UI.view = 'history'; UI.hp = 'shelves'; UI.hAnim = true; render(); });
+      await page.waitForTimeout(2200); await page.locator('.t10').screenshot({ path: path.join(OUT, 'tens.png') });
+      await page.evaluate(() => { for (const [id, k] of window.__t10k) { if (k) S.marks[id] = k; else delete S.marks[id]; } touch(); render(); }); } }
   // The song shelf (12.01-n): History shows the top-rated songs as 7-inches, best first
   { const ss = await page.evaluate(async () => { UI.view = 'history'; UI.hp = 'shelves'; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.ss'); if (!c) return { card: false };
       const sc = [...c.querySelectorAll('.wk-7r i')].map(x => parseFloat(x.textContent)); return { card: true, n: sc.length, sorted: sc.every((v, i) => !i || v <= sc[i - 1]), min: Math.min(...sc) }; });

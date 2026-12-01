@@ -4203,8 +4203,15 @@ html.lite .pvdg{background:rgb(10 12 12 / .55)}
 .t10-w{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:16px 14px}
 .t10-i{display:flex;flex-direction:column;gap:5px;border:0;background:none;padding:0;color:inherit;text-align:left;cursor:pointer;min-width:0}
 .t10-i b{font:700 13px/1.2 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t10-i .pvsm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.t10-f{display:block;padding:5px;border-radius:4px;background:linear-gradient(135deg,#f3d77a,#b8862c 45%,#f6e3a0 70%,#a8771f);box-shadow:0 8px 18px rgb(0 0 0 / .35)}
-.t10-f .pvslv{--s:100%!important;width:100%;aspect-ratio:1;height:auto;display:grid}
+.t10-f{position:relative;display:block;width:100%;aspect-ratio:1.22}   /* 2026.12.01-y2: a jacket with its picture disc out to the right (was a gold frame) */
+.t10-f .pvslv{--s:82%!important;position:absolute;left:0;top:0;z-index:2;width:82%;height:auto;aspect-ratio:1;display:grid;border-radius:3px;box-shadow:4px 0 10px -2px rgb(0 0 0 / .45),0 8px 18px rgb(0 0 0 / .35),0 0 0 1px rgb(0 0 0 / .3)}
+.t10-f .pvslv::after{background:linear-gradient(180deg,rgb(255 255 255 / .06),transparent 10%,transparent 86%,rgb(0 0 0 / .2)),linear-gradient(90deg,rgb(0 0 0 / .2),transparent 4%,transparent 95%,rgb(0 0 0 / .18))}
+.t10-d{position:absolute;right:0;top:1.5%;z-index:1;width:79%;aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle,#0d0d0d 0 2.6%,transparent 3%),radial-gradient(circle,transparent 0 92%,rgb(255 255 255 / .2) 93%,rgb(255 255 255 / .08) 97%,transparent 98%),
+    repeating-radial-gradient(circle,transparent 0 1.6px,rgb(0 0 0 / .11) 1.6px 2.4px),conic-gradient(from 210deg,transparent,rgb(255 255 255 / .24) 7%,transparent 15%,transparent 50%,rgb(255 255 255 / .16) 57%,transparent 65%),
+    var(--pa,none) center/cover,var(--c);box-shadow:0 6px 14px rgb(0 0 0 / .4)}
+.t10-k{position:absolute;z-index:3;left:5%;top:5%;width:24%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:900 clamp(10px,3vw,13px) Archivo,var(--display);color:#3a2700;background:radial-gradient(circle at 35% 30%,#fbe7a6,#e7bd4c 65%,#b8862c);box-shadow:0 1px 3px rgb(0 0 0 / .4),inset 0 0 0 1.5px rgb(255 255 255 / .4);transform:rotate(-10deg)}
+@media (prefers-reduced-motion:no-preference){.pvhist:not(.pvnoanim) .t10-d{animation:t10Out .7s calc(.25s + var(--i) * 50ms) cubic-bezier(.2,.8,.2,1) backwards}@keyframes t10Out{from{transform:translateX(-26%) rotate(-40deg)}}}
 .t10-i{animation:t10In .4s calc(var(--i) * 40ms) cubic-bezier(.2,.9,.3,1.1) both}@keyframes t10In{from{opacity:0;translate:0 10px}}
 .pvnoanim .t10-i,html.pbstill .t10-i{animation:none}@media (prefers-reduced-motion:reduce){.t10-i{animation:none}}
 .rt-ls .rt-lsd{font:700 11px var(--mono);padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--ink) 10%,transparent)}
@@ -5389,6 +5396,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-z', note:'History → Shelves: The 10s are records now. Each perfect 10 is a sleeve with its picture disc (the cover pressed on the vinyl) slid out to the side and a gold 10 sticker, instead of a gold frame.'},
   {v:'2026.12.01-y', note:'Crates look like real records: square LP jackets with the record\'s ring pressed through, and sealed ones in proper shrink-wrap (a soft film with folds and a seam instead of shiny streaks). Crate dig\'s records wear a "New to you" sticker on the wrap.'},
   {v:'2026.12.01-x', note:'History is split into five tabs under its header (Log, Year, Shelves, Crates, Insights), so each is a short scroll and History opens quicker. Log has your rated albums; it remembers the tab you were on.'},
   {v:'2026.12.01-w', note:'Artist page: stacked singles are square covers again (they had been squashed into a thin strip).'},
@@ -9753,7 +9761,7 @@ function hSongs0(){const L=[],seen=new Set();for(const a of S.music||[])for(cons
    peeking out; tap opens it. */
 function hTens(every){const L=every.filter(e=>!e.sg&&e.r>=10).sort((x,y)=>(x.d||'9')<(y.d||'9')?-1:1);if(!L.length)return '';
   const items=L.map((e,i)=>{const c=pvECol(e);return `<button type="button" class="t10-i" style="--i:${i};--c:${c}" data-act="hgo" data-a="${esc(e.a.id)}" data-g="${esc(e.g.id)}" data-dx="${e.dx?1:''}" aria-label="${esc(e.title)} by ${esc(e.a.name)}, rated 10${e.d?' on '+esc(fmtRd(e.d)):''}">
-      <span class="t10-f">${pvSleeve(0,e.art,c,e.title)}</span><b>${esc(e.title)}</b><span class="pvsm">${esc(e.a.name)}${e.d?' · '+esc(e.d.slice(0,4)):''}</span></button>`}).join('');
+      <span class="t10-f"><i class="t10-d"${e.art?` style="--pa:url('${esc(e.art)}')"`:''} aria-hidden="true"></i>${pvSleeve(0,e.art,c,e.title)}<i class="t10-k" aria-hidden="true">10</i></span><b>${esc(e.title)}</b><span class="pvsm">${esc(e.a.name)}${e.d?' · '+esc(e.d.slice(0,4)):''}</span></button>`}).join('');
   return `<div class="pvdg pvcard t10 pvrise" style="--d:2"><div class="otd-h"><h3 class="pvh3">The 10s</h3><span class="pvmono pvmut">${L.length} perfect score${L.length===1?'':'s'}</span></div><div class="t10-w">${items}</div></div>`}
 /* 2026.12.01-s: YOUR SCORES, LOOKED AT. One card of small tiles about how you rate: kindest / harshest artists, most and least
    consistent, decades, where your favorite song sits on an album, album length vs score, debuts vs latest, drift by year, weekdays,
