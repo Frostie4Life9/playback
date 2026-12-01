@@ -5363,6 +5363,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-r', note:'This week: Worth another spin? brings back an album you rated very high or very low more than six months ago, to see if it still holds up (or has grown on you). Not now hides it for a month.'},
   {v:'2026.12.01-q', note:'Goals: pick how many albums a week on This week (a ring fills as you rate or relisten), and a goal for the year on History, a record whose grooves light up as you go, with whether you\'re ahead of pace.'},
   {v:'2026.12.01-p', note:'Artist page: albums you\'ve listened to three or more times show ring wear on their sleeve, the faint circle of the record worn into the cover (stronger after six).'},
   {v:'2026.12.01-o', note:'Listen list: records you haven\'t heard yet are still in their shrink-wrap, with a glare across the plastic, in the crate and at the front.'},
@@ -14716,6 +14717,13 @@ function sotdPick(day){const k=day+'|'+CHG+'|'+(S.music||[]).length;if(SOTD.k===
   SOTD.k=k;SOTD.v=v;return v}
 /* 2026.12.01-q: GOALS. A weekly album goal (a ring on This week) and a yearly target (a record filling on History), set with a tap,
    kept in the log as S.goals {wk, yr}. Counts albums and EPs rated (first listens and relistens), not singles. */
+/* 2026.12.01-r: WORTH ANOTHER SPIN? On This week, one album you rated very high (9+) or very low (4 or less) whose last listen was
+   6+ months ago, the same pick all week; "Not now" hides it for 30 days (kept on this device). */
+const RR_K='pb_rrno';
+function rrNo(){try{return JSON.parse(localStorage.getItem(RR_K)||'{}')||{}}catch(e){return {}}}
+function rrPick(ev,wk){const no=rrNo(),now=Date.now(),cut=new Date(now-182*864e5).toISOString().slice(0,10);
+  const L=ev.filter(e=>!e.sg&&!e.dx&&e.d&&e.d<cut&&(e.r>=9||e.r<=4)&&!(no[e.id]&&now-no[e.id]<30*864e5)).sort((x,y)=>x.id<y.id?-1:1);if(!L.length)return null;
+  let h=2166136261;for(const c of 'rr'+wk){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return L[(h>>>0)%L.length]}
 const goalOf=k=>(S.goals&&+S.goals[k])||0;
 function goalPick(k,opts){const cur=goalOf(k);return `<div class="gl-pick pvseg pvg sm" role="group" aria-label="${k==='wk'?'Albums a week':'Albums this year'}">${opts.map(v=>`<button type="button" data-act="goalset" data-k="${k}" data-v="${v}" aria-pressed="${cur===v}">${v}</button>`).join('')}${cur?`<button type="button" data-act="goalset" data-k="${k}" data-v="0" aria-label="No goal">×</button>`:''}</div>`}
 function goalRing(n,g,c){const p=Math.min(1,n/g),R=34,C=2*Math.PI*R;return `<svg class="gl-ring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="${R}" class="t"/><circle cx="40" cy="40" r="${R}" class="f" style="stroke:${c};stroke-dasharray:${(p*C).toFixed(1)} ${C.toFixed(1)};--l:${C.toFixed(1)}"/><text x="40" y="44">${n}/${g}</text></svg>`}
@@ -14743,6 +14751,8 @@ function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
   const dk=n=>{const t=new Date();t.setDate(t.getDate()-n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
   let stk=0;for(let n=D[today]?0:1;D[dk(n)];n++)stk++;
   const l14=Array.from({length:14},(_,i)=>dk(13-i)),strH=off?'':`<div class="pvcard wk-str pvrise" style="--d:2"><div class="wk-strh"><span class="pvlab">Streak</span><b>${stk?stk+' day'+(stk===1?'':'s')+' in a row':'Log something today to start one'}</b></div><div class="wk-strr" aria-hidden="true">${l14.map((k,i)=>{const L=D[k];return `<span class="lc-r wk-sr${L?'':' off'}${k===today?' now':''}" style="--c:${L?L[0].c:'#555'};--ci:${L?pvInk(L[0].c):'#fff'};--i:${i}"></span>`}).join('')}</div><span class="pvmono wk-strk">LAST 14 DAYS</span></div>`;
+  const rr=off?null:rrPick(EV,ks[0]),rrC=rr?pvECol(rr):'';
+  const rrH=rr?`<div class="pvcard wk-c rr pvrise" style="--d:4"><span class="pvlab">Worth another spin?</span><button type="button" class="wk-b" data-act="hgo" data-a="${esc(rr.a.id)}" data-g="${esc(rr.g.id)}">${pvPack(72,rr.art,rrC,rr.title,null,true)}<span><b>${esc(rr.title)}</b><span class="pvsm">${esc(rr.a.name)} · you gave it ${fmt(rr.r)} on ${esc(fmtRd(rr.d))}</span><span class="pvsm">${rr.r>=9?'See if it still holds up.':'Maybe it\'s grown on you.'}</span></span></button><button type="button" class="crx-x" data-act="rrno" data-id="${esc(rr.id)}">Not now</button></div>`:'';
   const gw=goalOf('wk'),gn=al.length+re.length;
   const glH=off?'':`<div class="pvcard wk-c gl pvrise" style="--d:3"><span class="pvlab">Weekly goal</span>${gw?`<div class="gl-b">${goalRing(gn,gw,gn>=gw?'#e8c45a':'#7ad6a0')}<span><b>${gn>=gw?'Goal met':gw-gn+' to go'}</b><span class="pvsm">${gn} album${gn===1?'':'s'} rated or relistened of ${gw}</span></span></div>`:`<p class="pvsm">How many albums a week?</p>`}${goalPick('wk',[1,2,3,5,7])}</div>`;
   const so=off?null:sotdPick(today),soC=so?gCol(so.g,gArt(so.g),true):'';
@@ -14754,7 +14764,7 @@ function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
   return `<section class="pv pvweek${anim?'':' pvnoanim'}" aria-labelledby="wk-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><div class="wk-nav"><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="1" aria-label="Earlier week"${more?'':' disabled'}>‹</button><span class="pvk">${off===0?'This week':off===1?'Last week':off+' weeks ago'}</span><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="-1" aria-label="Later week"${off?'':' disabled'}>›</button></div><h2 id="wk-h" class="pvh">${esc(rng)}</h2><p class="pvsub">${esc(line)}</p></div>
       <div class="pvcard wk-wk pvrise" style="--d:2"><div class="wk-g">${days}</div>${list}</div>${strH}${off?'':hOnDay(EV)}
-      <div class="wk-cs">${glH}${soH}${bestH}${filmH}${nxH}</div>
+      <div class="wk-cs">${glH}${soH}${bestH}${filmH}${nxH}${rrH}</div>
       <div class="pvset-sb pvrise" style="--d:6"><button class="pvb w" data-act="wkout">Open Playback</button><button class="pvb pvg" data-act="wkshare">↗ Share the week</button><button class="pvb pvg" data-act="mmgo" data-v="history">History</button></div>
       ${home?`<p class="pvsm wk-hint pvrise" style="--d:7">Keep this on your iPhone: in Safari tap Share, then Add to Home Screen. The icon opens straight to this week.</p>`:''}</div></section>`}
 function stdItems(g){return hasDx(g)?g.items.filter(i=>!i.dx):g.items}
@@ -16310,6 +16320,7 @@ document.addEventListener('click',ev=>{
   else if(act==='bkevery'){bkSet({every:+b.dataset.v||0})}
   else if(act==='hyr'){UI.hYr=+b.dataset.v}
   else if(act==='hmo'){if(b.dataset.v)UI.hMo=b.dataset.v}
+  else if(act==='rrno'){const o=rrNo();o[b.dataset.id]=Date.now();try{localStorage.setItem(RR_K,JSON.stringify(o))}catch(e){}}
   else if(act==='goalset'){const k=b.dataset.k,v=+b.dataset.v||0;S.goals={...(S.goals||{})};if(v)S.goals[k]=v;else delete S.goals[k];touch()}
   else if(act==='hmoshare'){hMirShare();return}
   else if(act==='hspin'){spinDeal()}

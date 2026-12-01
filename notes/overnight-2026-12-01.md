@@ -52,7 +52,7 @@ Each is one build unless marked. Where an idea needs something the app doesn't h
 - [x] build 2026.12.01-q: S.goals {wk,yr}; This week "Weekly goal" ring (albums rated or relistened this week / goal, chips 1–7), History "<year> goal" record (12 grooves light up, pace line, chips 25–200). Flows 123/123. F15. Album goal (70) + year goal (73): set a pace (a day / N a week) and a yearly target; a ring on This week and a record that fills on History.
 - [ ] F16. Then vs now (19): first vs latest rating of an album, song by song (album Details, relistened albums only).
 - [ ] F17. Blind rate (18): an option to hide the old score while rerating, then reveal the change.
-- [ ] F18. Rerate reminder (16): after 6 months, a "worth another spin?" card for an album you rated very high or low (This week).
+- [x] build 2026.12.01-r (done before F16/F17, which need the album bench): This week "Worth another spin?" — an album rated 9+ or ≤4 last listened 6+ months ago, same pick all week; Not now hides it 30 days (this device). Flows 124/124. F18. Rerate reminder (16): after 6 months, a "worth another spin?" card for an album you rated very high or low (This week).
 - [ ] F19. Stats cards, one per build: harshest/kindest artists (33), consistency per artist (34), era map by decade (36), track-position favorites (37), length vs score (38), debut vs latest (39), hours listened (40), rating drift (41), weekday patterns (45), biggest jumps (44), rating fingerprint vs friends (32).
 - [ ] F20. Next record (46): on an artist you're mid-way through, the next unheard album in release order (artist page + This week).
 - [ ] F21. Unheard discography (25): an artist's unheard albums shown shrink-wrapped on their page (needs F13).

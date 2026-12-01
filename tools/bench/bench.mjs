@@ -904,6 +904,15 @@ async function flows(browser, base) {
     const gl = await page.evaluate(() => { const c = document.querySelector('.pvweek .gl'); return { set: (S.goals || {}).wk, ring: c && (c.querySelector('.gl-ring text') || {}).textContent, pressed: !!(c && c.querySelector('[data-v="2"][aria-pressed="true"]')) }; });
     need('This week: setting a weekly goal of 2 shows a ring of albums this week out of 2', gl.set === 2 && /^\d+\/2$/.test(gl.ring || '') && gl.pressed, gl);
     await page.evaluate(() => { delete S.goals; touch(); render(); }); await page.waitForTimeout(400);
+    // Worth another spin? (12.01-r): an album rated 9 over a year ago comes back on This week; Not now hides it
+    const rr0 = await page.evaluate(async () => { const g = S.music[0].groups[1]; window.__rrk = S.marks[g.id] ? { ...S.marks[g.id] } : null; localStorage.removeItem('pb_rrno');
+      for (const e of rhAll(true)) if (!e.sg && (e.r >= 9 || e.r <= 4) && e.id !== g.id) { window.__rrx = window.__rrx || []; window.__rrx.push([e.id, { ...S.marks[e.id] }]); S.marks[e.id] = { ...S.marks[e.id], r: 7 }; }
+      S.marks[g.id] = { ...(S.marks[g.id] || {}), r: 9, rd: '2024-05-01' }; touch(); render(); await new Promise(r => setTimeout(r, 600)); const c = document.querySelector('.pvweek .rr');
+      return { card: !!c, g: c && c.querySelector('.wk-b').dataset.g }; });
+    if (rr0.card) await click('.pvweek .rr [data-act="rrno"]', false); await page.waitForTimeout(600);
+    const rr1 = await page.evaluate(() => { const gone = !document.querySelector('.pvweek .rr'), g = S.music[0].groups[1]; if (window.__rrk) S.marks[g.id] = window.__rrk; else delete S.marks[g.id];
+      for (const [id, m] of window.__rrx || []) S.marks[id] = m; window.__rrx = null; localStorage.removeItem('pb_rrno'); touch(); render(); return { gone }; });
+    need('This week: Worth another spin? brings back an album rated 9 over six months ago; Not now hides it', rr0.card && rr0.g === 'a0g1' && rr1.gone, { rr0, rr1 });
     // On this day on This week (12.01-j): the bench's album rated on today's date last year shows here too
     const wotd = await page.evaluate(() => { const c = document.querySelector('.pvweek .otd'); return c ? c.querySelectorAll('.otd-i').length : 0; });
     need('This week: On this day shows what you rated on this date in earlier years', wotd >= 1, { wotd });
