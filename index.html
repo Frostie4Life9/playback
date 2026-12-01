@@ -4174,6 +4174,17 @@ html.lite .pvdg{background:rgb(10 12 12 / .55)}
 .ss-i{flex:0 0 auto;width:112px;display:flex;flex-direction:column;gap:6px;border:0;background:none;padding:0;color:inherit;text-align:left;cursor:pointer;scroll-snap-align:start;min-width:0}
 .ss-i b{font:700 13px/1.2 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.ss-i .pvsm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .ss-r{gap:18px}
+.ins{flex:1 1 100%;gap:12px;padding:20px 22px;min-width:0}
+.ins-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.ins-t{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:12px;background:rgb(255 255 255 / .06);min-width:0;animation:t10In .4s calc(var(--i) * 45ms) cubic-bezier(.2,.9,.3,1.1) both}
+.ins-t ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}.ins-t li{display:flex;justify-content:space-between;gap:8px;font:600 13px var(--body)}
+.ins-t li span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ins-t li b{font:700 13px var(--mono);flex:none}
+.ins-t p{margin:0;font:500 13.5px/1.35 var(--body)}
+.ins-bars{display:flex;align-items:flex-end;gap:6px;height:84px}.ins-bars span{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px;min-width:0}
+.ins-bars i{display:block;width:100%;height:var(--h);min-height:3px;border-radius:4px 4px 1px 1px;background:rgb(255 255 255 / .28)}.ins-bars .top i{background:#e8c45a}
+.ins-bars b{font:700 10px var(--mono)}.ins-bars em{font:600 10px var(--mono);font-style:normal;opacity:.65}.ins-bars.wd{height:64px}
+.ins-split{display:flex;height:22px;border-radius:6px;overflow:hidden}.ins-split span{width:var(--w);min-width:0;display:grid;place-items:center;font:700 10px var(--mono);white-space:nowrap;overflow:hidden;background:rgb(255 255 255 / .14)}.ins-split span:nth-child(2){background:rgb(255 255 255 / .08)}.ins-split .top{background:#e8c45a!important;color:#2a1d05}
+.pvnoanim .ins-t,html.pbstill .ins-t{animation:none}@media (prefers-reduced-motion:reduce){.ins-t{animation:none}}
 .t10{flex:1 1 100%;gap:12px;padding:18px 20px 16px;min-width:0}
 .t10-w{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:16px 14px}
 .t10-i{display:flex;flex-direction:column;gap:5px;border:0;background:none;padding:0;color:inherit;text-align:left;cursor:pointer;min-width:0}
@@ -5363,6 +5374,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-s', note:'History: Your scores, looked at. Small cards on how you rate: the artists you\'re kindest to and hardest on, the most consistent ones, your best decades, where your favorite song tends to sit on an album, short vs long albums, debuts vs latest, whether you\'re getting harsher, the day you rate most, and your biggest changes on a relisten. History also opens quicker again with a big library (the song shelf is kept, and dates are set up in a quiet moment after the app starts).'},
   {v:'2026.12.01-r', note:'This week: Worth another spin? brings back an album you rated very high or very low more than six months ago, to see if it still holds up (or has grown on you). Not now hides it for a month.'},
   {v:'2026.12.01-q', note:'Goals: pick how many albums a week on This week (a ring fills as you rate or relisten), and a goal for the year on History, a record whose grooves light up as you go, with whether you\'re ahead of pace.'},
   {v:'2026.12.01-p', note:'Artist page: albums you\'ve listened to three or more times show ring wear on their sleeve, the faint circle of the record worn into the cover (stronger after six).'},
@@ -9707,7 +9719,9 @@ async function hMirShare(){const D=hMirData(rhAll(true));if(!D)return;
   }catch(e){if(e&&e.name==='AbortError')return;try{toast('Couldn\'t make the picture')}catch(x){}}}
 /* 2026.12.01-n: THE SONG SHELF. Your top-rated songs (up to 12, one per artist+title), as 7-inch singles half out of their sleeves on a
    shelf you scroll; tap opens the album. */
-function hSongs(){const L=[],seen=new Set();for(const a of S.music||[])for(const g of a.groups||[])for(const i of stdItems(g)||[]){if(!i||!i.title)continue;const r=avgR(i.id);if(r<8)continue;
+const HSS={k:'',v:''};
+function hSongs(){const hk=CHG+'|'+(S.music||[]).length+'|'+ACOLV;if(HSS.k===hk&&HSS.s===S)return HSS.v;HSS.k=hk;HSS.s=S;return HSS.v=hSongs0()}
+function hSongs0(){const L=[],seen=new Set();for(const a of S.music||[])for(const g of a.groups||[])for(const i of stdItems(g)||[]){if(!i||!i.title)continue;const r=avgR(i.id);if(r<8)continue;
     const nk=nrm(a.name)+'|'+nrm(i.title);if(seen.has(nk))continue;seen.add(nk);L.push({a,g,i,r,ar:rating(g.id)})}
   if(L.length<3)return '';L.sort((x,y)=>y.r-x.r||y.ar-x.ar||x.i.title.localeCompare(y.i.title));
   const items=L.slice(0,12).map((x,k)=>{const c=gCol(x.g,gArt(x.g),true),art=gArt(x.g);return `<button type="button" class="ss-i" style="--i:${k}" data-act="hgo" data-a="${esc(x.a.id)}" data-g="${esc(x.g.id)}" aria-label="${esc(songShow(x.i).t||x.i.title)} by ${esc(x.a.name)}, ${fmt(x.r)}. Open ${esc(x.g.title)}">
@@ -9720,6 +9734,33 @@ function hTens(every){const L=every.filter(e=>!e.sg&&e.r>=10).sort((x,y)=>(x.d||
   const items=L.map((e,i)=>{const c=pvECol(e);return `<button type="button" class="t10-i" style="--i:${i};--c:${c}" data-act="hgo" data-a="${esc(e.a.id)}" data-g="${esc(e.g.id)}" data-dx="${e.dx?1:''}" aria-label="${esc(e.title)} by ${esc(e.a.name)}, rated 10${e.d?' on '+esc(fmtRd(e.d)):''}">
       <span class="t10-f">${pvSleeve(0,e.art,c,e.title)}</span><b>${esc(e.title)}</b><span class="pvsm">${esc(e.a.name)}${e.d?' · '+esc(e.d.slice(0,4)):''}</span></button>`}).join('');
   return `<div class="pvdg pvcard t10 pvrise" style="--d:2"><div class="otd-h"><h3 class="pvh3">The 10s</h3><span class="pvmono pvmut">${L.length} perfect score${L.length===1?'':'s'}</span></div><div class="t10-w">${items}</div></div>`}
+/* 2026.12.01-s: YOUR SCORES, LOOKED AT. One card of small tiles about how you rate: kindest / harshest artists, most and least
+   consistent, decades, where your favorite song sits on an album, album length vs score, debuts vs latest, drift by year, weekdays,
+   biggest changes on a relisten. Each tile shows only when there's enough to say. */
+function hInsights(every){const A=every.filter(e=>!e.sg&&!e.dx&&e.r),T=[],avg=l=>l.reduce((t,x)=>t+x,0)/l.length,f1=v=>v.toFixed(1);
+  if(A.length<8)return '';
+  const by=new Map();for(const e of A){const o=by.get(e.a.id)||{a:e.a,L:[]};o.L.push(e);by.set(e.a.id,o)}
+  const ar=[...by.values()].filter(o=>o.L.length>=3).map(o=>{const rs=o.L.map(e=>e.r),m=avg(rs);return {a:o.a,n:rs.length,m,sd:Math.sqrt(avg(rs.map(r=>(r-m)**2)))}});
+  const li=(x,v)=>`<li><span>${esc(x)}</span><b>${v}</b></li>`;
+  if(ar.length>=3){const s=ar.slice().sort((x,y)=>y.m-x.m);T.push(['Kindest to',`<ol>${s.slice(0,3).map(o=>li(o.a.name,f1(o.m))).join('')}</ol>`],['Hardest on',`<ol>${s.slice(-3).reverse().map(o=>li(o.a.name,f1(o.m))).join('')}</ol>`]);
+    const c=ar.slice().sort((x,y)=>x.sd-y.sd);T.push(['Most consistent',`<ol>${c.slice(0,3).map(o=>li(o.a.name,'±'+f1(o.sd))).join('')}</ol>`],['All over the place',`<ol>${c.slice(-3).reverse().map(o=>li(o.a.name,'±'+f1(o.sd))).join('')}</ol>`])}
+  const dec=new Map();for(const e of A){const y=+String(e.g.year||'').slice(0,4);if(!y)continue;const d=Math.floor(y/10)*10;const o=dec.get(d)||[];o.push(e.r);dec.set(d,o)}
+  const ds=[...dec.entries()].filter(([,l])=>l.length>=2).sort((x,y)=>x[0]-y[0]);
+  if(ds.length>=2){const mx=Math.max(...ds.map(([,l])=>avg(l)));T.push(['By decade',`<div class="ins-bars">${ds.map(([d,l])=>`<span style="--h:${(avg(l)/10*100).toFixed(0)}%"${avg(l)===mx?' class="top"':''}><i></i><b>${f1(avg(l))}</b><em>${String(d).slice(2)}s</em></span>`).join('')}</div>`])}
+  const pos=[0,0,0];for(const e of A){const its=stdItems(e.g)||[];if(its.length<6)continue;const rs=its.map(i=>avgR(i.id));if(rs.filter(Boolean).length<its.length*.7)continue;const mx=Math.max(...rs),k=rs.indexOf(mx);pos[k<its.length/3?0:k<its.length*2/3?1:2]++}
+  if(pos[0]+pos[1]+pos[2]>=5){const t=pos[0]+pos[1]+pos[2],nm=['opening third','middle','closing third'],w=pos.indexOf(Math.max(...pos));T.push(['Where the best song sits',`<p>Most often in the <b>${nm[w]}</b> of the album.</p><div class="ins-split">${pos.map((v,i)=>`<span style="--w:${(v/t*100).toFixed(0)}%"${i===w?' class="top"':''}>${['Start','Middle','End'][i]} ${Math.round(v/t*100)}%</span>`).join('')}</div>`])}
+  const len=[[],[],[]];for(const e of A){const n=(stdItems(e.g)||[]).length;if(!n)continue;len[n<=8?0:n<=13?1:2].push(e.r)}
+  if(len.filter(l=>l.length>=2).length>=2)T.push(['Album length',`<ol>${[['8 songs or fewer',len[0]],['9 to 13',len[1]],['14 or more',len[2]]].filter(([,l])=>l.length>=2).map(([t,l])=>li(t,f1(avg(l)))).join('')}</ol>`]);
+  let dw=0,dl=0,dn=0;for(const o of by.values()){const st=o.L.filter(e=>e.g.kind==='Studio album'&&/^\d{4}/.test(e.g.year||'')).sort((x,y)=>String(x.g.year)<String(y.g.year)?-1:1);if(st.length<2)continue;dn++;if(st[0].r>st[st.length-1].r)dw++;else if(st[0].r<st[st.length-1].r)dl++}
+  if(dn>=3)T.push(['Debut vs latest',`<p>The debut wins for <b>${dw}</b> of ${dn} artists, the latest for <b>${dl}</b>.</p>`]);
+  const yr=new Map();for(const e of A){if(!e.d)continue;const y=e.d.slice(0,4);const o=yr.get(y)||[];o.push(e.r);yr.set(y,o)}
+  const ys=[...yr.entries()].filter(([,l])=>l.length>=3).sort();if(ys.length>=2){const a0=avg(ys[0][1]),a1=avg(ys[ys.length-1][1]),d=a1-a0;T.push(['Drift',`<p>${Math.abs(d)<.15?'Steady':d>0?'Kinder':'Harsher'}: ${f1(a0)} in ${ys[0][0]}, ${f1(a1)} in ${ys[ys.length-1][0]}.</p>`])}
+  const wd=Array(7).fill(0);for(const e of A){const d=hYmd(e.d||'');if(d)wd[d.getDay()]++}const wt=wd.reduce((x,y)=>x+y,0);
+  if(wt>=7){const nm=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],mx=Math.max(...wd);T.push(['Your rating day',`<div class="ins-bars wd">${[1,2,3,4,5,6,0].map(k=>`<span style="--h:${(wd[k]/mx*100).toFixed(0)}%"${wd[k]===mx?' class="top"':''}><i></i><em>${nm[k]}</em></span>`).join('')}</div>`])}
+  const J=[];for(const e of A){if(!(e.n>1))continue;const l=lsRaw(e.g.id),f=l.find(x=>x&&x.r);if(f)J.push({e,d:e.r-f.r,f:f.r})}J.sort((x,y)=>Math.abs(y.d)-Math.abs(x.d));
+  const jj=J.filter(x=>Math.abs(x.d)>=.5).slice(0,3);if(jj.length)T.push(['Biggest changes',`<ol>${jj.map(x=>li(x.e.title,fmt(x.f)+' → '+fmt(x.e.r))).join('')}</ol>`]);
+  if(T.length<2)return '';
+  return `<div class="pvdg pvcard ins pvrise" style="--d:3"><div class="hy-h"><h3 class="pvh3">Your scores, looked at</h3><span class="pvmono pvmut">${A.length} albums</span></div><div class="ins-g">${T.map(([h,b],i)=>`<div class="ins-t" style="--i:${i}"><span class="pvlab">${h}</span>${b}</div>`).join('')}</div></div>`}
 /* 2026.12.01-k: HEAVY ROTATION. The albums you've come back to most (listened 2+ times), most listens first, as sleeves with the record
    peeking out and the play count stamped on; tap opens it like a History row. */
 function hHeavy(every){const L=every.filter(e=>!e.sg&&e.n>=2).sort((x,y)=>y.n-x.n||y.r-x.r||x.title.localeCompare(y.title)).slice(0,10);if(!L.length)return '';
@@ -9799,7 +9840,7 @@ function historyView(){
   return `<section class="pv pvhist${anim?'':' pvnoanim'}" aria-labelledby="hist-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><span class="pvk">${sgs.length?'Albums &amp; singles you rated':'Albums you rated'}</span><h2 id="hist-h" class="pvh">History</h2><p class="pvsub">${esc(line)}</p>
       <div class="pvset-sb">${und?`<button class="pvb pvg" data-act="hsort" data-v="none">+ Add the ${und} missing day${und===1?'':'s'}</button>`:''}<button class="pvb pvg" data-act="hspin">◎ Spin something</button><button class="pvb pvg" data-act="view" data-v="compare">⇆ Compare two albums</button><button class="pvb pvg" data-act="expalbums">↓ Export CSV</button></div></div>
-      ${hSpin()}${hYear(every)}${hCal(every)}${hYir(every)}${hGoalYr(every)}${hMir(every)}${hTags(every)}${hTens(every)}${hSongs()}${hHeavy(every)}${hOnDay(every)}${hFriends()}</div>
+      ${hSpin()}${hYear(every)}${hCal(every)}${hYir(every)}${hGoalYr(every)}${hMir(every)}${hInsights(every)}${hTags(every)}${hTens(every)}${hSongs()}${hHeavy(every)}${hOnDay(every)}${hFriends()}</div>
     <div class="htools pvrise" style="--d:3"><label class="pvin pvg htq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="pvsr">Search rated albums</span><input id="hq" type="search" autocomplete="off" placeholder="Search albums &amp; artists" value="${esc(UI.hq||'')}"></label>
       ${pvSeg('hkind',UI.hk,kinds,'Show',false)}
       <label class="pvb pvg hsel"><span class="pvsr">Sort</span><select id="hsortsel" aria-label="Sort">${[['new','Newest'],['old','Oldest'],['high','Highest'],['none','No day first']].map(([v,t])=>`<option value="${v}"${UI.hs===v?' selected':''}>${t}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></label></div>
@@ -14672,7 +14713,9 @@ const SQX={k:'',s:null,ix:null,w:0};
 function sqKey(){return [CHG,isOwnerUI()?1:0,(S.music||[]).length,(S.screen||[]).length,listenAll().length,colAll().length].join('|')}
 function sqGet(){const k=sqKey();if(SQX.s!==S||SQX.k!==k||!SQX.ix){SQX.ix=sqIndex();SQX.k=k;SQX.s=S}return SQX.ix}
 function sqWarm(ms){if(SQX.w)return;SQX.w=1;setTimeout(()=>{const go=()=>{SQX.w=0;if(SQ.el||!READY)return;
-    if(performance.now()-LASTTAP<700||(typeof GFP!=='undefined'&&GFP)){sqWarm(500);return}try{sqGet()}catch(e){}};
+    if(performance.now()-LASTTAP<700||(typeof GFP!=='undefined'&&GFP)){sqWarm(500);return}try{sqGet()}catch(e){}
+    /* 2026.12.01-s: the first date formatter of a session costs ~30 ms (ICU setup); make the common ones here, in a quiet moment */
+    if(!SQX.dt){SQX.dt=1;try{const d=new Date();for(const o of [{month:'short',day:'numeric',year:'numeric'},{month:'short'},{month:'long',year:'numeric'},{month:'short',day:'numeric'},{weekday:'short'},{weekday:'long',month:'long',day:'numeric'}])d.toLocaleDateString([],o);(1234).toLocaleString()}catch(e){}}};
   if(window.requestIdleCallback)requestIdleCallback(go,{timeout:1500});else go()},ms||1500)}
 function sqOpen(){if(SQ.el)return;SQ.ix=sqGet();
   const o=document.createElement('div');o.className='sq'+(noMotion()?' still':'');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Search');
