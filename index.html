@@ -2630,6 +2630,14 @@ button.st-t:hover{color:var(--accent);text-decoration:underline}
 .hxrel .hxprog .hrec{transform:none;margin:0;zoom:.84}
 .hxrel .hxprog .hring{box-shadow:0 16px 34px rgb(0 0 0 / .32)}
 .hxpt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.hxdone{display:flex;align-items:center;gap:8px;margin-top:4px;color:#e8c45a}
+.hxdone svg{flex:0 0 auto;width:34px;height:34px;rotate:-8deg}
+.hxdone circle{fill:none;stroke:currentColor;stroke-width:2.4}.hxdone circle.i{stroke-width:1;stroke-dasharray:2 2.4}
+.hxdone text{fill:currentColor;text-anchor:middle;font:800 16px var(--body)}.hxdone text.s{font:700 8.5px var(--mono)}
+.hxdone>span{display:flex;flex-direction:column;min-width:0}.hxdone b{font:800 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}.hxdone small{font:500 11px var(--body);color:rgb(255 255 255 / .7);white-space:nowrap}
+.hxdone.new svg{animation:hxStamp .45s .5s cubic-bezier(.2,.9,.3,1.25) both}.hxdone.new>span{animation:hxStampT .4s .8s ease both}
+@keyframes hxStamp{from{scale:1.7;opacity:0;rotate:-22deg}}@keyframes hxStampT{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.hxdone.new svg,.hxdone.new>span{animation:none}}html.pbstill .hxdone svg,html.pbstill .hxdone>span{animation:none}
 .hxscw{display:block;margin-top:8px}.hxsct{display:block;font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:rgb(255 255 255 / .62)}
 .hxsc{display:block;width:min(200px,100%);height:auto;aspect-ratio:200/44;margin-top:2px;overflow:visible}
 .hxsc polyline{fill:none;stroke:rgb(255 255 255 / .72);stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
@@ -5314,6 +5322,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-f', note:'Artist page: rate every studio album an artist has made (two or more) and a gold Discography complete seal stamps itself under Your progress, with the count and your average.'},
   {v:'2026.12.01-e', note:'Mood tags: on an album\'s inside card (Details on the phone), + Add a mood tag gives you late night, rainy day, driving and more, or your own words, stamped on the card. History gets Your crates: each tag is a crate you flip through (swipe, ‹ ›, Shuffle), best rated at the front.'},
   {v:'2026.12.01-d', note:'History: Month in records. Your month pressed into a record (its grooves are that month\'s scores), with its top albums and songs; ‹ › walk back through the months, and ↗ Share makes a picture of it to send.'},
   {v:'2026.12.01-c', note:'This week page: Song of the day. One of your songs rated 8 or more, the same all day and a new one tomorrow, as a little 7-inch sliding out of its sleeve. Tap it to open the album. It\'s in Share the week too.'},
@@ -10448,6 +10457,12 @@ let HPT=0;
 /* 2026.11.29-n: THE ARTIST'S SCORE LINE. Under "Your progress": your album scores in release order, joined into one line,
    so you can see how the artist went for you album to album. Drawn in once per artist (not on every redraw); still with reduced motion. */
 const HXSC={aid:null};
+/* 2026.12.01-f: DISCOGRAPHY COMPLETE. Every studio album of the artist (2 or more) rated: a gold seal stamps itself under Your
+   progress, the first time you see it for that artist (after that it just sits there; still with reduced motion). */
+const HXDONE=new Set();
+function hxComplete(a){const st=a.groups.filter(g=>g.kind==='Studio album');if(st.length<2||!st.every(g=>rating(g.id)))return '';
+  const fresh=!HXDONE.has(a.id);HXDONE.add(a.id);const av=st.reduce((t,g)=>t+rating(g.id),0)/st.length;
+  return `<span class="hxdone${fresh?' new':''}" role="img" aria-label="Discography complete: all ${st.length} studio albums rated, average ${fmt(av)}"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27"/><circle cx="30" cy="30" r="22" class="i"/><text x="30" y="27">★</text><text x="30" y="40" class="s">${st.length}/${st.length}</text></svg><span><b>Discography complete</b><small>${st.length} studio albums · avg ${fmt(av)}</small></span></span>`}
 function hxScoreLine(a){
   const L=a.groups.filter(g=>RATEABLE.includes(g.kind)&&g.kind!=='Single'&&rating(g.id)).map(g=>({g,r:rating(g.id),k:String(g.dt||g.year||'')})).sort((x,y)=>x.k<y.k?-1:x.k>y.k?1:0).slice(-14);
   if(L.length<2)return '';
@@ -13596,7 +13611,7 @@ function heroX(a,all,done,rated,p,phUrl,more,addP){
         ${panel}
       </div>
     </div>
-    <div class="hxrel"><div class="hxprog"><div class="hrec"><div class="hring" style="--p:${p}"><div class="hdisc"><div class="hspin"></div><div class="hlab"><b${p>=100?' class="s"':''}>${p}%</b><span>heard</span></div></div></div>${HARM}</div><div class="hxpt"><span class="hxt">Your progress</span><span class="hxy">${done} of ${all.length} songs heard${p>=100?' \u00b7 finished':''}</span>${hxScoreLine(a)}</div></div><div class="hxrh"><h3 class="hxlbl">Releases${open?' <button class="hxopen" data-act="filter" data-v="all" aria-label="Showing only what is still to hear. Show everything">Still to hear<span aria-hidden="true">\u00d7</span></button>':''}</h3><div class="hxtools">${relBar(a)}<button type="button" class="hxaddb" data-act="reladd" data-a="${esc(a.id)}" aria-expanded="${UI.relAdd===a.id}" aria-label="Add a release by hand" title="Add a release by hand"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Add release</span></button></div></div>${addP||''}<div class="hxrow${eras?' eras'+hxYq(a):rel?' flat':''}">
+    <div class="hxrel"><div class="hxprog"><div class="hrec"><div class="hring" style="--p:${p}"><div class="hdisc"><div class="hspin"></div><div class="hlab"><b${p>=100?' class="s"':''}>${p}%</b><span>heard</span></div></div></div>${HARM}</div><div class="hxpt"><span class="hxt">Your progress</span><span class="hxy">${done} of ${all.length} songs heard${p>=100?' \u00b7 finished':''}</span>${hxComplete(a)}${hxScoreLine(a)}</div></div><div class="hxrh"><h3 class="hxlbl">Releases${open?' <button class="hxopen" data-act="filter" data-v="all" aria-label="Showing only what is still to hear. Show everything">Still to hear<span aria-hidden="true">\u00d7</span></button>':''}</h3><div class="hxtools">${relBar(a)}<button type="button" class="hxaddb" data-act="reladd" data-a="${esc(a.id)}" aria-expanded="${UI.relAdd===a.id}" aria-label="Add a release by hand" title="Add a release by hand"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Add release</span></button></div></div>${addP||''}<div class="hxrow${eras?' eras'+hxYq(a):rel?' flat':''}">
       ${rel||(UI.filter==='open'?`<div class="hxnone"><p>You have heard everything here.</p><button class="hxshowall" data-act="filter" data-v="all">Show all releases</button></div>`:`<div class="hxnone"><p>No releases of that kind here.</p></div>`)}
     </div>${rel?`<p class="hxhint${og?' off':''}${hintSeen?' seen':''}"${og?' aria-hidden="true"':''}>Tap a record to open it</p>`:''}</div>
     </div>

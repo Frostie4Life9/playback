@@ -598,6 +598,13 @@ async function flows(browser, base) {
     need('Liner notes: still there after close and reopen', (await open('a0g5')) && (await page.evaluate(() => (document.querySelector('.group.sleeve.gf .gf-ln blockquote') || {}).textContent)) === txt);
     await close(); }
   else need('Liner notes: album opens', false);
+  // Discography complete (12.01-f): with every studio album of the artist rated, a gold seal shows under Your progress; one unrated, no seal
+  { const dc = await page.evaluate(async () => { UI.view = null; const a = S.music.find(x => x.id === UI.sel.music) || S.music[0], st = a.groups.filter(g => g.kind === 'Studio album'), keep = st.map(g => [g.id, S.marks[g.id] ? { ...S.marks[g.id] } : null]);
+      st.forEach(g => { S.marks[g.id] = { ...(S.marks[g.id] || {}), r: rating(g.id) || 7 }; }); touch(); render(); await new Promise(r => setTimeout(r, 400));
+      const el = document.querySelector('.hxdone'), on = !!el, txt = el ? el.getAttribute('aria-label') : '', H = el && el.getBoundingClientRect();
+      const m0 = { ...S.marks[st[0].id] }; delete m0.r; S.marks[st[0].id] = m0; touch(); render(); await new Promise(r => setTimeout(r, 300)); const off = !document.querySelector('.hxdone');
+      keep.forEach(([id, m]) => { if (m) S.marks[id] = m; else delete S.marks[id]; }); touch(); render(); return { n: st.length, on, txt, off, fits: !!H && Math.round(H.right) <= innerWidth + 1 }; });
+    need('Discography complete: every studio album rated stamps the seal on the artist page (gone when one is unrated)', dc.n < 2 || (dc.on && dc.off && dc.fits && new RegExp('all ' + dc.n + ' studio albums').test(dc.txt)), dc); }
   // Mood tags (12.01-e): in an open album, + Add a mood tag, stamp 'late night' and a tag of your own, Done: printed on the card, no full redraw;
   // History's Your crates then stands that album in the 'late night' crate, and tapping the front sleeve opens it
   await page.evaluate(() => { UI.view = null; render(); }); await page.waitForTimeout(900);
