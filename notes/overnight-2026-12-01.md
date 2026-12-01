@@ -53,6 +53,14 @@ Live at the start: **2026.11.30-v** (f74eb8e). Builds tonight: `2026.12.01-a`, `
 
 **Still open on the list:** F20, F21, F23 onward (next record, unheard discography, crate dig, custom shelves…), items 6–11, and your Movies & TV picks G1–G4. The ideas needing a server or outside data are noted at the end of F.
 
+## Daytime, Dec 1 (Skyler's iPhone notes, 08:17)
+Skyler: Crate dig sleeves and The 10s don't look like records (shiny, not wrapped; gold icons); the singles stack was squashed into a thin line; History is a really long scroll. "Other than that just keep going."
+- [x] build 2026.12.01-w: singles stack square again. Cause: the artist score line (11.29-n) reused the stack's class `.hxsc`; renamed `.hxspk`. Flow check added.
+- [x] build 2026.12.01-x: History in five tabs (Log, Year, Shelves, Crates, Insights); only the open one is drawn, remembered per device. Each History bench check opens its tab.
+- [x] build 2026.12.01-y: crate records are square LP jackets with the disc's ring pressed through, real shrink-wrap (haze, folds, seam), "New to you" sticker on Crate dig.
+- [x] build 2026.12.01-z: The 10s: jacket + picture disc slid out + gold 10 sticker (frame gone). WebKit flows: known misses only.
+- Letters after z: -za, -zb, …
+
 ## How each run works
 - `git pull` first; read CLAUDE.md and follow it (CHANGELOG + sw.js CACHE together, one change per build, plain-English notes, bench before pushes that touch album/sleeves/rating/artist page, `BIG=1` for anything that scales with the library, WebKit `ONLY=flows`).
 - Take the next open item from the top. Mark `[~] (run HH:MM)` when starting, `[x] build -X, commit, one line` when shipped, `[!] reason` if dropped/parked.
@@ -97,8 +105,8 @@ Each is one build unless marked. Where an idea needs something the app doesn't h
 - [x] build 2026.12.01-u: Settings "Blind rerating" (this device): a relisten's rating card shows "Last listen ?" until this listen is scored; dragging doesn't reveal it. Full Chrome bench: album close 152 ms on the first full run (over by 2; the build doesn't touch closing), 144 ms on the album re-run with all budgets met; flows 126/126. WebKit flows: known headless misses. F17. Blind rate (18): an option to hide the old score while rerating, then reveal the change.
 - [x] build 2026.12.01-r (done before F16/F17, which need the album bench): This week "Worth another spin?" — an album rated 9+ or ≤4 last listened 6+ months ago, same pick all week; Not now hides it 30 days (this device). Flows 124/124. F18. Rerate reminder (16): after 6 months, a "worth another spin?" card for an album you rated very high or low (This week).
 - [x] build 2026.12.01-s: built as ONE History card "Your scores, looked at" with tiles (kindest/hardest, consistency, decades, best-song position, length, debut vs latest, drift, weekday, biggest changes; fingerprint vs friends left out: it needs friends' full logs). Also: History had grown to ~183 ms at BIG with tonight's cards; the song shelf is now cached per change and the common date formatters are made in the idle moment after start: back to ~93 ms. Flows 125/125. F19. Stats cards, one per build: harshest/kindest artists (33), consistency per artist (34), era map by decade (36), track-position favorites (37), length vs score (38), debut vs latest (39), hours listened (40), rating drift (41), weekday patterns (45), biggest jumps (44), rating fingerprint vs friends (32).
-- [ ] F20. Next record (46): on an artist you're mid-way through, the next unheard album in release order (artist page + This week).
-- [ ] F21. Unheard discography (25): an artist's unheard albums shown shrink-wrapped on their page (needs F13).
+- [x] build 2026.12.01-za: under Your progress (tap slides to the record and opens it; patched on close) + a This week card for the artist rated most recently. Full Chrome bench: all met; flows 132. F20. Next record (46): on an artist you're mid-way through, the next unheard album in release order (artist page + This week).
+- [x] build 2026.12.01-zb: unheard (no song heard, unrated) albums/EPs on the shelf wear shrink-wrap with the record tucked in; the wrap peels off on close once heard. Also renamed the crate film class (`.sw` collided with the global swatch rule: stray margin + border since -o). Full bench met except safe rate:card (52.9/64.2 ms; live -za measured 69.7 ms on the same step = noise). F21. Unheard discography (25): an artist's unheard albums shown shrink-wrapped on their page (needs F13).
 - [x] build 2026.12.01-v: History crate (reuses the tag crate; sealed sleeves), studio albums + EPs unrated by artists averaging 7.5+ over 2+ albums. Flows 127/127. F22. Crate dig (24): a crate of unrated albums by artists you rate highly.
 - [ ] F23. Custom shelves (21) + Desert island 10 (22): named shelves you fill and order; a 10-slot desert island shelf that remembers swaps.
 - [ ] F24. Ranked list mode (23): drag an artist's albums (or a year's) into your own ranking.

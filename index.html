@@ -4085,6 +4085,7 @@ html.lite .pvdg{background:rgb(10 12 12 / .55)}
 @keyframes pvPulse{50%{opacity:.45}}
 .pvnoanim .pvrise,.pvnoanim .pvgrow,.pvnoanim .pvbar i{animation:none}
 @media (prefers-reduced-motion:reduce){.pv .pvrise,.pv .pvgrow,.pv .pvbar i,.pvspin,.pvhov:hover .pvpack>.pvrec>.rd{animation:none}}
+@media (prefers-reduced-motion:reduce){.pvrise,.wk-st .lc-r.wk-r,.wk-strr .lc-r.wk-sr,.hfw-r,.pvold,.cm-list li,.crf-a .pvpack>.pvrec>.rd,.frc:hover .frc-p>.pvrec>.rd{animation:none!important}}   /* 2026.12.01-zc: RM=1 found these still moving (This week records + streak, Friends this week rows, cards outside .pv, spinning records)*/
 /* hero row shared by every page */
 .pvhero{display:flex;flex-wrap:wrap;gap:40px;align-items:center;min-height:clamp(260px,30vh,360px)}
 .pvhero>.pvht{flex:1 1 520px;min-width:0;display:flex;flex-direction:column;gap:20px}
@@ -5409,6 +5410,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-zd', note:'Desktop: singles open again (since last night\'s colored vinyl build, every single failed to open on a computer).'},
+  {v:'2026.12.01-zc', note:'With Reduce Motion on, a few things that still moved now stay still: This week\'s records and streak, Friends this week rows, cards rising in, slowly spinning records, and the Movies & TV stats bars.'},
   {v:'2026.12.01-zb', note:'Artist page: albums and EPs you haven\'t heard a song of are still sealed on the shelf, in shrink-wrap with the record tucked inside. Hear one and the wrap comes off when you close it. (Also: crate sleeves lose a stray margin and border they had picked up.)'},
   {v:'2026.12.01-za', note:'Next record. On an artist you\'re partway through, the next studio album you haven\'t heard (in release order) shows under Your progress; tap it and the page slides to that record and opens it. This week shows the one for the artist you rated most recently.'},
   {v:'2026.12.01-z', note:'History → Shelves: The 10s are records now. Each perfect 10 is a sleeve with its picture disc (the cover pressed on the vinyl) slid out to the side and a gold 10 sticker, instead of a gold frame.'},
@@ -15711,7 +15714,7 @@ function gfHtml(a,g){return lsWith(g,()=>{
     const prs=ar>=10&&art?' pd':ar>=9?' cv':'',prsSt=ar>=10&&art?`;--pa:url(&quot;${esc(amBig(art))}&quot;)`:'';
     const vgr=rings.map((st,j)=>`<i class="${st===2?'on':st===1?'on fade':''}${j===oj?' sel':''}" style="--d:${(96-j*(52/Math.max(R,1))).toFixed(1)}%;--o:${R-1-j}"></i>`).join('');
     /* 2026.11.29-j: no yellow score sticker on the desktop album either (it covered the stat cards and fought the design, as on the phone); the record's label and the album's rate button carry the score */
-    if(g.kind==='Single')return gfSingleHtml(a,g,{art,sArt,col,colD,dx,gd,shown,full,vgr,vrLab,trackRows,rows,anim});
+    if(g.kind==='Single')return gfSingleHtml(a,g,{art,sArt,col,colD,dx,gd,shown,full,vgr,vrLab,trackRows,rows,anim,prs,prsSt});
     return `<div class="group sleeve gf${lsCls(g)}${gfSafe(g.id)?' gfsafe':''} ${dx?'dxon':''} ${UI.dxAnim===g.id?'dxanim':''} ${SLIN.has(String(g.id))?'in':''}${anim?' gfopen':''}" role="dialog" aria-label="${esc(g.title)}" data-acol="${g.id}" style="--acs:${col};--acd:${colD}${art?`;--art:url(&quot;${esc(art)}&quot;)`:''}">
       <div class="gf-sp">
       <div class="gf-l">
@@ -15748,7 +15751,7 @@ function gfHtml(a,g){return lsWith(g,()=>{
    record sliding out of the open edge, wearing the song average on its label. Inside: the title and its song or two with
    their ratings. Opening flies the cover down out of the row like an album, then the record slides out instead of a
    gatefold swinging open (see gfRun). */
-function gfSingleHtml(a,g,v){if(gfS7(g))return gfS7Html(a,g,v);const {sArt,col,colD,dx,gd,shown,vgr,vrLab,trackRows,rows,anim}=v;
+function gfSingleHtml(a,g,v){if(gfS7(g))return gfS7Html(a,g,v);const {sArt,col,colD,dx,gd,shown,vgr,vrLab,trackRows,rows,anim,prs='',prsSt=''}=v;   /* 2026.12.01-zd: prs/prsSt came in with -h but weren't passed here: every desktop single threw on open */
   return `<div class="group sleeve gf sg7${lsCls(g)}${gfSafe(g.id)?' gfsafe':''} ${SLIN.has(String(g.id))?'in':''}${anim?' gfopen':''}" role="dialog" aria-label="${esc(g.title)}" data-acol="${g.id}" style="--acs:${col};--acd:${colD}${sArt?`;--art:url(&quot;${esc(sArt)}&quot;)`:''}">
     <div class="gf-sp">
     <div class="gf-r"><i class="gf-sh" aria-hidden="true"></i>

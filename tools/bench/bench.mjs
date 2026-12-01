@@ -1050,6 +1050,11 @@ async function flows(browser, base) {
   // and the first rating's spark reaches its groove at every width. SHOTS=1 saves each open gatefold.
   for (const [W, H] of [[1280, 800], [1440, 900], [1920, 1080]]) {
   await page.setViewportSize({ width: W, height: H }); await page.evaluate(() => sessionStorage.setItem('__seeded', '1')); await load();
+  // a single opens on desktop too (12.01-zd: Skyler couldn't open any singles on the desktop)
+  { const sg = await page.evaluate(() => { const a = current(), g = a && a.groups.find(g => g.kind === 'Single'); return g ? String(g.id) : ''; });
+    if (sg) { const errs = []; const onErr = e => errs.push(String(e.message || e).slice(0, 160)); page.on('pageerror', onErr);
+      const ok = await open(sg); await page.waitForTimeout(900); const st = await page.evaluate(g => ({ alb: UI.alb && String(UI.alb.g), gf: !!document.querySelector('.group.sleeve.gf'), s7: !!document.querySelector('.group.sleeve.gf.sg7'), stk: document.querySelectorAll('.hxstk').length, fan: document.querySelectorAll('.hxfan').length }), sg);
+      page.off('pageerror', onErr); need(`desktop ${W}: a single opens (7-inch)`, ok && st.gf && st.alb === sg, { sg, ok, ...st, errs }); if (st.gf) await close(); await page.waitForTimeout(400); } }
   { const D = process.env.DKA || 'a0g3';
     const dOpen = await open(D); const dInfo = dOpen ? null : await page.evaluate(t => ({ tile: !!document.querySelector(t), tiles: document.querySelectorAll('.hxsl[data-g]').length, any: [...document.querySelectorAll('.hxsl[data-g]')].slice(0, 4).map(e => e.dataset.g), alb: UI.alb, gf: document.querySelectorAll('.gf').length }), tile(D));
     const on0 = await page.evaluate(() => document.querySelectorAll('.group.sleeve.gf .gf-pk.l .sl-disc i.on:not(.fade)').length);
