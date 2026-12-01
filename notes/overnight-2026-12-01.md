@@ -12,7 +12,7 @@ Live at the start: **2026.11.30-v** (f74eb8e). Builds tonight: `2026.12.01-a`, `
 
 ## Morning summary, Dec 1 (written 06:30 Denver)
 
-**Live: 2026.12.01-u.** 21 builds tonight, all with Chrome flows passing (126 checks now) and the full Chrome bench met on every build that touched albums, sleeves or the rating card. Nothing from yesterday has been checked on the phone yet, so yesterday's "Try on the iPhone first" still stands, plus the items below.
+**Live: 2026.12.01-v.** 22 builds tonight, all with Chrome flows passing (126 checks now) and the full Chrome bench met on every build that touched albums, sleeves or the rating card. Nothing from yesterday has been checked on the phone yet, so yesterday's "Try on the iPhone first" still stands, plus the items below.
 
 | Build | What you'll notice |
 |---|---|
@@ -37,6 +37,7 @@ Live at the start: **2026.11.30-v** (f74eb8e). Builds tonight: `2026.12.01-a`, `
 | s | History: **Your scores, looked at** (kindest/hardest artists, decades, where your best song sits, drift, weekdays…), and History back to ~93 ms after tonight's cards |
 | t | Play history loads in a quiet moment after start, so Stats should draw once on its first open |
 | u | Settings: **Blind rerating** hides your last score on the rating card until you've picked the new one |
+| v | History: **Crate dig**, unrated albums by the artists you rate highest, sealed in a crate you flip through |
 
 **Try on the iPhone first (tonight's):**
 1. Open History and scroll it top to bottom: lots of new cards (Month in records, Your crates, The 10s, song shelf, Heavy rotation, Your scores looked at, year goal). Does it open quickly and look right?
@@ -50,7 +51,7 @@ Live at the start: **2026.11.30-v** (f74eb8e). Builds tonight: `2026.12.01-a`, `
 
 **Parked:** item 4 (switching artist): the cost is the new page's one required first layout; cutting it means laying out fewer sleeves up front, a bigger change. Item 25 closed yesterday.
 
-**Still open on the list:** F20 onward (next record, unheard discography, crate dig, custom shelves…), items 6–11, and your Movies & TV picks G1–G4. The ideas needing a server or outside data are noted at the end of F.
+**Still open on the list:** F20, F21, F23 onward (next record, unheard discography, crate dig, custom shelves…), items 6–11, and your Movies & TV picks G1–G4. The ideas needing a server or outside data are noted at the end of F.
 
 ## How each run works
 - `git pull` first; read CLAUDE.md and follow it (CHANGELOG + sw.js CACHE together, one change per build, plain-English notes, bench before pushes that touch album/sleeves/rating/artist page, `BIG=1` for anything that scales with the library, WebKit `ONLY=flows`).
@@ -98,7 +99,7 @@ Each is one build unless marked. Where an idea needs something the app doesn't h
 - [x] build 2026.12.01-s: built as ONE History card "Your scores, looked at" with tiles (kindest/hardest, consistency, decades, best-song position, length, debut vs latest, drift, weekday, biggest changes; fingerprint vs friends left out: it needs friends' full logs). Also: History had grown to ~183 ms at BIG with tonight's cards; the song shelf is now cached per change and the common date formatters are made in the idle moment after start: back to ~93 ms. Flows 125/125. F19. Stats cards, one per build: harshest/kindest artists (33), consistency per artist (34), era map by decade (36), track-position favorites (37), length vs score (38), debut vs latest (39), hours listened (40), rating drift (41), weekday patterns (45), biggest jumps (44), rating fingerprint vs friends (32).
 - [ ] F20. Next record (46): on an artist you're mid-way through, the next unheard album in release order (artist page + This week).
 - [ ] F21. Unheard discography (25): an artist's unheard albums shown shrink-wrapped on their page (needs F13).
-- [ ] F22. Crate dig (24): a crate of unrated albums by artists you rate highly.
+- [x] build 2026.12.01-v: History crate (reuses the tag crate; sealed sleeves), studio albums + EPs unrated by artists averaging 7.5+ over 2+ albums. Flows 127/127. F22. Crate dig (24): a crate of unrated albums by artists you rate highly.
 - [ ] F23. Custom shelves (21) + Desert island 10 (22): named shelves you fill and order; a 10-slot desert island shelf that remembers swaps.
 - [ ] F24. Ranked list mode (23): drag an artist's albums (or a year's) into your own ranking.
 - [ ] F25. Side A / Side B (13): split songs into sides (auto at the middle, adjustable); each side's average on the album.
@@ -148,3 +149,4 @@ Each is one build unless marked. Where an idea needs something the app doesn't h
 - Run 5 04:41–05:35 Denver: shipped 2026.12.01-m (The 10s wall), -n (The song shelf), -o (shrink-wrap on Listen list records), -p (ring wear). F12 was already in the app (taste match on a friend's page). Flows 121/121; -p full Chrome bench: budgets met. WebKit flows noisy tonight: one-off misses (color field after a background update, pools carry-over, loader) that passed on the other run. Next: F15 (goals).
 - Run 6 05:41–06:15 Denver: shipped 2026.12.01-q (weekly + year goals), -r (Worth another spin?), -s (Your scores, looked at; History back to ~93 ms at BIG after tonight's cards). F16/F17 (album inside card / rating card) left for later: they need the full album bench. Flows 125/125. Next: item 5 (Stats double redraw), F16, F17, F20.
 - Run 7 (last) 06:15–06:50 Denver: shipped 2026.12.01-t (play history loaded in the idle moment after start) and -u (Blind rerating). F16 already in the app. Suggest box: nothing new. Wrote the morning summary. Flows 126/126.
+- 07:08: also shipped 2026.12.01-v (Crate dig). Flows 127/127. Night done: 22 builds (a → v).

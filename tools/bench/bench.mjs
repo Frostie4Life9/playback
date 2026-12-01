@@ -583,6 +583,12 @@ async function flows(browser, base) {
       const W = c.getBoundingClientRect(); return { card: true, tiles: [...c.querySelectorAll('.ins-t .pvlab')].map(x => x.textContent), fits: Math.round(W.right) <= innerWidth + 1, side: document.documentElement.scrollWidth <= innerWidth + 1 }; });
     need('History: Your scores, looked at shows insight tiles that fit', ins.card && ins.tiles.length >= 2 && ins.fits && ins.side, ins);
     await page.evaluate(() => { for (const [id, m] of window.__insk || []) { if (m) S.marks[id] = m; else delete S.marks[id]; } touch(); render(); }); }
+  // Crate dig (12.01-v): with an artist averaging 8 over 2 albums, their unrated albums stand in History's Crate dig, sealed
+  { const dg = await page.evaluate(async () => { const a = S.music[0], k = a.groups.map(g => [g.id, S.marks[g.id] ? { ...S.marks[g.id] } : null]);
+      a.groups.forEach((g, i) => { if (i < 2) S.marks[g.id] = { ...(S.marks[g.id] || {}), r: 8, rd: '2026-01-0' + (i + 1) }; else { const m = { ...(S.marks[g.id] || {}) }; delete m.r; S.marks[g.id] = m; } }); touch();
+      UI.view = 'history'; UI.dgI = 0; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.dig'); const out = c ? { card: true, n: c.querySelectorAll('.crx-c').length, sealed: c.querySelectorAll('.crx-c .pvslv.sw').length, want: a.groups.filter((g, i) => i >= 2 && (g.kind === 'Studio album' || g.kind === 'EP')).length } : { card: false };
+      for (const [id, m] of k) { if (m) S.marks[id] = m; else delete S.marks[id]; } touch(); render(); return out; });
+    need('History: Crate dig holds the unrated albums of an artist you rate highly, still sealed', dg.card && dg.n === dg.want && dg.sealed === dg.n, dg); }
   // Month in records (12.01-d): History presses a month into a record; ‹ walks to an earlier rated month; Share hands the share sheet a PNG
   { const m = await page.evaluate(async () => { UI.view = 'history'; UI.hMo = ''; render(); await new Promise(r => setTimeout(r, 1200)); const c = document.querySelector('.mir'); if (!c) return { card: false };
       const h0 = c.querySelector('h3').textContent, g = c.querySelectorAll('.yr-g').length, al = c.querySelectorAll('.yr-a').length, H = c.getBoundingClientRect(), ms = hMoList(rhAll(true));
