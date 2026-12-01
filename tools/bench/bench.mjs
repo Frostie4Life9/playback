@@ -553,6 +553,13 @@ async function flows(browser, base) {
     need('History: the year pressed into a record, with top albums, songs and artist', y.card && y.grooves === 10 && /^\d{4}$/.test(y.year || '') && y.albums >= 2 && y.songs >= 1 && y.artist && y.fits && !y.moving, y);
     if (y.gid) { await click(`.yr-a[data-g="${y.gid}"]`); await page.waitForTimeout(1500);
       need('Year in records: a top album opens', await page.evaluate(g => !UI.view && !!(UI.alb && String(UI.alb.g) === g), y.gid)); await close(); } }
+  // Heavy rotation (12.01-k): an album with 3 listens leads History's Heavy rotation with ↻ 3
+  { const hv = await page.evaluate(async () => { const g = S.music[0].groups[2], k = S.marks[g.id] ? { ...S.marks[g.id] } : null, t = todayISO();
+      S.marks[g.id] = { ...(S.marks[g.id] || {}), r: 8, rd: '2026-01-05', ls: [{ d: '2025-06-01', r: 7, s: {} }, { d: '2025-11-01', r: 7.5, s: {} }, { d: '2026-01-05', r: 8, s: {} }] }; touch();
+      UI.view = 'history'; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.hv'), f = c && c.querySelector('.hv-i');
+      const out = { card: !!c, first: f && f.dataset.g, count: f && f.querySelector('.otd-y i').textContent };
+      if (k) S.marks[g.id] = k; else delete S.marks[g.id]; touch(); render(); return out; });
+    need('History: Heavy rotation leads with the most-listened album and its count', hv.card && hv.first === 'a0g2' && /3$/.test(hv.count || ''), hv); }
   // Month in records (12.01-d): History presses a month into a record; ‹ walks to an earlier rated month; Share hands the share sheet a PNG
   { const m = await page.evaluate(async () => { UI.view = 'history'; UI.hMo = ''; render(); await new Promise(r => setTimeout(r, 1200)); const c = document.querySelector('.mir'); if (!c) return { card: false };
       const h0 = c.querySelector('h3').textContent, g = c.querySelectorAll('.yr-g').length, al = c.querySelectorAll('.yr-a').length, H = c.getBoundingClientRect(), ms = hMoList(rhAll(true));
