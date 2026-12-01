@@ -574,6 +574,10 @@ async function flows(browser, base) {
   { const ss = await page.evaluate(async () => { UI.view = 'history'; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.ss'); if (!c) return { card: false };
       const sc = [...c.querySelectorAll('.wk-7r i')].map(x => parseFloat(x.textContent)); return { card: true, n: sc.length, sorted: sc.every((v, i) => !i || v <= sc[i - 1]), min: Math.min(...sc) }; });
     need('History: The song shelf shows your top songs (8+) best first', ss.card && ss.n >= 3 && ss.sorted && ss.min >= 8, ss); }
+  // Year goal (12.01-q): tapping 50 on History sets the year's goal; a record with 12 grooves shows N OF 50
+  { await page.evaluate(() => { UI.view = 'history'; render(); }); await page.waitForTimeout(800); await click('.gly [data-act="goalset"][data-v="50"]', false); await page.waitForTimeout(700);
+    const gy = await page.evaluate(() => { const c = document.querySelector('.gly'); const out = { set: (S.goals || {}).yr, grooves: c ? c.querySelectorAll('.gl-rec g circle').length : 0, of: c && [...c.querySelectorAll('.gl-rec text')].map(t => t.textContent).join(' ') }; delete S.goals; touch(); render(); return out; });
+    need('History: a year goal of 50 shows a record filling toward it', gy.set === 50 && gy.grooves === 12 && /OF 50/.test(gy.of || ''), gy); }
   // Month in records (12.01-d): History presses a month into a record; ‹ walks to an earlier rated month; Share hands the share sheet a PNG
   { const m = await page.evaluate(async () => { UI.view = 'history'; UI.hMo = ''; render(); await new Promise(r => setTimeout(r, 1200)); const c = document.querySelector('.mir'); if (!c) return { card: false };
       const h0 = c.querySelector('h3').textContent, g = c.querySelectorAll('.yr-g').length, al = c.querySelectorAll('.yr-a').length, H = c.getBoundingClientRect(), ms = hMoList(rhAll(true));
@@ -895,6 +899,11 @@ async function flows(browser, base) {
       const t2 = c2 && c2.querySelector('.wk-b b').textContent, r = c2.querySelector('.wk-7r').getBoundingClientRect(), sl = c2.querySelector('.wk-7s').getBoundingClientRect();
       return { card: true, t1, t2, r: pick && pick.r, sameSong: pick && pick.i.title === t1, a, g, out: r.right > sl.right + 10 && r.left < sl.right }; });
     need('This week: Song of the day shows a song rated 8+, the same on a redraw, its record half out of the sleeve', so.card && so.t1 === so.t2 && so.r >= 8 && so.sameSong && so.out, so);
+    // Weekly goal (12.01-q): tapping 2 sets the goal; the ring shows albums logged this week out of 2
+    await click('.pvweek .gl [data-act="goalset"][data-v="2"]', false); await page.waitForTimeout(700);
+    const gl = await page.evaluate(() => { const c = document.querySelector('.pvweek .gl'); return { set: (S.goals || {}).wk, ring: c && (c.querySelector('.gl-ring text') || {}).textContent, pressed: !!(c && c.querySelector('[data-v="2"][aria-pressed="true"]')) }; });
+    need('This week: setting a weekly goal of 2 shows a ring of albums this week out of 2', gl.set === 2 && /^\d+\/2$/.test(gl.ring || '') && gl.pressed, gl);
+    await page.evaluate(() => { delete S.goals; touch(); render(); }); await page.waitForTimeout(400);
     // On this day on This week (12.01-j): the bench's album rated on today's date last year shows here too
     const wotd = await page.evaluate(() => { const c = document.querySelector('.pvweek .otd'); return c ? c.querySelectorAll('.otd-i').length : 0; });
     need('This week: On this day shows what you rated on this date in earlier years', wotd >= 1, { wotd });

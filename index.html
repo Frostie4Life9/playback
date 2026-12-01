@@ -4251,7 +4251,16 @@ button.lc-i{cursor:pointer}
 .yr-b{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:20px 32px;align-items:start}
 .yr-l{display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center}
 .yr-rec{width:100%;max-width:240px;aspect-ratio:1;filter:drop-shadow(0 10px 18px rgb(0 0 0 / .35))}
-.mir-nav{display:flex;gap:6px;align-items:center}.mir-nav button[disabled]{opacity:.3;pointer-events:none}
+.mir-nav{display:flex;gap:6px;align-items:center}
+.gl-b{display:flex;align-items:center;gap:14px}.gl-b>span{display:flex;flex-direction:column;gap:2px}.gl-b b{font:800 17px var(--body)}
+.gl-ring{width:72px;height:72px;flex:none;rotate:-90deg}.gl-ring circle{fill:none;stroke-width:7}.gl-ring .t{stroke:rgb(255 255 255 / .14)}.gl-ring .f{stroke-linecap:round;animation:glFill .9s .2s cubic-bezier(.2,.8,.2,1) both}
+.gl-ring text{rotate:90deg;transform-origin:40px 40px;fill:#fff;text-anchor:middle;font:800 15px var(--body)}
+@keyframes glFill{from{stroke-dasharray:0 var(--l)}}
+.gl-pick{margin-top:4px;align-self:flex-start}
+.gly{flex:1 1 100%;gap:12px;padding:20px 22px;min-width:0}.gly-b{display:flex;align-items:center;gap:20px;flex-wrap:wrap}.gly-n{font:800 20px var(--body)}
+.gl-rec{width:150px;height:150px;flex:none;filter:drop-shadow(0 8px 16px rgb(0 0 0 / .35))}.gl-rec g circle{stroke:rgb(255 255 255 / .1);stroke-width:2.2}.gl-rec g circle.on{stroke:#e8c45a;stroke-opacity:.85}
+.gl-rec text{fill:#2a1d05;text-anchor:middle;font:800 22px var(--body)}.gl-rec text.s{font:700 9px var(--mono);letter-spacing:.08em}
+.pvnoanim .gl-ring .f,html.pbstill .gl-ring .f{animation:none}@media (prefers-reduced-motion:reduce){.gl-ring .f{animation:none}}.mir-nav button[disabled]{opacity:.3;pointer-events:none}
 .yr-y{font:800 22px Archivo,var(--display);letter-spacing:-.02em}.yr-n{font:600 7px var(--mono);letter-spacing:.1em}
 .yr-r{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px 26px;min-width:0}
 .yr-r>div{display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -5354,6 +5363,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-q', note:'Goals: pick how many albums a week on This week (a ring fills as you rate or relisten), and a goal for the year on History, a record whose grooves light up as you go, with whether you\'re ahead of pace.'},
   {v:'2026.12.01-p', note:'Artist page: albums you\'ve listened to three or more times show ring wear on their sleeve, the faint circle of the record worn into the cover (stronger after six).'},
   {v:'2026.12.01-o', note:'Listen list: records you haven\'t heard yet are still in their shrink-wrap, with a glare across the plastic, in the crate and at the front.'},
   {v:'2026.12.01-n', note:'History: The song shelf. Your top-rated songs as 7-inch singles half out of their sleeves, on a shelf you scroll sideways. Tap one to open its album.'},
@@ -9650,6 +9660,11 @@ function hYir(every){
 /* 2026.12.01-d: MONTH IN RECORDS. Like Year in records, for one month (‹ › walk the months you rated in): the month pressed into a
    record whose grooves are that month's rating spread, its label in the best album's color, the top albums and songs, and
    ↗ Share, which makes a picture of the record and its top three. */
+function hGoalYr(every){const Y=new Date().getFullYear(),g=goalOf('yr'),n=every.filter(e=>!e.sg&&e.d&&+e.d.slice(0,4)===Y).length;
+  const doy=Math.floor((new Date()-new Date(Y,0,1))/864e5)+1,pace=g?Math.round(g*doy/(Y%4?365:366)):0;
+  const ring=g?(()=>{const p=Math.min(1,n/g),rs=[];for(let j=0;j<12;j++){const lit=j/12<p;rs.push(`<circle cx="100" cy="100" r="${(94-j*4.6).toFixed(1)}" class="${lit?'on':''}"/>`)}return `<svg class="gl-rec" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="99" fill="#0d0b0b"/><g fill="none">${rs.join('')}</g><circle cx="100" cy="100" r="36" fill="#e8c45a"/><text x="100" y="98">${n}</text><text x="100" y="114" class="s">OF ${g}</text></svg>`})():'';
+  return `<div class="pvdg pvcard gly pvrise" style="--d:3"><div class="hy-h"><h3 class="pvh3">${Y} goal</h3>${goalPick('yr',[25,50,100,150,200])}</div>
+    ${g?`<div class="gly-b">${ring}<div><b class="gly-n">${n>=g?'Done: '+n+' albums':n+' of '+g+' albums'}</b><p class="pvsm">${n>=g?'Every groove is lit.':n>=pace?'Ahead of pace ('+pace+' by today).':'Behind pace: '+pace+' by today.'} Each lit groove is a twelfth of the way.</p></div></div>`:`<p class="pvsm">Pick how many new albums you want to rate this year; a record fills in as you go.</p>`}</div>`}
 function hMoList(every){return [...new Set(every.filter(e=>e.d&&hYmd(e.d)).map(e=>e.d.slice(0,7)))].sort()}
 function hMirData(every){const ms=hMoList(every);if(!ms.length)return null;const cur=todayISO().slice(0,7);
   let M=UI.hMo&&ms.includes(UI.hMo)?UI.hMo:ms.includes(cur)?cur:ms[ms.length-1];
@@ -9783,7 +9798,7 @@ function historyView(){
   return `<section class="pv pvhist${anim?'':' pvnoanim'}" aria-labelledby="hist-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><span class="pvk">${sgs.length?'Albums &amp; singles you rated':'Albums you rated'}</span><h2 id="hist-h" class="pvh">History</h2><p class="pvsub">${esc(line)}</p>
       <div class="pvset-sb">${und?`<button class="pvb pvg" data-act="hsort" data-v="none">+ Add the ${und} missing day${und===1?'':'s'}</button>`:''}<button class="pvb pvg" data-act="hspin">◎ Spin something</button><button class="pvb pvg" data-act="view" data-v="compare">⇆ Compare two albums</button><button class="pvb pvg" data-act="expalbums">↓ Export CSV</button></div></div>
-      ${hSpin()}${hYear(every)}${hCal(every)}${hYir(every)}${hMir(every)}${hTags(every)}${hTens(every)}${hSongs()}${hHeavy(every)}${hOnDay(every)}${hFriends()}</div>
+      ${hSpin()}${hYear(every)}${hCal(every)}${hYir(every)}${hGoalYr(every)}${hMir(every)}${hTags(every)}${hTens(every)}${hSongs()}${hHeavy(every)}${hOnDay(every)}${hFriends()}</div>
     <div class="htools pvrise" style="--d:3"><label class="pvin pvg htq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="pvsr">Search rated albums</span><input id="hq" type="search" autocomplete="off" placeholder="Search albums &amp; artists" value="${esc(UI.hq||'')}"></label>
       ${pvSeg('hkind',UI.hk,kinds,'Show',false)}
       <label class="pvb pvg hsel"><span class="pvsr">Sort</span><select id="hsortsel" aria-label="Sort">${[['new','Newest'],['old','Oldest'],['high','Highest'],['none','No day first']].map(([v,t])=>`<option value="${v}"${UI.hs===v?' selected':''}>${t}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></label></div>
@@ -14699,6 +14714,11 @@ function sotdPick(day){const k=day+'|'+CHG+'|'+(S.music||[]).length;if(SOTD.k===
     const nk=nrm(a.name)+'|'+nrm(i.title);if(seen.has(nk))continue;seen.add(nk);L.push({a,g,i,r})}
   let v=null;if(L.length){L.sort((x,y)=>x.i.id<y.i.id?-1:1);let h=2166136261;for(const c of 'sotd'+day){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}v=L[(h>>>0)%L.length]}
   SOTD.k=k;SOTD.v=v;return v}
+/* 2026.12.01-q: GOALS. A weekly album goal (a ring on This week) and a yearly target (a record filling on History), set with a tap,
+   kept in the log as S.goals {wk, yr}. Counts albums and EPs rated (first listens and relistens), not singles. */
+const goalOf=k=>(S.goals&&+S.goals[k])||0;
+function goalPick(k,opts){const cur=goalOf(k);return `<div class="gl-pick pvseg pvg sm" role="group" aria-label="${k==='wk'?'Albums a week':'Albums this year'}">${opts.map(v=>`<button type="button" data-act="goalset" data-k="${k}" data-v="${v}" aria-pressed="${cur===v}">${v}</button>`).join('')}${cur?`<button type="button" data-act="goalset" data-k="${k}" data-v="0" aria-label="No goal">×</button>`:''}</div>`}
+function goalRing(n,g,c){const p=Math.min(1,n/g),R=34,C=2*Math.PI*R;return `<svg class="gl-ring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="${R}" class="t"/><circle cx="40" cy="40" r="${R}" class="f" style="stroke:${c};stroke-dasharray:${(p*C).toFixed(1)} ${C.toFixed(1)};--l:${C.toFixed(1)}"/><text x="40" y="44">${n}/${g}</text></svg>`}
 function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
   /* 2026.11.30-n: ‹ › walk back through earlier weeks (UI.wkOff weeks ago) and forward to this one */
   const off=Math.max(0,UI.wkOff|0),ks=wkRange(off),EV=rhAll(true),D=lcDays(EV),today=todayISO(),W=ks.map(k=>D[k]||[]),all=W.flat(),first=Object.keys(D).sort()[0]||today,more=first<ks[0];
@@ -14723,6 +14743,8 @@ function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
   const dk=n=>{const t=new Date();t.setDate(t.getDate()-n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
   let stk=0;for(let n=D[today]?0:1;D[dk(n)];n++)stk++;
   const l14=Array.from({length:14},(_,i)=>dk(13-i)),strH=off?'':`<div class="pvcard wk-str pvrise" style="--d:2"><div class="wk-strh"><span class="pvlab">Streak</span><b>${stk?stk+' day'+(stk===1?'':'s')+' in a row':'Log something today to start one'}</b></div><div class="wk-strr" aria-hidden="true">${l14.map((k,i)=>{const L=D[k];return `<span class="lc-r wk-sr${L?'':' off'}${k===today?' now':''}" style="--c:${L?L[0].c:'#555'};--ci:${L?pvInk(L[0].c):'#fff'};--i:${i}"></span>`}).join('')}</div><span class="pvmono wk-strk">LAST 14 DAYS</span></div>`;
+  const gw=goalOf('wk'),gn=al.length+re.length;
+  const glH=off?'':`<div class="pvcard wk-c gl pvrise" style="--d:3"><span class="pvlab">Weekly goal</span>${gw?`<div class="gl-b">${goalRing(gn,gw,gn>=gw?'#e8c45a':'#7ad6a0')}<span><b>${gn>=gw?'Goal met':gw-gn+' to go'}</b><span class="pvsm">${gn} album${gn===1?'':'s'} rated or relistened of ${gw}</span></span></div>`:`<p class="pvsm">How many albums a week?</p>`}${goalPick('wk',[1,2,3,5,7])}</div>`;
   const so=off?null:sotdPick(today),soC=so?gCol(so.g,gArt(so.g),true):'';
   const soH=so?`<div class="pvcard wk-c wk-so pvrise" style="--d:3"><span class="pvlab">Song of the day</span><button type="button" class="wk-b" data-act="hgo" data-a="${esc(so.a.id)}" data-g="${esc(so.g.id)}" aria-label="Song of the day: ${esc(so.i.title)} by ${esc(so.a.name)}, rated ${fmt(so.r)}. Open ${esc(so.g.title)}"><span class="wk-7" style="--c:${soC};--ci:${pvInk(soC)}" aria-hidden="true"><span class="wk-7r"><i>${fmt(so.r)}</i></span><span class="wk-7s">${so.g.art||gArt(so.g)?`<img src="${esc(gArt(so.g))}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}</span></span><span><b>${esc(so.i.title)}</b><span class="pvsm">${esc(so.a.name)} · ${esc(so.g.title)}</span></span></button></div>`:'';
   const nx=listenAll().map(llResolve).filter(r=>!r.heard).sort((p,q)=>(q.x.added||0)-(p.x.added||0))[0];
@@ -14732,7 +14754,7 @@ function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
   return `<section class="pv pvweek${anim?'':' pvnoanim'}" aria-labelledby="wk-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><div class="wk-nav"><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="1" aria-label="Earlier week"${more?'':' disabled'}>‹</button><span class="pvk">${off===0?'This week':off===1?'Last week':off+' weeks ago'}</span><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="-1" aria-label="Later week"${off?'':' disabled'}>›</button></div><h2 id="wk-h" class="pvh">${esc(rng)}</h2><p class="pvsub">${esc(line)}</p></div>
       <div class="pvcard wk-wk pvrise" style="--d:2"><div class="wk-g">${days}</div>${list}</div>${strH}${off?'':hOnDay(EV)}
-      <div class="wk-cs">${soH}${bestH}${filmH}${nxH}</div>
+      <div class="wk-cs">${glH}${soH}${bestH}${filmH}${nxH}</div>
       <div class="pvset-sb pvrise" style="--d:6"><button class="pvb w" data-act="wkout">Open Playback</button><button class="pvb pvg" data-act="wkshare">↗ Share the week</button><button class="pvb pvg" data-act="mmgo" data-v="history">History</button></div>
       ${home?`<p class="pvsm wk-hint pvrise" style="--d:7">Keep this on your iPhone: in Safari tap Share, then Add to Home Screen. The icon opens straight to this week.</p>`:''}</div></section>`}
 function stdItems(g){return hasDx(g)?g.items.filter(i=>!i.dx):g.items}
@@ -16288,6 +16310,7 @@ document.addEventListener('click',ev=>{
   else if(act==='bkevery'){bkSet({every:+b.dataset.v||0})}
   else if(act==='hyr'){UI.hYr=+b.dataset.v}
   else if(act==='hmo'){if(b.dataset.v)UI.hMo=b.dataset.v}
+  else if(act==='goalset'){const k=b.dataset.k,v=+b.dataset.v||0;S.goals={...(S.goals||{})};if(v)S.goals[k]=v;else delete S.goals[k];touch()}
   else if(act==='hmoshare'){hMirShare();return}
   else if(act==='hspin'){spinDeal()}
   else if(act==='hspinx'){UI.spin=null}
