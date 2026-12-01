@@ -864,6 +864,9 @@ async function flows(browser, base) {
       const t2 = c2 && c2.querySelector('.wk-b b').textContent, r = c2.querySelector('.wk-7r').getBoundingClientRect(), sl = c2.querySelector('.wk-7s').getBoundingClientRect();
       return { card: true, t1, t2, r: pick && pick.r, sameSong: pick && pick.i.title === t1, a, g, out: r.right > sl.right + 10 && r.left < sl.right }; });
     need('This week: Song of the day shows a song rated 8+, the same on a redraw, its record half out of the sleeve', so.card && so.t1 === so.t2 && so.r >= 8 && so.sameSong && so.out, so);
+    // On this day on This week (12.01-j): the bench's album rated on today's date last year shows here too
+    const wotd = await page.evaluate(() => { const c = document.querySelector('.pvweek .otd'); return c ? c.querySelectorAll('.otd-i').length : 0; });
+    need('This week: On this day shows what you rated on this date in earlier years', wotd >= 1, { wotd });
     const sop = await page.evaluate(() => { const p = sotdPick(todayISO()); return p && { a: p.a.id, g: p.g.id }; });
     need('This week: Song of the day opens its own album (the History rows\' hgo tap)', !!sop && sop.a === so.a && sop.g === so.g, { sop, a: so.a, g: so.g });
     const mf = await page.evaluate(async () => { const r = await fetch('week.webmanifest'); const j = await r.json(); return j.start_url; });

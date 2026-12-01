@@ -5333,6 +5333,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-j', note:'This week page: On this day. What you rated on this date in earlier years (or this week in other years) now shows on This week too, under your streak.'},
   {v:'2026.12.01-i', note:'Settings opens quicker with a big library: closed panels (the rating breakdown, exports, imports and the rest) are only worked out when you open them, and the counts at the top no longer wait for cover colors. Numbers are written with one shared formatter.'},
   {v:'2026.12.01-h', note:'Special pressings: an album you rate 9 presses on colored vinyl in its own color, and a 10 is a picture disc of its cover, on the shelf and in the open album (it shows the next time the album opens).'},
   {v:'2026.12.01-g', note:'Artist page: each artist\'s top-rated album wears a little gold crown sticker on its sleeve (a tie crowns both).'},
@@ -14650,7 +14651,7 @@ function sotdPick(day){const k=day+'|'+CHG+'|'+(S.music||[]).length;if(SOTD.k===
   SOTD.k=k;SOTD.v=v;return v}
 function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
   /* 2026.11.30-n: ‹ › walk back through earlier weeks (UI.wkOff weeks ago) and forward to this one */
-  const off=Math.max(0,UI.wkOff|0),ks=wkRange(off),D=lcDays(rhAll(true)),today=todayISO(),W=ks.map(k=>D[k]||[]),all=W.flat(),first=Object.keys(D).sort()[0]||today,more=first<ks[0];
+  const off=Math.max(0,UI.wkOff|0),ks=wkRange(off),EV=rhAll(true),D=lcDays(EV),today=todayISO(),W=ks.map(k=>D[k]||[]),all=W.flat(),first=Object.keys(D).sort()[0]||today,more=first<ks[0];
   const al=all.filter(x=>x.e&&!x.e.sg&&/^Rated/.test(x.w)),sg=all.filter(x=>x.e&&x.e.sg),re=all.filter(x=>x.e&&x.w==='Relistened'),fl=all.filter(x=>x.f);
   const best=al.slice().sort((x,y)=>y.r-x.r)[0],bf=fl.filter(x=>x.r).sort((x,y)=>y.r-x.r)[0];
   const cols=[...new Set(all.filter(x=>x.e).map(x=>x.c))].slice(0,3);
@@ -14680,7 +14681,7 @@ function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
   const home=!navigator.standalone&&!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
   return `<section class="pv pvweek${anim?'':' pvnoanim'}" aria-labelledby="wk-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><div class="wk-nav"><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="1" aria-label="Earlier week"${more?'':' disabled'}>‹</button><span class="pvk">${off===0?'This week':off===1?'Last week':off+' weeks ago'}</span><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="-1" aria-label="Later week"${off?'':' disabled'}>›</button></div><h2 id="wk-h" class="pvh">${esc(rng)}</h2><p class="pvsub">${esc(line)}</p></div>
-      <div class="pvcard wk-wk pvrise" style="--d:2"><div class="wk-g">${days}</div>${list}</div>${strH}
+      <div class="pvcard wk-wk pvrise" style="--d:2"><div class="wk-g">${days}</div>${list}</div>${strH}${off?'':hOnDay(EV)}
       <div class="wk-cs">${soH}${bestH}${filmH}${nxH}</div>
       <div class="pvset-sb pvrise" style="--d:6"><button class="pvb w" data-act="wkout">Open Playback</button><button class="pvb pvg" data-act="wkshare">↗ Share the week</button><button class="pvb pvg" data-act="mmgo" data-v="history">History</button></div>
       ${home?`<p class="pvsm wk-hint pvrise" style="--d:7">Keep this on your iPhone: in Safari tap Share, then Add to Home Screen. The icon opens straight to this week.</p>`:''}</div></section>`}
