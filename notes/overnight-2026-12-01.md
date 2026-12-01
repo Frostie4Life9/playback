@@ -60,6 +60,13 @@ Skyler: Crate dig sleeves and The 10s don't look like records (shiny, not wrappe
 - [x] build 2026.12.01-y: crate records are square LP jackets with the disc's ring pressed through, real shrink-wrap (haze, folds, seam), "New to you" sticker on Crate dig.
 - [x] build 2026.12.01-z: The 10s: jacket + picture disc slid out + gold 10 sticker (frame gone). WebKit flows: known misses only.
 - Letters after z: -za, -zb, …
+- [x] build 2026.12.01-zc (shipped with -zd): Reduce Motion stops the movers RM=1 found (This week records + streak, Friends this week rows, cards outside .pv, slow-spinning records, Movies & TV stats bars). Left: short state transitions (shelf record slide, checkbox tap).
+
+### Desktop (Skyler 11:29: "really funky visual glitches", "not letting me open any singles"; video)
+- [x] build 2026.12.01-zd: desktop singles open again. -h passed prs/prsSt to the album sheet but not gfSingleHtml: every desktop single threw "prs is not defined". Bench: desktop single-open check at 1280/1440/1920 (with page errors).
+- [x] build 2026.12.01-ze: desktop album insides fade in as the jacket finishes opening (were blank ~0.3–0.5 s; delays 0.35 s earlier, phone unchanged). Bench: `DFILM=1` films a desktop open/close (`DFILM=10`: the close at 1/10 speed).
+- [ ] Close drifting toward the bottom: not reproduced. Bench (incl. closing the last album from the page bottom) holds the sleeve still through the flight, then eases back. In the video the page scrolls up mid-close and Fans also spin blanks. Asked Skyler: Chrome or Brave, every album or the last ones?
+- [ ] The "rings" record: the last instant of the close (the spread fades out while its record is large). Cosmetic, left.
 
 ## How each run works
 - `git pull` first; read CLAUDE.md and follow it (CHANGELOG + sw.js CACHE together, one change per build, plain-English notes, bench before pushes that touch album/sleeves/rating/artist page, `BIG=1` for anything that scales with the library, WebKit `ONLY=flows`).
@@ -74,13 +81,13 @@ Skyler: Crate dig sleeves and The 10s don't look like records (shiny, not wrappe
 - [x] build 2026.12.01-i: closed panels built only when opened (pvPanel takes a function; the rating breakdown went through the whole log on every draw), Settings counts from lxCounts (not re-run on each cover color), Number toLocaleString() shares one formatter. BIG Chrome 4×: Settings draw 102 → 44 ms, tap 254 → 119 ms. Flows 114/114. 3. Settings from the menu: ~217–230 ms tap at BIG (render ~133–140 ms). Profile the tap and trim.
 - [!] (run 4) measured, no build: in the tap (BIG, Chrome 4×), getBoundingClientRect ~117–151 ms and hxDrift ~54 ms are the new page's one required first layout, charged to whichever code reads first (the flight's discSnap/flyOut, phPull, the drift). Deferring the drift's scroll read only moved the charge (a scroll event reads it again before paint), so it was reverted. A real cut would mean a smaller first layout of the artist page (fewer sleeves laid out until scrolled into view), a bigger change than a night item. 4. Switching artist from the library ("other artist"): ~338–359 ms tap at BIG (render ~182–198 ms). Profile and trim.
 - [x] build 2026.12.01-t: the 2nd draw is "Loading your play history…" then the loaded page (plLoad from IndexedDB). The play history is now loaded in the idle moment after start (with the search index and date formatters). Unconfirmed in the bench (it taps Stats 1.5 s after start, before the ~4 s idle warm); on the phone the first Stats of a session should draw once. Smoke 18/18. 5. Stats from the menu redraws twice (renders 2). Find the second redraw and drop it if it isn't needed.
-- [ ] 6. Album open (`hjump`): phone worst frames 147–214 ms, -o 170 ms. Next cost after -b: the newly built jacket's forced layout in the tap. Profile (`PROFTAP=1 PROF=open`) and cut if it can move out of the tap without changing the motion.
+- [!] (12:20) parked: PROFTAP open: gfPgPlace 85–300 ms self = setting the gatefold page (`sp.scrollLeft`) forces the new sheet's one required first layout; the motion's later reads are small (10–15 ms), so no second layout. Cutting it means not laying out the Details page on open, but the cover pack and records the open/close motions use live there. 6. Album open (`hjump`): phone worst frames 147–214 ms, -o 170 ms. Next cost after -b: the newly built jacket's forced layout in the tap. Profile (`PROFTAP=1 PROF=open`) and cut if it can move out of the tap without changing the motion.
 - [ ] 7. History again after -v: what's left at BIG (rhAll, hYear, lsHeal). Only if a clear win.
 
 ## B. Safety checks over last night's and this morning's features (11.30-a → -v), bench only unless something's wrong
 - [ ] 8. Full WebKit bench (not just flows) once: the ticket stub's tear/drop, PERFECT stamp, crate flip and Shuffle, This week records and streak are new animations; a page crash there is real.
-- [ ] 9. `RM=1` over the new features: nothing left moving with reduced motion on.
-- [ ] 10. `LAYERS=1` on the new pieces (ticket stub over the tab bar, search sheet, crate, This week): no big composited layers left behind after they settle (iPhone memory).
+- [x] build 2026.12.01-zc. 9. `RM=1` over the new features: nothing left moving with reduced motion on.
+- [!] (12:45) parked: added a LAYERS=1 sweep to the page run (each History tab + This week), but the sampler only reads when the layer tree changes, so most samples are null; seen: History Log 146 MB, Year 181 MB (scrolled), under the 220 MB album budget. Needs a reliable layer read. 10. `LAYERS=1` on the new pieces (ticket stub over the tab bar, search sheet, crate, This week): no big composited layers left behind after they settle (iPhone memory).
 - [ ] 11. `BIG=1` flows: new features at Skyler's library size (search typing, This week, calendar, Year in records, Friends this week); any tap over ~100 ms at 4× gets an item.
 - [x] (06:25) no new notes since Nov 30 08:21 (no phone use today). 12. Check the Suggest box again at the end of the night; fix any new `[crash]`/`[dropped]`.
 
@@ -141,7 +148,7 @@ Each is one build unless marked. Where an idea needs something the app doesn't h
 - F-later (need something the app doesn't have; don't half-build): live listening party (57) and public profile (59) need a realtime/public server; new release radar (51), artist bio (61), side projects (63) and Collection value (28) need outside data sources (check what MusicBrainz/Discogs allow first); gatefold photo (10) needs photo storage. Write a short plan for each instead, at the end of the night if there's time.
 
 ## G. Movies & TV (Skyler's picks, after F20)
-- [ ] G1. Watchlist crate: films to watch as posters you flip through (swipe, Shuffle).
+- [x] build 2026.12.01-zf: Up next is a poster crate (the music crate, 2:3 posters), the row behind See all as a row. G1. Watchlist crate: films to watch as posters you flip through (swipe, Shuffle).
 - [ ] G2. Next episode up: the next unwatched episode of each show you're in, one tap to mark.
 - [ ] G3. Ticket stub book: every rated film's stub in a little book, newest first.
 - [ ] G4. Double feature: a film paired with an album you rated the same day (This week + the stub).

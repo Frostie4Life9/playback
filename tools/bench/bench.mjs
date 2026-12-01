@@ -348,6 +348,9 @@ async function pages(browser, base) {
     ['collection', '[data-act="view"][data-v="collection"]'], ['music', '[data-act="tab"][data-v="music"], [data-act="mmgo"][data-v="artists"]']]) {
     const r = await prof(cdp, name, () => step(page, sel));
     if (process.env.SHOTS) { await page.waitForTimeout(600); await page.screenshot({ path: path.join(OUT, 'page-' + name.replace(/\W+/g, '-') + '.png') });
+      if (name === 'tv: box sets') { const nx = await page.evaluate(() => { const c = document.querySelector('.sc-nx'); if (c) c.scrollIntoView({ block: 'start' }); return c ? { cards: c.querySelectorAll('.sc-nxc').length, first: (c.querySelector('.sc-nxt .sc-k') || {}).textContent } : null; }); console.log('  NEXT EPISODE', JSON.stringify(nx));
+        if (nx) { await page.waitForTimeout(600); await page.locator('.sc-nx').screenshot({ path: path.join(OUT, 'nextep.png') });
+          const mv = await page.evaluate(async () => { const b = document.querySelector('.sc-nxk'), id = b.dataset.id; b.click(); await new Promise(r => setTimeout(r, 500)); const k = document.querySelector('.sc-nxt .sc-k'); return { marked: isDone(id), now: k && k.textContent }; }); console.log('  NEXT EPISODE after tap', JSON.stringify(mv)); } }
       if (name === 'tv: films') { const up = await page.evaluate(() => { const u = document.querySelector('#scs-up'); if (u) u.scrollIntoView({ block: 'start' }); return u ? { crate: !!u.querySelector('.crx.pst'), n: u.querySelectorAll('.crx-c').length } : null; }); console.log('  UP NEXT', JSON.stringify(up)); if (up) { await page.waitForTimeout(900); await page.locator('#scs-up').screenshot({ path: path.join(OUT, 'upnext.png') }); } } }
     out.steps[name] = r.err ? { tap: 0, block: 0, renders: 0, renderMs: 0, worstFrame: 0, err: r.err } : r;
   }

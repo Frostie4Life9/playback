@@ -401,9 +401,18 @@ function recBlock(f){const r=REC[f.id];if(!r||!r.l||!r.l.length)return '';
 
 /* ===== BOX SETS ===== */
 function epTot(s){return epIds(s).length}
+/* 2026.12.01-zg: NEXT EPISODE UP. Each show you're partway through (some episodes watched, not finished or caught up), its next
+   unwatched episode after where you stopped, with one tap to mark it watched (the card moves on to the one after). */
+function nextEp(s){const st=showStatus(s);if(!st.watched||st.done||st.caught)return null;const ss=s.seasons.filter(x=>x.eps).slice().sort((a,b)=>a.n-b.n),[sn,se]=st.stop||[0,0];
+  for(const x of ss){for(let e=1;e<=x.eps;e++){if(x.n<sn||(x.n===sn&&e<=se))continue;const id=sid(s.id,'s',x.n,'e',e);if(!isDone(id))return {n:x.n,e,id,left:epIds(s).length-st.watched}}}
+  for(const x of ss)for(let e=1;e<=x.eps;e++){const id=sid(s.id,'s',x.n,'e',e);if(!isDone(id))return {n:x.n,e,id,left:epIds(s).length-st.watched}}return null}
+function nextEps(){const L=[];for(const s of shows()){const x=nextEp(s);if(x)L.push({s,...x,t:Math.max(0,...epIds(s).map(i=>(S.marks[i]&&S.marks[i].t)||0))})}return L.sort((a,b)=>b.t-a.t||a.s.title.localeCompare(b.s.title))}
+function nextEpRow(){const L=nextEps();if(!L.length)return '';
+  return `<div class="sc-sec sc-nx" style="--i:0"><div class="sc-sech"><h2 class="sc-h2">Next episode</h2><span class="sc-sub">Where you left off in each show</span></div><div class="sc-nxr">${L.map((x,i)=>{P(x.s);const info=epInfo(x.s,x.n,x.e),mine=onMine(x.s);
+    return `<div class="sc-nxc${T.nxNew===x.s.id?' moved':''}" style="${pv(x.s)};--j:${i}"><button type="button" class="sc-nxp" data-sc="box" data-id="${x.s.id}" aria-label="Open ${esc(x.s.title)}">${poster(x.s)}</button><div class="sc-nxt"><b>${esc(x.s.title)}</b><span class="sc-k">${sxe(x.n,x.e)}${info&&info.rt?' · '+info.rt+'m':''}</span><span class="tt">${esc(info&&info.t||'Episode '+x.e)}</span><span class="pvsm">${x.left} to go${mine?' · on '+esc(mine):''}</span></div><button type="button" class="pvb sm sc-nxk" data-sc="epnext" data-id="${x.id}" data-s="${x.s.id}" aria-label="Mark ${sxe(x.n,x.e)} of ${esc(x.s.title)} watched">${svgI(IC.check)}Watched</button></div>`}).join('')}</div></div>`}
 function boxesView(){
   const L=shows().slice().sort((a,b)=>(b.next&&b.next.d?1:0)-(a.next&&a.next.d?1:0)||showStatus(b).watched-showStatus(a).watched||a.title.localeCompare(b.title));
-  return `<div class="sc-sec sc-in-up"><div class="sc-sech" style="--i:0"><h2 class="sc-h2">Box sets</h2><span class="sc-sub">Every show is a box; every season a disc whose edge lights up one mark per episode you rate</span><span class="sp"></span><button class="pvb sm" data-sc="add" data-m="box">${svgI(IC.plus)}Add a show</button></div>
+  return `${nextEpRow()}<div class="sc-sec sc-in-up"><div class="sc-sech" style="--i:0"><h2 class="sc-h2">Box sets</h2><span class="sc-sub">Every show is a box; every season a disc whose edge lights up one mark per episode you rate</span><span class="sp"></span><button class="pvb sm" data-sc="add" data-m="box">${svgI(IC.plus)}Add a show</button></div>
     ${L.length?`<div class="sc-boxes" style="--i:1">${L.map(s=>{P(s);const ids=epIds(s),st=showStatus(s),rated=ids.filter(i=>rating(i)).length,r=rating(s.id),tag=s.next&&s.next.d?'New '+sxe(s.next.n,s.next.e)+' '+dS(s.next.d):st.done?'Finished':st.caught?'Caught up':st.stop?'Stopped at '+sxe(st.stop[0],st.stop[1]):'Not started';
       return `<button type="button" class="sc-bx" data-sc="box" data-id="${s.id}" data-scp="${s.id}" style="${pv(s)}"><span class="stack"><i></i><i></i>${poster(s,{sc:r?f1(r):'',bdg:s.seasons.filter(x=>x.eps).length+' S'})}</span><b>${esc(s.title)}</b><span class="m">${esc(tag)} · ${rated}/${ids.length} rated</span><span class="pg"><i style="width:${ids.length?Math.round(st.watched/ids.length*100):0}%"></i></span></button>`}).join('')}</div>`
       :`<p class="sc-empty" style="--i:1">No shows yet. Search one and choose <b>Add box set</b>.</p>`}</div>`;
@@ -746,6 +755,7 @@ document.addEventListener('click',ev=>{
     case 'season':U.season[id]=+b.dataset.n;uSave();break;
     case 'ep':{const m={...(S.marks[id]||{})};if(m.done){delete m.done;m.r=0;delete m.rd}else m.done=true;S.marks[id]=m;touch();break}
     case 'epx':T.eps[id]=!T.eps[id];break;
+    case 'epnext':{const m={...(S.marks[id]||{})};m.done=true;m.t=Date.now();S.marks[id]=m;T.nxNew=b.dataset.s;setTimeout(()=>{T.nxNew=null},900);touch();break}
     case 'mr':{const v=+b.dataset.v;setMark(id,rating(id)===v?0:v);touch();if(f&&f.type==='show')stub(f,rating(id));break}
     case 'mrx':setMark(id,0);touch();break;
     case 'sall':{const s=byId(id),n=+b.dataset.n,se=s&&s.seasons.find(x=>x.n===n);if(!se)return;const ids=Array.from({length:se.eps},(_,j)=>sid(s.id,'s',n,'e',j+1)),all=ids.every(isDone);
