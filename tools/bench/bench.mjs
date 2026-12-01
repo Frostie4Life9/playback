@@ -565,6 +565,11 @@ async function flows(browser, base) {
       S.marks[g.id] = { ...(S.marks[g.id] || {}), r: 8, rd: '2026-01-05', ls: [{ d: '2025-06-01', r: 6, s: {} }, { d: '2026-01-05', r: 8, s: {} }] }; touch(); UI.view = 'history'; UI.hk = 'all'; render(); await new Promise(r => setTimeout(r, 900));
       const c = document.querySelector('.hgw.grower'); const out = { chip: !!c, txt: c && c.textContent }; if (k) S.marks[g.id] = k; else delete S.marks[g.id]; touch(); render(); return out; });
     need('History: an album up 2 points since its first listen is marked grower', gw.chip, gw); }
+  // The 10s (12.01-m): an album rated 10 hangs on History's wall of 10s
+  { const t = await page.evaluate(async () => { const g = S.music[0].groups[3], k = S.marks[g.id] ? { ...S.marks[g.id] } : null; S.marks[g.id] = { ...(S.marks[g.id] || {}), r: 10, rd: '2026-02-02' }; touch();
+      UI.view = 'history'; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.t10'), ids = c ? [...c.querySelectorAll('.t10-i')].map(b => b.dataset.g) : [];
+      const W = c && c.getBoundingClientRect(); if (k) S.marks[g.id] = k; else delete S.marks[g.id]; touch(); render(); return { card: !!c, ids, fits: !!W && Math.round(W.right) <= innerWidth + 1 }; });
+    need('History: an album rated 10 hangs on The 10s wall', t.card && t.ids.includes('a0g3') && t.fits, t); }
   // Month in records (12.01-d): History presses a month into a record; ‹ walks to an earlier rated month; Share hands the share sheet a PNG
   { const m = await page.evaluate(async () => { UI.view = 'history'; UI.hMo = ''; render(); await new Promise(r => setTimeout(r, 1200)); const c = document.querySelector('.mir'); if (!c) return { card: false };
       const h0 = c.querySelector('h3').textContent, g = c.querySelectorAll('.yr-g').length, al = c.querySelectorAll('.yr-a').length, H = c.getBoundingClientRect(), ms = hMoList(rhAll(true));

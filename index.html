@@ -4162,6 +4162,14 @@ html.lite .pvdg{background:rgb(10 12 12 / .55)}
 .rt-ls i{font-style:normal;opacity:.6}
 .hth.up{color:#5fd08a}.hth.dn{color:#ff8a7a}
 .hgw.grower{color:#5fd08a}.hgw.faded{color:#d9a37a}
+.t10{flex:1 1 100%;gap:12px;padding:18px 20px 16px;min-width:0}
+.t10-w{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:16px 14px}
+.t10-i{display:flex;flex-direction:column;gap:5px;border:0;background:none;padding:0;color:inherit;text-align:left;cursor:pointer;min-width:0}
+.t10-i b{font:700 13px/1.2 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t10-i .pvsm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t10-f{display:block;padding:5px;border-radius:4px;background:linear-gradient(135deg,#f3d77a,#b8862c 45%,#f6e3a0 70%,#a8771f);box-shadow:0 8px 18px rgb(0 0 0 / .35)}
+.t10-f .pvslv{--s:100%!important;width:100%;aspect-ratio:1;height:auto;display:grid}
+.t10-i{animation:t10In .4s calc(var(--i) * 40ms) cubic-bezier(.2,.9,.3,1.1) both}@keyframes t10In{from{opacity:0;translate:0 10px}}
+.pvnoanim .t10-i,html.pbstill .t10-i{animation:none}@media (prefers-reduced-motion:reduce){.t10-i{animation:none}}
 .rt-ls .rt-lsd{font:700 11px var(--mono);padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--ink) 10%,transparent)}
 .rt-ls .rt-lsd.up{color:#2f9e5b;background:color-mix(in srgb,#2f9e5b 16%,transparent)}
 .rt-ls .rt-lsd.dn{color:#c2493b;background:color-mix(in srgb,#c2493b 14%,transparent)}
@@ -5334,6 +5342,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-m', note:'History: The 10s. Every album you\'ve rated a perfect 10, in gold frames on one wall, in the order you rated them.'},
   {v:'2026.12.01-l', note:'History: an album whose score went up a full point or more since your first listen is marked ↗ grower; down a point or more, ↘ faded.'},
   {v:'2026.12.01-k', note:'History: Heavy rotation. The albums you\'ve listened to again the most, most listens first, each with its ↻ count. Tap one to open it.'},
   {v:'2026.12.01-j', note:'This week page: On this day. What you rated on this date in earlier years (or this week in other years) now shows on This week too, under your streak.'},
@@ -9665,6 +9674,12 @@ async function hMirShare(){const D=hMirData(rhAll(true));if(!D)return;
     if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:D.name+' in records'})}
     else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
   }catch(e){if(e&&e.name==='AbortError')return;try{toast('Couldn\'t make the picture')}catch(x){}}}
+/* 2026.12.01-m: PERFECT 10 WALL. Every album you've rated 10, in the order you rated them, as gold-framed sleeves with a picture disc
+   peeking out; tap opens it. */
+function hTens(every){const L=every.filter(e=>!e.sg&&e.r>=10).sort((x,y)=>(x.d||'9')<(y.d||'9')?-1:1);if(!L.length)return '';
+  const items=L.map((e,i)=>{const c=pvECol(e);return `<button type="button" class="t10-i" style="--i:${i};--c:${c}" data-act="hgo" data-a="${esc(e.a.id)}" data-g="${esc(e.g.id)}" data-dx="${e.dx?1:''}" aria-label="${esc(e.title)} by ${esc(e.a.name)}, rated 10${e.d?' on '+esc(fmtRd(e.d)):''}">
+      <span class="t10-f">${pvSleeve(0,e.art,c,e.title)}</span><b>${esc(e.title)}</b><span class="pvsm">${esc(e.a.name)}${e.d?' · '+esc(e.d.slice(0,4)):''}</span></button>`}).join('');
+  return `<div class="pvdg pvcard t10 pvrise" style="--d:2"><div class="otd-h"><h3 class="pvh3">The 10s</h3><span class="pvmono pvmut">${L.length} perfect score${L.length===1?'':'s'}</span></div><div class="t10-w">${items}</div></div>`}
 /* 2026.12.01-k: HEAVY ROTATION. The albums you've come back to most (listened 2+ times), most listens first, as sleeves with the record
    peeking out and the play count stamped on; tap opens it like a History row. */
 function hHeavy(every){const L=every.filter(e=>!e.sg&&e.n>=2).sort((x,y)=>y.n-x.n||y.r-x.r||x.title.localeCompare(y.title)).slice(0,10);if(!L.length)return '';
@@ -9744,7 +9759,7 @@ function historyView(){
   return `<section class="pv pvhist${anim?'':' pvnoanim'}" aria-labelledby="hist-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><span class="pvk">${sgs.length?'Albums &amp; singles you rated':'Albums you rated'}</span><h2 id="hist-h" class="pvh">History</h2><p class="pvsub">${esc(line)}</p>
       <div class="pvset-sb">${und?`<button class="pvb pvg" data-act="hsort" data-v="none">+ Add the ${und} missing day${und===1?'':'s'}</button>`:''}<button class="pvb pvg" data-act="hspin">◎ Spin something</button><button class="pvb pvg" data-act="view" data-v="compare">⇆ Compare two albums</button><button class="pvb pvg" data-act="expalbums">↓ Export CSV</button></div></div>
-      ${hSpin()}${hYear(every)}${hCal(every)}${hYir(every)}${hMir(every)}${hTags(every)}${hHeavy(every)}${hOnDay(every)}${hFriends()}</div>
+      ${hSpin()}${hYear(every)}${hCal(every)}${hYir(every)}${hMir(every)}${hTags(every)}${hTens(every)}${hHeavy(every)}${hOnDay(every)}${hFriends()}</div>
     <div class="htools pvrise" style="--d:3"><label class="pvin pvg htq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="pvsr">Search rated albums</span><input id="hq" type="search" autocomplete="off" placeholder="Search albums &amp; artists" value="${esc(UI.hq||'')}"></label>
       ${pvSeg('hkind',UI.hk,kinds,'Show',false)}
       <label class="pvb pvg hsel"><span class="pvsr">Sort</span><select id="hsortsel" aria-label="Sort">${[['new','Newest'],['old','Oldest'],['high','Highest'],['none','No day first']].map(([v,t])=>`<option value="${v}"${UI.hs===v?' selected':''}>${t}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></label></div>
