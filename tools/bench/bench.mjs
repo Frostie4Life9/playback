@@ -553,6 +553,15 @@ async function flows(browser, base) {
     need('History: the year pressed into a record, with top albums, songs and artist', y.card && y.grooves === 10 && /^\d{4}$/.test(y.year || '') && y.albums >= 2 && y.songs >= 1 && y.artist && y.fits && !y.moving, y);
     if (y.gid) { await click(`.yr-a[data-g="${y.gid}"]`); await page.waitForTimeout(1500);
       need('Year in records: a top album opens', await page.evaluate(g => !UI.view && !!(UI.alb && String(UI.alb.g) === g), y.gid)); await close(); } }
+  // Month in records (12.01-d): History presses a month into a record; ‹ walks to an earlier rated month; Share hands the share sheet a PNG
+  { const m = await page.evaluate(async () => { UI.view = 'history'; UI.hMo = ''; render(); await new Promise(r => setTimeout(r, 1200)); const c = document.querySelector('.mir'); if (!c) return { card: false };
+      const h0 = c.querySelector('h3').textContent, g = c.querySelectorAll('.yr-g').length, al = c.querySelectorAll('.yr-a').length, H = c.getBoundingClientRect(), ms = hMoList(rhAll(true));
+      const pb = c.querySelector('[data-act="hmo"][aria-label="Earlier month"]'); let h1 = h0; if (pb && !pb.disabled) { pb.click(); await new Promise(r => setTimeout(r, 700)); h1 = document.querySelector('.mir h3').textContent; }
+      let got = null; const os = navigator.share, oc = navigator.canShare; navigator.canShare = () => true; navigator.share = d => { got = d; return Promise.resolve(); };
+      document.querySelector('.mir [data-act="hmoshare"]').click(); for (let k = 0; k < 40 && !got; k++) await new Promise(r => setTimeout(r, 100)); navigator.share = os; navigator.canShare = oc;
+      const f = got && got.files && got.files[0]; return { card: true, h0, h1, g, al, months: ms.length, fits: Math.round(H.right) <= innerWidth + 1, file: f ? f.type + ' ' + f.size : null }; });
+    need('History: Month in records presses a month into a record with its top albums, and ‹ walks to an earlier month', m.card && /in records$/.test(m.h0) && m.g === 10 && m.al >= 1 && m.fits && (m.months < 2 || m.h1 !== m.h0), m);
+    need('Month in records: Share makes a PNG picture', !!m.file && /^image\/png \d{4,}/.test(m.file), m); }
   // Spin something (-o): from History, deals a high-rated album you haven't come back to; Another deals a different one; Open it opens it
   { await page.evaluate(() => { UI.view = 'history'; UI.spin = null; render(); }); await page.waitForTimeout(700); const there = await click('.pvset-sb [data-act="hspin"]', false); await page.waitForTimeout(900);
     const sp = await page.evaluate(() => { const c = document.querySelector('.spn'); if (!c || !UI.spin) return { card: false }; const e = rhAll(false).find(x => String(x.id) === UI.spin.id);

@@ -4201,6 +4201,7 @@ button.lc-i{cursor:pointer}
 .yr-b{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:20px 32px;align-items:start}
 .yr-l{display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center}
 .yr-rec{width:100%;max-width:240px;aspect-ratio:1;filter:drop-shadow(0 10px 18px rgb(0 0 0 / .35))}
+.mir-nav{display:flex;gap:6px;align-items:center}.mir-nav button[disabled]{opacity:.3;pointer-events:none}
 .yr-y{font:800 22px Archivo,var(--display);letter-spacing:-.02em}.yr-n{font:600 7px var(--mono);letter-spacing:.1em}
 .yr-r{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px 26px;min-width:0}
 .yr-r>div{display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -5300,6 +5301,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-d', note:'History: Month in records. Your month pressed into a record (its grooves are that month\'s scores), with its top albums and songs; ‹ › walk back through the months, and ↗ Share makes a picture of it to send.'},
   {v:'2026.12.01-c', note:'This week page: Song of the day. One of your songs rated 8 or more, the same all day and a new one tomorrow, as a little 7-inch sliding out of its sleeve. Tap it to open the album. It\'s in Share the week too.'},
   {v:'2026.12.01-b', note:'Speed watch no longer reports a "slow start" when the app was only loaded in the background and opened minutes later.'},
   {v:'2026.12.01-a', note:'Search opens a little quicker: its index of your artists, albums, songs and films is kept ready (built in a quiet moment after the app starts and after changes) instead of being rebuilt every time you open it.'},
@@ -9580,6 +9582,48 @@ function hYir(every){
       <div class="yr-r"><div><span class="pvlab">Top albums</span>${alb}</div>
         ${ts.length?`<div><span class="pvlab">Top songs</span><ol class="yr-s">${sng}</ol></div>`:''}
         ${ta?`<div class="yr-t"><span class="pvlab">Artist of the year</span><b>${esc(ta.a.name)}</b><span class="pvsm">${ta.n} album${ta.n===1?'':'s'} rated · ${(ta.t/ta.n).toFixed(1)} average</span></div>`:''}</div></div></div>`}
+/* 2026.12.01-d: MONTH IN RECORDS. Like Year in records, for one month (‹ › walk the months you rated in): the month pressed into a
+   record whose grooves are that month's rating spread, its label in the best album's color, the top albums and songs, and
+   ↗ Share, which makes a picture of the record and its top three. */
+function hMoList(every){return [...new Set(every.filter(e=>e.d&&hYmd(e.d)).map(e=>e.d.slice(0,7)))].sort()}
+function hMirData(every){const ms=hMoList(every);if(!ms.length)return null;const cur=todayISO().slice(0,7);
+  let M=UI.hMo&&ms.includes(UI.hMo)?UI.hMo:ms.includes(cur)?cur:ms[ms.length-1];
+  const L=every.filter(e=>e.d&&e.d.slice(0,7)===M);if(!L.length)return null;
+  const tops=L.slice().sort((x,y)=>y.r-x.r||(x.d<y.d?-1:1)),c0=pvECol(tops[0]);
+  const cnt=Array(11).fill(0);for(const e of L)cnt[Math.max(1,Math.min(10,Math.round(e.r)))]++;
+  const seen=new Set(),songs=[];for(const e of L){const its=e.dx?(e.g.items||[]):stdItems(e.g);
+    for(const i of its){const r=avgR(i.id),k=canonK(i.id);if(!r||seen.has(k))continue;seen.add(k);songs.push({t:songShow(i).t||i.title,r,a:e.a.name,ar:e.r})}}
+  songs.sort((x,y)=>y.r-x.r||y.ar-x.ar);
+  const [y,m]=M.split('-').map(Number),name=new Date(y,m-1,1).toLocaleDateString([],{month:'long',year:'numeric'}),short=new Date(y,m-1,1).toLocaleDateString([],{month:'short'}).toUpperCase();
+  return {M,ms,L,tops,c0,cnt,songs,name,short,y,avg:L.reduce((t,e)=>t+e.r,0)/L.length}}
+function hMirSvg(D,cls){const mx=Math.max(1,...D.cnt),ink=pvInk(D.c0),rings=[];
+  for(let k=10;k>=1;k--){const j=10-k,rad=94-j*5.2,f=D.cnt[k]/mx;
+    rings.push(`<circle class="yr-g" cx="100" cy="100" r="${rad.toFixed(1)}" style="--i:${j}" stroke-width="${(D.cnt[k]?1.2+f*3:0.6).toFixed(2)}" stroke-opacity="${(D.cnt[k]?.3+f*.7:.12).toFixed(2)}"></circle>`)}
+  return `<svg class="${cls}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="${esc(D.name)} pressed into a record: ${D.L.length} rated, ${[10,9,8,7,6,5,4,3,2,1].filter(k=>D.cnt[k]).map(k=>D.cnt[k]+' rated '+k).join(', ')}">
+      <circle cx="100" cy="100" r="99" fill="#0d0b0b"/><g fill="none" stroke="${D.c0}">${rings.join('')}</g>
+      <circle cx="100" cy="100" r="38" fill="${D.c0}"/><circle cx="100" cy="100" r="3" fill="#0d0b0b"/>
+      <text x="100" y="92" text-anchor="middle" fill="${ink}" font-family="Archivo, sans-serif" font-weight="800" font-size="17">${esc(D.short)}</text><text x="100" y="105" text-anchor="middle" fill="${ink}" font-family="monospace" font-weight="700" font-size="8">${D.y}</text><text x="100" y="117" text-anchor="middle" fill="${ink}" font-family="monospace" font-weight="600" font-size="6" letter-spacing=".6">${D.L.length} RATED · ${D.avg.toFixed(1)}</text></svg>`}
+function hMir(every){const D=hMirData(every);if(!D)return '';
+  const i=D.ms.indexOf(D.M),prev=i>0?D.ms[i-1]:'',next=i<D.ms.length-1?D.ms[i+1]:'';
+  const alb=D.tops.slice(0,3).map(e=>`<button type="button" class="yr-a" data-act="hgo" data-a="${esc(e.a.id)}" data-g="${esc(e.g.id)}" data-dx="${e.dx?1:''}" aria-label="${esc(e.title)} by ${esc(e.a.name)}, ${fmt(e.r)}">${pvSleeve(40,e.art,pvECol(e),e.title)}<span><b>${esc(e.title)}</b><span class="pvsm">${esc(e.a.name)}</span></span>${pvPill(e.r,pvECol(e))}</button>`).join('');
+  const sng=D.songs.slice(0,3).map(x=>`<li><span><b>${esc(x.t)}</b><span class="pvsm">${esc(x.a)}</span></span><span class="pvmono">${esc(fmt(x.r))}</span></li>`).join('');
+  return `<div class="pvdg pvcard yr mir pvrise" style="--d:3"><div class="hy-h"><h3 class="pvh3">${esc(D.name)} in records</h3><div class="mir-nav"><button type="button" class="pvb pvg ic" data-act="hmo" data-v="${prev}" aria-label="Earlier month"${prev?'':' disabled'}>‹</button><button type="button" class="pvb pvg ic" data-act="hmo" data-v="${next}" aria-label="Later month"${next?'':' disabled'}>›</button><button type="button" class="pvb pvg" data-act="hmoshare">↗ Share</button></div></div>
+    <div class="yr-b"><div class="yr-l">${hMirSvg(D,'yr-rec')}<p class="pvsm">This month's scores as grooves, 10 on the outside.</p></div>
+      <div class="yr-r"><div><span class="pvlab">Top albums</span>${alb}</div>${sng?`<div><span class="pvlab">Top songs</span><ol class="yr-s">${sng}</ol></div>`:''}</div></div></div>`}
+/* the share picture: the record and the month's top three on a 1080×1350 card in the best album's color */
+async function hMirShare(){const D=hMirData(rhAll(true));if(!D)return;
+  try{const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+    x.fillStyle='#111';x.fillRect(0,0,W,H);const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,D.c0);g.addColorStop(1,'#0d0b0b');x.globalAlpha=.55;x.fillStyle=g;x.fillRect(0,0,W,H);x.globalAlpha=1;
+    const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(hMirSvg(D,''))});
+    x.drawImage(im,190,150,700,700);x.fillStyle='#fff';x.textAlign='center';x.font='800 64px Archivo, system-ui, sans-serif';x.fillText(D.name+' in records',W/2,110);
+    x.textAlign='left';x.font='700 30px ui-monospace, monospace';x.globalAlpha=.75;x.fillText('TOP ALBUMS',110,940);x.globalAlpha=1;
+    D.tops.slice(0,3).forEach((e,k)=>{const y=1010+k*95;x.font='800 44px system-ui, sans-serif';x.fillText((k+1)+'. '+(e.title.length>30?e.title.slice(0,29)+'…':e.title),110,y);
+      x.font='500 30px system-ui, sans-serif';x.globalAlpha=.75;x.fillText(e.a.name+' · '+fmt(e.r),150,y+38);x.globalAlpha=1});
+    x.textAlign='right';x.font='700 26px ui-monospace, monospace';x.globalAlpha=.6;x.fillText('PLAYBACK',W-60,H-50);
+    const blob=await new Promise(r=>c.toBlob(r,'image/png'));const f=new File([blob],'playback-'+D.M+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:D.name+' in records'})}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+  }catch(e){if(e&&e.name==='AbortError')return;try{toast('Couldn\'t make the picture')}catch(x){}}}
 /* 2026.11.28-k: ON THIS DAY. What you rated on today's date in an earlier year, newest year first; when nothing landed on the
    exact day, the same week in other years. Tapping one opens it like a History row. */
 function hOnDay(every){
@@ -9651,7 +9695,7 @@ function historyView(){
   return `<section class="pv pvhist${anim?'':' pvnoanim'}" aria-labelledby="hist-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><span class="pvk">${sgs.length?'Albums &amp; singles you rated':'Albums you rated'}</span><h2 id="hist-h" class="pvh">History</h2><p class="pvsub">${esc(line)}</p>
       <div class="pvset-sb">${und?`<button class="pvb pvg" data-act="hsort" data-v="none">+ Add the ${und} missing day${und===1?'':'s'}</button>`:''}<button class="pvb pvg" data-act="hspin">◎ Spin something</button><button class="pvb pvg" data-act="view" data-v="compare">⇆ Compare two albums</button><button class="pvb pvg" data-act="expalbums">↓ Export CSV</button></div></div>
-      ${hSpin()}${hYear(every)}${hCal(every)}${hYir(every)}${hOnDay(every)}${hFriends()}</div>
+      ${hSpin()}${hYear(every)}${hCal(every)}${hYir(every)}${hMir(every)}${hOnDay(every)}${hFriends()}</div>
     <div class="htools pvrise" style="--d:3"><label class="pvin pvg htq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="pvsr">Search rated albums</span><input id="hq" type="search" autocomplete="off" placeholder="Search albums &amp; artists" value="${esc(UI.hq||'')}"></label>
       ${pvSeg('hkind',UI.hk,kinds,'Show',false)}
       <label class="pvb pvg hsel"><span class="pvsr">Sort</span><select id="hsortsel" aria-label="Sort">${[['new','Newest'],['old','Oldest'],['high','Highest'],['none','No day first']].map(([v,t])=>`<option value="${v}"${UI.hs===v?' selected':''}>${t}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></label></div>
@@ -16113,6 +16157,8 @@ document.addEventListener('click',ev=>{
   else if(act==='pvmotion'){try{localStorage.setItem('pb_motion',pvMotion()?'0':'1')}catch(e){}pvMotionApply()}
   else if(act==='bkevery'){bkSet({every:+b.dataset.v||0})}
   else if(act==='hyr'){UI.hYr=+b.dataset.v}
+  else if(act==='hmo'){if(b.dataset.v)UI.hMo=b.dataset.v}
+  else if(act==='hmoshare'){hMirShare();return}
   else if(act==='hspin'){spinDeal()}
   else if(act==='hspinx'){UI.spin=null}
   else if(act==='lcm'){UI.lcM=b.dataset.v;UI.lcD='';UI.lcT=Date.now()}
