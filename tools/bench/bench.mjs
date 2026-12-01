@@ -567,6 +567,18 @@ async function flows(browser, base) {
       const wk = await page.evaluate(async () => { UI.view = 'week'; UI.wkOff = 0; render(); await new Promise(r => setTimeout(r, 900)); const c = [...document.querySelectorAll('.wk-c')].find(x => /Next record/.test(x.textContent)), b = c && c.querySelector('[data-act="hgo"]');
         const out = { card: !!c, g: b && b.dataset.g }; for (const [id, k] of window.__nxK) { if (k) S.marks[id] = k; else delete S.marks[id]; } touch(); UI.view = null; render(); return out; });
       need('This week: a Next record card for the artist you\'re partway through', wk.card && wk.g === nx.want, wk); } }
+  // Sealed (12.01-zb): an unheard album on the shelf wears shrink-wrap with its record tucked in; hear a song and close: the wrap comes off
+  { const sw = await page.evaluate(async () => { UI.view = null; render(); await new Promise(r => setTimeout(r, 600)); const a = current(), C = a.groups.filter(g => g.kind !== 'Single' && RATEABLE.includes(g.kind) && hxSealed(g, false)), vis = g => { const e = document.querySelector('.hxsl[data-g="' + g.id + '"] .hxc'); return e && e.getBoundingClientRect().height > 60; }, g = C.find(vis) || C[0];
+      if (!g) return { none: true }; const el = document.querySelector('.hxsl[data-g="' + g.id + '"]'), v = el && el.querySelector('.hxv'), c = el && el.querySelector('.hxc');
+      const tuck = v && c ? Math.round(v.getBoundingClientRect().right - c.getBoundingClientRect().right) : null, rated = document.querySelector('.hxsl:not(.seal) .hxsw');
+      return { g: g.id, h: c ? Math.round(c.getBoundingClientRect().height) : 0, cls: !!(el && el.classList.contains('seal')), film: !!(el && el.querySelector('.hxc .hxsw')), tuck, stray: !!rated, first: (stdItems(g)[0] || {}).id }; });
+    if (process.env.SHOTS && !sw.none) { await page.evaluate(g => document.querySelector('.hxsl[data-g="' + g + '"]').scrollIntoView({ block: 'start', inline: 'center' }), sw.g); await page.evaluate(() => scrollBy(0, -260)); await page.waitForTimeout(1500); await page.screenshot({ path: path.join(OUT, 'sealed.png') }); }
+    if (sw.none) console.log('  (sealed check skipped: no unheard album on this artist)');
+    else { need('artist page: an unheard album is sealed, shrink-wrapped with its record tucked in', sw.cls && sw.film && !sw.stray && sw.tuck != null && sw.tuck < 30 && sw.h > 60, sw);
+      if (await open(sw.g)) { await page.evaluate(id => { S.marks[id] = { ...(S.marks[id] || {}), done: true }; touch(); UI.gfQ = true; render(); }, sw.first); await page.waitForTimeout(400); await close(); await page.waitForTimeout(1200);
+        const off = await page.evaluate(g => { const el = document.querySelector('.hxsl[data-g="' + g + '"]'); return { cls: !!(el && el.classList.contains('seal')), film: !!(el && el.querySelector('.hxsw')) }; }, sw.g);
+        await page.evaluate(id => { if (S.marks[id]) { delete S.marks[id].done; if (!Object.keys(S.marks[id]).length) delete S.marks[id]; } touch(); render(); }, sw.first);
+        need('Sealed: after hearing a song, the wrap comes off when the album closes', !off.cls && !off.film, off); } } }
   // Year in records (-l): History presses the year into a record (10 grooves, the year on its label) with top albums that open, top songs and the artist of the year
   { const y = await page.evaluate(async () => { UI.view = 'history'; UI.hp = 'year'; UI.hAnim = true; render(); await new Promise(r => setTimeout(r, 1600)); const c = document.querySelector('.yr');
       if (!c) return { card: false }; const top = c.querySelector('.yr-a'), H = c.getBoundingClientRect(); return { card: true, grooves: c.querySelectorAll('.yr-g').length, year: (c.querySelector('.yr-y') || {}).textContent, albums: c.querySelectorAll('.yr-a').length,
@@ -611,7 +623,7 @@ async function flows(browser, base) {
   // Crate dig (12.01-v): with an artist averaging 8 over 2 albums, their unrated albums stand in History's Crate dig, sealed
   { const dg = await page.evaluate(async () => { const a = S.music[0], k = a.groups.map(g => [g.id, S.marks[g.id] ? { ...S.marks[g.id] } : null]);
       a.groups.forEach((g, i) => { if (i < 2) S.marks[g.id] = { ...(S.marks[g.id] || {}), r: 8, rd: '2026-01-0' + (i + 1) }; else { const m = { ...(S.marks[g.id] || {}) }; delete m.r; S.marks[g.id] = m; } }); touch();
-      UI.view = 'history'; UI.hp = 'crates'; UI.dgI = 0; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.dig'); const out = c ? { card: true, n: c.querySelectorAll('.crx-c').length, sealed: c.querySelectorAll('.crx-c .pvslv.sw').length, want: a.groups.filter((g, i) => i >= 2 && (g.kind === 'Studio album' || g.kind === 'EP')).length } : { card: false };
+      UI.view = 'history'; UI.hp = 'crates'; UI.dgI = 0; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.dig'); const out = c ? { card: true, n: c.querySelectorAll('.crx-c').length, sealed: c.querySelectorAll('.crx-c .pvslv.swr').length, want: a.groups.filter((g, i) => i >= 2 && (g.kind === 'Studio album' || g.kind === 'EP')).length } : { card: false };
       for (const [id, m] of k) { if (m) S.marks[id] = m; else delete S.marks[id]; } touch(); render(); return out; });
     if (process.env.SHOTS && dg.card) { await page.evaluate(() => document.querySelector('.dig').scrollIntoView({ block: 'center' })); await page.waitForTimeout(900); await page.locator('.dig').screenshot({ path: path.join(OUT, 'dig.png') }); }
     need('History: Crate dig holds the unrated albums of an artist you rate highly, still sealed', dg.card && dg.n === dg.want && dg.sealed === dg.n, dg); }
@@ -895,8 +907,8 @@ async function flows(browser, base) {
       const tops = C.slice(0, 3).map(c => Math.round(c.getBoundingClientRect().top)); return { crate: true, n: C.length, front: C.findIndex(c => c.classList.contains('front')), t: x.querySelector('.crx-t b').textContent, peek: tops[0] > tops[1] && tops[1] > tops[2] }; });
     if (process.env.SHOTS && c0.crate) { await page.evaluate(() => document.querySelector('.crx').scrollIntoView({ block: 'center' })); await page.waitForTimeout(500); await page.screenshot({ path: path.join(OUT, 'crate.png') }); }
     // Shrink-wrap (12.01-o): every record in the crate and the one at the front are still sealed
-    const swr = await page.evaluate(() => ({ crate: document.querySelectorAll('#listenpanel .crx-c').length, wrapped: document.querySelectorAll('#listenpanel .crx-c .pvslv.sw').length, front: !!document.querySelector('#listenpanel .crf .pvslv.sw'),
-      film: (() => { const e = document.querySelector('#listenpanel .crx-c .pvslv.sw'); return e ? getComputedStyle(e, '::before').backgroundImage.includes('gradient') : false; })() }));
+    const swr = await page.evaluate(() => ({ crate: document.querySelectorAll('#listenpanel .crx-c').length, wrapped: document.querySelectorAll('#listenpanel .crx-c .pvslv.swr').length, front: !!document.querySelector('#listenpanel .crf .pvslv.swr'),
+      film: (() => { const e = document.querySelector('#listenpanel .crx-c .pvslv.swr'); return e ? getComputedStyle(e, '::before').backgroundImage.includes('gradient') : false; })() }));
     need('Listen list: records not heard yet are in shrink-wrap (crate and front)', swr.crate > 0 && swr.wrapped === swr.crate && swr.front && swr.film, swr);
     await click('.crx [data-act="crxs"][data-d="1"]', false); await page.waitForTimeout(600);
     const c1 = await page.evaluate(() => { const x = document.querySelector('.crx'); return { i: +x.dataset.i, t: x.querySelector('.crx-t b').textContent, gone: x.querySelectorAll('.crx-c.gone').length, still: !!document.querySelector('#listenpanel') }; });
