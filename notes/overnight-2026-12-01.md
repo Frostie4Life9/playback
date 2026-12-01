@@ -149,9 +149,9 @@ Each is one build unless marked. Where an idea needs something the app doesn't h
 
 ## G. Movies & TV (Skyler's picks, after F20)
 - [x] build 2026.12.01-zf: Up next is a poster crate (the music crate, 2:3 posters), the row behind See all as a row. G1. Watchlist crate: films to watch as posters you flip through (swipe, Shuffle).
-- [ ] G2. Next episode up: the next unwatched episode of each show you're in, one tap to mark.
-- [ ] G3. Ticket stub book: every rated film's stub in a little book, newest first.
-- [ ] G4. Double feature: a film paired with an album you rated the same day (This week + the stub).
+- [x] build 2026.12.01-zg: Box sets opens with a Next episode strip (each show in progress, next unwatched after where you stopped, Watched moves it on). G2. Next episode up: the next unwatched episode of each show you're in, one tap to mark.
+- [x] build 2026.12.01-zh: Diary's Stub book (one stub per rated film, latest rated watch, newest first, tinted by the film, page turns). G3. Ticket stub book: every rated film's stub in a little book, newest first.
+- [x] build 2026.12.01-zi: This week card (week's best same-day film + album, else the latest pairing) and a Double feature line on the film's stub. G4. Double feature: a film paired with an album you rated the same day (This week + the stub).
 
 ## C. Housekeeping
 - [x] (06:47) written at the top. 13. Morning summary at the top of this list (last run): every build, what to try on the phone first (yesterday's list still stands), anything parked.
@@ -165,3 +165,5 @@ Each is one build unless marked. Where an idea needs something the app doesn't h
 - Run 6 05:41–06:15 Denver: shipped 2026.12.01-q (weekly + year goals), -r (Worth another spin?), -s (Your scores, looked at; History back to ~93 ms at BIG after tonight's cards). F16/F17 (album inside card / rating card) left for later: they need the full album bench. Flows 125/125. Next: item 5 (Stats double redraw), F16, F17, F20.
 - Run 7 (last) 06:15–06:50 Denver: shipped 2026.12.01-t (play history loaded in the idle moment after start) and -u (Blind rerating). F16 already in the app. Suggest box: nothing new. Wrote the morning summary. Flows 126/126.
 - 07:08: also shipped 2026.12.01-v (Crate dig). Flows 127/127. Night done: 22 builds (a → v).
+
+- Daytime Dec 1 (08:17–13:30 Denver): shipped -w → -zi (14 builds): singles stack, History tabs, crate jackets + shrink-wrap, The 10s picture discs, Next record, sealed shelf albums, reduced motion, desktop singles, desktop insides, Up next crate, Next episode, Stub book, Double feature. Items 6 and 10 parked. Open: the desktop close drift (waiting on Skyler), F23 onward, 11, 7.
