@@ -4161,6 +4161,7 @@ html.lite .pvdg{background:rgb(10 12 12 / .55)}
 .rt-frl b{color:var(--ink);font-variant-numeric:tabular-nums}
 .rt-ls i{font-style:normal;opacity:.6}
 .hth.up{color:#5fd08a}.hth.dn{color:#ff8a7a}
+.hgw.grower{color:#5fd08a}.hgw.faded{color:#d9a37a}
 .rt-ls .rt-lsd{font:700 11px var(--mono);padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--ink) 10%,transparent)}
 .rt-ls .rt-lsd.up{color:#2f9e5b;background:color-mix(in srgb,#2f9e5b 16%,transparent)}
 .rt-ls .rt-lsd.dn{color:#c2493b;background:color-mix(in srgb,#c2493b 14%,transparent)}
@@ -5333,6 +5334,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-l', note:'History: an album whose score went up a full point or more since your first listen is marked ↗ grower; down a point or more, ↘ faded.'},
   {v:'2026.12.01-k', note:'History: Heavy rotation. The albums you\'ve listened to again the most, most listens first, each with its ↻ count. Tap one to open it.'},
   {v:'2026.12.01-j', note:'This week page: On this day. What you rated on this date in earlier years (or this week in other years) now shows on This week too, under your streak.'},
   {v:'2026.12.01-i', note:'Settings opens quicker with a big library: closed panels (the rating breakdown, exports, imports and the rest) are only worked out when you open them, and the counts at the top no longer wait for cover colors. Numbers are written with one shared formatter.'},
@@ -9494,7 +9496,7 @@ function rhRow(e,i,anim){
   return `<li class="hr"${st}>${badge}<button type="button" class="hmain" data-act="hgo" data-a="${esc(e.a.id)}" data-g="${esc(e.g.id)}" data-dx="${e.dx?1:''}" aria-label="Open ${esc(e.title)} by ${esc(e.a.name)}, ${e.sg?'songs average':'rated'} ${fmt(e.r)} out of 10">
     <span class="hcov" aria-hidden="true"><span>${esc((e.title.match(/[\p{L}\p{N}]/u)||['?'])[0].toUpperCase())}</span>${e.art?`<img src="${esc(e.art)}" alt="" loading="lazy" decoding="async" onerror="coverErr(this)">`:''}</span>
     <span class="hn"><b>${esc(e.title)}</b><span>${esc(sub)}</span></span>
-    <span class="hrt" aria-hidden="true"><span class="hss">${stars}</span><span class="hsc"${e.sg?' title="Song average"':''}>${e.sg?'<em class="hls hsg">avg</em> ':''}${e.n>1?`<em class="hls" title="Heard ${e.n} times">\u21bb${e.n}</em> `:''}${(t=>t?`<em class="hls hth${t.d>0?' up':t.d<0?' dn':''}" title="Last listen ${fmt(t.p)}">${fmt(t.p)}→</em> `:'')(hThen(e))}${fmt(e.r)}</span></span></button></li>`;
+    <span class="hrt" aria-hidden="true"><span class="hss">${stars}</span><span class="hsc"${e.sg?' title="Song average"':''}>${e.sg?'<em class="hls hsg">avg</em> ':''}${e.n>1?`<em class="hls" title="Heard ${e.n} times">\u21bb${e.n}</em> `:''}${(t=>t?`<em class="hls hth${t.d>0?' up':t.d<0?' dn':''}" title="Last listen ${fmt(t.p)}">${fmt(t.p)}→</em> `:'')(hThen(e))}${(gw=>gw?`<em class="hls hgw ${gw.k}" title="First listen ${fmt(gw.f)}">${gw.k==='grower'?'↗':'↘'}</em> `:'')(hGrow(e))}${fmt(e.r)}</span></span></button></li>`;
 }
 /* ---------- History (2026.11.22-b redesign) ----------
    Hero: the stats line, Add the missing days and Export, beside a "rating year" (53 weeks of dots, each lit dot a day you
@@ -9688,12 +9690,14 @@ function hStamp(e){const dd=hYmd(e.d),c=pvECol(e),eid=esc(e.id);
   return dd?`<button type="button" class="hst" data-act="hedit" data-id="${eid}" aria-label="Rated ${esc(fmtRd(e.d))}. Change the day"><span style="--c:${c};color:${pvInk(c)}"><b>${String(dd.getDate()).padStart(2,'0')}</b><i>${esc(dd.toLocaleDateString([],{month:'short'}).toUpperCase())}</i></span></button>`
     :`<button type="button" class="hst none" data-act="hedit" data-id="${eid}" aria-label="No day yet. Add the day you rated it"><span><b>+</b><i>DAY</i></span></button>`}
 /* 2026.11.30-s: a relistened album's History row shows the change from the listen before ("7 → 8.5") */
+/* 2026.12.01-l: GROWER / FADED. From your first listen's score to the latest: up a full point or more = a grower, down = faded */
+function hGrow(e){if(!e||e.sg||e.dx||!(e.n>1)||!e.r)return null;const l=lsRaw(e.g?e.g.id:e.id),f=l.find(x=>x&&x.r);if(!f||l.length<2)return null;const d=Math.round((e.r-f.r)*10)/10;return d>=1?{k:'grower',d,f:f.r}:d<=-1?{k:'faded',d,f:f.r}:null}
 function hThen(e){if(!e||e.sg||e.dx||!(e.n>1)||!e.r)return null;const l=lsRaw(e.g?e.g.id:e.id);if(l.length<2)return null;const p=l[l.length-2];if(!p||!p.r)return null;return{p:p.r,d:Math.round((e.r-p.r)*10)/10}}
 function hRowNew(e,i,anim){
   const eid=esc(e.id),c=pvECol(e),yr=/^\d{4}/.test(e.g.year||'')?String(e.g.year).slice(0,4):'';
   const its=e.g.items||[],rn=its.filter(x=>rating(x.id)).length,lit=its.length?rn/its.length*100:0,sa=e.sg?0:sgAvg(e.g);
   const th=hThen(e);
-  const chips=[e.n>1?`<span class="pvchip hc">↻ listen ${e.n}</span>`:'',th?`<span class="pvchip hc hth${th.d>0?' up':th.d<0?' dn':''}" title="Last listen ${fmt(th.p)}, this listen ${fmt(e.r)}">${fmt(th.p)} → ${fmt(e.r)}</span>`:'',!e.sg&&reviewOf(e.id)?'<span class="pvchip hc">✎ review</span>':'',e.sg?'<span class="pvchip hc">Single</span>':e.g.kind!=='Studio album'?`<span class="pvchip hc">${esc(e.dx?'Deluxe':e.g.kind)}</span>`:e.dx?'<span class="pvchip hc">Deluxe</span>':''].join('');
+  const chips=[e.n>1?`<span class="pvchip hc">↻ listen ${e.n}</span>`:'',th?`<span class="pvchip hc hth${th.d>0?' up':th.d<0?' dn':''}" title="Last listen ${fmt(th.p)}, this listen ${fmt(e.r)}">${fmt(th.p)} → ${fmt(e.r)}</span>`:'',(gw=>gw?`<span class="pvchip hc hgw ${gw.k}" title="First listen ${fmt(gw.f)}, now ${fmt(e.r)}">${gw.k==='grower'?'↗ grower':'↘ faded'}</span>`:'')(hGrow(e)),!e.sg&&reviewOf(e.id)?'<span class="pvchip hc">✎ review</span>':'',e.sg?'<span class="pvchip hc">Single</span>':e.g.kind!=='Studio album'?`<span class="pvchip hc">${esc(e.dx?'Deluxe':e.g.kind)}</span>`:e.dx?'<span class="pvchip hc">Deluxe</span>':''].join('');
   const edit=UI.hEdit===e.id?`<form class="hed pvrise" data-form="hrd" data-id="${eid}"><span class="pvlab">Day you rated it</span><input class="pvg" name="rd" type="date" value="${esc(e.d||todayISO())}" max="${todayISO()}" aria-label="Date rated for ${esc(e.title)}"><button class="pvb xs w">Save</button>${e.d?`<button type="button" class="pvb xs" data-act="hclear" data-id="${eid}">Remove day</button>`:''}<button type="button" class="pvb xs" data-act="hcancel">Cancel</button></form>`:'';
   return `<li class="hrow pvrowh pvhov${anim&&i<24?' pvrise':''}${edit?' hr edit':''}" style="--d:${Math.min(i,24)*.75}">${hStamp(e)}
     <button type="button" class="hmain2" data-act="hgo" data-a="${esc(e.a.id)}" data-g="${esc(e.g.id)}" data-dx="${e.dx?1:''}" aria-label="Open ${esc(e.title)} by ${esc(e.a.name)}, ${e.sg?'songs average':'rated'} ${fmt(e.r)} out of 10">

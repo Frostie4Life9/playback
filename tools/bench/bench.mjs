@@ -560,6 +560,11 @@ async function flows(browser, base) {
       const out = { card: !!c, first: f && f.dataset.g, count: f && f.querySelector('.otd-y i').textContent };
       if (k) S.marks[g.id] = k; else delete S.marks[g.id]; touch(); render(); return out; });
     need('History: Heavy rotation leads with the most-listened album and its count', hv.card && hv.first === 'a0g2' && /3$/.test(hv.count || ''), hv); }
+  // Grower / faded (12.01-l): first listen 6, latest 8 = a grower chip on its History row
+  { const gw = await page.evaluate(async () => { const g = S.music[0].groups[2], k = S.marks[g.id] ? { ...S.marks[g.id] } : null;
+      S.marks[g.id] = { ...(S.marks[g.id] || {}), r: 8, rd: '2026-01-05', ls: [{ d: '2025-06-01', r: 6, s: {} }, { d: '2026-01-05', r: 8, s: {} }] }; touch(); UI.view = 'history'; UI.hk = 'all'; render(); await new Promise(r => setTimeout(r, 900));
+      const c = document.querySelector('.hgw.grower'); const out = { chip: !!c, txt: c && c.textContent }; if (k) S.marks[g.id] = k; else delete S.marks[g.id]; touch(); render(); return out; });
+    need('History: an album up 2 points since its first listen is marked grower', gw.chip, gw); }
   // Month in records (12.01-d): History presses a month into a record; ‹ walks to an earlier rated month; Share hands the share sheet a PNG
   { const m = await page.evaluate(async () => { UI.view = 'history'; UI.hMo = ''; render(); await new Promise(r => setTimeout(r, 1200)); const c = document.querySelector('.mir'); if (!c) return { card: false };
       const h0 = c.querySelector('h3').textContent, g = c.querySelectorAll('.yr-g').length, al = c.querySelectorAll('.yr-a').length, H = c.getBoundingClientRect(), ms = hMoList(rhAll(true));
