@@ -5410,6 +5410,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-zf', note:'Movies & TV: Up next is a crate now. Your list stands as posters you flip through (swipe, ‹ ›, Shuffle); tap the front one to open its case. See all as a row is still there.'},
   {v:'2026.12.01-ze', note:'Desktop: an album\'s inside pages fill in as the jacket finishes opening, instead of sitting blank for a moment first.'},
   {v:'2026.12.01-zd', note:'Desktop: singles open again (since last night\'s colored vinyl build, every single failed to open on a computer).'},
   {v:'2026.12.01-zc', note:'With Reduce Motion on, a few things that still moved now stay still: This week\'s records and streak, Friends this week rows, cards rising in, slowly spinning records, and the Movies & TV stats bars.'},
@@ -14800,7 +14801,7 @@ function sqClose(quick){const o=SQ.el;if(!o)return;SQ.el=null;SQ.ix=null;clearTi
   if(quick||noMotion()){o.remove();return}o.classList.add('out');setTimeout(()=>o.remove(),200)}
 /* the crate's flip (2026.11.30-c): only classes and one variable per sleeve change, nothing is redrawn */
 function crxGo(cx,i){if(!cx)return;const C=[...cx.querySelectorAll('.crx-c')];if(!C.length)return;i=Math.max(0,Math.min(C.length-1,i));if(i===+cx.dataset.i)return;
-  cx.dataset.i=i;if(cx.dataset.tg)UI.tgI=i;else if(cx.dataset.dg)UI.dgI=i;else UI.crI=i;
+  cx.dataset.i=i;if(cx.dataset.tg)UI.tgI=i;else if(cx.dataset.dg)UI.dgI=i;else if(cx.dataset.fw)UI.fwI=i;else UI.crI=i;
   C.forEach((c,k)=>{const o=k-i;c.style.setProperty('--o',o);c.classList.toggle('gone',o<0);c.classList.toggle('far',o>5);c.classList.toggle('front',o===0);const b=c.querySelector('.crx-b');if(b){if(o)b.setAttribute('tabindex','-1');else b.removeAttribute('tabindex')}});
   const f=C[i],t=cx.querySelector('.crx-t');if(t){t.querySelector('b').textContent=f.dataset.t;t.querySelector('.pvsm').textContent=f.dataset.ar;t.querySelector('.crx-n').textContent=(i+1)+' OF '+C.length;const x=t.querySelector('.crx-x');if(x)x.dataset.id=f.dataset.id}
   const nb=cx.querySelectorAll('[data-act="crxs"]');if(nb[0])nb[0].disabled=i<=0;if(nb[1])nb[1].disabled=i>=C.length-1}

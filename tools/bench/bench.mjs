@@ -303,6 +303,11 @@ async function pages(browser, base) {
   const seq = [['stats', '[data-act="mmgo"][data-v="stats"]'], ['history', '[data-act="mmgo"][data-v="history"]'], ['settings', '[data-act="view"][data-v="settings"]'],
     ['account', '[data-act="view"][data-v="account"]'], ['artist', '[data-act="mmgo"][data-v="artists"]'], ['library', '[data-act="lib"]'],
     ['other artist', `#lx [data-id="${lib.music[1].id}"], #lx [data-sel="${lib.music[1].id}"], #lx .entry:nth-child(2), #lx .tile:not(.add):nth-of-type(2)`], ['library 2', '[data-act="lib"]'], ['back', '[data-act="lib"]'], ['all artists', '[data-act="hback"]']];
+  if (process.env.LAYERS && cdp) { await cdp.send('LayerTree.enable').catch(() => {}); const nudge = () => page.evaluate(() => { scrollBy(0, (window.__ny = -(window.__ny || 1))); }); // LAYERS=1 on pages: settled layer memory on each History tab and This week (the new pieces' layers must not stay behind)
+    for (const [k, js] of [['history log', "UI.view='history';UI.hp='log'"], ['history year', "UI.view='history';UI.hp='year'"], ['history shelves', "UI.view='history';UI.hp='shelves'"], ['history crates', "UI.view='history';UI.hp='crates'"], ['history insights', "UI.view='history';UI.hp='insights'"], ['this week', "UI.view='week';UI.wkOff=0"]]) {
+      await page.evaluate(js => { eval(js); UI.hAnim = true; render(); scrollTo(0, 0); }, js); await page.waitForTimeout(2200); const p1 = layersMB(cdp, 3); await nudge(); console.log('  LAYERS settled', k, (await p1) + ' MB');
+      await page.evaluate(() => scrollTo(0, document.scrollingElement.scrollHeight / 2)); await page.waitForTimeout(1400); const p2 = layersMB(cdp, 3); await nudge(); console.log('  LAYERS settled', k, '(scrolled)', (await p2) + ' MB'); }
+    await page.evaluate(() => { UI.view = null; render(); scrollTo(0, 0); }); await page.waitForTimeout(800); }
   for (const [name, sel] of seq) {
     const r = await prof(cdp, name, () => step(page, sel));
     if (process.env.EVAL && process.env.EVALAT === name) console.log('  EVAL', JSON.stringify(await page.evaluate(process.env.EVAL)));
@@ -342,7 +347,8 @@ async function pages(browser, base) {
     ['tv: diary', '[data-sc="seg"][data-v="diary"]'], ['tv: stats', '[data-sc="seg"][data-v="stats"]'], ['tv: people', '[data-sc="seg"][data-v="people"]'],
     ['collection', '[data-act="view"][data-v="collection"]'], ['music', '[data-act="tab"][data-v="music"], [data-act="mmgo"][data-v="artists"]']]) {
     const r = await prof(cdp, name, () => step(page, sel));
-    if (process.env.SHOTS) { await page.waitForTimeout(600); await page.screenshot({ path: path.join(OUT, 'page-' + name.replace(/\W+/g, '-') + '.png') }); }
+    if (process.env.SHOTS) { await page.waitForTimeout(600); await page.screenshot({ path: path.join(OUT, 'page-' + name.replace(/\W+/g, '-') + '.png') });
+      if (name === 'tv: films') { const up = await page.evaluate(() => { const u = document.querySelector('#scs-up'); if (u) u.scrollIntoView({ block: 'start' }); return u ? { crate: !!u.querySelector('.crx.pst'), n: u.querySelectorAll('.crx-c').length } : null; }); console.log('  UP NEXT', JSON.stringify(up)); if (up) { await page.waitForTimeout(900); await page.locator('#scs-up').screenshot({ path: path.join(OUT, 'upnext.png') }); } } }
     out.steps[name] = r.err ? { tap: 0, block: 0, renders: 0, renderMs: 0, worstFrame: 0, err: r.err } : r;
   }
   out.errors = errors; await ctx.close(); return out;
