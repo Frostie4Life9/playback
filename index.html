@@ -1900,9 +1900,9 @@ body:has(.head.hero.hx) .top .label{color:rgb(255 255 255 / .82)}
 .gf-lid .gf-sh{z-index:3}
 @keyframes gfFade{from{opacity:0;transform:translateY(8px)}}
 @media (prefers-reduced-motion:no-preference){
-  .gf.gfopen .gf-rs>*{animation:gfFade .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(1.3s + var(--gi,0) * 70ms)}
+  .gf.gfopen .gf-rs>*{animation:gfFade .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(.95s + var(--gi,0) * 70ms)}
   .gf.gfopen .gf-rs>:nth-child(2){--gi:1}.gf.gfopen .gf-rs>:nth-child(3){--gi:2}.gf.gfopen .gf-rs>:nth-child(4){--gi:3}.gf.gfopen .gf-rs>:nth-child(n+5){--gi:4}
-  .gf.gfopen .gf-ls>*{animation:gfFade .45s ease 1.55s backwards}
+  .gf.gfopen .gf-ls>*{animation:gfFade .45s ease 1.2s backwards}
 }
 /* the record in each Releases-row sleeve (and the right-hand record in the gatefold): one groove per song, lit for
    the ones you have heard. They ripple when you hover them; on a phone, when they come onto the screen. */
@@ -3199,7 +3199,7 @@ html.lite .hx .hxfp{-webkit-backdrop-filter:none;backdrop-filter:none;background
 .sl-rate.gfr:hover,.sl-rate.gfr.open{border-color:color-mix(in srgb,var(--gv) 70%,transparent)}
 .sl-rate.gfr:active{transform:scale(.985)}
 .gfr-w{position:absolute;z-index:-1;left:0;top:0;bottom:0;pointer-events:none;background:linear-gradient(90deg,color-mix(in srgb,var(--acsw) 72%,transparent),color-mix(in srgb,var(--acsw) 38%,transparent) 55%,color-mix(in srgb,var(--acsw) 16%,transparent));-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 30px),transparent)}
-@media (prefers-reduced-motion:no-preference){.gfr-w{transition:width .5s cubic-bezier(.2,.8,.2,1)}.gf.gfopen .gfr-w{animation:gfrW .9s cubic-bezier(.2,.8,.2,1) 1.45s backwards}@keyframes gfrW{from{width:0}}}
+@media (prefers-reduced-motion:no-preference){.gfr-w{transition:width .5s cubic-bezier(.2,.8,.2,1)}.gf.gfopen .gfr-w{animation:gfrW .9s cubic-bezier(.2,.8,.2,1) 1.1s backwards}@keyframes gfrW{from{width:0}}}
 .sl-rate.gfr .t{display:flex;flex-direction:column;gap:3px;color:var(--ink)}
 .sl-rate.gfr .t b{font:650 16px var(--body);letter-spacing:-.005em}
 .sl-rate.gfr .t small{font-size:12.5px;font-weight:500;color:color-mix(in srgb,var(--ink) 66%,transparent)}
@@ -3257,7 +3257,7 @@ html.lite .hx .hxfp{-webkit-backdrop-filter:none;backdrop-filter:none;background
 .gfi .sl-share:hover,.gfi-a:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .gfi .sl-share:active,.gfi-a:active{transform:scale(.97)}
 .gfi-a svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-@media (prefers-reduced-motion:no-preference){.gf.gfopen .gfi>*{animation:gfFade .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(1.6s + var(--gj,0) * 80ms)}
+@media (prefers-reduced-motion:no-preference){.gf.gfopen .gfi>*{animation:gfFade .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(1.25s + var(--gj,0) * 80ms)}
   .gf.gfopen .gfi>:nth-child(2){--gj:1}.gf.gfopen .gfi>:nth-child(3){--gj:2}.gf.gfopen .gfi>:nth-child(4){--gj:3}.gf.gfopen .gfi>:nth-child(n+5){--gj:4}}
 
 /* sorted by rating: albums, EPs and singles each get their own run on the shelf, with a heading */
@@ -3360,7 +3360,7 @@ html.lite .hx .hxfp{-webkit-backdrop-filter:none;backdrop-filter:none;background
   .gfnx-b span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .gfnx-b small{font:600 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:color-mix(in srgb,var(--ink) 62%,transparent)}
   .gfnx-b svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-  @media (prefers-reduced-motion:no-preference){.gf.gfopen .gfnx{animation:gfFade .45s ease 1.9s backwards}}
+  @media (prefers-reduced-motion:no-preference){.gf.gfopen .gfnx{animation:gfFade .45s ease 1.55s backwards}}
   /* 2026.11.21-a: light mode for an album that once crashed this device: no cover print, no blur behind it */
   .gf.gfsafe{--art:none!important}
   .gf.gfsafe img.gf-lbg{display:none!important}
@@ -5410,6 +5410,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-ze', note:'Desktop: an album\'s inside pages fill in as the jacket finishes opening, instead of sitting blank for a moment first.'},
   {v:'2026.12.01-zd', note:'Desktop: singles open again (since last night\'s colored vinyl build, every single failed to open on a computer).'},
   {v:'2026.12.01-zc', note:'With Reduce Motion on, a few things that still moved now stay still: This week\'s records and streak, Friends this week rows, cards rising in, slowly spinning records, and the Movies & TV stats bars.'},
   {v:'2026.12.01-zb', note:'Artist page: albums and EPs you haven\'t heard a song of are still sealed on the shelf, in shrink-wrap with the record tucked inside. Hear one and the wrap comes off when you close it. (Also: crate sleeves lose a stray margin and border they had picked up.)'},

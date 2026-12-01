@@ -1050,11 +1050,26 @@ async function flows(browser, base) {
   // and the first rating's spark reaches its groove at every width. SHOTS=1 saves each open gatefold.
   for (const [W, H] of [[1280, 800], [1440, 900], [1920, 1080]]) {
   await page.setViewportSize({ width: W, height: H }); await page.evaluate(() => sessionStorage.setItem('__seeded', '1')); await load();
+  // the page stays put through a desktop open/close of the shelf's last album (12.01-ze: Skyler's page jumped up on close, so the jacket flew off low)
+  { const last = await page.evaluate(() => { const L = [...document.querySelectorAll('.hx .hxrow .hxsl[data-g]:not(.sg)')]; const e = L[L.length - 1]; if (!e) return ''; scrollTo(0, document.scrollingElement.scrollHeight); return e.dataset.g; });
+    if (last) { await page.waitForTimeout(500); const y0 = await page.evaluate(g => ({ y: Math.round(scrollY), t: Math.round(document.querySelector('.hxsl[data-g="' + g + '"]').getBoundingClientRect().top) }), last);
+      await page.evaluate(g => document.querySelector('.hxsl[data-g="' + g + '"]').click(), last); await page.waitForTimeout(1800); const y1 = await page.evaluate(() => Math.round(scrollY));
+      const mid = await page.evaluate(async g => { const b = document.querySelector('.group.sleeve.gf [data-act="gfclose"]'); if (b) b.click(); const T = []; for (let i = 0; i < 8; i++) { await new Promise(r => setTimeout(r, 90)); const e = document.querySelector('.hxsl[data-g="' + g + '"]'); T.push(e ? Math.round(e.getBoundingClientRect().top) : null); } return T; }, last); await page.waitForTimeout(1200);
+      const y2 = await page.evaluate(g => ({ y: Math.round(scrollY), t: Math.round(document.querySelector('.hxsl[data-g="' + g + '"]').getBoundingClientRect().top), gf: !!document.querySelector('.group.sleeve.gf') }), last);
+      if (process.env.DFILM) console.log("  last-album close", W, JSON.stringify({ last, y0, y1, y2, mid }));
+      need(`desktop ${W}: closing the last album leaves the page where it was`, !y2.gf && Math.abs(y2.t - y0.t) <= 24 && mid.every(t => t != null && Math.abs(t - mid[0]) <= 4), { last, y0, y1, y2, mid }); } }
   // a single opens on desktop too (12.01-zd: Skyler couldn't open any singles on the desktop)
   { const sg = await page.evaluate(() => { const a = current(), g = a && a.groups.find(g => g.kind === 'Single'); return g ? String(g.id) : ''; });
     if (sg) { const errs = []; const onErr = e => errs.push(String(e.message || e).slice(0, 160)); page.on('pageerror', onErr);
       const ok = await open(sg); await page.waitForTimeout(900); const st = await page.evaluate(g => ({ alb: UI.alb && String(UI.alb.g), gf: !!document.querySelector('.group.sleeve.gf'), s7: !!document.querySelector('.group.sleeve.gf.sg7'), stk: document.querySelectorAll('.hxstk').length, fan: document.querySelectorAll('.hxfan').length }), sg);
       page.off('pageerror', onErr); need(`desktop ${W}: a single opens (7-inch)`, ok && st.gf && st.alb === sg, { sg, ok, ...st, errs }); if (st.gf) await close(); await page.waitForTimeout(400); } }
+  if (process.env.DFILM && W === 1440) { // DFILM=1: frames of a desktop album opening and closing (DFILM=10: the close's animations at a tenth of their speed) (out/dfilm-open-<ms>.png, dfilm-close-<ms>.png)
+    const D = process.env.DKA || 'a0g3', shot = async (k, t) => page.screenshot({ path: path.join(OUT, `dfilm-${k}-${String(t).padStart(4, '0')}.png`), scale: 'css' });
+    await page.evaluate(t => { const e = document.querySelector(t); if (e) e.scrollIntoView({ block: 'center' }); }, tile(D)); await page.waitForTimeout(500);
+    const t0 = Date.now(); await page.evaluate(t => document.querySelector(t).click(), tile(D)); for (let i = 0; i < 16; i++) { await shot('open', Date.now() - t0); await page.waitForTimeout(60); }
+    await page.waitForTimeout(1500); const slow = Number(process.env.DFILM) > 1 ? Number(process.env.DFILM) : 0, ac = slow ? await page.context().newCDPSession(page) : null; if (ac) { await ac.send('Animation.enable'); await ac.send('Animation.setPlaybackRate', { playbackRate: 1 / slow }); }
+    const t1 = Date.now(); await page.evaluate(() => { const b = document.querySelector('.group.sleeve.gf [data-act="gfclose"]'); if (b) b.click(); });
+    for (let i = 0; i < 16; i++) { await shot('close', Date.now() - t1); await page.waitForTimeout(60); } if (ac) await ac.send('Animation.setPlaybackRate', { playbackRate: 1 }); await page.waitForTimeout(1500); }
   { const D = process.env.DKA || 'a0g3';
     const dOpen = await open(D); const dInfo = dOpen ? null : await page.evaluate(t => ({ tile: !!document.querySelector(t), tiles: document.querySelectorAll('.hxsl[data-g]').length, any: [...document.querySelectorAll('.hxsl[data-g]')].slice(0, 4).map(e => e.dataset.g), alb: UI.alb, gf: document.querySelectorAll('.gf').length }), tile(D));
     const on0 = await page.evaluate(() => document.querySelectorAll('.group.sleeve.gf .gf-pk.l .sl-disc i.on:not(.fade)').length);
