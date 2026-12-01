@@ -2,7 +2,11 @@
 
 > Copy of the Project doc `claude/overnight-list-2026-12-01.md` (Project "Music and Movies"). Update the Project doc; also commit this copy with a build.
 
-Skyler (01:00 Denver): "another round of sleep builds… keep going". He hadn't checked any of the 22 builds from 11.30-a → -v on the phone, so tonight is **fixes, speed and safety checks only, no new features** (he can add some). Everything here is approved; push to main per CLAUDE.md.
+Skyler (01:00 Denver): "another round of sleep builds… keep going". **01:16: "Just do it all… choose the ones you think are best first, then work your way to the less important… do everything all night."** So: every music idea from the 01:12 list (F), plus the remaining fixes (A) and checks (B), plus his four Movies & TV picks (G). Everything here is approved; push to main per CLAUDE.md.
+
+**Order tonight:** 1 ✓ → 2 → F1–F6 → 3 → 4 → F7–F12 → 8 (WebKit full, after the new animations) → F13–F20 → 5 → 6 → 9 → 10 → G1–G4 → F21… in order → 11 → 7. The last run does 12 and 13 regardless.
+
+**Design rules for every new feature (from CLAUDE.md):** real vinyl look (records sleeved, printed card), motion with a still version for reduced motion, phone first, no animated blur, no `:has()` in sleeve/rating CSS, no big composited layers, a flow check per feature, one feature per build, plain-English changelog. Anything inside an open album patches the sleeve (`UI.gfQ`), never a full redraw. Features that touch the album, sleeves, rating card or artist page get the full Chrome bench (+ WebKit flows) before the push.
 
 Live at the start: **2026.11.30-v** (f74eb8e). Builds tonight: `2026.12.01-a`, `-b`, …
 
@@ -14,8 +18,8 @@ Live at the start: **2026.11.30-v** (f74eb8e). Builds tonight: `2026.12.01-a`, `
 - The last run (06:30) writes the morning summary at the top.
 
 ## A. From the phone's Speed watch notes (newest: -o, Nov 30 08:21)
-- [ ] 1. Search open: tap 39 ms but worst frame 176 ms (index built on open). Build the index ahead in an idle moment (and keep it fresh when the log changes), so opening only draws the box.
-- [ ] 2. Speed watch: a resume from the background is logged as a `start` with a huge "tap" (1,157,234 ms; 1,170,788 ms). Only log real starts.
+- [x] build 2026.12.01-a, e986b00: index kept between opens, rebuilt only on change, built ahead in a quiet moment after start/changes (BIG first open 43 → ~5 ms of script; the rest of the phone's 176 ms frame is the keyboard opening, which has to happen in the tap). Flows 104/104. 1. Search open: tap 39 ms but worst frame 176 ms (index built on open). Build the index ahead in an idle moment (and keep it fresh when the log changes), so opening only draws the box.
+- [x] build 2026.12.01-b: a page hidden at any point before its first paint is no longer timed as a start. Smoke 18/18. 2. Speed watch: a resume from the background is logged as a `start` with a huge "tap" (1,157,234 ms; 1,170,788 ms). Only log real starts.
 - [ ] 3. Settings from the menu: ~217–230 ms tap at BIG (render ~133–140 ms). Profile the tap and trim.
 - [ ] 4. Switching artist from the library ("other artist"): ~338–359 ms tap at BIG (render ~182–198 ms). Profile and trim.
 - [ ] 5. Stats from the menu redraws twice (renders 2). Find the second redraw and drop it if it isn't needed.
@@ -28,6 +32,68 @@ Live at the start: **2026.11.30-v** (f74eb8e). Builds tonight: `2026.12.01-a`, `
 - [ ] 10. `LAYERS=1` on the new pieces (ticket stub over the tab bar, search sheet, crate, This week): no big composited layers left behind after they settle (iPhone memory).
 - [ ] 11. `BIG=1` flows: new features at Skyler's library size (search typing, This week, calendar, Year in records, Friends this week); any tap over ~100 ms at 4× gets an item.
 - [ ] 12. Check the Suggest box again at the end of the night; fix any new `[crash]`/`[dropped]`.
+
+## F. Music features (Skyler 01:16: all of them, best first)
+Each is one build unless marked. Where an idea needs something the app doesn't have, it's at the end (F-later) with what it needs.
+- [ ] F1. Song of the day (11): This week deals one of your 8+ songs each day (same song all day, different each day), with its album to open.
+- [ ] F2. Month in records (31): History card (month picker) — a pressed record of the month: albums rated, best album, rating spread as grooves; Share makes a picture.
+- [ ] F3. Mood tags + crates (20): tag an album (on its Details / inside card: a few starter tags + your own); Listen/History gets a Tags shelf, each tag opens a crate you flip through (reuse the Listen list crate).
+- [ ] F4. Discography complete stamp (26): every studio album of an artist rated → a gold "Complete" seal on the artist page (and a quiet note on the shelf).
+- [ ] F5. Peak album crown (35): each artist's top-rated album gets a small crown on its shelf sleeve.
+- [ ] F6. Colored vinyl (4) + picture disc (5): a 9+ album's record presses in a colored/marbled vinyl in its color; a 10 is a picture disc of its cover. Sleeve/record change → full bench + WebKit flows.
+- [ ] F7. On this day (53): This week and History show what you rated on this date in past years.
+- [ ] F8. Heavy rotation (43): a shelf of your most-relistened albums (History).
+- [ ] F9. Grower / faded (17): albums whose score went up on relistens get a "grower" tag, down a "faded" one (History rows + album page).
+- [ ] F10. Perfect 10 wall (42): every 10 on one wall (History).
+- [ ] F11. Song shelf (65): your all-time top songs as 7-inch singles on a shelf (History or Stats).
+- [ ] F12. Taste match + friend overlap (50, 49): % match with each friend and the albums where you disagree most (Friends).
+- [ ] F13. Shrink-wrap (7): Listen list sleeves wear clear shrink-wrap; rating the album tears it off (once).
+- [ ] F14. Ring wear (1): sleeves get a faint worn ring with relistens (3+). Sleeve change → bench.
+- [ ] F15. Album goal (70) + year goal (73): set a pace (a day / N a week) and a yearly target; a ring on This week and a record that fills on History.
+- [ ] F16. Then vs now (19): first vs latest rating of an album, song by song (album Details, relistened albums only).
+- [ ] F17. Blind rate (18): an option to hide the old score while rerating, then reveal the change.
+- [ ] F18. Rerate reminder (16): after 6 months, a "worth another spin?" card for an album you rated very high or low (This week).
+- [ ] F19. Stats cards, one per build: harshest/kindest artists (33), consistency per artist (34), era map by decade (36), track-position favorites (37), length vs score (38), debut vs latest (39), hours listened (40), rating drift (41), weekday patterns (45), biggest jumps (44), rating fingerprint vs friends (32).
+- [ ] F20. Next record (46): on an artist you're mid-way through, the next unheard album in release order (artist page + This week).
+- [ ] F21. Unheard discography (25): an artist's unheard albums shown shrink-wrapped on their page (needs F13).
+- [ ] F22. Crate dig (24): a crate of unrated albums by artists you rate highly.
+- [ ] F23. Custom shelves (21) + Desert island 10 (22): named shelves you fill and order; a 10-slot desert island shelf that remembers swaps.
+- [ ] F24. Ranked list mode (23): drag an artist's albums (or a year's) into your own ranking.
+- [ ] F25. Side A / Side B (13): split songs into sides (auto at the middle, adjustable); each side's average on the album.
+- [ ] F26. Interludes off (69): mark intros/interludes/skits; they don't count toward the album average.
+- [ ] F27. Skip list (67): songs rated ≤ 4 show faded on the album.
+- [ ] F28. Song notes (68): a one-line note per song, printed on its label/row.
+- [ ] F29. Song of the year (66): Year in records for songs.
+- [ ] F30. Hype sticker (3): a round sticker on the sleeve with your liner note or best song.
+- [ ] F31. Pressing number (2): "No. 0147" in the order you first rated albums, on the sleeve/label.
+- [ ] F32. Matrix etching (9): the record's run-out shows the date you first rated it.
+- [ ] F33. Inner sleeve lyrics card (8): a printed card with your song notes (needs F28).
+- [ ] F34. Obi strip (6): a paper band on favorites (needs a favorite flag; add one).
+- [ ] F35. Needle drop (12): a random 8+ song with a needle-drop moment.
+- [ ] F36. First listen mode (14): a focused sleeve for rating songs as you go through an album the first time.
+- [ ] F37. Listening session (15): start/stop; what you rate in it is one evening in History.
+- [ ] F38. Anniversary shelf (52): your rated albums turning 10/20/30 this week.
+- [ ] F39. Shelf by color (29) and by year/decade (30): library sort options.
+- [ ] F40. Turntable mode (74): a big spinning record of the album you're on; the tonearm lands as it opens.
+- [ ] F41. Dust (77): albums not opened in a year gather a little dust; opening wipes it.
+- [ ] F42. Seasonal sleeves (76) and Record Store Day (75): small dated touches.
+- [ ] F43. Year story (79): an end-of-year story you tap through.
+- [ ] F44. Easter egg (80): spinning a 10's record backwards.
+- [ ] F45. Discography challenges (71) + backlog meter (72).
+- [ ] F46. Wantlist flag (27): Listen list albums you loved → "buy on vinyl" for the Collection.
+- [ ] F47. Share a shelf (54) + send a rating card to a friend (55).
+- [ ] F48. Friend's sleeve (56): flip your sleeve to see a friend's score and notes for that album.
+- [ ] F49. Friend's pick for you (48) and reactions (58): need the friends Worker to carry a new message type; build only if the Worker change is small.
+- [ ] F50. Artist timeline (60), live/covers shelves (62), feature map (64).
+- [ ] F51. Liner notes page (78): a printable page of your notes for an album.
+- [ ] F52. Tools: CSV export (83), merge duplicates (84), undo last changes (85), last.fm import (82); play link-out (81) only where missing.
+- F-later (need something the app doesn't have; don't half-build): live listening party (57) and public profile (59) need a realtime/public server; new release radar (51), artist bio (61), side projects (63) and Collection value (28) need outside data sources (check what MusicBrainz/Discogs allow first); gatefold photo (10) needs photo storage. Write a short plan for each instead, at the end of the night if there's time.
+
+## G. Movies & TV (Skyler's picks, after F20)
+- [ ] G1. Watchlist crate: films to watch as posters you flip through (swipe, Shuffle).
+- [ ] G2. Next episode up: the next unwatched episode of each show you're in, one tap to mark.
+- [ ] G3. Ticket stub book: every rated film's stub in a little book, newest first.
+- [ ] G4. Double feature: a film paired with an album you rated the same day (This week + the stub).
 
 ## C. Housekeeping
 - [ ] 13. Morning summary at the top of this list (last run): every build, what to try on the phone first (yesterday's list still stands), anything parked.

@@ -5287,6 +5287,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-b', note:'Speed watch no longer reports a "slow start" when the app was only loaded in the background and opened minutes later.'},
   {v:'2026.12.01-a', note:'Search opens a little quicker: its index of your artists, albums, songs and films is kept ready (built in a quiet moment after the app starts and after changes) instead of being rebuilt every time you open it.'},
   {v:'2026.11.30-v', note:'History (and other pages with lots of dates) opens quicker from the menu with a big library: dates are written with one reused formatter instead of a new one for every date. Same dates, same wording.'},
   {v:'2026.11.30-u', note:'This week page: Share the week opens the share sheet with a short summary of the week (dates, what you rated, best album and film, your streak). Where there\'s no share sheet it copies the text instead.'},
@@ -15525,7 +15526,11 @@ document.addEventListener('click',ev=>{
 addEventListener('pagehide',()=>{if(SPW.q.length&&Date.now()-SPW.sent>=600e3)spSend()});
 /* 2026.11.28-c: a slow start counts too: the time from opening the app to its first painted page, if over 2.5 s. 2026.11.28-h: timed
    from the page script's first paint, not the load event (which waits for every cover to download, so it measured the network) */
-{const go=()=>requestAnimationFrame(()=>setTimeout(()=>{try{if(!window.PB_OWNER||!matchMedia('(hover:none)').matches||document.hidden)return;
+/* 2026.12.01-b: a page loaded while hidden (Safari restoring a tab, the app half-opened) paints only when you look at it, so the
+   time since loading measured the minutes it sat unseen (notes with a "start" of 1,157,234 ms). Hidden at any point before the
+   first paint = not timed. */
+{let wasHid=document.visibilityState==='hidden';const vh=()=>{if(document.visibilityState==='hidden')wasHid=true};document.addEventListener('visibilitychange',vh);
+ const go=()=>requestAnimationFrame(()=>setTimeout(()=>{document.removeEventListener('visibilitychange',vh);try{if(!window.PB_OWNER||!matchMedia('(hover:none)').matches||document.hidden||wasHid)return;
   const ms=Math.round(performance.now());if(ms<2500)return;
   spDone({act:'start',ctx:spCtx(),t:Date.now(),tap:ms,worst:0,drops:0})}catch(e){}},0));
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()}
