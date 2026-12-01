@@ -611,6 +611,16 @@ async function flows(browser, base) {
       const got = [...document.querySelectorAll('.hxsl .hxcrown')].map(c => c.closest('.hxsl').dataset.g), c0 = document.querySelector('.hxcrown'), H = c0 && c0.getBoundingClientRect(), S0 = c0 && c0.closest('.hxsl').querySelector('.hxc').getBoundingClientRect();
       return { rated: L.length, want, got, inside: !!H && H.top >= S0.top - 1 && H.left >= S0.left - 1 }; });
     need('Peak album: the top-rated album (and only it) wears the crown on its shelf sleeve', pk.rated < 2 || (pk.want.length > 2 ? pk.got.length === 0 : pk.got.sort().join() === pk.want.sort().join() && pk.inside), pk); }
+  // Special pressings (12.01-h): a 9 is colored vinyl and a 10 a picture disc, on the shelf record and on the open album's record
+  { const keep = await page.evaluate(() => { const a = S.music[0], k = [a.groups[7], a.groups[6]].map(g => [g.id, S.marks[g.id] ? { ...S.marks[g.id] } : null]);
+      S.marks[a.groups[7].id] = { ...(S.marks[a.groups[7].id] || {}), r: 9 }; S.marks[a.groups[6].id] = { ...(S.marks[a.groups[6].id] || {}), r: 10 }; touch(); UI.view = null; render(); return k; });
+    await page.waitForTimeout(500);
+    const sh = await page.evaluate(() => { const c = s => { const v = document.querySelector(`.hxsl[data-g="${s}"] .hxv.vgr`); return v ? v.className + '|' + (v.style.getPropertyValue('--pa') ? 'pa' : '') : 'none'; }; return { nine: c('a0g7'), ten: c('a0g6') }; });
+    let op9 = null, op10 = null;
+    if (await open('a0g7')) { op9 = await page.evaluate(() => { const v = document.querySelector('.group.sleeve.gf .gf-vr'); return v ? v.className + '|' + getComputedStyle(v).backgroundImage.includes('repeating-radial') : null; }); await close(); }
+    if (await open('a0g6')) { op10 = await page.evaluate(() => { const v = document.querySelector('.group.sleeve.gf .gf-vr'); return v ? v.className + '|' + /url\(/.test(getComputedStyle(v).backgroundImage) : null; }); await close(); }
+    await page.evaluate(k => { for (const [id, m] of k) { if (m) S.marks[id] = m; else delete S.marks[id]; } touch(); render(); }, keep);
+    need('Special pressings: a 9 is colored vinyl and a 10 a picture disc, on the shelf and in the open album', /\bcv\b/.test(sh.nine) && /\bpd\b/.test(sh.ten) && /\|pa$/.test(sh.ten) && /\bcv\b.*\|true$/.test(op9 || '') && /\bpd\b.*\|true$/.test(op10 || ''), { sh, op9, op10 }); }
   // Mood tags (12.01-e): in an open album, + Add a mood tag, stamp 'late night' and a tag of your own, Done: printed on the card, no full redraw;
   // History's Your crates then stands that album in the 'late night' crate, and tapping the front sleeve opens it
   await page.evaluate(() => { UI.view = null; render(); }); await page.waitForTimeout(900);
