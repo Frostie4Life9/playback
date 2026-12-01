@@ -2650,13 +2650,13 @@ button.st-t:hover{color:var(--accent);text-decoration:underline}
 @keyframes hxStamp{from{scale:1.7;opacity:0;rotate:-22deg}}@keyframes hxStampT{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.hxdone.new svg,.hxdone.new>span{animation:none}}html.pbstill .hxdone svg,html.pbstill .hxdone>span{animation:none}
 .hxscw{display:block;margin-top:8px}.hxsct{display:block;font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:rgb(255 255 255 / .62)}
-.hxsc{display:block;width:min(200px,100%);height:auto;aspect-ratio:200/44;margin-top:2px;overflow:visible}
-.hxsc polyline{fill:none;stroke:rgb(255 255 255 / .72);stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
-.hxsc circle{fill:#fff;stroke:rgb(0 0 0 / .25);stroke-width:1;vector-effect:non-scaling-stroke}
-.hxsc circle.hi{fill:var(--hac,#ffd34d)}
+.hxspk{display:block;width:min(200px,100%);height:auto;aspect-ratio:200/44;margin-top:2px;overflow:visible}
+.hxspk polyline{fill:none;stroke:rgb(255 255 255 / .72);stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.hxspk circle{fill:#fff;stroke:rgb(0 0 0 / .25);stroke-width:1;vector-effect:non-scaling-stroke}
+.hxspk circle.hi{fill:var(--hac,#ffd34d)}
 @media (prefers-reduced-motion:no-preference){
-  .hxsc.draw polyline{stroke-dasharray:100;animation:hxscDraw 1s cubic-bezier(.3,.7,.2,1) both .35s}
-  .hxsc.draw circle{transform-box:fill-box;transform-origin:center;animation:hxscDot .4s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(.35s + var(--i) * 70ms)}
+  .hxspk.draw polyline{stroke-dasharray:100;animation:hxscDraw 1s cubic-bezier(.3,.7,.2,1) both .35s}
+  .hxspk.draw circle{transform-box:fill-box;transform-origin:center;animation:hxscDot .4s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(.35s + var(--i) * 70ms)}
   @keyframes hxscDraw{from{stroke-dashoffset:100}}
   @keyframes hxscDot{from{scale:0}}}
 .hxrel .hxprog .hxt{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em;max-width:none;text-shadow:0 1px 14px rgb(0 0 0 / .28)}
@@ -5375,6 +5375,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-w', note:'Artist page: stacked singles are square covers again (they had been squashed into a thin strip).'},
   {v:'2026.12.01-v', note:'History: Crate dig. Albums and EPs you haven\'t rated yet by the artists you rate highest, still in shrink-wrap, in a crate you flip through (swipe, ‹ ›, Shuffle). Tap the front one to open it.'},
   {v:'2026.12.01-u', note:'Settings: Blind rerating. Turn it on and, when you rate an album you\'ve heard before, your last score stays hidden on the rating card until you\'ve picked the new one, then the change shows.'},
   {v:'2026.12.01-t', note:'Stats opens in one go the first time after the app starts: your play history is loaded in a quiet moment beforehand instead of after you tap.'},
@@ -10601,7 +10602,7 @@ function hxScoreLine(a){
   const W=200,H=44,px=i=>(6+i*(W-12)/(L.length-1)).toFixed(1),py=r=>(H-5-(r-lo0)/(hi0-lo0)*(H-12)).toFixed(1);
   const pts=L.map((x,i)=>px(i)+','+py(x.r)).join(' '),hi=L.reduce((m,x)=>x.r>m.r?x:m,L[0]);
   const draw=HXSC.aid!==a.id;HXSC.aid=a.id;
-  return `<span class="hxscw"><span class="hxsct">Album to album</span><svg class="hxsc${draw?' draw':''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Your album scores in release order: ${L.map(x=>x.g.title+' '+fmt(x.r)).join(', ')}"><polyline points="${pts}" pathLength="100"/>${L.map((x,i)=>`<circle cx="${px(i)}" cy="${py(x.r)}" r="${x===hi?3.6:2.4}" style="--i:${i}"${x===hi?' class="hi"':''}><title>${esc(x.g.title)}: ${esc(fmt(x.r))}</title></circle>`).join('')}</svg></span>`}
+  return `<span class="hxscw"><span class="hxsct">Album to album</span><svg class="hxspk${draw?' draw':''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Your album scores in release order: ${L.map(x=>x.g.title+' '+fmt(x.r)).join(', ')}"><polyline points="${pts}" pathLength="100"/>${L.map((x,i)=>`<circle cx="${px(i)}" cy="${py(x.r)}" r="${x===hi?3.6:2.4}" style="--i:${i}"${x===hi?' class="hi"':''}><title>${esc(x.g.title)}: ${esc(fmt(x.r))}</title></circle>`).join('')}</svg></span>`}
 function gfClosePatch(el){
   if(!el||!el.isConnected||!el.classList.contains('phs')||!gfPh()||UI.dxSw||UI.gfM0==null||UI.view||UI.tab!=='music'||UI.filter==='open'||UI.hinfo||UI.libOpen||!['old','new'].includes(relSort()))return false;
   const rel=el.closest('.hxrel'),hero=document.querySelector('.hero.hx[data-aid]');if(!rel||!hero)return false;

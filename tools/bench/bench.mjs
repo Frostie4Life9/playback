@@ -541,10 +541,13 @@ async function flows(browser, base) {
   await close();
   }
   // the artist's score line (-n): album scores in release order under Your progress; it follows a new album score after an album closes (patched close)
-  { const sl = await page.evaluate(() => { const v = document.querySelector('.hero.hx .hxpt .hxsc'); if (!v) return { line: false };
+  { const sl = await page.evaluate(() => { const v = document.querySelector('.hero.hx .hxpt .hxspk'); if (!v) return { line: false };
       const a = current(), n = a.groups.filter(g => RATEABLE.includes(g.kind) && g.kind !== 'Single' && rating(g.id)).length; const t = document.createElement('div'); t.innerHTML = hxScoreLine(a); const w = t.querySelector('svg'); return { line: true, dots: v.querySelectorAll('circle').length, n, same: !!w && w.getAttribute('aria-label') === v.getAttribute('aria-label') }; });
     if (process.env.SHOTS && sl.line) { await page.evaluate(() => document.querySelector('.hero.hx .hxprog').scrollIntoView({ block: 'center' })); await page.waitForTimeout(400); await page.locator('.hero.hx .hxprog').screenshot({ path: path.join(OUT, 'scoreline.png') }); }
     need('artist page: the score line has a dot per rated album, up to date after rating in an album', sl.line && sl.dots === Math.min(14, sl.n) && sl.same, sl); }
+  // the stacked singles (12.01-w): the stack's covers stay square (a class shared with the score line squashed them to a strip, 11.29-n → 12.01-v)
+  { const st = await page.evaluate(() => { const s = document.querySelector('.hx .hxstk .hxsc'); if (!s) return { stack: false }; const r = s.getBoundingClientRect(); return { stack: true, w: Math.round(r.width), h: Math.round(r.height) }; });
+    if (st.stack) need('artist page: the stacked singles stay square', st.h >= st.w * .9 && st.w >= 60, st); else console.log('  (no stacked singles on this artist page; square-stack check skipped)'); }
   // Year in records (-l): History presses the year into a record (10 grooves, the year on its label) with top albums that open, top songs and the artist of the year
   { const y = await page.evaluate(async () => { UI.view = 'history'; UI.hAnim = true; render(); await new Promise(r => setTimeout(r, 1600)); const c = document.querySelector('.yr');
       if (!c) return { card: false }; const top = c.querySelector('.yr-a'), H = c.getBoundingClientRect(); return { card: true, grooves: c.querySelectorAll('.yr-g').length, year: (c.querySelector('.yr-y') || {}).textContent, albums: c.querySelectorAll('.yr-a').length,
