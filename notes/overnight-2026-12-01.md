@@ -99,3 +99,4 @@ Each is one build unless marked. Where an idea needs something the app doesn't h
 - [ ] 13. Morning summary at the top of this list (last run): every build, what to try on the phone first (yesterday's list still stands), anything parked.
 
 ## Run log
+- Run 1 01:00–01:55 Denver (Skyler awake until ~01:16, then asleep): shipped 2026.12.01-a (search index kept ready), -b (Speed watch: no fake starts), -c (Song of the day), -d (Month in records). Added every music idea to the list (F1–F52, G1–G4) per Skyler 01:16. Chrome flows 108/108. Bench: `OKS=1` lists passing checks. Next: F3 (mood tags + crates).
