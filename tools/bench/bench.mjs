@@ -556,6 +556,17 @@ async function flows(browser, base) {
       UI.hp = 'log'; try { localStorage.setItem(KEY + '_hpane', 'log') } catch (e) {} render(); await w(); return out; });
     if (process.env.SHOTS) for (const pn of ['log', 'year', 'shelves', 'crates', 'insights']) { await page.evaluate(pn => { UI.view = 'history'; UI.hp = pn; render(); scrollTo(0, 0); }, pn); await page.waitForTimeout(1200); await page.screenshot({ path: path.join(OUT, 'hist-' + pn + '.png'), fullPage: true }); }
     need('History: five section tabs; Log has the list, Year the year cards, the open tab is remembered', hp.log.tabs === 5 && hp.log.list && !hp.log.yr && !hp.year.list && hp.year.yr && hp.year.on === 'year' && hp.saved === 'year' && !hp.shelves.yr, hp); }
+  // Next record (12.01-za): partway through an artist, the next unheard studio album shows under Your progress, opens on tap, and is on This week
+  { const nx = await page.evaluate(async () => { const a = current(), st = a.groups.filter(g => g.kind === 'Studio album'); if (st.length < 3) return { skip: st.length };
+      window.__nxK = st.map(g => [g.id, S.marks[g.id] ? { ...S.marks[g.id] } : null]); const ord = st.map((g, i) => ({ g, i, y: parseInt(g.year, 10) || 9999 })).sort((x, y) => x.y - y.y || x.i - y.i).map(x => x.g);
+      for (const g of ord) delete S.marks[g.id]; S.marks[ord[0].id] = { r: 8, rd: todayISO() }; touch(); UI.view = null; render(); await new Promise(r => setTimeout(r, 700));
+      const b = document.querySelector('.hero.hx .hxnx'); return { want: String(ord[1].id), got: b && b.dataset.g, a: a.id }; });
+    if (nx.skip != null) console.log('  (next record check skipped: ' + nx.skip + ' studio albums)');
+    else { need('artist page: Next record is the next unheard studio album in release order', nx.got === nx.want, nx);
+      if (nx.got) { await click('.hero.hx .hxnx'); await page.waitForTimeout(1800); need('Next record: tapping it opens that album', await page.evaluate(g => !!(UI.alb && String(UI.alb.g) === g), nx.want)); await close(); }
+      const wk = await page.evaluate(async () => { UI.view = 'week'; UI.wkOff = 0; render(); await new Promise(r => setTimeout(r, 900)); const c = [...document.querySelectorAll('.wk-c')].find(x => /Next record/.test(x.textContent)), b = c && c.querySelector('[data-act="hgo"]');
+        const out = { card: !!c, g: b && b.dataset.g }; for (const [id, k] of window.__nxK) { if (k) S.marks[id] = k; else delete S.marks[id]; } touch(); UI.view = null; render(); return out; });
+      need('This week: a Next record card for the artist you\'re partway through', wk.card && wk.g === nx.want, wk); } }
   // Year in records (-l): History presses the year into a record (10 grooves, the year on its label) with top albums that open, top songs and the artist of the year
   { const y = await page.evaluate(async () => { UI.view = 'history'; UI.hp = 'year'; UI.hAnim = true; render(); await new Promise(r => setTimeout(r, 1600)); const c = document.querySelector('.yr');
       if (!c) return { card: false }; const top = c.querySelector('.yr-a'), H = c.getBoundingClientRect(); return { card: true, grooves: c.querySelectorAll('.yr-g').length, year: (c.querySelector('.yr-y') || {}).textContent, albums: c.querySelectorAll('.yr-a').length,

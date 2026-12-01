@@ -2649,6 +2649,10 @@ button.st-t:hover{color:var(--accent);text-decoration:underline}
 .hxdone.new svg{animation:hxStamp .45s .5s cubic-bezier(.2,.9,.3,1.25) both}.hxdone.new>span{animation:hxStampT .4s .8s ease both}
 @keyframes hxStamp{from{scale:1.7;opacity:0;rotate:-22deg}}@keyframes hxStampT{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.hxdone.new svg,.hxdone.new>span{animation:none}}html.pbstill .hxdone svg,html.pbstill .hxdone>span{animation:none}
+.hxnxw{display:block;margin-top:10px}.hxnx{all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;margin-top:5px;padding:6px 12px 6px 6px;border-radius:14px;background:rgb(255 255 255 / .08);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .12);max-width:100%;box-sizing:border-box;-webkit-tap-highlight-color:transparent;transition:transform .2s,background .2s}
+.hxnx:active{transform:scale(.97);background:rgb(255 255 255 / .14)}.hxnx:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.hxnx>span:last-child{display:flex;flex-direction:column;min-width:0}.hxnx b{font:700 14px/1.2 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hxnx .pvsm{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (prefers-reduced-motion:no-preference){.hxsl.nxhi{animation:nxHi 1.3s cubic-bezier(.3,.7,.2,1)}@keyframes nxHi{0%,100%{transform:none}30%{transform:translateY(-8px)}55%{transform:translateY(0)}72%{transform:translateY(-3px)}}}
 .hxscw{display:block;margin-top:8px}.hxsct{display:block;font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:rgb(255 255 255 / .62)}
 .hxspk{display:block;width:min(200px,100%);height:auto;aspect-ratio:200/44;margin-top:2px;overflow:visible}
 .hxspk polyline{fill:none;stroke:rgb(255 255 255 / .72);stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
@@ -5396,6 +5400,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-za', note:'Next record. On an artist you\'re partway through, the next studio album you haven\'t heard (in release order) shows under Your progress; tap it and the page slides to that record and opens it. This week shows the one for the artist you rated most recently.'},
   {v:'2026.12.01-z', note:'History → Shelves: The 10s are records now. Each perfect 10 is a sleeve with its picture disc (the cover pressed on the vinyl) slid out to the side and a gold 10 sticker, instead of a gold frame.'},
   {v:'2026.12.01-y', note:'Crates look like real records: square LP jackets with the record\'s ring pressed through, and sealed ones in proper shrink-wrap (a soft film with folds and a seam instead of shiny streaks). Crate dig\'s records wear a "New to you" sticker on the wrap.'},
   {v:'2026.12.01-x', note:'History is split into five tabs under its header (Log, Year, Shelves, Crates, Insights), so each is a short scroll and History opens quicker. Log has your rated albums; it remembers the tab you were on.'},
@@ -10619,6 +10624,16 @@ const HXSC={aid:null};
 /* 2026.12.01-f: DISCOGRAPHY COMPLETE. Every studio album of the artist (2 or more) rated: a gold seal stamps itself under Your
    progress, the first time you see it for that artist (after that it just sits there; still with reduced motion). */
 const HXDONE=new Set();
+/* 2026.12.01-za: NEXT RECORD. On an artist you're partway through (some studio albums heard, some not), the next one you haven't
+   heard, in release order: under Your progress on their page (tap: the page slides to it and it opens) and on This week. */
+function nxNext(a){const st=(a.groups||[]).filter(g=>g.kind==='Studio album');if(st.length<2)return null;
+  const heard=g=>!!rating(g.id)||pct((stdItems(g)||[]).map(i=>i.id))>=100,h=st.filter(heard).length;if(!h||h===st.length)return null;
+  const ord=st.map((g,i)=>({g,i,y:parseInt(g.year,10)||9999})).sort((x,y)=>x.y-y.y||x.i-y.i),k=ord.findIndex(x=>!heard(x.g));
+  return k<0?null:{g:ord[k].g,pos:k+1,n:st.length,h,left:st.length-h}}
+function hxNext(a){const x=nxNext(a);if(!x)return '';const g=x.g;
+  return `<span class="hxnxw"><span class="hxsct">Next record</span><button type="button" class="hxnx" data-act="hxnx" data-g="${esc(g.id)}" aria-label="Next record: ${esc(g.title)}, album ${x.pos} of ${x.n}. Go to it">${pvPack(40,gArt(g),gCol(g,gArt(g),true),g.title,null,true)}<span><b>${esc(g.title)}</b><span class="pvsm">${g.year?esc(g.year)+' · ':''}album ${x.pos} of ${x.n} · ${x.left} to go</span></span></button></span>`}
+function nxWeek(){let best=null,bt='';for(const a of S.music||[]){const x=nxNext(a);if(!x)continue;let t='';for(const g of a.groups)if(g.kind==='Studio album'){const m=S.marks[g.id];if(m&&m.rd&&m.rd>t)t=m.rd}
+  if(!best||t>bt){best={a,...x};bt=t}}return best}
 function hxComplete(a){const st=a.groups.filter(g=>g.kind==='Studio album');if(st.length<2||!st.every(g=>rating(g.id)))return '';
   const fresh=!HXDONE.has(a.id);HXDONE.add(a.id);const av=st.reduce((t,g)=>t+rating(g.id),0)/st.length;
   return `<span class="hxdone${fresh?' new':''}" role="img" aria-label="Discography complete: all ${st.length} studio albums rated, average ${fmt(av)}"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27"/><circle cx="30" cy="30" r="22" class="i"/><text x="30" y="27">★</text><text x="30" y="40" class="s">${st.length}/${st.length}</text></svg><span><b>Discography complete</b><small>${st.length} studio albums · avg ${fmt(av)}</small></span></span>`}
@@ -10643,6 +10658,7 @@ function gfClosePatch(el){
   cp('.hxprog .hlab b',(a,b)=>{if(a.outerHTML!==b.outerHTML){a.textContent=b.textContent;a.className=b.className}});
   cp('.hxprog .hxpt .hxy',(a,b)=>{if(a.textContent!==b.textContent)a.textContent=b.textContent});
   {const a=hero.querySelector('.hxprog .hxpt .hxscw'),b=th.querySelector('.hxprog .hxpt .hxscw'),nd=x=>{const v=x.querySelector('svg');if(v)v.classList.remove('draw');return x};if(a&&b){if(a.innerHTML.replace(' draw','')!==b.innerHTML.replace(' draw',''))a.replaceWith(nd(b))}else if(a)a.remove();else if(b){const y=hero.querySelector('.hxprog .hxpt .hxy');if(y)y.after(nd(b))}}   /* the score line follows a new album score */
+  {const a=hero.querySelector('.hxprog .hxpt .hxnxw'),b=th.querySelector('.hxprog .hxpt .hxnxw');if(a&&b){if(a.innerHTML!==b.innerHTML)a.replaceWith(b)}else if(a)a.remove();else if(b)hero.querySelector('.hxprog .hxpt').appendChild(b)}   /* Next record moves on once that album is heard */
   for(const x of live){const y=tl.get(x.dataset.g),a=x.querySelector('.hxv.vgr'),b=y.querySelector('.hxv.vgr');if(a&&b&&a.innerHTML!==b.innerHTML)a.innerHTML=b.innerHTML}
   UI.gfM0=CHG;return gfCloseQuick(el)}
 function gfOpenQuick(gid){
@@ -13774,7 +13790,7 @@ function heroX(a,all,done,rated,p,phUrl,more,addP){
         ${panel}
       </div>
     </div>
-    <div class="hxrel"><div class="hxprog"><div class="hrec"><div class="hring" style="--p:${p}"><div class="hdisc"><div class="hspin"></div><div class="hlab"><b${p>=100?' class="s"':''}>${p}%</b><span>heard</span></div></div></div>${HARM}</div><div class="hxpt"><span class="hxt">Your progress</span><span class="hxy">${done} of ${all.length} songs heard${p>=100?' \u00b7 finished':''}</span>${hxComplete(a)}${hxScoreLine(a)}</div></div><div class="hxrh"><h3 class="hxlbl">Releases${open?' <button class="hxopen" data-act="filter" data-v="all" aria-label="Showing only what is still to hear. Show everything">Still to hear<span aria-hidden="true">\u00d7</span></button>':''}</h3><div class="hxtools">${relBar(a)}<button type="button" class="hxaddb" data-act="reladd" data-a="${esc(a.id)}" aria-expanded="${UI.relAdd===a.id}" aria-label="Add a release by hand" title="Add a release by hand"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Add release</span></button></div></div>${addP||''}<div class="hxrow${eras?' eras'+hxYq(a):rel?' flat':''}">
+    <div class="hxrel"><div class="hxprog"><div class="hrec"><div class="hring" style="--p:${p}"><div class="hdisc"><div class="hspin"></div><div class="hlab"><b${p>=100?' class="s"':''}>${p}%</b><span>heard</span></div></div></div>${HARM}</div><div class="hxpt"><span class="hxt">Your progress</span><span class="hxy">${done} of ${all.length} songs heard${p>=100?' \u00b7 finished':''}</span>${hxComplete(a)}${hxScoreLine(a)}${hxNext(a)}</div></div><div class="hxrh"><h3 class="hxlbl">Releases${open?' <button class="hxopen" data-act="filter" data-v="all" aria-label="Showing only what is still to hear. Show everything">Still to hear<span aria-hidden="true">\u00d7</span></button>':''}</h3><div class="hxtools">${relBar(a)}<button type="button" class="hxaddb" data-act="reladd" data-a="${esc(a.id)}" aria-expanded="${UI.relAdd===a.id}" aria-label="Add a release by hand" title="Add a release by hand"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Add release</span></button></div></div>${addP||''}<div class="hxrow${eras?' eras'+hxYq(a):rel?' flat':''}">
       ${rel||(UI.filter==='open'?`<div class="hxnone"><p>You have heard everything here.</p><button class="hxshowall" data-act="filter" data-v="all">Show all releases</button></div>`:`<div class="hxnone"><p>No releases of that kind here.</p></div>`)}
     </div>${rel?`<p class="hxhint${og?' off':''}${hintSeen?' seen':''}"${og?' aria-hidden="true"':''}>Tap a record to open it</p>`:''}</div>
     </div>
@@ -14839,13 +14855,14 @@ function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
   const so=off?null:sotdPick(today),soC=so?gCol(so.g,gArt(so.g),true):'';
   const soH=so?`<div class="pvcard wk-c wk-so pvrise" style="--d:3"><span class="pvlab">Song of the day</span><button type="button" class="wk-b" data-act="hgo" data-a="${esc(so.a.id)}" data-g="${esc(so.g.id)}" aria-label="Song of the day: ${esc(so.i.title)} by ${esc(so.a.name)}, rated ${fmt(so.r)}. Open ${esc(so.g.title)}"><span class="wk-7" style="--c:${soC};--ci:${pvInk(soC)}" aria-hidden="true"><span class="wk-7r"><i>${fmt(so.r)}</i></span><span class="wk-7s">${so.g.art||gArt(so.g)?`<img src="${esc(gArt(so.g))}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}</span></span><span><b>${esc(so.i.title)}</b><span class="pvsm">${esc(so.a.name)} · ${esc(so.g.title)}</span></span></button></div>`:'';
   const nx=listenAll().map(llResolve).filter(r=>!r.heard).sort((p,q)=>(q.x.added||0)-(p.x.added||0))[0];
+  const nr=off?null:nxWeek(),nrH=nr?card('Next record',`<button type="button" class="wk-b" data-act="hgo" data-a="${esc(nr.a.id)}" data-g="${esc(nr.g.id)}">${pvPack(72,gArt(nr.g),gCol(nr.g,gArt(nr.g),true),nr.g.title,null,true)}<span><b>${esc(nr.g.title)}</b><span class="pvsm">${esc(nr.a.name)} · album ${nr.pos} of ${nr.n}, ${nr.left} to go</span></span></button>`,5):'';
   const nxH=nx&&!off?card('Up next in the crate',`<button type="button" class="wk-b" ${nx.a?`data-act="llgo" data-a="${nx.a.id}"${nx.g?` data-g="${nx.g.id}"`:''}`:'disabled'}>${pvSleeve(72,nx.art,llCol(nx),nx.x.title)}<span><b>${esc(nx.x.title)}</b><span class="pvsm">${esc(nx.x.artist||'')}${nx.n?' · '+nx.d+' of '+nx.n+' heard':''}</span></span></button>`,5):'';
   UI.wkTxt=[(off===0?'My week':off===1?'Last week':'Week of '+rng)+' in Playback ('+rng+')',line,best?'Best album: '+best.e.title+' by '+best.e.a.name+' ('+fmt(best.r)+')':'',bf?'Film of the week: '+bf.f.title+' ('+fmt(bf.r)+')':'',!off&&stk?'Streak: '+stk+' day'+(stk===1?'':'s')+' in a row':'',so?'Song of the day: '+so.i.title+' by '+so.a.name:''].filter(Boolean).join('\n');
   const home=!navigator.standalone&&!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
   return `<section class="pv pvweek${anim?'':' pvnoanim'}" aria-labelledby="wk-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><div class="wk-nav"><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="1" aria-label="Earlier week"${more?'':' disabled'}>‹</button><span class="pvk">${off===0?'This week':off===1?'Last week':off+' weeks ago'}</span><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="-1" aria-label="Later week"${off?'':' disabled'}>›</button></div><h2 id="wk-h" class="pvh">${esc(rng)}</h2><p class="pvsub">${esc(line)}</p></div>
       <div class="pvcard wk-wk pvrise" style="--d:2"><div class="wk-g">${days}</div>${list}</div>${strH}${off?'':hOnDay(EV)}
-      <div class="wk-cs">${glH}${soH}${bestH}${filmH}${nxH}${rrH}</div>
+      <div class="wk-cs">${glH}${soH}${bestH}${filmH}${nxH}${nrH}${rrH}</div>
       <div class="pvset-sb pvrise" style="--d:6"><button class="pvb w" data-act="wkout">Open Playback</button><button class="pvb pvg" data-act="wkshare">↗ Share the week</button><button class="pvb pvg" data-act="mmgo" data-v="history">History</button></div>
       ${home?`<p class="pvsm wk-hint pvrise" style="--d:7">Keep this on your iPhone: in Safari tap Share, then Add to Home Screen. The icon opens straight to this week.</p>`:''}</div></section>`}
 function stdItems(g){return hasDx(g)?g.items.filter(i=>!i.dx):g.items}
@@ -16322,6 +16339,8 @@ document.addEventListener('click',ev=>{
   if(act==='sqopen'){sqOpen();return}
   if(act==='crxs'){crxGo(b.closest('.crx'),(+b.closest('.crx').dataset.i||0)+(+b.dataset.d));return}
   if(act==='crxsh'){crxShuffle(b.closest('.crx'));return}
+  if(act==='hxnx'){const sl=document.querySelector('.hx .hxrow .hxsl[data-g="'+CSS.escape(b.dataset.g)+'"]');if(!sl)return;const nm=noMotion();
+    sl.scrollIntoView({block:'center',inline:'center',behavior:nm?'auto':'smooth'});if(!nm){sl.classList.add('nxhi');setTimeout(()=>sl.classList.remove('nxhi'),1400)}setTimeout(()=>{if(sl.isConnected)sl.click()},nm?60:620);return}
   if(act==='crxshuf'){crxShuffle(b.closest('.cr-s')&&b.closest('.cr-s').querySelector('.crx'));return}
   if(b.closest('.sq')){sqRemember();sqClose(true)}
   const mmWas=!!UI.mm;UI.mm=false;UI.mmAnim=false;   /* any tap closes the Music menu; tapping Music again below toggles it */
