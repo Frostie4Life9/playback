@@ -5287,6 +5287,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-a', note:'Search opens a little quicker: its index of your artists, albums, songs and films is kept ready (built in a quiet moment after the app starts and after changes) instead of being rebuilt every time you open it.'},
   {v:'2026.11.30-v', note:'History (and other pages with lots of dates) opens quicker from the menu with a big library: dates are written with one reused formatter instead of a new one for every date. Same dates, same wording.'},
   {v:'2026.11.30-u', note:'This week page: Share the week opens the share sheet with a short summary of the week (dates, what you rated, best album and film, your streak). Where there\'s no share sheet it copies the text instead.'},
   {v:'2026.11.30-t', note:'On a computer: press / (or ⌘K, Ctrl+K) anywhere to open the search box.'},
@@ -9250,7 +9251,7 @@ function saveSoon(){clearTimeout(SAVE_T);let n=0;
   SAVE_T=setTimeout(go,500)}
 addEventListener('pagehide',saveFlush);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveFlush()});
 let CHG=0;   /* counts changes to the log this session (gfCloseQuick checks it) */
-function touch(){CHG++;S.mtime=Date.now();if(READY)saveSoon();else save();try{accSoon()}catch(e){}try{plSoon()}catch(e){}if(syncOn()&&SYS.status!=='conflict'){clearTimeout(pushTimer);pushTimer=setTimeout(()=>push(false),ownSync()?1500:20000)}   /* account sync waits longer so a burst of ratings is one save */}
+function touch(){CHG++;try{sqWarm(2500)}catch(e){}S.mtime=Date.now();if(READY)saveSoon();else save();try{accSoon()}catch(e){}try{plSoon()}catch(e){}if(syncOn()&&SYS.status!=='conflict'){clearTimeout(pushTimer);pushTimer=setTimeout(()=>push(false),ownSync()?1500:20000)}   /* account sync waits longer so a burst of ratings is one save */}
 /* Compressed sync: a Worker from 2026.11.03 on answers with x-pb-worker: 2 and
    takes the log gzipped (about 5x smaller, up to 20 MB after compression).
    Until the Worker is updated, plain JSON still works under its old 1 MB cap. */
@@ -14487,7 +14488,16 @@ function sqDraw(){if(!SQ.el)return;const q=SQ.el.querySelector('#sqq').value,box
   if(!r){const R=sqRecent();box.innerHTML=(R.length?`<div class="sqrec"><div class="sqrech"><h4>Recent</h4><button type="button" class="sqrecx" aria-label="Clear recent searches">Clear</button></div><div class="sqchips">${R.map((t,i)=>`<button type="button" class="sqchip" data-q="${esc(t)}" style="--i:${i}">${esc(t)}</button>`).join('')}</div></div>`:'')+`<p class="sqhint">Artists, albums, songs${isOwnerUI()?', films and shows':''}.</p>`;return}
   const G=[['a','Artists'],['g','Albums'],['s','Songs'],['f','Films & TV'],['v','Saved, not logged yet']].filter(([k])=>r[k].length);let i=0;
   box.innerHTML=G.length?G.map(([k,l])=>`<div class="sqg"><h4>${l}</h4>${r[k].map(e=>sqRow(e,i++)).join('')}</div>`).join(''):`<p class="sqhint">Nothing matches “${esc(q)}”.</p>`}
-function sqOpen(){if(SQ.el)return;SQ.ix=sqIndex();
+/* 2026.12.01-a: the index is kept between opens and rebuilt only when the log changes (a change, a sync or restore swapping the
+   log, owner mode, list sizes). It is also built ahead in a quiet moment after a start and after changes (not right after a tap
+   or while an album moves), so opening search only draws the box. */
+const SQX={k:'',s:null,ix:null,w:0};
+function sqKey(){return [CHG,isOwnerUI()?1:0,(S.music||[]).length,(S.screen||[]).length,listenAll().length,colAll().length].join('|')}
+function sqGet(){const k=sqKey();if(SQX.s!==S||SQX.k!==k||!SQX.ix){SQX.ix=sqIndex();SQX.k=k;SQX.s=S}return SQX.ix}
+function sqWarm(ms){if(SQX.w)return;SQX.w=1;setTimeout(()=>{const go=()=>{SQX.w=0;if(SQ.el||!READY)return;
+    if(performance.now()-LASTTAP<700||(typeof GFP!=='undefined'&&GFP)){sqWarm(500);return}try{sqGet()}catch(e){}};
+  if(window.requestIdleCallback)requestIdleCallback(go,{timeout:1500});else go()},ms||1500)}
+function sqOpen(){if(SQ.el)return;SQ.ix=sqGet();
   const o=document.createElement('div');o.className='sq'+(noMotion()?' still':'');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Search');
   o.innerHTML=`<div class="sqp"><div class="sqbar">${ICO.search}<input id="sqq" type="search" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search your log" aria-label="Search your log"><button type="button" class="sqx" aria-label="Close search">×</button></div><div class="sqres"></div></div>`;
   document.body.appendChild(o);SQ.el=o;sqDraw();const q=o.querySelector('#sqq');q.focus();
@@ -16486,7 +16496,7 @@ document.addEventListener('submit',ev=>{
 });
 
 function start(){render();accBoot();pull().finally(()=>{spBoot();tmAutoRefresh()})}
-if(READY){start();save()}   /* save() also copies a localStorage-only log into IndexedDB */
+if(READY){start();save();try{sqWarm(4000)}catch(e){}}   /* 2026.12.01-a: the search index is built a few seconds after the start. save() also copies a localStorage-only log into IndexedDB */
 else{render();IDB.get(KEY).then(t=>{const o=t?JSON.parse(t):null;if(o&&o.v===1){S=o;SV.idb=true;SV.bytes=t.length}},()=>{}).finally(()=>{boot();start()})}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){setTimeout(tmAutoRefresh,3000);setTimeout(()=>spPoll(false),4000)}});
 
