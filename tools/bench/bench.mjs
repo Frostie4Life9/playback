@@ -623,6 +623,28 @@ async function flows(browser, base) {
     if (process.env.SHOTS) { await page.evaluate(() => { window.__t10k = S.music[0].groups.slice(0, 3).map(g => [g.id, S.marks[g.id] ? { ...S.marks[g.id] } : null]); for (const [id] of window.__t10k) S.marks[id] = { ...(S.marks[id] || {}), r: 10, rd: '2026-03-0' + (1 + window.__t10k.findIndex(x => x[0] === id)) }; touch(); UI.view = 'history'; UI.hp = 'shelves'; UI.hAnim = true; render(); });
       await page.waitForTimeout(2200); await page.locator('.t10').screenshot({ path: path.join(OUT, 'tens.png') });
       await page.evaluate(() => { for (const [id, k] of window.__t10k) { if (k) S.marks[id] = k; else delete S.marks[id]; } touch(); render(); }); } }
+  // Desert island 10 + Your shelves (12.01-zk): fill a slot from its picker, move it, swap it, take it off (each change logged); make a shelf, add two albums, reorder; no full redraw on any of it; saved
+  { await page.evaluate(() => { window.__islK = [S.isl, S.shelves]; delete S.isl; delete S.shelves; UI.islS = null; UI.shS = null; UI.view = 'history'; UI.hp = 'shelves'; render(); const rf = window.renderFull; window.__shF = 0; window.__shRF = rf; window.renderFull = function () { window.__shF++; (window.__shW = window.__shW || []).push(String(new Error().stack).split('\n').slice(2, 6).join(' < ')); return rf.apply(this, arguments); }; }); await page.waitForTimeout(900);
+    const i0 = await page.evaluate(() => { const c = document.querySelector('.isl'); if (!c) return { card: false }; const p = c.querySelector('.isl-pick[data-k="0"]'); const W = c.getBoundingClientRect(); return { card: true, slots: c.querySelectorAll('.isl-i').length, a: p && p.options[1] && p.options[1].value, b: p && p.options[2] && p.options[2].value, fits: Math.round(W.right) <= innerWidth + 1 }; });
+    if (i0.card && i0.a && i0.b) {
+      await page.selectOption('.isl-pick[data-k="0"]', i0.a); await page.waitForTimeout(400);
+      if (process.env.SHOTS) await page.locator('.isl').screenshot({ path: path.join(OUT, 'island.png') });
+      await click('.isl [data-act="islsel"][data-k="0"]'); await page.waitForTimeout(300); await click('.isl [data-act="islmv"][data-d="1"]'); await page.waitForTimeout(300);
+      await page.selectOption('.isl-bar .isl-pick', i0.b); await page.waitForTimeout(300);
+      const i1 = await page.evaluate(() => ({ ids: (S.isl && S.isl.ids || []).slice(0, 3), log: (S.isl && S.isl.log || []).length, bar: !!document.querySelector('.isl-bar') }));
+      await click('.isl [data-act="islrm"]'); await page.waitForTimeout(300);
+      const i2 = await page.evaluate(() => ({ ids: (S.isl.ids || []).filter(Boolean).length, log: S.isl.log.length, lines: document.querySelectorAll('.isl-log li').length }));
+      await page.fill('#shf-name', 'Road trip'); await page.press('#shf-name', 'Enter'); await page.waitForTimeout(400);
+      const sid = await page.evaluate(() => (S.shelves || [])[0] && S.shelves[0].id);
+      if (sid) { await page.selectOption(`.shf-pick[data-s="${sid}"]`, i0.a); await page.waitForTimeout(300); await page.selectOption(`.shf-pick[data-s="${sid}"]`, i0.b); await page.waitForTimeout(300);
+        await click(`.shf [data-act="shsel"][data-k="1"]`); await page.waitForTimeout(300); await click('.shf [data-act="shmv"][data-d="-1"]'); await page.waitForTimeout(300);
+        if (process.env.SHOTS) await page.locator('.shf').screenshot({ path: path.join(OUT, 'shelves.png') }); }
+      const sh = await page.evaluate(() => ({ n: (S.shelves || []).length, name: S.shelves && S.shelves[0] && S.shelves[0].n, ids: S.shelves && S.shelves[0] && S.shelves[0].ids, shown: document.querySelectorAll('.shf .shf-1 [data-act="shsel"]').length, full: window.__shF, why: window.__shW }));
+      await page.evaluate(() => { window.renderFull = window.__shRF; });
+      need('Desert island 10: ten slots, a pick fills one, it moves, swaps (logged) and comes off', i0.slots === 10 && i0.fits && i1.ids[0] == null && i1.ids[1] === i0.b && i1.log === 2 && i1.bar && i2.ids === 0 && i2.log === 3 && i2.lines === 3, { i0, i1, i2 });
+      need('Your shelves: make one, add albums, reorder; no full redraw on any shelf change', sh.n === 1 && sh.name === 'Road trip' && sh.shown === 2 && sh.ids && sh.ids[0] === i0.b && sh.ids[1] === i0.a && sh.full === 0, sh);
+    } else need('Desert island 10: the card shows on History › Shelves with a picker', false, i0);
+    await page.evaluate(() => { window.renderFull = window.__shRF || window.renderFull; const [a, b] = window.__islK || []; if (a) S.isl = a; else delete S.isl; if (b) S.shelves = b; else delete S.shelves; touch(); render(); }); }
   // The song shelf (12.01-n): History shows the top-rated songs as 7-inches, best first
   { const ss = await page.evaluate(async () => { UI.view = 'history'; UI.hp = 'shelves'; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.ss'); if (!c) return { card: false };
       const sc = [...c.querySelectorAll('.wk-7r i')].map(x => parseFloat(x.textContent)); return { card: true, n: sc.length, sorted: sc.every((v, i) => !i || v <= sc[i - 1]), min: Math.min(...sc) }; });

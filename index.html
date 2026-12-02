@@ -4267,6 +4267,31 @@ button.tgc{cursor:pointer;opacity:.45;border-style:dashed}button.tgc.on{opacity:
 @media (max-width:1099px){.gf-ln{margin-inline:22px}}
 @media (prefers-reduced-motion:no-preference){.gf-ln.new blockquote{animation:lnPrint .9s steps(24,end) both}@keyframes lnPrint{from{clip-path:inset(0 100% 0 0)}}
   .gf-ln.new .gf-lnk{animation:lnInk .5s ease-out both}@keyframes lnInk{from{opacity:0}}}
+/* 2026.12.01-zk: Desert island 10 + Your shelves */
+.isl-sub{margin:-4px 0 0}
+.isl-i{position:relative}
+.isl-r{padding-top:10px;margin-top:-10px}
+.isl-i.sel .pvpack{transform:translateY(-8px)}
+.isl-i.sel b{text-decoration:underline;text-underline-offset:3px}
+.isl-no{position:absolute;top:6px;left:6px;z-index:3;font:700 10px var(--mono);letter-spacing:.06em;padding:2px 6px;border-radius:4px;background:#f4efe6;color:#1b1717;box-shadow:0 1px 3px rgb(0 0 0 / .35)}
+.isl-e{cursor:pointer}
+.isl-slot{width:118px;height:118px;border-radius:4px;border:1.5px dashed rgb(255 255 255 / .35);display:grid;place-items:center;background:rgb(255 255 255 / .04)}
+.isl-slot i{font:300 34px/1 var(--display);font-style:normal;color:rgb(255 255 255 / .55)}
+.isl-e select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.isl-e:focus-within .isl-slot{border-color:#fff}
+.isl-bar{display:flex;flex-direction:column;gap:4px;border-top:1px solid rgb(255 255 255 / .12);padding-top:10px}
+.isl-sw{min-height:0;padding:0 16px}.isl-sw select{position:absolute;inset:0;opacity:0;width:100%;font-size:16px}
+.isl-log{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:12px;opacity:.85}
+.isl-log li{display:flex;gap:10px}.isl-log .pvmono{flex:none;min-width:5.5em;opacity:.7}.isl-log s{opacity:.6}
+.shf-1{display:flex;flex-direction:column;gap:10px;border-top:1px solid rgb(255 255 255 / .1);padding-top:12px}
+.shf-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.shf-h h4{margin:0;flex:1;font:650 16px var(--display);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shf-x{min-height:30px;padding:0 10px;font-size:12px}
+.shf-new{display:flex;gap:8px;border-top:1px solid rgb(255 255 255 / .1);padding-top:12px}
+.shf-new input{flex:1;min-width:0;font:500 16px var(--body);color:#fff;background:rgb(255 255 255 / .08);border:1px solid rgb(255 255 255 / .2);border-radius:999px;padding:8px 14px}
+@media (prefers-reduced-motion:no-preference){
+  .isl-i .pvpack{transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+  .isl-i.new .pvpack{animation:islIn .6s cubic-bezier(.2,.9,.25,1.15) both}
+  @keyframes islIn{from{transform:translateY(-40px) rotate(-6deg);opacity:0}}}
 /* 2026.11.29-p: Listening calendar */
 .lc{flex:1 1 420px;gap:12px;padding:20px 22px;min-width:0}
 .lc-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lc-h h3{flex:1;font-size:20px}
@@ -5416,6 +5441,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.01-zk', note:'History › Shelves: Desert island 10, ten numbered slots for the records you\'d take, with every swap written down, and Your shelves, named shelves you make, fill and put in your own order (Road trip, Sunday morning…).'},
   {v:'2026.12.01-zj', note:'History: tapping a day on the Listening calendar (or walking months) is quicker: only the calendar redraws now, not the whole page.'},
 {v:'2026.12.01-zi', note:'Double feature: a film you watched and an album you rated the same day, as a pair. This week shows the week\'s best pairing (or your latest), and a film\'s ticket stub says what album you rated that day.'},
   {v:'2026.12.01-zh', note:'Movies & TV → Diary: the Stub book. Every film you\'ve rated keeps its ticket stub pasted in a little book, newest first; ‹ › turns the page. Tap a stub to open the film.'},
@@ -9834,6 +9860,66 @@ function hHeavy(every){const L=every.filter(e=>!e.sg&&e.n>=2).sort((x,y)=>y.n-x.
   const items=L.map((e,i)=>{const c=pvECol(e);return `<button type="button" class="otd-i hv-i" style="--i:${i}" data-act="hgo" data-a="${esc(e.a.id)}" data-g="${esc(e.g.id)}" data-dx="${e.dx?1:''}" aria-label="${esc(e.title)} by ${esc(e.a.name)}, listened ${e.n} times, rated ${fmt(e.r)}">
       ${pvPack(118,e.art,c,e.title,null,true)}<b>${esc(e.title)}</b><span class="pvsm">${esc(e.a.name)}</span><span class="otd-y" style="--c:${c};--ci:${pvInk(c)}"><i>\u21bb ${e.n}</i>${esc(fmt(e.r))}</span></button>`}).join('');
   return `<div class="pvdg pvcard otd hv pvrise" style="--d:2"><div class="otd-h"><h3 class="pvh3">Heavy rotation</h3><span class="pvmono pvmut">the ones you keep coming back to</span></div><div class="otd-r">${items}</div></div>`}
+/* 2026.12.01-zk: CUSTOM SHELVES + DESERT ISLAND 10 (F23). On History › Shelves:
+   Desert island 10 is a shelf of ten numbered slots; an empty slot takes any rated album from a picker, a filled one can be
+   moved, swapped or taken off, and every swap is written down (S.isl {ids: 10 slots, log}). Your shelves are named shelves you
+   make, fill and order (S.shelves [{id, n, ids}]). A change redraws just these two cards from the albums worked out on the last
+   History draw, never the page. */
+let SHEV=null,SHSORT={ev:null,L:[]};
+const islOf=()=>{const o=S.isl&&typeof S.isl==='object'?S.isl:{},ids=Array.isArray(o.ids)?o.ids.slice(0,10):[];while(ids.length<10)ids.push(null);return {ids,log:Array.isArray(o.log)?o.log.slice(-50):[]}};
+const shOf=()=>Array.isArray(S.shelves)?S.shelves.filter(x=>x&&x.id):[];
+function shSorted(every){if(SHSORT.ev!==every)SHSORT={ev:every,L:every.filter(e=>!e.sg).sort((x,y)=>x.a.name.localeCompare(y.a.name)||x.title.localeCompare(y.title))};return SHSORT.L}
+const shOpts=(every,skip,lab)=>`<option value="">${lab}</option>`+shSorted(every).filter(e=>!skip.has(String(e.id))).map(e=>`<option value="${esc(String(e.id))}">${esc(e.a.name+' — '+e.title)}</option>`).join('');
+const shBy=every=>new Map(every.filter(e=>!e.sg).map(e=>[String(e.id),e]));
+const shFresh=(k)=>UI.shT&&Date.now()-UI.shT<1500&&UI.shN===k;
+function shItem(e,lab,act,extra,sel,fresh,no){const c=pvECol(e);return `<button type="button" class="otd-i isl-i${sel?' sel':''}${fresh?' new':''}" data-act="${act}" ${extra} aria-pressed="${sel}" aria-label="${esc(lab)}">${pvPack(118,e.art,c,e.title,null,true)}${no?`<i class="isl-no pvmono" aria-hidden="true">${no}</i>`:''}<b>${esc(e.title)}</b><span class="pvsm">${esc(e.a.name)}</span></button>`}
+const shAdd=(cls,data,lab,opts,b,sub)=>`<label class="otd-i isl-i isl-e"><span class="isl-slot" aria-hidden="true"><i>+</i></span><b>${b}</b><span class="pvsm">${sub}</span><select class="${cls}" ${data} aria-label="${esc(lab)}">${opts}</select></label>`;
+function hIsland(every){const by=shBy(every);if(!by.size)return '';SHEV=every;
+  const I=islOf(),slots=I.ids.map(id=>id!=null&&by.get(String(id))||null),sel=UI.islS!=null&&slots[UI.islS]?UI.islS:-1;
+  const on=new Set(slots.filter(Boolean).map(e=>String(e.id))),opts=shOpts(every,on,'Pick an album…');
+  const items=slots.map((e,k)=>{const no=String(k+1).padStart(2,'0');
+    return e?shItem(e,`No. ${k+1}: ${e.title} by ${e.a.name}`,'islsel',`data-k="${k}"`,k===sel,shFresh('i'+k),no)
+      :shAdd('isl-pick',`data-k="${k}"`,`Add an album to slot ${k+1}`,opts,'No. '+no,'Empty slot')}).join('');
+  const s=sel>=0?slots[sel]:null;
+  const bar=s?`<div class="isl-bar"><span class="pvlab">No. ${sel+1} · ${esc(s.title)}</span><div class="pvset-sb">
+      <button type="button" class="pvb w" data-act="hgo" data-a="${esc(s.a.id)}" data-g="${esc(s.g.id)}" data-dx="${s.dx?1:''}">Open</button>
+      <button type="button" class="pvb pvg ic" data-act="islmv" data-d="-1" aria-label="Move left"${sel===0?' disabled':''}>‹</button><button type="button" class="pvb pvg ic" data-act="islmv" data-d="1" aria-label="Move right"${sel===9?' disabled':''}>›</button>
+      <label class="pvb pvg hsel isl-sw"><span aria-hidden="true">Swap for…</span><select class="isl-pick" data-k="${sel}" aria-label="Swap ${esc(s.title)} for another album">${opts}</select></label>
+      <button type="button" class="pvb pvg" data-act="islrm">Take off</button></div></div>`:'';
+  const log=I.log.slice(-4).reverse().map(x=>`<li><span class="pvmono">${esc(x.d&&hYmd(x.d)?fmtRd(x.d):'')}</span><span>${x.o?`<s>${esc(x.o)}</s>`:''}${x.o&&x.i?' → ':''}${x.i?`<b>${esc(x.i)}</b>`:''}${x.o&&!x.i?' taken off':''}${x.i&&!x.o?' added':''}</span></li>`).join('');
+  return `<div class="pvdg pvcard otd isl pvrise" style="--d:2"><div class="otd-h"><h3 class="pvh3">Desert island 10</h3><span class="pvmono pvmut">${on.size} of 10${I.log.length?` · ${I.log.length} change${I.log.length===1?'':'s'}`:''}</span></div>
+    <p class="pvsm isl-sub">Ten records, no more. Fill a slot, and to change your mind, swap one out.</p><div class="otd-r isl-r">${items}</div>${bar}${log?`<ul class="isl-log" aria-label="Recent swaps">${log}</ul>`:''}</div>`}
+function hShelves(every){const by=shBy(every);if(!by.size)return '';SHEV=every;
+  const L=shOf(),cur=UI.shS||[];
+  const one=sh=>{const its=(sh.ids||[]).map(id=>by.get(String(id))).filter(Boolean),on=new Set(its.map(e=>String(e.id))),sel=cur[0]===sh.id&&its[cur[1]]?cur[1]:-1;
+    const items=its.map((e,k)=>shItem(e,`${e.title} by ${e.a.name}, ${k+1} on ${sh.n}`,'shsel',`data-s="${esc(sh.id)}" data-k="${k}"`,k===sel,shFresh(sh.id+':'+e.id),'')).join('')
+      +shAdd('shf-pick',`data-s="${esc(sh.id)}"`,`Add an album to ${sh.n}`,shOpts(every,on,'Pick an album…'),'Add an album','to this shelf');
+    const s=sel>=0?its[sel]:null;
+    const bar=s?`<div class="isl-bar"><span class="pvlab">${esc(s.title)}</span><div class="pvset-sb">
+        <button type="button" class="pvb w" data-act="hgo" data-a="${esc(s.a.id)}" data-g="${esc(s.g.id)}" data-dx="${s.dx?1:''}">Open</button>
+        <button type="button" class="pvb pvg ic" data-act="shmv" data-d="-1" aria-label="Move left"${sel===0?' disabled':''}>‹</button><button type="button" class="pvb pvg ic" data-act="shmv" data-d="1" aria-label="Move right"${sel===its.length-1?' disabled':''}>›</button>
+        <button type="button" class="pvb pvg" data-act="shrm">Take off</button></div></div>`:'';
+    return `<div class="shf-1" data-s="${esc(sh.id)}"><div class="shf-h"><h4>${esc(sh.n)}</h4><span class="pvmono pvmut">${its.length} record${its.length===1?'':'s'}</span>
+      <button type="button" class="pvb pvg shf-x" data-act="shren" data-s="${esc(sh.id)}">Rename</button><button type="button" class="pvb pvg shf-x" data-act="shdel" data-s="${esc(sh.id)}">Delete</button></div>
+      <div class="otd-r isl-r">${items}</div>${bar}</div>`};
+  return `<div class="pvdg pvcard otd shf pvrise" style="--d:2"><div class="otd-h"><h3 class="pvh3">Your shelves</h3><span class="pvmono pvmut">${L.length?L.length+' shel'+(L.length===1?'f':'ves'):'make your own'}</span></div>
+    ${L.length?L.map(one).join(''):'<p class="pvsm isl-sub">Name a shelf (Road trip, Sunday morning, Starter pack…), then fill it and put it in your order.</p>'}
+    <form class="shf-new" data-form="shfnew"><input id="shf-name" type="text" maxlength="40" autocomplete="off" placeholder="Name a new shelf" aria-label="Name a new shelf"><button type="submit" class="pvb w">Make shelf</button></form></div>`}
+function shPatch(){const ev=SHEV;if(!ev||UI.alb)return false;let ok=false;const f=document.activeElement,fa=f&&f.dataset?f.dataset.act:'',fk=f&&f.dataset?f.dataset.k:'';
+  for(const [q,fn] of [['.pvhist .pvcard.isl',hIsland],['.pvhist .pvcard.shf',hShelves]]){const c=document.querySelector(q);if(!c)continue;try{c.outerHTML=fn(ev)||'';ok=true}catch(e){}}
+  if(ok&&fa){const n=document.querySelector(`.pvhist [data-act="${fa}"]${fk!=null&&fk!==undefined?`[data-k="${fk}"]`:''}`)||document.querySelector(`.pvhist [data-act="${fa}"]`);if(n)n.focus({preventScroll:true})}
+  return ok}
+const shTitle=id=>{const e=SHEV&&shBy(SHEV).get(String(id));return e?e.title:''};
+function islSet(k,id){const I=islOf(),o=I.ids[k];if(String(o)===String(id))return;I.ids[k]=id||null;const ot=o!=null?shTitle(o):'',it=id?shTitle(id):'';
+  if(ot||it)I.log.push({d:todayISO(),o:ot,i:it});S.isl={ids:I.ids,log:I.log.slice(-50)};UI.islS=id&&UI.islS===k?k:null;if(id){UI.shT=Date.now();UI.shN='i'+k}touch()}
+function islMove(d){const k=UI.islS,j=k+d;if(k==null||j<0||j>9)return;const I=islOf();[I.ids[k],I.ids[j]]=[I.ids[j],I.ids[k]];S.isl={ids:I.ids,log:I.log};UI.islS=j;touch()}
+function shEdit(sid,f){const L=shOf().map(x=>({...x,ids:(x.ids||[]).slice()})),sh=L.find(x=>x.id===sid);if(!sh)return;
+  if(SHEV){const by=shBy(SHEV);sh.ids=sh.ids.filter(id=>by.has(String(id)))}f(sh,L);S.shelves=L.filter(x=>!x.gone);touch()}
+function shNew(){const i=document.getElementById('shf-name'),n=(i&&i.value||'').trim().slice(0,40);if(!n){if(i)i.focus();return}
+  const id='s'+Date.now().toString(36);S.shelves=[...shOf(),{id,n,ids:[]}];UI.shS=null;touch();if(!shPatch())render()}
+document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.classList)return;
+  if(t.classList.contains('isl-pick')){const v=t.value;if(!v)return;islSet(+t.dataset.k,v);if(!shPatch())render()}
+  else if(t.classList.contains('shf-pick')){const v=t.value;if(!v)return;const sid=t.dataset.s;shEdit(sid,sh=>{if(!sh.ids.some(x=>String(x)===v))sh.ids.push(v)});UI.shS=null;UI.shT=Date.now();UI.shN=sid+':'+v;if(!shPatch())render()}});
 /* 2026.11.28-k: ON THIS DAY. What you rated on today's date in an earlier year, newest year first; when nothing landed on the
    exact day, the same week in other years. Tapping one opens it like a History row. */
 function hOnDay(every){
@@ -9910,7 +9996,7 @@ function historyView(){
   return `<section class="pv pvhist${anim?'':' pvnoanim'}" aria-labelledby="hist-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><span class="pvk">${sgs.length?'Albums &amp; singles you rated':'Albums you rated'}</span><h2 id="hist-h" class="pvh">History</h2><p class="pvsub">${esc(line)}</p>
       <div class="pvset-sb">${und?`<button class="pvb pvg" data-act="hsort" data-v="none">+ Add the ${und} missing day${und===1?'':'s'}</button>`:''}<button class="pvb pvg" data-act="hspin">◎ Spin something</button><button class="pvb pvg" data-act="view" data-v="compare">⇆ Compare two albums</button><button class="pvb pvg" data-act="expalbums">↓ Export CSV</button></div></div>
-      ${hSpin()}${pvSeg('hpane',hp,HPANES,'History sections',false).replace('class="pvseg','class="pvseg hpseg')}<div class="hpc" data-p="${hp}">${hp==='year'?hYear(every)+hCal(every)+hYir(every)+hGoalYr(every)+hMir(every):hp==='shelves'?hTens(every)+hSongs()+hHeavy(every):hp==='crates'?hTags(every)+hDig(every):hp==='insights'?(hInsights(every)||'<p class="hpe">Rate a few more albums and your scores get looked at here.</p>'):hOnDay(every)+hFriends()}</div></div>
+      ${hSpin()}${pvSeg('hpane',hp,HPANES,'History sections',false).replace('class="pvseg','class="pvseg hpseg')}<div class="hpc" data-p="${hp}">${hp==='year'?hYear(every)+hCal(every)+hYir(every)+hGoalYr(every)+hMir(every):hp==='shelves'?hIsland(every)+hShelves(every)+hTens(every)+hSongs()+hHeavy(every):hp==='crates'?hTags(every)+hDig(every):hp==='insights'?(hInsights(every)||'<p class="hpe">Rate a few more albums and your scores get looked at here.</p>'):hOnDay(every)+hFriends()}</div></div>
     ${hp!=='log'?'':`<div class="htools pvrise" style="--d:3"><label class="pvin pvg htq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="pvsr">Search rated albums</span><input id="hq" type="search" autocomplete="off" placeholder="Search albums &amp; artists" value="${esc(UI.hq||'')}"></label>
       ${pvSeg('hkind',UI.hk,kinds,'Show',false)}
       <label class="pvb pvg hsel"><span class="pvsr">Sort</span><select id="hsortsel" aria-label="Sort">${[['new','Newest'],['old','Oldest'],['high','Highest'],['none','No day first']].map(([v,t])=>`<option value="${v}"${UI.hs===v?' selected':''}>${t}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></label></div>
@@ -16484,6 +16570,14 @@ document.addEventListener('click',ev=>{
   else if(act==='wkstep'){UI.wkOff=Math.max(0,(UI.wkOff|0)+(+b.dataset.d));UI.wkD='';UI.wkAnim=true}
   else if(act==='wkday'){UI.wkD=UI.wkD===b.dataset.v?'':b.dataset.v}
   else if(act==='wkout'){UI.view=null;UI.tab='music'}
+  else if(act==='islsel'){const k=+b.dataset.k;UI.islS=UI.islS===k?null:k;if(shPatch())return}
+  else if(act==='islmv'){islMove(+b.dataset.d);if(shPatch())return}
+  else if(act==='islrm'){if(UI.islS!=null)islSet(UI.islS,null);UI.islS=null;if(shPatch())return}
+  else if(act==='shsel'){const s0=b.dataset.s,k=+b.dataset.k,c=UI.shS||[];UI.shS=c[0]===s0&&c[1]===k?null:[s0,k];if(shPatch())return}
+  else if(act==='shmv'){const [sid,k]=UI.shS||[],d=+b.dataset.d;shEdit(sid,sh=>{const j=k+d;if(j<0||j>=sh.ids.length)return;[sh.ids[k],sh.ids[j]]=[sh.ids[j],sh.ids[k]];UI.shS=[sid,j]});if(shPatch())return}
+  else if(act==='shrm'){const [sid,k]=UI.shS||[];shEdit(sid,sh=>{sh.ids.splice(k,1)});UI.shS=null;if(shPatch())return}
+  else if(act==='shren'){const sid=b.dataset.s,cur=shOf().find(x=>x.id===sid);const n=cur&&prompt('Rename shelf',cur.n);if(n&&n.trim()){shEdit(sid,sh=>{sh.n=n.trim().slice(0,40)})}if(shPatch())return}
+  else if(act==='shdel'){const sid=b.dataset.s,cur=shOf().find(x=>x.id===sid);if(cur&&confirm('Delete the shelf “'+cur.n+'”? The albums stay in your library.')){shEdit(sid,sh=>{sh.gone=true});UI.shS=null}if(shPatch())return}
   else if(act==='lcday'){UI.lcD=UI.lcD===b.dataset.v?'':b.dataset.v;if(lcPatch())return}
   else if(act==='pvidea'){const ib=document.getElementById('sx-ibtn');if(ib)ib.click();return}
   else if(act==='phtog'){try{localStorage.setItem('pb_photohero',phOn()?'0':'1')}catch(e){}}
@@ -16825,6 +16919,7 @@ document.addEventListener('change',ev=>{
 document.addEventListener('submit',ev=>{
   ev.preventDefault();
   const f=ev.target,d=Object.fromEntries(new FormData(f)),kind=f.dataset.form;
+  if(kind==='shfnew'){shNew();return}
   if(kind==='mbsearch'){const q=(d.q||'').trim();if(q)mbSearch(q);return}
   if(kind==='tmsearch'){const q=(d.q||'').trim();if(q)tmSearch(q);return}
   if(kind==='tmkey'){tmSaveKey(d.key);return}
