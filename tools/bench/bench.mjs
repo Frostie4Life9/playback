@@ -668,7 +668,9 @@ async function flows(browser, base) {
         moving: document.getAnimations().filter(a => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('.lc') && a.effect.getTiming().iterations === Infinity).length }; });
     if (process.env.SHOTS && lc.card) { await page.evaluate(() => document.querySelector('.lc').scrollIntoView({ block: 'center' })); await page.waitForTimeout(900); await page.locator('.lc').screenshot({ path: path.join(OUT, 'cal-phone.png') }); }
     need('History: listening calendar, a record on each logged day of the month', lc.card && lc.recs > 0 && lc.recs === lc.want && lc.cells >= 28 && lc.fits && lc.sideScroll <= 1 && !lc.moving, lc);
-    if (lc.day) { await click(`.lc-d[data-v="${lc.day}"]`); await page.waitForTimeout(600);
+    if (lc.day) { await page.evaluate(() => { const rf = window.renderFull; window.__lcF = 0; window.__lcRF = rf; window.renderFull = function () { window.__lcF++; return rf.apply(this, arguments); }; }); await click(`.lc-d[data-v="${lc.day}"]`); await page.waitForTimeout(600);
+      const rd = await page.evaluate(() => { window.renderFull = window.__lcRF; return { full: window.__lcF, sel: !!document.querySelector('.lc-d.sel[aria-pressed="true"]') }; });
+      need('Listening calendar: a day tap redraws only the calendar (no full redraw), day marked', rd.full === 0 && rd.sel, rd);
       const sel = await page.evaluate(() => { const s = document.querySelector('.lc-sel'); return s ? { items: s.querySelectorAll('li').length, g: (s.querySelector('[data-act="hgo"]') || { dataset: {} }).dataset.g } : null; });
       if (process.env.SHOTS && sel) await page.locator('.lc').screenshot({ path: path.join(OUT, 'cal-day.png') });
       need('Listening calendar: tapping a day lists what you logged', sel && sel.items === lc.n, { sel, n: lc.n });

@@ -5416,7 +5416,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
-  {v:'2026.12.01-zi', note:'Double feature: a film you watched and an album you rated the same day, as a pair. This week shows the week\'s best pairing (or your latest), and a film\'s ticket stub says what album you rated that day.'},
+  {v:'2026.12.01-zj', note:'History: tapping a day on the Listening calendar (or walking months) is quicker: only the calendar redraws now, not the whole page.'},
+{v:'2026.12.01-zi', note:'Double feature: a film you watched and an album you rated the same day, as a pair. This week shows the week\'s best pairing (or your latest), and a film\'s ticket stub says what album you rated that day.'},
   {v:'2026.12.01-zh', note:'Movies & TV → Diary: the Stub book. Every film you\'ve rated keeps its ticket stub pasted in a little book, newest first; ‹ › turns the page. Tap a stub to open the film.'},
   {v:'2026.12.01-zg', note:'Movies & TV → Box sets: Next episode. Every show you\'re partway through shows its next unwatched episode at the top, with one tap to mark it watched; the card moves on to the one after.'},
   {v:'2026.12.01-zf', note:'Movies & TV: Up next is a crate now. Your list stands as posters you flip through (swipe, ‹ ›, Shuffle); tap the front one to open its case. See all as a row is still there.'},
@@ -9637,7 +9638,8 @@ function lcDays(every){const out={},add=(k,x)=>{if(!hYmd(k))return;(out[k]=out[k
   for(const k in out)out[k].sort((x,y)=>(y.e?1:0)-(x.e?1:0)||y.r-x.r);
   return out}
 const lcKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
-function hCal(every){const D=lcDays(every),ks=Object.keys(D).sort();if(!ks.length)return '';
+let LCD=null;
+function hCal(every,DD){const D=DD||lcDays(every),ks=Object.keys(D).sort();LCD=D;if(!ks.length)return '';
   const now=new Date(),cur=lcKey(now),first=ks[0].slice(0,7),last=ks[ks.length-1].slice(0,7)>cur?ks[ks.length-1].slice(0,7):cur;
   let M=UI.lcM;if(!M||M<first||M>last)M=D[ks[ks.length-1]]&&ks.some(k=>k.startsWith(cur))?cur:ks[ks.length-1].slice(0,7);UI.lcM=M;
   const [y,m]=M.split('-').map(Number),d1=new Date(y,m-1,1),nd=new Date(y,m,0).getDate(),prev=lcKey(new Date(y,m-2,1)),next=lcKey(new Date(y,m,1));
@@ -9658,6 +9660,13 @@ function hCal(every){const D=lcDays(every),ks=Object.keys(D).sort();if(!ks.lengt
     <div class="lc-w pvmono" aria-hidden="true">${['S','M','T','W','T','F','S'].map(x=>`<span>${x}</span>`).join('')}</div>
     <div class="lc-g" data-m="${M}">${cells}</div>
     <div class="hy-f"><span class="pvsm">A record is a day you logged something: an album, a relisten, a single or a film. Tap one to see it.</span><span class="pvmono"><b>${days}</b> day${days===1?'':'s'} · <b>${things}</b> logged</span><span class="pvmono"><b>${best}</b>-day best run</span></div>${list}</div>`}
+/* 2026.12.01-zj: a day or month tap on the calendar redraws just the calendar card from the days worked out on the
+   last draw (was the whole History page: ~130 ms a tap on the phone). */
+function lcPatch(){const c=document.querySelector('.pvhist .pvcard.lc');if(!c||!LCD||UI.alb)return false;
+  const f=document.activeElement,fa=f&&c.contains(f)?f.dataset.act:'',fv=f&&f.dataset?f.dataset.v:'';
+  try{const h=hCal(null,LCD);if(!h)return false;c.outerHTML=h}catch(e){return false}
+  if(fa){const n=document.querySelector(`.pvhist .pvcard.lc [data-act="${fa}"][data-v="${fv}"]`)||document.querySelector(`.pvhist .pvcard.lc [data-act="${fa}"]`);if(n)n.focus({preventScroll:true})}
+  return true}
 /* 2026.11.29-o: SPIN SOMETHING. One album you rated high (8 or more, or your top quarter if few are) that you haven't
    rated or relistened to in the longest while, picked at random among the most overdue. "Another" deals again. */
 function spinPool(){const all=rhAll(false).filter(e=>!e.dx);if(!all.length)return [];
@@ -16470,12 +16479,12 @@ document.addEventListener('click',ev=>{
   else if(act==='hmoshare'){hMirShare();return}
   else if(act==='hspin'){spinDeal()}
   else if(act==='hspinx'){UI.spin=null}
-  else if(act==='lcm'){UI.lcM=b.dataset.v;UI.lcD='';UI.lcT=Date.now()}
+  else if(act==='lcm'){UI.lcM=b.dataset.v;UI.lcD='';UI.lcT=Date.now();if(lcPatch())return}
   else if(act==='wkshare'){const t=UI.wkTxt||'';(navigator.share?navigator.share({title:'My week in Playback',text:t}):Promise.reject()).catch(e=>{if(e&&e.name==='AbortError')return;return navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>{b.textContent='Copied ✓';setTimeout(()=>{b.textContent='↗ Share the week'},1600)})}).catch(()=>{});return}
   else if(act==='wkstep'){UI.wkOff=Math.max(0,(UI.wkOff|0)+(+b.dataset.d));UI.wkD='';UI.wkAnim=true}
   else if(act==='wkday'){UI.wkD=UI.wkD===b.dataset.v?'':b.dataset.v}
   else if(act==='wkout'){UI.view=null;UI.tab='music'}
-  else if(act==='lcday'){UI.lcD=UI.lcD===b.dataset.v?'':b.dataset.v}
+  else if(act==='lcday'){UI.lcD=UI.lcD===b.dataset.v?'':b.dataset.v;if(lcPatch())return}
   else if(act==='pvidea'){const ib=document.getElementById('sx-ibtn');if(ib)ib.click();return}
   else if(act==='phtog'){try{localStorage.setItem('pb_photohero',phOn()?'0':'1')}catch(e){}}
   else if(act==='tourgo'){UI.view=null;UI.tab='music';UI.libOpen=false;setTimeout(()=>tourOpen(0),120)}
