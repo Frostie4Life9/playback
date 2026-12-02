@@ -68,6 +68,12 @@ Skyler: Crate dig sleeves and The 10s don't look like records (shiny, not wrappe
 - [ ] Close drifting toward the bottom: not reproduced. Bench (incl. closing the last album from the page bottom) holds the sleeve still through the flight, then eases back. In the video the page scrolls up mid-close and Fans also spin blanks. Asked Skyler: Chrome or Brave, every album or the last ones?
 - [ ] The "rings" record: the last instant of the close (the spread fades out while its record is large). Cosmetic, left.
 
+### Daytime, Dec 2
+- [x] build 2026.12.01-zj: Listening calendar day/month taps redraw only the calendar card (Speed watch on -v: `lcday` taps ~130 ms on the phone, each a full History redraw). Flow check: no full redraw on a day tap. Not measured on the phone yet.
+- [x] build 2026.12.01-zk: F23 (above).
+- Suggest box: new since Nov 30: `lcday` (fixed in -zj), `hjump` worst 135–139 ms (item 6, parked), one `start` 2.9 s on -y. No crashes.
+- Next: item 11 (BIG flows), then item 7, then F24.
+
 ## How each run works
 - `git pull` first; read CLAUDE.md and follow it (CHANGELOG + sw.js CACHE together, one change per build, plain-English notes, bench before pushes that touch album/sleeves/rating/artist page, `BIG=1` for anything that scales with the library, WebKit `ONLY=flows`).
 - Take the next open item from the top. Mark `[~] (run HH:MM)` when starting, `[x] build -X, commit, one line` when shipped, `[!] reason` if dropped/parked.
@@ -115,7 +121,7 @@ Each is one build unless marked. Where an idea needs something the app doesn't h
 - [x] build 2026.12.01-za: under Your progress (tap slides to the record and opens it; patched on close) + a This week card for the artist rated most recently. Full Chrome bench: all met; flows 132. F20. Next record (46): on an artist you're mid-way through, the next unheard album in release order (artist page + This week).
 - [x] build 2026.12.01-zb: unheard (no song heard, unrated) albums/EPs on the shelf wear shrink-wrap with the record tucked in; the wrap peels off on close once heard. Also renamed the crate film class (`.sw` collided with the global swatch rule: stray margin + border since -o). Full bench met except safe rate:card (52.9/64.2 ms; live -za measured 69.7 ms on the same step = noise). F21. Unheard discography (25): an artist's unheard albums shown shrink-wrapped on their page (needs F13).
 - [x] build 2026.12.01-v: History crate (reuses the tag crate; sealed sleeves), studio albums + EPs unrated by artists averaging 7.5+ over 2+ albums. Flows 127/127. F22. Crate dig (24): a crate of unrated albums by artists you rate highly.
-- [ ] F23. Custom shelves (21) + Desert island 10 (22): named shelves you fill and order; a 10-slot desert island shelf that remembers swaps.
+- [x] build 2026.12.01-zk: History › Shelves: Desert island 10 (10 numbered slots, pick from rated albums, move/swap/take off, swaps logged in S.isl) + Your shelves (S.shelves: make, rename, delete, add, reorder); changes patch just the two cards. Flows 143/143. F23. Custom shelves (21) + Desert island 10 (22): named shelves you fill and order; a 10-slot desert island shelf that remembers swaps.
 - [ ] F24. Ranked list mode (23): drag an artist's albums (or a year's) into your own ranking.
 - [ ] F25. Side A / Side B (13): split songs into sides (auto at the middle, adjustable); each side's average on the album.
 - [ ] F26. Interludes off (69): mark intros/interludes/skits; they don't count toward the album average.
