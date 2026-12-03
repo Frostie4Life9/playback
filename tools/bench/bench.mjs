@@ -866,6 +866,10 @@ async function flows(browser, base) {
       const k = document.createElement('canvas'); k.width = k.height = 4; const kx = k.getContext('2d'); kx.drawImage(im, 0, 0, 4, 4); const px = kx.getImageData(3, 0, 1, 1).data;
       pcClose(true); return { open: true, ready: el.classList.contains('ready'), cr: { x: Math.round(cr.x), y: Math.round(cr.y), s: Math.round(cr.s) }, blue: px[2] > 150 && px[0] < 120, gone: !el.isConnected }; });
     need('profile photo: crop sheet zooms and holds the edge, and the saved square is that crop', r.open && r.ready && r.cr.s === 150 && r.cr.x === 250 && r.cr.y === 0 && r.blue && r.gone, r); }
+  // dates go through kept formatters (2026.12.03-g): the same words as the browser's own, and a bad date still says Invalid Date
+  { const r = await page.evaluate(() => { const d = new Date(2026, 10, 9), O = [{ month: 'short', day: 'numeric', year: 'numeric' }, { weekday: 'long', month: 'long', day: 'numeric' }, { month: 'short' }, { month: 'long', year: 'numeric' }];
+      const own = O.map(o => new Intl.DateTimeFormat([], o).format(d)), got = O.map(o => d.toLocaleDateString([], o)); return { own, got, bad: new Date('x').toLocaleDateString([], O[0]), plain: d.toLocaleDateString() }; });
+    need('dates read the same through the kept formatters', JSON.stringify(r.own) === JSON.stringify(r.got) && r.bad === 'Invalid Date' && !!r.plain, r); }
   // a brand-new log (no artists yet, as a friend's first visit): painting the library records has nothing to do and throws nothing
   { const r = await page.evaluate(() => { try { const j = { L: [], i: 0 }; const was = TD.job; TD.job = j; tdStep(j); TD.job = was; return { ok: true }; } catch (e) { return { ok: false, e: String(e) }; } });
     need('an empty library paints no records and throws nothing', r.ok, r); }

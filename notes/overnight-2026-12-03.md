@@ -19,7 +19,7 @@ Live at the start: **2026.12.01-zk** (da7d7fd). Builds tonight: `2026.12.03-a`, 
 
 ## Carried over from Dec 1
 - [x] build 2026.12.03-f. Pages run now times the newer pages too (each History tab, a calendar day on/off, This week via #week, search open/type/close; `js:` steps in the bench). BIG Chrome 4×: Year 81–91, calendar day 25–31, Crates 52, Insights 28, Log 46, This week 61, search open 21 / typing 19 ms; only Shelves was over (128 ms: the song shelf went through every song again on each new cover color). Song list now kept apart from its drawing and made in the idle moment: Shelves ~97–104 ms (noisy night). Flows 148/148. Friends this week not timed (needs an account). 11. `BIG=1` timings on the new features (search typing, This week, calendar, Year, Friends this week); any tap over ~100 ms at 4× gets an item.
-- [ ] 7. History again at BIG (rhAll, hYear, lsHeal). Only if a clear win.
+- [x] build 2026.12.03-g: PROFTAP on the first History: ~27–30 ms was the page's first date formatter (ICU setup, inside hOnDay/fmtRd), the rest small. Now Date.prototype.toLocaleDateString(locales, options) goes through one kept Intl.DateTimeFormat per options (~40 µs → ~1 µs a call, same text; flow check compares) and the first formatter is made in an idle callback ~0.6 s after start. History first draw 42–74 → 27–39 ms (render), taps noisy tonight. Flows 149/149. 7. History again at BIG (rhAll, hYear, lsHeal). Only if a clear win.
 - [ ] 8. Full WebKit bench once (new animations since Nov 30).
 - [ ] F24–F52 (see overnight-2026-12-01.md, section F), in order.
 - Parked there and still parked: item 4 (artist switch first layout), item 6 (album open first layout), item 10 (layer sampler), desktop close drift (waiting on Skyler).

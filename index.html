@@ -5459,7 +5459,16 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   if(n>=2||!im.isConnected){im.remove();return}
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
+/* 2026.12.03-g: every toLocaleDateString(locales, options) in the app goes through one kept Intl.DateTimeFormat per set of options.
+   Called with options, the browser makes a new formatter each time (~40 µs each in V8, ~50× a kept one's format()), and History,
+   the calendar and This week write hundreds of dates per draw. Same text as before: every caller asks for date fields. */
+(()=>{const D=Date.prototype,o=D.toLocaleDateString,C=new Map();
+  D.toLocaleDateString=function(l,opt){if(!opt||typeof opt!=='object'||!(l===undefined||typeof l==='string'||(Array.isArray(l)&&!l.length)))return o.call(this,l,opt);
+    const k=(typeof l==='string'?l:'')+'|'+JSON.stringify(opt);let f=C.get(k);
+    if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
+    const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.03-g', note:'History and This week open a little quicker the first time: dates are written with formatters the app keeps (it made a new one for every date), and the first one is made in a quiet moment after start.'},
   {v:'2026.12.03-f', note:'History › Shelves opens a little quicker: the song shelf\'s list of your top songs is made ahead in a quiet moment, and a newly read cover color no longer means going through every song again.'},
   {v:'2026.12.03-e', note:'You can crop your profile photo now: after picking one, drag it inside the circle and zoom (slider, pinch or scroll wheel), then Save photo. Asked for by JJ.'},
   {v:'2026.12.03-d', note:'The album\'s all-heard button now says what it does: All heard, or Uncheck all once every song is checked, instead of a double-tick on its own.'},
@@ -17067,6 +17076,9 @@ document.addEventListener('submit',ev=>{
 function start(){render();accBoot();pull().finally(()=>{spBoot();tmAutoRefresh()})}
 if(READY){start();save();try{sqWarm(4000)}catch(e){}}   /* 2026.12.01-a: the search index is built a few seconds after the start. save() also copies a localStorage-only log into IndexedDB */
 else{render();IDB.get(KEY).then(t=>{const o=t?JSON.parse(t):null;if(o&&o.v===1){S=o;SV.idb=true;SV.bytes=t.length}},()=>{}).finally(()=>{boot();start()})}
+/* 2026.12.03-g: the first date formatter of a page costs ~25 ms (the browser loads its calendar data); made in the first quiet moment
+   after start instead of inside the first History / This week tap (the rest are made with the search index, a few seconds in) */
+setTimeout(()=>{(window.requestIdleCallback||(f=>setTimeout(f,0)))(()=>{try{new Date().toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})}catch(e){}},{timeout:1500})},600);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){setTimeout(tmAutoRefresh,3000);setTimeout(()=>spPoll(false),4000)}});
 
 /* ---------- is there a newer copy? ---------- */
