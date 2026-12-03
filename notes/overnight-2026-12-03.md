@@ -8,6 +8,31 @@ Live at the start: **2026.12.01-zk** (da7d7fd). Builds tonight: `2026.12.03-a`, 
 
 **Order:** Suggest box first (S1–S7), then item 11 → 7 → 8, then F24 onward in order.
 
+## Morning summary, Dec 3 (written ~08:00 Denver)
+
+14 builds, **2026.12.03-a → -n**, all on main and deployed to GitHub Pages. Chrome bench only (WebKit can't be downloaded in this cloud setup).
+
+| Build | What you'll notice |
+|---|---|
+| a | A friend's first visit (empty log, after connecting Spotify) no longer crashes |
+| b | Suggest a change: selecting text no longer closes it; the box empties after saving |
+| c | Spotify set-up says plainly that Connect Spotify is the last step |
+| d | The album's double-tick button says **All heard** / **Uncheck all** |
+| e | **Crop your profile photo** (drag, zoom, pinch) before it saves (JJ's ask) |
+| f | History › Shelves opens a little quicker |
+| g | History and This week open quicker the first time (dates) |
+| h | **Your rankings** on History › Shelves: drag an artist's (or a year's) albums into your order |
+| i | **Side A / Side B** on albums of 6+ songs, each side's average; arrows move the break |
+| j | **Skip list**: songs rated 4 or lower print faded with a SKIP mark |
+| k | **Song notes**: a one-line note in a song's rating card, printed under its title |
+| l | **Songs of the year** on History › Year |
+| m | **Pressing numbers** ("No. 0147") on rated albums, in the order you first rated them |
+| n | Smoother album close when the artist's big record is being repainted |
+
+**Try on the phone first:** rate a song and type a note (k), then close the album: is the close smooth (n)? Side A / B arrows (i). Crop a photo in Account (e). History › Shelves › Your rankings: drag a row by its handle (h).
+
+**Parked:** S7 (JJ: "a suggestion/question answering area in the bottom right": needs your call on what it is), item 8 (WebKit bench: network block on cdn.playwright.dev in this cloud environment). F26 (interludes off) was already in the app. **Still open:** F30, F32 onward.
+
 ## S. Suggest box (Report a bug / Suggest a change, D1 `bugs`, Dec 2 evening)
 - [x] build 2026.12.03-a: S1. [auto] friend "Decent" (new log, 0 artists, Edge desktop, back from Spotify): `tdOne` read `.id` of undefined. `tdStep` was a do…while, so an empty library ran it once on nothing. Now a while. Flow check: empty library paints nothing, throws nothing. Flows 144/144.
 - [x] build 2026.12.03-b (with S3): S2. Skyler: Suggest a change sheet: clear the text after the suggestion is saved.
@@ -33,3 +58,4 @@ Live at the start: **2026.12.01-zk** (da7d7fd). Builds tonight: `2026.12.03-a`, 
 - Parked there and still parked: item 4 (artist switch first layout), item 6 (album open first layout), item 10 (layer sampler), desktop close drift (waiting on Skyler).
 
 ## Run log
+- Night of Dec 2→3 (02:10–08:00 Denver, one long run): shipped 2026.12.03-a → -n (14 builds): Suggest box items S1–S6, items 11 and 7, F24, F25, F27, F28, F29, F31, and the hero repaint fix. Item 8 and S7 parked. Flows 155/155. Next: F30 (hype sticker), F32 (run-out etching), F33…
