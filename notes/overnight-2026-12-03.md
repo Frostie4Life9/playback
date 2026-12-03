@@ -12,7 +12,7 @@ Live at the start: **2026.12.01-zk** (da7d7fd). Builds tonight: `2026.12.03-a`, 
 - [x] build 2026.12.03-a: S1. [auto] friend "Decent" (new log, 0 artists, Edge desktop, back from Spotify): `tdOne` read `.id` of undefined. `tdStep` was a do…while, so an empty library ran it once on nothing. Now a while. Flow check: empty library paints nothing, throws nothing. Flows 144/144.
 - [x] build 2026.12.03-b (with S3): S2. Skyler: Suggest a change sheet: clear the text after the suggestion is saved.
 - [x] build 2026.12.03-b: only a press that starts on the backdrop closes the sheet; saving also empties the textarea (bugClose read it back into the draft). Flow check. Flows 145/145. S3. Skyler: highlighting text in the Suggest a change sheet closes it (a drag that ends outside the box counts as a tap on the backdrop).
-- [ ] S4. Skyler (Settings › Connections › Spotify): make it clear you have to tap Connect after putting in the developer account.
+- [x] build 2026.12.03-c: steps 4–5 added (paste + Save, then Connect), a green "One more step" note above Connect once a Client ID is saved, tile "Client ID saved · tap Connect to finish". Flow check. Flows 146/146. S4. Skyler (Settings › Connections › Spotify): make it clear you have to tap Connect after putting in the developer account.
 - [ ] S5. Skyler (open album, desktop, "Clear all checkmarks" icon button `grpall`): confusing, make it clearer what it does.
 - [ ] S6. JJ (Account › your look, the profile photo): crop a photo.
 - [ ] S7. JJ: "a suggestion/question answering area in the bottom right". Needs Skyler's call (answers to friends' suggestions in the app? a Q&A?).

@@ -2400,6 +2400,7 @@ html{touch-action:manipulation}
 .pbbug-c{width:100%;max-width:480px;padding:16px;border-radius:20px;background:var(--surface);color:var(--ink);border:1px solid rgb(127 127 127 / .25);box-shadow:0 16px 40px rgba(0,0,0,.4);font:500 14px/1.4 var(--body);transform:translateY(24px);opacity:0;transition:opacity .28s ease,transform .32s cubic-bezier(.2,.8,.2,1)}
 .pbbug.in .pbbug-c{transform:none;opacity:1}
 .pbbug-c h3{margin:0 0 6px;font-size:18px}
+.sp-next{margin:4px 0 8px;padding:10px 12px;border-radius:12px;background:rgb(29 185 84 / .14);border:1px solid rgb(29 185 84 / .45);font-size:14px;line-height:1.4}
 .pbbug-c textarea{width:100%;box-sizing:border-box;margin:10px 0;min-height:96px;padding:10px 12px;border-radius:12px;border:1px solid rgb(127 127 127 / .35);background:rgb(127 127 127 / .1);color:inherit;font:inherit;resize:vertical}
 .pbbug-c .pbb{display:flex;gap:8px}
 .pbbug-p{margin:0;font-size:13px;opacity:.75}
@@ -5441,6 +5442,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.03-c', note:'Spotify set-up says plainly that Connect Spotify is the last step: the steps now end with it, a green note waits after you save the Client ID, and the Settings tile reads Tap Connect to finish.'},
   {v:'2026.12.03-b', note:'Suggest a change: selecting text and letting go outside the box no longer closes it, and the box is empty again after a suggestion is saved.'},
   {v:'2026.12.03-a', note:'Fixed a crash on a brand-new log: a friend\'s first visit with nothing added yet (after connecting Spotify) threw an error while drawing the library.'},
   {v:'2026.12.01-zk', note:'History › Shelves: Desert island 10, ten numbered slots for the records you\'d take, with every swap written down, and Your shelves, named shelves you make, fill and put in your own order (Road trip, Sunday morning…).'},
@@ -9065,7 +9067,9 @@ function spSide(){
       ${cid?'<p class="note">Paste the new Client ID.</p>':`<p class="note">Songs you play on Spotify get checked off here as heard. It needs your own free Spotify developer app, once. Do this on your PC:</p>
       <ol class="note steps"><li>Go to <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a>, log in with your Spotify account and tap <b>Create app</b>.</li>
         <li>Name it Playback. Under <b>Redirect URIs</b> add exactly <code class="uri">${esc(SP_REDIRECT)}</code> <button type="button" class="link" data-act="spcopy">${SPX.copied?'Copied':'Copy'}</button></li>
-        <li>Tick <b>Web API</b>, agree, and save. Open the app's <b>Settings</b> and copy the <b>Client ID</b>.</li></ol>`}
+        <li>Tick <b>Web API</b>, agree, and save. Open the app's <b>Settings</b> and copy the <b>Client ID</b>.</li>
+        <li>Paste it below and tap <b>Save Client ID</b>.</li>
+        <li>Then tap <b>Connect Spotify</b> on the next screen and allow it. Saving the Client ID alone doesn’t connect anything yet.</li></ol>`}
       <input name="cid" autocomplete="off" spellcheck="false" placeholder="Spotify Client ID" required ${SPX.busy?'disabled':''}>
       <div class="tools"><button class="btn primary">Save Client ID</button>${cid?'<button type="button" class="btn" data-act="spcidcancel">Cancel</button>':''}</div>
       </form>`;
@@ -9074,7 +9078,8 @@ function spSide(){
   }
   if(viaW&&!w&&!SPX.err)h+=`<p class="note" role="status">Asking your Worker…</p>`;
   else if(!on){
-    h+=`<p class="note">${viaW?'Your Worker will check Spotify every hour, so plays are caught even while the app is closed.':'This device will check Spotify each time you open the app. Spotify only remembers your last 50 plays, so open it at least every few hours of listening, or update your sync Worker and it checks every hour for you.'}</p>
+    h+=`<p class="sp-next"><b>One more step:</b> tap <b>Connect Spotify</b> and allow Playback on Spotify’s page. Until then nothing gets checked off.</p>
+      <p class="note">${viaW?'Your Worker will check Spotify every hour, so plays are caught even while the app is closed.':'This device will check Spotify each time you open the app. Spotify only remembers your last 50 plays, so open it at least every few hours of listening, or update your sync Worker and it checks every hour for you.'}</p>
       <div class="tools"><button class="btn primary" data-act="spgo" ${SPX.busy?'disabled':''}>${SPX.busy?'Connecting…':'Connect Spotify'}</button><button type="button" class="link" data-act="spcid">Change Client ID</button></div>
       <p class="note">Connect on your PC. On iPhone the home-screen app does not get the sign-in back from Spotify.</p>`;
   }else{
@@ -12548,7 +12553,7 @@ function settingsView(){
   const pend=Object.keys(S.pendingR||{}).length;
   const conn=`<section id="pvs-conn" class="pvcard pvdg pvrise" data-sec="conn"><div class="pvch"><h2 class="pvh2">Connections</h2><span class="pvmono pvmut">where your music and ratings come from</span></div>
     <div class="pvset-tiles">
-      ${tile('#1db954','S','Spotify',spOn?'Connected · auto-check on':cid?'Client ID saved · not connected':'Not set up',spOn,[spOn?'Songs you play on Spotify get checked off as heard':'Check off what you play on Spotify, with your own free developer app','Imports read from Spotify when it’s connected'],pvMoreBtn('sp',spOn?'Manage':'Set up'))}
+      ${tile('#1db954','S','Spotify',spOn?'Connected · auto-check on':cid?'Client ID saved · tap Connect to finish':'Not set up',spOn,[spOn?'Songs you play on Spotify get checked off as heard':'Check off what you play on Spotify, with your own free developer app','Imports read from Spotify when it’s connected'],pvMoreBtn('sp',spOn?'Manage':'Set up'))}
       ${tile('#fa4c63','♫','Apple Music',want==='apple'?'Import source · artist art':'Artist art · covers',true,['Discography imports and new-release checks, no account needed','Artist photos and album covers default to Apple'],src==='apple'?'':`<button class="pvb xs" data-act="impsrc" data-v="apple">Make default</button>`)}
       ${tile('#ba478f','MB','MusicBrainz',want==='mb'?'Import source':'Fallback source',true,['Used when Spotify and Apple don’t have a release'],src==='mb'?'':`<button class="pvb xs" data-act="impsrc" data-v="mb">Make default</button>`)}
       ${tile('#2a6bb0','R','Rate Your Music',pend?pend+' waiting for their artist':'Ready',!pend,['Album ratings from RYM’s CSV export','The helper userscript catches song ratings from album pages you open'],pvMoreBtn('rym','Import CSV')+pvMoreBtn('rt','Song ratings'))}

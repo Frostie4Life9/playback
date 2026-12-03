@@ -845,6 +845,9 @@ async function flows(browser, base) {
       el.querySelector('[data-bg="send"]').click(); await w(1700); const shut = !el.isConnected;
       bugOpen('idea'); await w(300); const left = (document.getElementById('pbbug-t') || {}).value; bugClose(); await w(400); window.bugSend = sent; return { stays, shut, left }; });
     need('Suggest a change: selecting text past the box keeps it open; saving clears the text', r.stays && r.shut && r.left === '', r); }
+  // Spotify set-up: once a Client ID is saved but not connected, it says plainly that Connect is the last step
+  { const r = await page.evaluate(() => { const was = S.cfg; S.cfg = { ...(S.cfg || {}), spotify: '0123456789abcdef0123456789abcdef' }; let h = ''; try { h = spSide(); } catch (e) { h = 'ERR ' + e; } S.cfg = was; return { next: /class="sp-next"/.test(h), go: /data-act="spgo"/.test(h) }; });
+    need('Spotify: a saved Client ID says Connect is the last step', r.next && r.go, r); }
   // a brand-new log (no artists yet, as a friend's first visit): painting the library records has nothing to do and throws nothing
   { const r = await page.evaluate(() => { try { const j = { L: [], i: 0 }; const was = TD.job; TD.job = j; tdStep(j); TD.job = was; return { ok: true }; } catch (e) { return { ok: false, e: String(e) }; } });
     need('an empty library paints no records and throws nothing', r.ok, r); }
