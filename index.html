@@ -2148,6 +2148,9 @@ html{touch-action:manipulation}
 .sl-sdm button:disabled{opacity:.3;cursor:default}
 /* 2026.12.03-j: the skip list (F27): a song you rated 4 or lower is printed faded, with a small Skip mark, like a track you lift the needle over */
 .track.sl-t.skip .ttl{opacity:.5}
+.rt-nt{margin-top:10px}.rt-nt input{width:100%;box-sizing:border-box;font:500 16px var(--body);color:inherit;background:color-mix(in srgb,currentColor 7%,transparent);border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:10px;padding:8px 12px}
+.rt-nt input::placeholder{color:inherit;opacity:.55}
+.track.sl-t .snt{display:block;margin-top:2px;font:italic 500 12.5px/1.3 var(--body);opacity:.75;white-space:normal}
 .track.sl-t .skt{display:inline-block;margin-left:8px;padding:1px 6px;border-radius:4px;border:1px solid currentColor;font:700 9px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;vertical-align:2px;opacity:.8}
 /* a song: number, title, and a ring that is the heard-check and the rating in one; a soft wash of the album's color eases out toward the rating.
    Standard songs use the standard cover's color; deluxe songs use the deluxe cover's. */
@@ -5494,6 +5497,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.03-k', note:'Song notes: a song\'s rating card has a line for a short note (the bridge at 2:10, skip the intro…), printed in small italics under the song\'s title on the album.'},
   {v:'2026.12.03-j', note:'Skip list: songs you rated 4 or lower are printed faded on the album, with a small Skip mark.'},
   {v:'2026.12.03-i', note:'Albums of six songs or more are split into Side A and Side B like a record, each side with its own song average. The break starts in the middle; the arrows on the Side B label move it a song at a time.'},
   {v:'2026.12.03-h', note:'History › Shelves: Your rankings. Pick an artist (or a year) and put their albums in your own order by dragging a row or with the arrows. It starts in score order, and an album you moved shows how far it sits from where its score puts it.'},
@@ -10033,6 +10037,7 @@ function shEdit(sid,f){const L=shOf().map(x=>({...x,ids:(x.ids||[]).slice()})),s
 function shNew(){const i=document.getElementById('shf-name'),n=(i&&i.value||'').trim().slice(0,40);if(!n){if(i)i.focus();return}
   const id='s'+Date.now().toString(36);S.shelves=[...shOf(),{id,n,ids:[]}];UI.shS=null;touch();if(!shPatch())render()}
 document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.classList)return;
+  if(t.name==='nt'&&t.closest&&t.closest('.rt-nt')){const f=t.closest('.rt-nt');if(sntSave(f.dataset.id,t.value))render();return}
   if(t.classList.contains('rk-pick')){UI.rkK=t.value;UI.rkN=null;if(!shPatch())render();return}
   if(t.classList.contains('isl-pick')){const v=t.value;if(!v)return;islSet(+t.dataset.k,v);if(!shPatch())render()}
   else if(t.classList.contains('shf-pick')){const v=t.value;if(!v)return;const sid=t.dataset.s;shEdit(sid,sh=>{if(!sh.ids.some(x=>String(x)===v))sh.ids.push(v)});UI.shS=null;UI.shT=Date.now();UI.shN=sid+':'+v;if(!shPatch())render()}});
@@ -14917,6 +14922,7 @@ function rateMeter(id,label,extra,song,fr){const r=rating(id),om=song&&isOmit(id
       <input class="rt-s${r?'':' unset'}" type="range" min="1" max="10" step="0.5" value="${r||5}" data-rate="${id}" aria-label="Rating for ${esc(label)}, out of 10"></div>
     <div class="rt-ticks" aria-hidden="true">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<span>${n}</span>`).join('')}</div>${F.line}${song?'':rtThen(id,r)}
     <div class="rt-foot">${r?`<button class="link" data-act="rclear" data-id="${id}">Clear</button>`:'<span class="rt-hint">Drag or tap to rate</span>'}${song?`<button type="button" class="rt-om" data-act="romit" data-id="${id}" aria-pressed="${om}">${om?'Left out of avg':'Leave out of avg'}</button>`:''}<button class="link rt-done" data-act="rclose">Done</button></div>
+    ${song?`<form class="rt-nt" data-form="snt" data-id="${esc(id)}"><label class="pvsr" for="snt-${esc(id)}">A note on this song</label><input id="snt-${esc(id)}" name="nt" type="text" maxlength="${SNTMAX}" autocomplete="off" enterkeyhint="done" value="${esc(sntOf(id))}" placeholder="Add a note on this song"></form>`:''}
     ${extra||''}
   </div>`}
 /* The first rating lands in its circle. When a rater is closed on something that had no rating until now, the big
@@ -15871,6 +15877,11 @@ function gfRateBar(g,a,full,n,v){const {dx,its,rid,rn,r,avg,d,what}=v,f1=x=>x.to
 /* 2026.11.29-q: LINER NOTES. Your own short line (up to 120 letters), printed on the album's inside card like a line of liner
    notes. Kept per edition (the Deluxe has its own), on the mark as ln; it doesn't need a rating. An earlier listen shows it read only. */
 const LNMAX=120,linerOf=id=>(S.marks[id]&&S.marks[id].ln)||'';
+/* 2026.12.03-k: SONG NOTES (F28). One line per song (up to 80 letters), written in the song's rating card and printed under its
+   title in the album, on the mark as nt. Saved on Enter or when you leave the box (Done included); the album is only patched. */
+const SNTMAX=80;function sntOf(id){return (S.marks[id]&&S.marks[id].nt)||''}
+function sntSave(id,v){v=String(v||'').replace(/\s+/g,' ').trim().slice(0,SNTMAX);const m0={...(S.marks[id]||{})};if(v===(m0.nt||''))return false;
+  if(v)m0.nt=v;else delete m0.nt;S.marks[id]=m0;if(gfPhOpen())UI.gfQ=true;touch();return true}
 function linerHtml(g,rid){if(!RATEABLE.includes(g.kind))return '';const ln=linerOf(rid),ro=LSV!==null;
   if(UI.lnEdit===rid&&!ro)return `<form class="gf-ln ed" data-form="gln" data-id="${esc(rid)}"><label class="gf-lnk" for="ln-${esc(rid)}">Liner notes</label><input id="ln-${esc(rid)}" name="ln" type="text" maxlength="${LNMAX}" autocomplete="off" enterkeyhint="done" value="${esc(ln)}" placeholder="One line about this record"><span class="gf-lnb"><button class="sl-wb">Save</button><button type="button" class="link" data-act="lncancel">Cancel</button>${ln?`<button type="button" class="link" data-act="lndel" data-id="${esc(rid)}">Remove</button>`:''}</span></form>`;
   if(ln)return `<figure class="gf-ln${UI.lnAnim===rid?' new':''}"><span class="gf-lnk" aria-hidden="true">Liner notes</span><blockquote aria-label="Your liner note">${esc(ln)}</blockquote>${ro?'':`<button type="button" class="link" data-act="lnedit" data-id="${esc(rid)}" aria-label="Edit your liner note">Edit</button>`}</figure>`;
@@ -15974,7 +15985,7 @@ function gfHtml(a,g){return lsWith(g,()=>{
       let sdPre='';if(sdN){if(!sdA&&k<sdB){sdA=true;sdPre+=sdHtml(false)}if(!sdBd&&k>=sdB){sdBd=true;sdPre+=sdHtml(true)}}
       const pc=r?r*10:0,dash=(pc*100.53/100).toFixed(2)+' 100.53';
       return `${sdPre}<div class="track sl-t${isOmit(i.id)?' omit':''}${r&&r<=4?' skip':''}${lsCar(g,i.id)?' carry':''} ${i.dx?'dx':''} ${dn?'done':''} ${r?'rated':''} ${UI.rOpen===i.id?'ropen':''} ${UI.rAnim===i.id?'opening':''} ${UI.rLand===i.id?'landing':''}" data-act="ropen" data-id="${i.id}" tabindex="0" role="button" aria-expanded="${UI.rOpen===i.id}" aria-label="${esc(s.t)}: ${r?'rated '+fmt(r)+', ':''}${UI.rOpen===i.id?'close rating':'open rating'}"${i.dx&&UI.dxAnim===g.id?` style="animation-delay:${60+Math.min(k,14)*38}ms"`:''}>${r?`<span class="wash" style="width:${pc}%" aria-hidden="true"></span>`:''}${lsSongBar(g,i.id,pc)}<span class="num">${k+1}</span>
-        <span class="ttl">${esc(s.t)}${s.f.length?`<span class="feat">feat. ${esc(s.f.join(', '))}</span>`:''}${isOmit(i.id)?'<span class="omt">Not in song avg</span>':''}${r&&r<=4?'<span class="skt">Skip</span>':''}</span>${lsSongDelta(g,i.id)}${plBadge(i.id)}
+        <span class="ttl">${esc(s.t)}${s.f.length?`<span class="feat">feat. ${esc(s.f.join(', '))}</span>`:''}${isOmit(i.id)?'<span class="omt">Not in song avg</span>':''}${r&&r<=4?'<span class="skt">Skip</span>':''}${sntOf(i.id)?`<span class="snt">\u201c${esc(sntOf(i.id))}\u201d</span>`:''}</span>${lsSongDelta(g,i.id)}${plBadge(i.id)}
         <button class="check" data-act="tog" data-id="${i.id}" aria-pressed="${dn}" aria-label="${r?'Rated '+fmt(r)+'. ':''}${dn?'Heard':'Not heard'}: ${esc(i.title)}"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="rg-t" cx="22" cy="22" r="16"/>${r?`<circle class="rg-v" cx="22" cy="22" r="16" stroke-dasharray="${dash}"/>`:''}</svg>${r?`<span class="rg-n">${fmt(r)}</span>`:dn?'<span class="rg-d"></span>':''}</button></div>
         ${UI.rOpen===i.id?rateMeter(i.id,s.t,simSong(a,i,s.t),{a:a.id,g:g.id}):''}`}).join('');
     const anim=UI.gfAnim===String(g.id),rid=dx?dxId(g):g.id,ar=RATEABLE.includes(g.kind)?rating(rid):0,sr=shown.map(i=>avgR(i.id)).filter(Boolean),sav=sr.length?sr.reduce((x,y)=>x+y,0)/sr.length:0;
@@ -17115,6 +17126,7 @@ document.addEventListener('submit',ev=>{
   if(kind==='gtg'){const id=f.dataset.id,t=tagNorm(d.t),m0={...(S.marks[id]||{})},T=Array.isArray(m0.tg)?m0.tg.slice():[];
     if(t&&!T.includes(t)&&T.length<TGMAX){T.push(t);m0.tg=T;S.marks[id]=m0;touch();UI.tgAnim=id+'|'+t;setTimeout(()=>{UI.tgAnim=null},900)}
     if(gfPhOpen())UI.gfQ=true;render();setTimeout(()=>{const i=document.querySelector('.gf-tg.ed .tg-add input');if(i)i.focus({preventScroll:true})},60);return}
+  if(kind==='snt'){const id=f.dataset.id;sntSave(id,d.nt);const i=f.querySelector('input');if(i)i.blur();render();return}
   if(kind==='gln'){const id=f.dataset.id,v=String(d.ln||'').replace(/\s+/g,' ').trim().slice(0,LNMAX),m0={...(S.marks[id]||{})};
     if(v!==(m0.ln||'')){if(v)m0.ln=v;else delete m0.ln;S.marks[id]=m0;touch()}
     UI.lnEdit=null;UI.lnAnim=v?id:null;if(v)setTimeout(()=>{UI.lnAnim=null},1200);if(gfPhOpen())UI.gfQ=true;render();return}

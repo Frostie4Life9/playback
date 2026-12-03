@@ -25,7 +25,8 @@ Live at the start: **2026.12.01-zk** (da7d7fd). Builds tonight: `2026.12.03-a`, 
 - [x] build 2026.12.03-i: F25. Side A / Side B: albums of 6+ songs (standard edition) get a SIDE A label before song 1 and SIDE B at the middle, each with its side's song average; ↑ ↓ on the Side B label move the break (S.sides {album: first B song index}); patched in the open album (UI.gfQ). Full Chrome bench: all budgets met (album open 124 ms / ~185 MB, close 131 ms); flows 151/151. Not on singles or the deluxe view.
 - [x] already in the app (no build): F26. Interludes off: the rating card's "Leave out of avg" (romit, since 11.20-p) does exactly this.
 - [x] build 2026.12.03-j: F27. Skip list: album/single song rows rated ≤ 4 get `.skip` (title at half strength) and a small SKIP mark; patched like any row. Full Chrome bench: all budgets met (rate:card 45.6, close 143 block); flows 152/152.
-- [ ] F28–F52 (see overnight-2026-12-01.md, section F), in order.
+- [x] build 2026.12.03-k: F28. Song notes: a song's rating card has a one-line note (80 letters, m.nt), saved on Enter or on leaving the box, printed in italics under the title; patched. Full Chrome bench: album close 175 ms block on the first full run and 155 on an album re-run (over 150), then 124 / 93 / 106 on three more; the live -j measured 113 in between. Noise tonight, but watch the close on the phone. Flows 153/153.
+- [ ] F29–F52 (see overnight-2026-12-01.md, section F), in order.
 - Parked there and still parked: item 4 (artist switch first layout), item 6 (album open first layout), item 10 (layer sampler), desktop close drift (waiting on Skyler).
 
 ## Run log

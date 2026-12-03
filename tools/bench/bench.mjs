@@ -521,6 +521,16 @@ async function flows(browser, base) {
       const row = document.querySelector('.group.sleeve.gf .track.sl-t[data-id="' + i.id + '"]'), out = { skip: !!row && row.classList.contains('skip'), mark: !!row && !!row.querySelector('.skt'), full };
       window.renderFull = rf; if (was) S.marks[i.id] = was; else delete S.marks[i.id]; UI.gfQ = true; touch(); render(); return out; });
     need('skip list: a song rated 4 or lower is faded with a Skip mark (patched)', r.skip && r.mark && r.full === 0, r); await close(); }
+  // song notes (2026.12.03-k): written in a song's rating card, printed under its title, patched (no page redraw), and cleared again
+  if (await open('a0g3')) { const r = await page.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), el = () => document.querySelector('.group.sleeve.gf'), g = S.music[0].groups[3], i = g.items[2];
+      const row = () => el().querySelector('.track.sl-t[data-id="' + i.id + '"]'), rf = window.renderFull; let full = 0; window.renderFull = function () { full++; return rf.apply(this, arguments); };
+      row().click(); await w(500); const f = el().querySelector('.rt-nt'); if (!f) { window.renderFull = rf; return { card: false }; }
+      const inp = f.querySelector('input'); inp.focus(); inp.value = 'the bridge at 2:10'; f.requestSubmit(); await w(400);
+      const shown = (row() && row().querySelector('.snt') || {}).textContent || '', kept = (S.marks[i.id] || {}).nt;
+      const again = (el().querySelector('.rt-nt input') || {}).value; const f2 = el().querySelector('.rt-nt'); if (f2) { f2.querySelector('input').value = ''; f2.requestSubmit(); await w(400); }
+      const gone = !(row() && row().querySelector('.snt')) && !(S.marks[i.id] || {}).nt; const d = el().querySelector('.rater [data-act="rclose"]'); if (d) { d.click(); await w(400); }
+      window.renderFull = rf; return { card: true, shown, kept, again, gone, full }; });
+    need('song notes: written in the rating card, printed under the title, patched, and cleared', r.card && /the bridge at 2:10/.test(r.shown) && r.kept === 'the bridge at 2:10' && r.gone && r.full === 0, r); await close(); }
   // a long title and a 34-song album: the jacket's title, list and record stay inside the sleeve, nothing scrolls sideways
   { await page.evaluate(() => { const g = S.music[0].groups[1]; g.title = 'The Incredibly Long and Winding Title of an Album That Goes On (Expanded Anniversary Remaster)';
       for (let t = g.items.length; t < 34; t++) g.items.push({ id: g.id + 't' + t, title: 'A very long song title number ' + (t + 1) + ' (feat. Somebody, Somebody Else and the Orchestra)' }); render(); });
