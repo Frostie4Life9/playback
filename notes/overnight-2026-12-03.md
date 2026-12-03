@@ -24,7 +24,8 @@ Live at the start: **2026.12.01-zk** (da7d7fd). Builds tonight: `2026.12.03-a`, 
 - [x] build 2026.12.03-h: F24. Ranked list mode: History › Shelves "Your rankings" (artist or year picker, 2+ rated; score order to start; drag by the handle or ▲ ▼; ↑/↓ chip = places from its score's spot; Back to score order; S.rank {key: ids}; later-rated albums slot in at their score; patches only the card). Flow check (score order, ▼, drag, saved, no full redraw, reset). Flows 150/150.
 - [x] build 2026.12.03-i: F25. Side A / Side B: albums of 6+ songs (standard edition) get a SIDE A label before song 1 and SIDE B at the middle, each with its side's song average; ↑ ↓ on the Side B label move the break (S.sides {album: first B song index}); patched in the open album (UI.gfQ). Full Chrome bench: all budgets met (album open 124 ms / ~185 MB, close 131 ms); flows 151/151. Not on singles or the deluxe view.
 - [x] already in the app (no build): F26. Interludes off: the rating card's "Leave out of avg" (romit, since 11.20-p) does exactly this.
-- [ ] F27–F52 (see overnight-2026-12-01.md, section F), in order.
+- [x] build 2026.12.03-j: F27. Skip list: album/single song rows rated ≤ 4 get `.skip` (title at half strength) and a small SKIP mark; patched like any row. Full Chrome bench: all budgets met (rate:card 45.6, close 143 block); flows 152/152.
+- [ ] F28–F52 (see overnight-2026-12-01.md, section F), in order.
 - Parked there and still parked: item 4 (artist switch first layout), item 6 (album open first layout), item 10 (layer sampler), desktop close drift (waiting on Skyler).
 
 ## Run log

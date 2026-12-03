@@ -515,6 +515,12 @@ async function flows(browser, base) {
       window.renderFull = rf; const gid = S.music[0].groups[2].id, saved = S.sides && S.sides[gid]; return { n, b0, b1, back: bAt(), saved, full, open: !!el() }; });
     need('Side A / Side B: two labels, B at the middle, ↓ moves it (patched, no page redraw)', r.n === 2 && r.b0 === 7 && r.b1 === 8 && r.back === 7 && r.full === 0 && r.open, r);
     await close(); }
+  // the skip list (2026.12.03-j): a song rated 4 or lower is faded with a Skip mark, patched in the open album
+  if (await open('a0g3')) { const r = await page.evaluate(async () => { const g = S.music[0].groups[3], i = g.items[1], was = S.marks[i.id] ? { ...S.marks[i.id] } : null, rf = window.renderFull; let full = 0;
+      window.renderFull = function () { full++; return rf.apply(this, arguments); }; S.marks[i.id] = { ...(S.marks[i.id] || {}), r: 3, done: true }; UI.gfQ = true; touch(); render(); await new Promise(r => setTimeout(r, 400));
+      const row = document.querySelector('.group.sleeve.gf .track.sl-t[data-id="' + i.id + '"]'), out = { skip: !!row && row.classList.contains('skip'), mark: !!row && !!row.querySelector('.skt'), full };
+      window.renderFull = rf; if (was) S.marks[i.id] = was; else delete S.marks[i.id]; UI.gfQ = true; touch(); render(); return out; });
+    need('skip list: a song rated 4 or lower is faded with a Skip mark (patched)', r.skip && r.mark && r.full === 0, r); await close(); }
   // a long title and a 34-song album: the jacket's title, list and record stay inside the sleeve, nothing scrolls sideways
   { await page.evaluate(() => { const g = S.music[0].groups[1]; g.title = 'The Incredibly Long and Winding Title of an Album That Goes On (Expanded Anniversary Remaster)';
       for (let t = g.items.length; t < 34; t++) g.items.push({ id: g.id + 't' + t, title: 'A very long song title number ' + (t + 1) + ' (feat. Somebody, Somebody Else and the Orchestra)' }); render(); });

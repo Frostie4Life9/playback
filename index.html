@@ -2146,6 +2146,9 @@ html{touch-action:manipulation}
 .sl-sdk{opacity:.7}.sl-sda{font-size:12px;letter-spacing:.02em;opacity:.85}
 .sl-sdm{display:flex;gap:4px}.sl-sdm button{width:26px;height:26px;padding:0;border-radius:50%;border:1px solid color-mix(in srgb,currentColor 30%,transparent);background:none;color:inherit;font:600 12px/1 var(--body);cursor:pointer}
 .sl-sdm button:disabled{opacity:.3;cursor:default}
+/* 2026.12.03-j: the skip list (F27): a song you rated 4 or lower is printed faded, with a small Skip mark, like a track you lift the needle over */
+.track.sl-t.skip .ttl{opacity:.5}
+.track.sl-t .skt{display:inline-block;margin-left:8px;padding:1px 6px;border-radius:4px;border:1px solid currentColor;font:700 9px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;vertical-align:2px;opacity:.8}
 /* a song: number, title, and a ring that is the heard-check and the rating in one; a soft wash of the album's color eases out toward the rating.
    Standard songs use the standard cover's color; deluxe songs use the deluxe cover's. */
 .track.sl-t{--rc:var(--acsw);--rcl:var(--rc)}
@@ -5491,6 +5494,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.03-j', note:'Skip list: songs you rated 4 or lower are printed faded on the album, with a small Skip mark.'},
   {v:'2026.12.03-i', note:'Albums of six songs or more are split into Side A and Side B like a record, each side with its own song average. The break starts in the middle; the arrows on the Side B label move it a song at a time.'},
   {v:'2026.12.03-h', note:'History › Shelves: Your rankings. Pick an artist (or a year) and put their albums in your own order by dragging a row or with the arrows. It starts in score order, and an album you moved shows how far it sits from where its score puts it.'},
   {v:'2026.12.03-g', note:'History and This week open a little quicker the first time: dates are written with formatters the app keeps (it made a new one for every date), and the first one is made in a quiet moment after start.'},
@@ -15969,8 +15973,8 @@ function gfHtml(a,g){return lsWith(g,()=>{
     const trackRows=rows.map(({i,k})=>{const s=songShow(i),r=rating(i.id),dn=isDone(i.id);
       let sdPre='';if(sdN){if(!sdA&&k<sdB){sdA=true;sdPre+=sdHtml(false)}if(!sdBd&&k>=sdB){sdBd=true;sdPre+=sdHtml(true)}}
       const pc=r?r*10:0,dash=(pc*100.53/100).toFixed(2)+' 100.53';
-      return `${sdPre}<div class="track sl-t${isOmit(i.id)?' omit':''}${lsCar(g,i.id)?' carry':''} ${i.dx?'dx':''} ${dn?'done':''} ${r?'rated':''} ${UI.rOpen===i.id?'ropen':''} ${UI.rAnim===i.id?'opening':''} ${UI.rLand===i.id?'landing':''}" data-act="ropen" data-id="${i.id}" tabindex="0" role="button" aria-expanded="${UI.rOpen===i.id}" aria-label="${esc(s.t)}: ${r?'rated '+fmt(r)+', ':''}${UI.rOpen===i.id?'close rating':'open rating'}"${i.dx&&UI.dxAnim===g.id?` style="animation-delay:${60+Math.min(k,14)*38}ms"`:''}>${r?`<span class="wash" style="width:${pc}%" aria-hidden="true"></span>`:''}${lsSongBar(g,i.id,pc)}<span class="num">${k+1}</span>
-        <span class="ttl">${esc(s.t)}${s.f.length?`<span class="feat">feat. ${esc(s.f.join(', '))}</span>`:''}${isOmit(i.id)?'<span class="omt">Not in song avg</span>':''}</span>${lsSongDelta(g,i.id)}${plBadge(i.id)}
+      return `${sdPre}<div class="track sl-t${isOmit(i.id)?' omit':''}${r&&r<=4?' skip':''}${lsCar(g,i.id)?' carry':''} ${i.dx?'dx':''} ${dn?'done':''} ${r?'rated':''} ${UI.rOpen===i.id?'ropen':''} ${UI.rAnim===i.id?'opening':''} ${UI.rLand===i.id?'landing':''}" data-act="ropen" data-id="${i.id}" tabindex="0" role="button" aria-expanded="${UI.rOpen===i.id}" aria-label="${esc(s.t)}: ${r?'rated '+fmt(r)+', ':''}${UI.rOpen===i.id?'close rating':'open rating'}"${i.dx&&UI.dxAnim===g.id?` style="animation-delay:${60+Math.min(k,14)*38}ms"`:''}>${r?`<span class="wash" style="width:${pc}%" aria-hidden="true"></span>`:''}${lsSongBar(g,i.id,pc)}<span class="num">${k+1}</span>
+        <span class="ttl">${esc(s.t)}${s.f.length?`<span class="feat">feat. ${esc(s.f.join(', '))}</span>`:''}${isOmit(i.id)?'<span class="omt">Not in song avg</span>':''}${r&&r<=4?'<span class="skt">Skip</span>':''}</span>${lsSongDelta(g,i.id)}${plBadge(i.id)}
         <button class="check" data-act="tog" data-id="${i.id}" aria-pressed="${dn}" aria-label="${r?'Rated '+fmt(r)+'. ':''}${dn?'Heard':'Not heard'}: ${esc(i.title)}"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="rg-t" cx="22" cy="22" r="16"/>${r?`<circle class="rg-v" cx="22" cy="22" r="16" stroke-dasharray="${dash}"/>`:''}</svg>${r?`<span class="rg-n">${fmt(r)}</span>`:dn?'<span class="rg-d"></span>':''}</button></div>
         ${UI.rOpen===i.id?rateMeter(i.id,s.t,simSong(a,i,s.t),{a:a.id,g:g.id}):''}`}).join('');
     const anim=UI.gfAnim===String(g.id),rid=dx?dxId(g):g.id,ar=RATEABLE.includes(g.kind)?rating(rid):0,sr=shown.map(i=>avgR(i.id)).filter(Boolean),sav=sr.length?sr.reduce((x,y)=>x+y,0)/sr.length:0;
