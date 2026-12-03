@@ -506,6 +506,15 @@ async function flows(browser, base) {
     await page.unroute(SH + '/**'); await page.evaluate(() => { saveSync(); render(); }); await page.waitForTimeout(400);
     const want = { fail: 'error', slow: 'error', newer: 'ok', choice: 'conflict' };
     need('sync failing, slow, newer or needing a choice under an open album: no page redraw', Object.entries(res).every(([m, r]) => r && r.full === 0 && r.open && r.st === want[m]), res); }
+  // Side A / Side B (2026.12.03-i): a 14-song album shows two side labels with averages, side B starts at song 8, and ↓ moves the
+  // break one song later by patching the open album (no page redraw)
+  if (await open('a0g2')) { const r = await page.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), el = () => document.querySelector('.group.sleeve.gf');
+      const bAt = () => { const kids = [...el().querySelectorAll('.gf-rs .tlist > *')], bi = kids.findIndex(x => x.classList.contains('sl-side') && x.classList.contains('b')); return kids.slice(0, bi).filter(x => x.classList.contains('track')).length; };
+      const n = el().querySelectorAll('.gf-rs .sl-side').length, b0 = bAt(), rf = window.renderFull; let full = 0; window.renderFull = function () { full++; return rf.apply(this, arguments); };
+      el().querySelector('.gf-rs [data-act="sidemv"][data-d="1"]').click(); await w(500); const b1 = bAt(); el().querySelector('.gf-rs [data-act="sidemv"][data-d="-1"]').click(); await w(500);
+      window.renderFull = rf; const gid = S.music[0].groups[2].id, saved = S.sides && S.sides[gid]; return { n, b0, b1, back: bAt(), saved, full, open: !!el() }; });
+    need('Side A / Side B: two labels, B at the middle, ↓ moves it (patched, no page redraw)', r.n === 2 && r.b0 === 7 && r.b1 === 8 && r.back === 7 && r.full === 0 && r.open, r);
+    await close(); }
   // a long title and a 34-song album: the jacket's title, list and record stay inside the sleeve, nothing scrolls sideways
   { await page.evaluate(() => { const g = S.music[0].groups[1]; g.title = 'The Incredibly Long and Winding Title of an Album That Goes On (Expanded Anniversary Remaster)';
       for (let t = g.items.length; t < 34; t++) g.items.push({ id: g.id + 't' + t, title: 'A very long song title number ' + (t + 1) + ' (feat. Somebody, Somebody Else and the Orchestra)' }); render(); });
