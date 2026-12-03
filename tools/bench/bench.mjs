@@ -126,7 +126,7 @@ async function settle(page, ms = 4500) {
 // Click sel, then measure: tap = until the next painted frame; block = longest task until settled; renders; worst frame.
 async function step(page, sel, { wait = true, tail = 0 } = {}) {
   const r = await page.evaluate(async sel => {
-    const el = typeof sel === 'string' ? document.querySelector(sel) : null;
+    const el = typeof sel !== 'string' ? null : sel.startsWith('js:') ? { click: () => (0, eval)(sel.slice(3)) } : document.querySelector(sel);   // 'js:<code>' times a step that has no button (a hash, typing)
     if (!el) return { err: 'missing ' + sel };
     __B.long = []; __B.frames = []; __B.renders = 0; __B.renderMs = 0; __B.rec = true;
     const t0 = performance.now(); let err = null;
@@ -302,7 +302,12 @@ async function pages(browser, base) {
   const out = { kind: 'pages', sleeve: '-', steps: { start: { tap: boot, block: boot, renders: 0, renderMs: 0, worstFrame: 0 } } };
   const seq = [['stats', '[data-act="mmgo"][data-v="stats"]'], ['history', '[data-act="mmgo"][data-v="history"]'], ['settings', '[data-act="view"][data-v="settings"]'],
     ['account', '[data-act="view"][data-v="account"]'], ['artist', '[data-act="mmgo"][data-v="artists"]'], ['library', '[data-act="lib"]'],
-    ['other artist', `#lx [data-id="${lib.music[1].id}"], #lx [data-sel="${lib.music[1].id}"], #lx .entry:nth-child(2), #lx .tile:not(.add):nth-of-type(2)`], ['library 2', '[data-act="lib"]'], ['back', '[data-act="lib"]'], ['all artists', '[data-act="hback"]']];
+    ['other artist', `#lx [data-id="${lib.music[1].id}"], #lx [data-sel="${lib.music[1].id}"], #lx .entry:nth-child(2), #lx .tile:not(.add):nth-of-type(2)`], ['library 2', '[data-act="lib"]'], ['back', '[data-act="lib"]'], ['all artists', '[data-act="hback"]'],
+    // the newer pages and cards (Dec 1 night): each History tab, a calendar day, This week, search open and typing
+    ['history again', '[data-act="mmgo"][data-v="history"]'], ['h: year', '[data-act="hpane"][data-v="year"]'], ['h: cal day', '[data-act="lcday"]'], ['h: cal day off', '[data-act="lcday"][aria-pressed="true"], [data-act="lcday"].on, [data-act="lcday"]'],
+    ['h: shelves', '[data-act="hpane"][data-v="shelves"]'], ['h: crates', '[data-act="hpane"][data-v="crates"]'], ['h: insights', '[data-act="hpane"][data-v="insights"]'], ['h: log', '[data-act="hpane"][data-v="log"]'],
+    ['this week', "js:location.hash='#week'"], ['week back', "js:history.replaceState(null,'',location.pathname);UI.view=null;render()"],
+    ['search open', '[data-act="sqopen"]'], ['search type', "js:(()=>{const q=document.getElementById('sqq');q.value='the';q.dispatchEvent(new Event('input'));clearTimeout(SQ.t);sqDraw()})()"], ['search close', "js:sqClose()"]];
   if (process.env.LAYERS && cdp) { await cdp.send('LayerTree.enable').catch(() => {}); const nudge = () => page.evaluate(() => { scrollBy(0, (window.__ny = -(window.__ny || 1))); }); // LAYERS=1 on pages: settled layer memory on each History tab and This week (the new pieces' layers must not stay behind)
     for (const [k, js] of [['history log', "UI.view='history';UI.hp='log'"], ['history year', "UI.view='history';UI.hp='year'"], ['history shelves', "UI.view='history';UI.hp='shelves'"], ['history crates', "UI.view='history';UI.hp='crates'"], ['history insights', "UI.view='history';UI.hp='insights'"], ['this week', "UI.view='week';UI.wkOff=0"]]) {
       await page.evaluate(js => { eval(js); UI.hAnim = true; render(); scrollTo(0, 0); }, js); await page.waitForTimeout(2200); const p1 = layersMB(cdp, 3); await nudge(); console.log('  LAYERS settled', k, (await p1) + ' MB');

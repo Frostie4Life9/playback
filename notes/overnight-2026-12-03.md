@@ -18,7 +18,7 @@ Live at the start: **2026.12.01-zk** (da7d7fd). Builds tonight: `2026.12.03-a`, 
 - [!] parked for Skyler: S7. JJ: "a suggestion/question answering area in the bottom right". Needs Skyler's call (answers to friends' suggestions in the app? a Q&A?).
 
 ## Carried over from Dec 1
-- [ ] 11. `BIG=1` timings on the new features (search typing, This week, calendar, Year, Friends this week); any tap over ~100 ms at 4× gets an item.
+- [x] build 2026.12.03-f. Pages run now times the newer pages too (each History tab, a calendar day on/off, This week via #week, search open/type/close; `js:` steps in the bench). BIG Chrome 4×: Year 81–91, calendar day 25–31, Crates 52, Insights 28, Log 46, This week 61, search open 21 / typing 19 ms; only Shelves was over (128 ms: the song shelf went through every song again on each new cover color). Song list now kept apart from its drawing and made in the idle moment: Shelves ~97–104 ms (noisy night). Flows 148/148. Friends this week not timed (needs an account). 11. `BIG=1` timings on the new features (search typing, This week, calendar, Year, Friends this week); any tap over ~100 ms at 4× gets an item.
 - [ ] 7. History again at BIG (rhAll, hYear, lsHeal). Only if a clear win.
 - [ ] 8. Full WebKit bench once (new animations since Nov 30).
 - [ ] F24–F52 (see overnight-2026-12-01.md, section F), in order.

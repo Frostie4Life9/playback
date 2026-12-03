@@ -5460,6 +5460,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.03-f', note:'History › Shelves opens a little quicker: the song shelf\'s list of your top songs is made ahead in a quiet moment, and a newly read cover color no longer means going through every song again.'},
   {v:'2026.12.03-e', note:'You can crop your profile photo now: after picking one, drag it inside the circle and zoom (slider, pinch or scroll wheel), then Save photo. Asked for by JJ.'},
   {v:'2026.12.03-d', note:'The album\'s all-heard button now says what it does: All heard, or Uncheck all once every song is checked, instead of a double-tick on its own.'},
   {v:'2026.12.03-c', note:'Spotify set-up says plainly that Connect Spotify is the last step: the steps now end with it, a green note waits after you save the Client ID, and the Settings tile reads Tap Connect to finish.'},
@@ -9842,9 +9843,15 @@ async function hMirShare(){const D=hMirData(rhAll(true));if(!D)return;
    shelf you scroll; tap opens the album. */
 const HSS={k:'',v:''};
 function hSongs(){const hk=CHG+'|'+(S.music||[]).length+'|'+ACOLV;if(HSS.k===hk&&HSS.s===S)return HSS.v;HSS.k=hk;HSS.s=S;return HSS.v=hSongs0()}
-function hSongs0(){const L=[],seen=new Set();for(const a of S.music||[])for(const g of a.groups||[])for(const i of stdItems(g)||[]){if(!i||!i.title)continue;const r=avgR(i.id);if(r<8)continue;
+/* 2026.12.03-f: the list (every song in the log looked at, ~25 ms at Skyler's size) is kept apart from the drawing, which a new cover
+   color changes (ACOLV): a color no longer means going through every song again, and the list is made in the quiet moment after start */
+const HSL={};
+function hSongList(){const k=CHG+'|'+(S.music||[]).length;if(HSL.k===k&&HSL.s===S)return HSL.v;
+  const L=[],seen=new Set();for(const a of S.music||[])for(const g of a.groups||[])for(const i of stdItems(g)||[]){if(!i||!i.title)continue;const r=avgR(i.id);if(r<8)continue;
     const nk=nrm(a.name)+'|'+nrm(i.title);if(seen.has(nk))continue;seen.add(nk);L.push({a,g,i,r,ar:rating(g.id)})}
-  if(L.length<3)return '';L.sort((x,y)=>y.r-x.r||y.ar-x.ar||x.i.title.localeCompare(y.i.title));
+  L.sort((x,y)=>y.r-x.r||y.ar-x.ar||x.i.title.localeCompare(y.i.title));HSL.k=k;HSL.s=S;return HSL.v=L.slice(0,12)}
+function hSongs0(){const L=hSongList();
+  if(L.length<3)return '';
   const items=L.slice(0,12).map((x,k)=>{const c=gCol(x.g,gArt(x.g),true),art=gArt(x.g);return `<button type="button" class="ss-i" style="--i:${k}" data-act="hgo" data-a="${esc(x.a.id)}" data-g="${esc(x.g.id)}" aria-label="${esc(songShow(x.i).t||x.i.title)} by ${esc(x.a.name)}, ${fmt(x.r)}. Open ${esc(x.g.title)}">
       <span class="wk-7" style="--c:${c};--ci:${pvInk(c)}" aria-hidden="true"><span class="wk-7r"><i>${fmt(x.r)}</i></span><span class="wk-7s">${art?`<img src="${esc(art)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}</span></span>
       <b>${esc(songShow(x.i).t||x.i.title)}</b><span class="pvsm">${esc(x.a.name)}</span></button>`}).join('');
@@ -14954,7 +14961,8 @@ function sqWarm(ms){if(SQX.w)return;SQX.w=1;setTimeout(()=>{const go=()=>{SQX.w=
     /* 2026.12.01-s: the first date formatter of a session costs ~30 ms (ICU setup); make the common ones here, in a quiet moment */
     if(!SQX.dt){SQX.dt=1;try{const d=new Date();for(const o of [{month:'short',day:'numeric',year:'numeric'},{month:'short'},{month:'long',year:'numeric'},{month:'short',day:'numeric'},{weekday:'short'},{weekday:'long',month:'long',day:'numeric'}])d.toLocaleDateString([],o);(1234).toLocaleString()}catch(e){}
       /* 2026.12.01-t: and load the play history, so the first Stats of a session draws once (it drew "Loading…" and then again) */
-      try{if(typeof plLoad==='function'&&S.music.length)plLoad()}catch(e){}}};
+      try{if(typeof plLoad==='function'&&S.music.length)plLoad()}catch(e){}}
+    try{hSongList()}catch(e){}};
   if(window.requestIdleCallback)requestIdleCallback(go,{timeout:1500});else go()},ms||1500)}
 function sqOpen(){if(SQ.el)return;SQ.ix=sqGet();
   const o=document.createElement('div');o.className='sq'+(noMotion()?' still':'');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Search');
