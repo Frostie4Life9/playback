@@ -531,6 +531,13 @@ async function flows(browser, base) {
       const gone = !(row() && row().querySelector('.snt')) && !(S.marks[i.id] || {}).nt; const d = el().querySelector('.rater [data-act="rclose"]'); if (d) { d.click(); await w(400); }
       window.renderFull = rf; return { card: true, shown, kept, again, gone, full }; });
     need('song notes: written in the rating card, printed under the title, patched, and cleared', r.card && /the bridge at 2:10/.test(r.shown) && r.kept === 'the bridge at 2:10' && r.gone && r.full === 0, r); await close(); }
+  // pressing number (2026.12.03-m): rated albums are numbered in the order first rated, and the open jacket shows its number
+  { await page.evaluate(() => { const G = S.music[0].groups; window.__pn = [5, 6].map(k => [G[k].id, S.marks[G[k].id] ? { ...S.marks[G[k].id] } : null]);
+      S.marks[G[5].id] = { ...(S.marks[G[5].id] || {}), r: 7, rd: '2001-02-03' }; S.marks[G[6].id] = { ...(S.marks[G[6].id] || {}), r: 8, rd: '2000-01-01' }; touch(); render(); }); await page.waitForTimeout(500);
+    if (await open('a0g5')) { const r = await page.evaluate(() => { const G = S.music[0].groups, m = pressMap(), el = document.querySelector('.group.sleeve.gf .sl-no');
+        return { shown: el ? el.textContent.replace(/\s+/g, '') : '', a: m.get(String(G[6].id)), b: m.get(String(G[5].id)) }; });
+      need('pressing number: numbered in rating order and stamped on the open jacket', r.a === 1 && r.b === 2 && r.shown === 'No.0002', r); await close(); }
+    await page.evaluate(() => { for (const [id, m] of window.__pn) { if (m) S.marks[id] = m; else delete S.marks[id]; } touch(); render(); }); }
   // a long title and a 34-song album: the jacket's title, list and record stay inside the sleeve, nothing scrolls sideways
   { await page.evaluate(() => { const g = S.music[0].groups[1]; g.title = 'The Incredibly Long and Winding Title of an Album That Goes On (Expanded Anniversary Remaster)';
       for (let t = g.items.length; t < 34; t++) g.items.push({ id: g.id + 't' + t, title: 'A very long song title number ' + (t + 1) + ' (feat. Somebody, Somebody Else and the Orchestra)' }); render(); });

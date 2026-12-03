@@ -2108,6 +2108,9 @@ html{touch-action:manipulation}
 @keyframes sdin{0%{opacity:0;transform:translateY(6px) scale(.92)}60%{opacity:1;transform:translateY(-1px) scale(1.04)}100%{transform:none}}
 @media (prefers-reduced-motion:no-preference){.sl-rd.sd-new{animation:sdin .6s cubic-bezier(.2,.8,.2,1) .35s both}}
 .sl-rd{text-decoration:none;font-weight:600;font-size:13px;letter-spacing:.02em;color:color-mix(in srgb,var(--hi) 88%,transparent)}
+/* 2026.12.03-m: the pressing number, stamped like the hand-numbered run on a limited sleeve */
+.sl-no{display:inline-flex;align-items:baseline;gap:4px;margin:6px 0 0;padding:2px 8px;border:1.5px solid currentColor;border-radius:3px;font:700 12px/1.3 var(--mono);letter-spacing:.12em;opacity:.8;transform:rotate(-2deg);width:max-content}
+.sl-no i{font-style:normal;font-size:9px;letter-spacing:.1em}
 .sl-od{display:inline;align-self:auto;margin:0 0 0 .7em;opacity:.72;padding:0;min-height:0;border:0;background:none;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;cursor:pointer;text-decoration:none;-webkit-tap-highlight-color:transparent}.sl-od:hover,.sl-od:focus-visible{text-decoration:underline;text-underline-offset:3px}
 .pvorl{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:13px}.pvorl li{display:flex;gap:8px;justify-content:space-between}.pvorl li span:last-child{opacity:.7;white-space:nowrap}
 .sl-wf{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap}
@@ -5505,6 +5508,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.03-m', note:'Pressing numbers: every album you\'ve rated is numbered in the order you first rated it, stamped under the rated date on the open album like a numbered pressing (No. 0147).'},
   {v:'2026.12.03-l', note:'History › Year: Songs of the year. The song you rated highest from that year\'s records is pressed as a 7-inch, with the next nine listed under it. It follows the year picked in Year in records.'},
   {v:'2026.12.03-k', note:'Song notes: a song\'s rating card has a line for a short note (the bridge at 2:10, skip the intro…), printed in small italics under the song\'s title on the album.'},
   {v:'2026.12.03-j', note:'Skip list: songs you rated 4 or lower are printed faded on the album, with a small Skip mark.'},
@@ -15074,7 +15078,7 @@ function sqWarm(ms){if(SQX.w)return;SQX.w=1;setTimeout(()=>{const go=()=>{SQX.w=
     if(!SQX.dt){SQX.dt=1;try{const d=new Date();for(const o of [{month:'short',day:'numeric',year:'numeric'},{month:'short'},{month:'long',year:'numeric'},{month:'short',day:'numeric'},{weekday:'short'},{weekday:'long',month:'long',day:'numeric'}])d.toLocaleDateString([],o);(1234).toLocaleString()}catch(e){}
       /* 2026.12.01-t: and load the play history, so the first Stats of a session draws once (it drew "Loading…" and then again) */
       try{if(typeof plLoad==='function'&&S.music.length)plLoad()}catch(e){}}
-    try{hSongList()}catch(e){}};
+    try{hSongList()}catch(e){}try{pressMap()}catch(e){}};
   if(window.requestIdleCallback)requestIdleCallback(go,{timeout:1500});else go()},ms||1500)}
 function sqOpen(){if(SQ.el)return;SQ.ix=sqGet();
   const o=document.createElement('div');o.className='sq'+(noMotion()?' still':'');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Search');
@@ -15506,8 +15510,16 @@ function rdLine(g,dx){
   const d=ratedDate(id);
   if(UI.dEdit===g.id)return `<form class="sl-wf" data-form="grd" data-g="${g.id}"><input name="rd" type="date" value="${esc(d||todayISO())}" max="${todayISO()}" aria-label="Date rated"><button>Save</button></form>`;
   const ln=!dx&&lsRaw(g.id).length>1?'Listen '+(lsIdx(g.id)+1)+' \u00b7 ':'Rated ';
-  return d?`<button type="button" class="sl-wb sl-rd" data-act="dedit" data-g="${g.id}" aria-label="${esc(ln)}${esc(fmtRd(d))}. Change the date">${esc(ln)}${esc(fmtRd(d))}</button>`
+  return d?`<button type="button" class="sl-wb sl-rd" data-act="dedit" data-g="${g.id}" aria-label="${esc(ln)}${esc(fmtRd(d))}. Change the date">${esc(ln)}${esc(fmtRd(d))}</button>${pressNo(id)}`
           :''}
+/* 2026.12.03-m: PRESSING NUMBER (F31). Every album and EP you've rated gets a number in the order you first rated it (its first
+   listen's day), printed on the jacket like a numbered pressing: No. 0147. Worked out once per change, in the quiet moment after one. */
+const PRN={k:'',s:null,m:null};
+function pressMap(){const k=CHG+'|'+(S.music||[]).length;if(PRN.k===k&&PRN.s===S&&PRN.m)return PRN.m;
+  const L=[];for(const a of S.music||[])for(const g of a.groups||[]){if(!RATEABLE.includes(g.kind)||g.kind==='Single')continue;
+    for(const id of [g.id,hasDx(g)?dxId(g):null]){if(!id||!rating(id))continue;const ds=lsList(id).map(x=>x.d).filter(Boolean).sort();L.push([id,ds[0]||ratedDate(id)||'9999',g.title])}}
+  L.sort((x,y)=>x[1]<y[1]?-1:x[1]>y[1]?1:x[2].localeCompare(y[2]));const m=new Map();L.forEach((x,i)=>m.set(String(x[0]),i+1));PRN.k=k;PRN.s=S;PRN.m=m;return m}
+function pressNo(id){let n=0;try{n=pressMap().get(String(id))||0}catch(e){}return n?`<span class="sl-no" title="Pressing number: the order you first rated your albums" aria-label="Pressing number ${n}"><i aria-hidden="true">No.</i>${String(n).padStart(4,'0')}</span>`:''}
 function albumRate(g,a){
   if(!RATEABLE.includes(g.kind))return '';
   const dx=dxOn(g),its=dx?g.items:stdItems(g),rid=dx?dxId(g):g.id,rs=its.map(i=>avgR(i.id)).filter(Boolean),n=rs.length,r=rating(rid);
