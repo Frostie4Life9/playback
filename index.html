@@ -5508,6 +5508,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.03-n', note:'Closing an album is smoother when the artist\'s big record is being repainted with lots of rated songs: that painting now stops every few milliseconds to let the screen move, instead of in long chunks.'},
   {v:'2026.12.03-m', note:'Pressing numbers: every album you\'ve rated is numbered in the order you first rated it, stamped under the rated date on the open album like a numbered pressing (No. 0147).'},
   {v:'2026.12.03-l', note:'History › Year: Songs of the year. The song you rated highest from that year\'s records is pressed as a 7-inch, with the next nine listed under it. It follows the year picked in Year in records.'},
   {v:'2026.12.03-k', note:'Song notes: a song\'s rating card has a line for a short note (the bridge at 2:10, skip the intro…), printed in small italics under the song\'s title on the album.'},
@@ -13120,6 +13121,9 @@ function* hSplatGen(songs,aid,tint,cap,L,key,sig){
   const S=[];for(const x of L){const f=sz(x.r),k=N>=M?1:Math.max(1,Math.round(M*f/tot));for(let j=0;j<k;j++)S.push({col:hLift(x.col),rgb:hRgb(hLift(x.col))||[128,128,128],f})}
   for(let i=S.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1)),t=S[i];S[i]=S[j];S[j]=t}
   const pc=document.createElement('canvas');pc.width=W;pc.height=H;const g=pc.getContext('2d'),sl=cap?2:2,K=S.length;
+  /* 2026.12.03-n: steps end on time (~6 ms), not every 48 splats or 64 rows: with a lot of rated songs one step drew ~8,000 strokes,
+     ~100 ms at phone speed, and it landed right after an album closed (the deferred hero repaint) */
+  let ts=performance.now();const late=()=>performance.now()-ts>6;
   const rect=(x,y,w,h,col,a)=>{g.fillStyle='rgba('+col[0]+','+col[1]+','+col[2]+','+a.toFixed(3)+')';
     g.fillRect(x-w/2,y,w,h);if(x-w/2<0)g.fillRect(x-w/2+W,y,w,h);if(x+w/2>W)g.fillRect(x-w/2-W,y,w,h)};
   for(let i=0;i<S.length;i++){const q=S[i];
@@ -13129,10 +13133,11 @@ function* hSplatGen(songs,aid,tint,cap,L,key,sig){
     for(let y=y0;y<y1;y+=sl){
       const t=(y-y0)/ln,env=Math.min(1,t/.14,(1-t)/.2),nz=.5+.28*Math.sin(y*f1+p1)+.22*Math.sin(y*f2+p2),a=base*Math.max(0,env)*(.2+.8*nz);
       if(a<.03)continue;rect(x,y,wd,sl+.6,col,a*.5);rect(x,y,wd*.62,sl+.6,col,a*.55)}
-    if(i%48===47)yield 0}
+    if(late()){yield 0;ts=performance.now()}}
   const pd=g.getImageData(0,0,W,H).data,oc=document.createElement('canvas');oc.width=oc.height=OUT;const og=oc.getContext('2d'),od=og.createImageData(OUT,OUT),o=od.data;
   const c=OUT/2,rIn=(cap?43:60)/140*c,rOut=c*.99,bw=tint?hRgb(tint):null;
-  for(let yy=0;yy<OUT;yy++){if(yy&&yy%64===0)yield 0;for(let xx=0;xx<OUT;xx++){
+  yield 0;ts=performance.now();
+  for(let yy=0;yy<OUT;yy++){if(yy&&late()){yield 0;ts=performance.now()}for(let xx=0;xx<OUT;xx++){
     const dx=xx+.5-c,dy=yy+.5-c,r=Math.sqrt(dx*dx+dy*dy),e=Math.max(0,Math.min(1,c-r)),k4=(yy*OUT+xx)*4;if(e<=0)continue;
     let R=0,G=0,B=0,A=0;
     if(r>=rIn&&r<=rOut){
@@ -13141,7 +13146,7 @@ function* hSplatGen(songs,aid,tint,cap,L,key,sig){
       if(A>0){R/=A;G/=A;B/=A}}
     if(bw){const pa=A;o[k4]=R*pa+bw[0]*(1-pa);o[k4+1]=G*pa+bw[1]*(1-pa);o[k4+2]=B*pa+bw[2]*(1-pa);o[k4+3]=255*e}
     else{o[k4]=R;o[k4+1]=G;o[k4+2]=B;o[k4+3]=A*255*e}}}
-  og.putImageData(od,0,0);
+  og.putImageData(od,0,0);yield 0;
   const url='url("'+oc.toDataURL('image/png')+'")';pc.width=pc.height=oc.width=oc.height=0;   /* 2026.11.24-b: give the canvas memory back now (iPhone Safari caps it and only frees it late) */
   if(!cap){const u=hspBlob(url),old=HSP[key];if(u){if(old&&old.u)setTimeout(()=>URL.revokeObjectURL(old.u),4000);HSP[key]={sig,svg:'url("'+u+'")',u};hspUse(key);return HSP[key].svg}}
   HSP[key]={sig,svg:url};if(!cap)hspUse(key);return url}
