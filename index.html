@@ -5441,6 +5441,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.03-b', note:'Suggest a change: selecting text and letting go outside the box no longer closes it, and the box is empty again after a suggestion is saved.'},
   {v:'2026.12.03-a', note:'Fixed a crash on a brand-new log: a friend\'s first visit with nothing added yet (after connecting Spotify) threw an error while drawing the library.'},
   {v:'2026.12.01-zk', note:'History › Shelves: Desert island 10, ten numbered slots for the records you\'d take, with every swap written down, and Your shelves, named shelves you make, fill and put in your own order (Road trip, Sunday morning…).'},
   {v:'2026.12.01-zj', note:'History: tapping a day on the Listening calendar (or walking months) is quicker: only the calendar redraws now, not the whole page.'},
@@ -5696,9 +5697,10 @@ function bugOpen(kind){try{
   if(kind)BUGS.kind=kind==='idea'?'idea':'bug';
   const idea=BUGS.kind==='idea';
   let el=BUG.el;if(!el||!el.isConnected){el=BUG.el=document.createElement('div');el.className='pbbug';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','pbbug-h');document.body.appendChild(el);
-    el.addEventListener('click',ev=>{ev.stopPropagation();const b=ev.target.closest&&ev.target.closest('[data-bg]');if(!b){if(ev.target===el)bugClose();return}
+    el.addEventListener('click',ev=>{ev.stopPropagation();const b=ev.target.closest&&ev.target.closest('[data-bg]');if(!b){if(ev.target===el&&BUG.down===el)bugClose();return}
       if(b.dataset.bg==='x')bugClose();else if(b.dataset.bg==='send')bugGo();else if(b.dataset.bg==='pick')bugPick();else if(b.dataset.bg==='unpick'){BUGS.picked=null;bugKeep();bugOpen()}
       else if(b.dataset.bg==='kind'){bugKeep();bugOpen(b.dataset.v)}});
+    el.addEventListener('pointerdown',ev=>{BUG.down=ev.target},true);   /* 2026.12.03-b: only a press that starts on the backdrop closes it; selecting text and letting go outside the box used to */
     el.addEventListener('keydown',ev=>{if(ev.key==='Escape')bugClose();if(ev.key==='Enter'&&(ev.ctrlKey||ev.metaKey)){ev.preventDefault();bugGo()}})}
   const pg=(UI.view==='settings'&&BUG.page)||bugPage(),alb=bugAlbum(),where=[pg.view==='main'?(pg.tab==='screen'?'Screen':'Music'):pg.view,pg.artist,alb&&alb.title].filter(Boolean).join(' · ');
   const pk=BUGS.picked,mac=/Mac|iPhone|iPad/.test(navigator.platform||''),alt=mac?'⌥':'Alt+';
@@ -5730,7 +5732,7 @@ function bugPick(){bugKeep();const sh=BUG.el;if(sh)sh.style.display='none';
 async function bugGo(){if(BUG.busy)return;const t=document.getElementById('pbbug-t'),m=BUG.el&&BUG.el.querySelector('.pbbug-m'),note=t?t.value.trim():'',idea=BUGS.kind==='idea';
   if(!note){if(m)m.textContent=idea?'Write what you want changed first.':'Write a line about what happened first.';return}
   BUG.busy=true;if(m)m.textContent='Sending…';
-  try{await bugSend(note,false,BUGS.kind,idea?BUGS.picked:null);BUGS.text='';BUGS.picked=null;if(m)m.textContent=idea?'Saved. Claude can pick it up from your inbox.':'Sent. Thanks, that helps.';setTimeout(bugClose,1200)}catch(e){if(m)m.textContent=e.message||'That did not send.'}
+  try{await bugSend(note,false,BUGS.kind,idea?BUGS.picked:null);BUGS.text='';BUGS.picked=null;if(t)t.value='';if(m)m.textContent=idea?'Saved. Claude can pick it up from your inbox.':'Sent. Thanks, that helps.';setTimeout(bugClose,1200)}catch(e){if(m)m.textContent=e.message||'That did not send.'}
   BUG.busy=false}
 /* shortcuts: Alt+S suggest, Alt+B (or Ctrl+Shift+B) bug. ev.code so Option on a Mac still works */
 document.addEventListener('keydown',ev=>{

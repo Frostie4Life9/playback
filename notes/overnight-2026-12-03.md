@@ -10,8 +10,8 @@ Live at the start: **2026.12.01-zk** (da7d7fd). Builds tonight: `2026.12.03-a`, 
 
 ## S. Suggest box (Report a bug / Suggest a change, D1 `bugs`, Dec 2 evening)
 - [x] build 2026.12.03-a: S1. [auto] friend "Decent" (new log, 0 artists, Edge desktop, back from Spotify): `tdOne` read `.id` of undefined. `tdStep` was a do…while, so an empty library ran it once on nothing. Now a while. Flow check: empty library paints nothing, throws nothing. Flows 144/144.
-- [ ] S2. Skyler: Suggest a change sheet: clear the text after the suggestion is saved.
-- [ ] S3. Skyler: highlighting text in the Suggest a change sheet closes it (a drag that ends outside the box counts as a tap on the backdrop).
+- [x] build 2026.12.03-b (with S3): S2. Skyler: Suggest a change sheet: clear the text after the suggestion is saved.
+- [x] build 2026.12.03-b: only a press that starts on the backdrop closes the sheet; saving also empties the textarea (bugClose read it back into the draft). Flow check. Flows 145/145. S3. Skyler: highlighting text in the Suggest a change sheet closes it (a drag that ends outside the box counts as a tap on the backdrop).
 - [ ] S4. Skyler (Settings › Connections › Spotify): make it clear you have to tap Connect after putting in the developer account.
 - [ ] S5. Skyler (open album, desktop, "Clear all checkmarks" icon button `grpall`): confusing, make it clearer what it does.
 - [ ] S6. JJ (Account › your look, the profile photo): crop a photo.

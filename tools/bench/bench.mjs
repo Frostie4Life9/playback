@@ -837,6 +837,14 @@ async function flows(browser, base) {
     need('Save art for offline saves every cover', there && rec && rec.n > 0 && !rec.bad, { there, rec });
     await page.evaluate(() => { UI.view = null; render(); }); await page.waitForTimeout(600); }
   // SCROLL=1: scroll the artist page down and back (wheel, like a trackpad flick) and an era row sideways; frames over 50 ms and the worst, with the long tasks
+  // Suggest a change: a text selection that ends outside the box doesn't close it, and the text is gone once a suggestion is saved
+  { const r = await page.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), sent = window.bugSend; window.bugSend = async () => {};
+      bugOpen('idea'); await w(400); const el = BUG.el, t = document.getElementById('pbbug-t'); t.value = 'a bench idea';
+      t.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); el.dispatchEvent(new MouseEvent('click', { bubbles: true })); await w(400);
+      const stays = el.isConnected && el.classList.contains('in');
+      el.querySelector('[data-bg="send"]').click(); await w(1700); const shut = !el.isConnected;
+      bugOpen('idea'); await w(300); const left = (document.getElementById('pbbug-t') || {}).value; bugClose(); await w(400); window.bugSend = sent; return { stays, shut, left }; });
+    need('Suggest a change: selecting text past the box keeps it open; saving clears the text', r.stays && r.shut && r.left === '', r); }
   // a brand-new log (no artists yet, as a friend's first visit): painting the library records has nothing to do and throws nothing
   { const r = await page.evaluate(() => { try { const j = { L: [], i: 0 }; const was = TD.job; TD.job = j; tdStep(j); TD.job = was; return { ok: true }; } catch (e) { return { ok: false, e: String(e) }; } });
     need('an empty library paints no records and throws nothing', r.ok, r); }
