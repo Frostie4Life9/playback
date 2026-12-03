@@ -2403,6 +2403,20 @@ html{touch-action:manipulation}
 .pbbug-c{width:100%;max-width:480px;padding:16px;border-radius:20px;background:var(--surface);color:var(--ink);border:1px solid rgb(127 127 127 / .25);box-shadow:0 16px 40px rgba(0,0,0,.4);font:500 14px/1.4 var(--body);transform:translateY(24px);opacity:0;transition:opacity .28s ease,transform .32s cubic-bezier(.2,.8,.2,1)}
 .pbbug.in .pbbug-c{transform:none;opacity:1}
 .pbbug-c h3{margin:0 0 6px;font-size:18px}
+.pcrop{position:fixed;inset:0;z-index:9000;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:rgb(0 0 0 / 0);transition:background .25s ease}
+.pcrop.in{background:rgb(0 0 0 / .55)}
+.pcrop-c{width:100%;max-width:380px;padding:16px;border-radius:20px;background:var(--surface);color:var(--ink);border:1px solid rgb(127 127 127 / .25);box-shadow:0 16px 40px rgba(0,0,0,.4);transform:translateY(24px);opacity:0;transition:opacity .28s ease,transform .32s cubic-bezier(.2,.8,.2,1)}
+.pcrop.in .pcrop-c{transform:none;opacity:1}
+.pcrop.still .pcrop-c,.pcrop.still{transition:none}
+.pcrop-c h3{margin:0 0 4px;font-size:18px}
+.pcrop-v{position:relative;width:min(240px,70vw);aspect-ratio:1;margin:12px auto;overflow:hidden;border-radius:16px;background:rgb(127 127 127 / .15);touch-action:none;cursor:grab;outline-offset:3px}
+.pcrop-v:active{cursor:grabbing}
+.pcrop-v img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-select:none;pointer-events:none;opacity:0}
+.pcrop.ready .pcrop-v img{opacity:1}
+.pcrop-v i{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgb(0 0 0 / .45),inset 0 0 0 2px rgb(255 255 255 / .85);pointer-events:none}
+.pcrop .pbb{display:flex;gap:8px;margin-top:12px}
+.pcrop-z{width:100%;margin:6px 0 0;accent-color:var(--ac,#2a7)}
+@media (min-width:700px){.pcrop{align-items:center}}
 .sp-next{margin:4px 0 8px;padding:10px 12px;border-radius:12px;background:rgb(29 185 84 / .14);border:1px solid rgb(29 185 84 / .45);font-size:14px;line-height:1.4}
 .pbbug-c textarea{width:100%;box-sizing:border-box;margin:10px 0;min-height:96px;padding:10px 12px;border-radius:12px;border:1px solid rgb(127 127 127 / .35);background:rgb(127 127 127 / .1);color:inherit;font:inherit;resize:vertical}
 .pbbug-c .pbb{display:flex;gap:8px}
@@ -5446,6 +5460,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.03-e', note:'You can crop your profile photo now: after picking one, drag it inside the circle and zoom (slider, pinch or scroll wheel), then Save photo. Asked for by JJ.'},
   {v:'2026.12.03-d', note:'The album\'s all-heard button now says what it does: All heard, or Uncheck all once every song is checked, instead of a double-tick on its own.'},
   {v:'2026.12.03-c', note:'Spotify set-up says plainly that Connect Spotify is the last step: the steps now end with it, a green note waits after you save the Client ID, and the Settings tile reads Tap Connect to finish.'},
   {v:'2026.12.03-b', note:'Suggest a change: selecting text and letting go outside the box no longer closes it, and the box is empty again after a suggestion is saved.'},
@@ -11787,19 +11802,53 @@ async function accSaveLook(body,okMsg){
 const accSetHue=h=>accDo(()=>accSaveLook({hue:h},h==null?'Back to the automatic color.':'Color saved.'));
 const accSetPic=d=>accDo(()=>accSaveLook({pic:d},d?'Photo saved.':'Photo removed.'));
 /* square-crop the middle of the picture and shrink it to about 192px so it stays a few KB */
-async function accPicMake(file){
+async function accPicMake(file,crop){
   let bmp;
   try{bmp=await createImageBitmap(file)}catch(e){bmp=await new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{URL.revokeObjectURL(u);res(im)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
-  const w=bmp.width||bmp.naturalWidth,h=bmp.height||bmp.naturalHeight,s=Math.min(w,h);if(!s)return '';
+  const w=bmp.width||bmp.naturalWidth,h=bmp.height||bmp.naturalHeight,s=crop?crop.s:Math.min(w,h),sx=crop?crop.x:(w-s)/2,sy=crop?crop.y:(h-s)/2;if(!s)return '';
   for(const[px,q]of[[192,.82],[160,.7],[128,.6]]){
     const c=document.createElement('canvas');c.width=c.height=px;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,px,px);x.imageSmoothingQuality='high';
-    x.drawImage(bmp,(w-s)/2,(h-s)/2,s,s,0,0,px,px);
+    x.drawImage(bmp,sx,sy,s,s,0,0,px,px);
     const d=c.toDataURL('image/jpeg',q);if(d.length<=30000)return d}
   return '';
 }
 function accPicPick(inp){
-  const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
-  accDo(async()=>{let d='';try{d=await accPicMake(f)}catch(e){}
+  const f=inp.files&&inp.files[0];inp.value='';if(!f)return;pcOpen(f)}
+/* 2026.12.03-e: crop before saving (JJ: "make it so I can crop a photo"). A sheet of its own over the page: drag the picture inside the
+   circle, zoom with the slider (or pinch / the wheel), Save crops to that square. Moves are transforms only, nothing is redrawn. */
+const PC={};
+function pcOpen(f){pcClose(true);const u=URL.createObjectURL(f),el=document.createElement('div');el.className='pcrop'+(noMotion()?' still':'');
+  el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','pcrop-h');
+  el.innerHTML=`<div class="pcrop-c"><h3 id="pcrop-h">Crop your photo</h3><p class="note">Drag to move it. Zoom to fit just your face, or the whole thing.</p>
+    <div class="pcrop-v" tabindex="0" aria-label="Photo position. Arrow keys move it"><img alt="" draggable="false"><i aria-hidden="true"></i></div>
+    <label class="label" for="pcrop-z">Zoom</label><input type="range" id="pcrop-z" class="pcrop-z" min="1" max="4" step="0.01" value="1">
+    <div class="pbb"><button class="btn primary" data-pc="ok">Save photo</button><button class="btn" data-pc="x">Cancel</button></div></div>`;
+  document.body.appendChild(el);Object.assign(PC,{el,f,u,z:1,ox:0,oy:0,w:0,h:0,V:0});
+  const im=el.querySelector('img'),v=el.querySelector('.pcrop-v'),z=el.querySelector('#pcrop-z');
+  im.onload=()=>{PC.w=im.naturalWidth;PC.h=im.naturalHeight;PC.V=v.clientWidth||240;const k=pcK();PC.ox=(PC.V-PC.w*k)/2;PC.oy=(PC.V-PC.h*k)/2;pcDraw();el.classList.add('ready')};
+  im.onerror=()=>{pcClose();ACX.ok=false;ACX.msg='That picture could not be read. Try a JPEG or PNG.';render()};im.src=u;
+  const zoomTo=(nz,cx,cy)=>{nz=Math.max(1,Math.min(4,nz));const k0=pcK();if(cx==null){cx=cy=PC.V/2}const ix=(cx-PC.ox)/k0,iy=(cy-PC.oy)/k0;PC.z=nz;const k=pcK();PC.ox=cx-ix*k;PC.oy=cy-iy*k;z.value=nz;pcDraw()};
+  z.addEventListener('input',()=>zoomTo(+z.value));
+  const pts=new Map();let last=null,pinch=0;
+  v.addEventListener('pointerdown',e=>{v.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);last=[e.clientX,e.clientY];if(pts.size===2){const[a,b]=[...pts.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+  v.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),r=v.getBoundingClientRect();if(pinch)zoomTo(PC.z*d/pinch,(a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top);pinch=d;return}
+    PC.ox+=e.clientX-last[0];PC.oy+=e.clientY-last[1];last=[e.clientX,e.clientY];pcDraw()});
+  const up=e=>{pts.delete(e.pointerId);pinch=0;const p=[...pts.values()][0];if(p)last=p};v.addEventListener('pointerup',up);v.addEventListener('pointercancel',up);
+  v.addEventListener('wheel',e=>{e.preventDefault();const r=v.getBoundingClientRect();zoomTo(PC.z*(e.deltaY<0?1.08:1/1.08),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+  v.addEventListener('keydown',e=>{const m={ArrowLeft:[8,0],ArrowRight:[-8,0],ArrowUp:[0,8],ArrowDown:[0,-8]}[e.key];if(m){e.preventDefault();PC.ox+=m[0];PC.oy+=m[1];pcDraw()}});
+  el.addEventListener('pointerdown',e=>{PC.down=e.target},true);
+  el.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pc]');if(b){if(b.dataset.pc==='ok')pcSave();else pcClose();return}if(e.target===el&&PC.down===el)pcClose()});
+  el.addEventListener('keydown',e=>{if(e.key==='Escape')pcClose()});
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{el.classList.add('in');v.focus({preventScroll:true})}))}
+const pcK=()=>PC.V/Math.min(PC.w,PC.h)*PC.z;
+function pcDraw(){const k=pcK(),V=PC.V;PC.ox=Math.min(0,Math.max(V-PC.w*k,PC.ox));PC.oy=Math.min(0,Math.max(V-PC.h*k,PC.oy));
+  const im=PC.el&&PC.el.querySelector('img');if(im){im.style.width=PC.w+'px';im.style.height=PC.h+'px';im.style.transform=`translate(${PC.ox}px,${PC.oy}px) scale(${k})`}}
+function pcCrop(){const k=pcK();return{x:-PC.ox/k,y:-PC.oy/k,s:PC.V/k}}
+function pcClose(now){const el=PC.el;if(!el)return;PC.el=null;if(PC.u){const u=PC.u;setTimeout(()=>URL.revokeObjectURL(u),400)}PC.u=null;
+  if(now)el.remove();else{el.classList.remove('in');setTimeout(()=>el.remove(),280)}}
+function pcSave(){const f=PC.f,c=PC.w?pcCrop():null;pcClose();
+  accDo(async()=>{let d='';try{d=await accPicMake(f,c)}catch(e){}
     if(!d){ACX.ok=false;ACX.msg='That picture could not be read. Try a JPEG or PNG.';return}
     await accSaveLook({pic:d},'Photo saved.')});
 }

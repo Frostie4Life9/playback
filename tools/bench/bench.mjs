@@ -850,6 +850,17 @@ async function flows(browser, base) {
   // Spotify set-up: once a Client ID is saved but not connected, it says plainly that Connect is the last step
   { const r = await page.evaluate(() => { const was = S.cfg; S.cfg = { ...(S.cfg || {}), spotify: '0123456789abcdef0123456789abcdef' }; let h = ''; try { h = spSide(); } catch (e) { h = 'ERR ' + e; } S.cfg = was; return { next: /class="sp-next"/.test(h), go: /data-act="spgo"/.test(h) }; });
     need('Spotify: a saved Client ID says Connect is the last step', r.next && r.go, r); }
+  // profile photo crop: a picked photo opens the crop sheet; zoom and drag set the square that's saved
+  { if (process.env.SHOTS) await page.exposeFunction('__pcShot', () => page.screenshot({ path: path.join(OUT, 'photo-crop.png') })).catch(() => {});
+    const r = await page.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), c = document.createElement('canvas'); c.width = 400; c.height = 300; const x = c.getContext('2d');
+      x.fillStyle = '#c33'; x.fillRect(0, 0, 400, 300); x.fillStyle = '#33c'; x.fillRect(300, 0, 100, 100);
+      const f = new File([await new Promise(r => c.toBlob(r, 'image/png'))], 'me.png', { type: 'image/png' });
+      pcOpen(f); await w(700); const el = PC.el; if (!el) return { open: false }; if (window.__pcShot) await window.__pcShot();
+      const z = el.querySelector('#pcrop-z'); z.value = 2; z.dispatchEvent(new Event('input')); PC.ox = -9999; PC.oy = 9999; pcDraw();   // pushed past the top-right corner: held at the edge
+      const cr = pcCrop(), d = await accPicMake(f, cr); const im = document.createElement('img'); im.src = d; await im.decode();
+      const k = document.createElement('canvas'); k.width = k.height = 4; const kx = k.getContext('2d'); kx.drawImage(im, 0, 0, 4, 4); const px = kx.getImageData(3, 0, 1, 1).data;
+      pcClose(true); return { open: true, ready: el.classList.contains('ready'), cr: { x: Math.round(cr.x), y: Math.round(cr.y), s: Math.round(cr.s) }, blue: px[2] > 150 && px[0] < 120, gone: !el.isConnected }; });
+    need('profile photo: crop sheet zooms and holds the edge, and the saved square is that crop', r.open && r.ready && r.cr.s === 150 && r.cr.x === 250 && r.cr.y === 0 && r.blue && r.gone, r); }
   // a brand-new log (no artists yet, as a friend's first visit): painting the library records has nothing to do and throws nothing
   { const r = await page.evaluate(() => { try { const j = { L: [], i: 0 }; const was = TD.job; TD.job = j; tdStep(j); TD.job = was; return { ok: true }; } catch (e) { return { ok: false, e: String(e) }; } });
     need('an empty library paints no records and throws nothing', r.ok, r); }

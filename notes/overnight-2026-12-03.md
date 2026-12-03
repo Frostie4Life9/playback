@@ -14,8 +14,8 @@ Live at the start: **2026.12.01-zk** (da7d7fd). Builds tonight: `2026.12.03-a`, 
 - [x] build 2026.12.03-b: only a press that starts on the backdrop closes the sheet; saving also empties the textarea (bugClose read it back into the draft). Flow check. Flows 145/145. S3. Skyler: highlighting text in the Suggest a change sheet closes it (a drag that ends outside the box counts as a tap on the backdrop).
 - [x] build 2026.12.03-c: steps 4–5 added (paste + Save, then Connect), a green "One more step" note above Connect once a Client ID is saved, tile "Client ID saved · tap Connect to finish". Flow check. Flows 146/146. S4. Skyler (Settings › Connections › Spotify): make it clear you have to tap Connect after putting in the developer account.
 - [x] build 2026.12.03-d: the grpall button carries its words ("All heard" / "Uncheck all", aria "Mark every song heard" / "Uncheck every song"), a pill on desktop and on the phone jacket. Full Chrome bench: all budgets met; flows 147/147. S5. Skyler (open album, desktop, "Clear all checkmarks" icon button `grpall`): confusing, make it clearer what it does.
-- [ ] S6. JJ (Account › your look, the profile photo): crop a photo.
-- [ ] S7. JJ: "a suggestion/question answering area in the bottom right". Needs Skyler's call (answers to friends' suggestions in the app? a Q&A?).
+- [x] build 2026.12.03-e: picking a profile photo opens a crop sheet (drag inside the circle, zoom by slider/pinch/wheel, arrow keys move it); Save crops that square before the usual shrink. Moves are transforms only. Flow check (zoom, edge clamp, the saved pixels are the crop). Flows 148/148. S6. JJ (Account › your look, the profile photo): crop a photo.
+- [!] parked for Skyler: S7. JJ: "a suggestion/question answering area in the bottom right". Needs Skyler's call (answers to friends' suggestions in the app? a Q&A?).
 
 ## Carried over from Dec 1
 - [ ] 11. `BIG=1` timings on the new features (search typing, This week, calendar, Year, Friends this week); any tap over ~100 ms at 4× gets an item.
