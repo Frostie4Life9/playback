@@ -5441,6 +5441,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.03-a', note:'Fixed a crash on a brand-new log: a friend\'s first visit with nothing added yet (after connecting Spotify) threw an error while drawing the library.'},
   {v:'2026.12.01-zk', note:'History › Shelves: Desert island 10, ten numbered slots for the records you\'d take, with every swap written down, and Your shelves, named shelves you make, fill and put in your own order (Road trip, Sunday morning…).'},
   {v:'2026.12.01-zj', note:'History: tapping a day on the Listening calendar (or walking months) is quicker: only the calendar redraws now, not the whole page.'},
 {v:'2026.12.01-zi', note:'Double feature: a film you watched and an album you rated the same day, as a pair. This week shows the week\'s best pairing (or your latest), and a film\'s ticket stub says what album you rated that day.'},
@@ -13073,7 +13074,7 @@ function tdPaint(){
   const go=()=>{if(TD.job===job)requestAnimationFrame(()=>tdStep(job))};   /* 2026.11.28-i: not inside the page draw at all (the first one could take ~30 ms on the phone) */
   if(TDR.hit)go();else(TDR.ld||(TDR.ld=tdLoad())).then(go,go)}
 function tdStep(job){if(TD.job!==job)return;const t=performance.now();
-  do tdOne(job.L[job.i++]);while(job.i<job.L.length&&performance.now()-t<8);
+  while(job.i<job.L.length){tdOne(job.L[job.i++]);if(performance.now()-t>=8)break}   /* 2026.12.03-a: a while, not a do: with no artists yet (a friend's new log) the do ran once on nothing and threw */
   if(job.i<job.L.length)setTimeout(()=>requestAnimationFrame(()=>tdStep(job)),0);else{TD.job=null;tdRasterSoon()}}
 /* 2026.11.28-o: THE TILE RECORDS ARE FLAT PICTURES NOW, KEPT BETWEEN STARTS. A splatter record was a drawing of up to 70 splats that the
    phone redrew from scratch for every sleeve, and every start worked all ~90 of them out again (~280 ms at phone speed, the first

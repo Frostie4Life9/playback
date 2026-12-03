@@ -837,6 +837,9 @@ async function flows(browser, base) {
     need('Save art for offline saves every cover', there && rec && rec.n > 0 && !rec.bad, { there, rec });
     await page.evaluate(() => { UI.view = null; render(); }); await page.waitForTimeout(600); }
   // SCROLL=1: scroll the artist page down and back (wheel, like a trackpad flick) and an era row sideways; frames over 50 ms and the worst, with the long tasks
+  // a brand-new log (no artists yet, as a friend's first visit): painting the library records has nothing to do and throws nothing
+  { const r = await page.evaluate(() => { try { const j = { L: [], i: 0 }; const was = TD.job; TD.job = j; tdStep(j); TD.job = was; return { ok: true }; } catch (e) { return { ok: false, e: String(e) }; } });
+    need('an empty library paints no records and throws nothing', r.ok, r); }
   if (process.env.SCROLL) { await page.evaluate(() => { UI.view = null; UI.tab = 'music'; render(); window.scrollTo(0, 0); }); await page.waitForTimeout(1500);
     const rec = async (label, fn) => { await page.evaluate(() => { window.__fr = []; window.__lt = []; let l = performance.now(); const t = n => { window.__fr.push(n - l); l = n; if (window.__frOn) requestAnimationFrame(t); }; window.__frOn = 1; requestAnimationFrame(t);
         try { window.__po = new PerformanceObserver(L => { for (const e of L.getEntries()) window.__lt.push(Math.round(e.duration)); }); window.__po.observe({ type: 'longtask' }); } catch (e) {} });

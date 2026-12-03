@@ -1,0 +1,27 @@
+# Overnight list — night of Dec 2 → Dec 3, 2026
+
+> Copy of the Project doc `claude/overnight-list-2026-12-03.md` (Project "Music and Movies"). Carries on from `overnight-2026-12-01.md` (its open items are copied here).
+
+Skyler (02:07 Denver, Dec 3): "Are you able to set up some building while I sleep?" … "Just keep working as long as you're willing, go all night… I do think there's some suggestions so check those. You have push permission too."
+
+Live at the start: **2026.12.01-zk** (da7d7fd). Builds tonight: `2026.12.03-a`, `-b`, …
+
+**Order:** Suggest box first (S1–S7), then item 11 → 7 → 8, then F24 onward in order.
+
+## S. Suggest box (Report a bug / Suggest a change, D1 `bugs`, Dec 2 evening)
+- [x] build 2026.12.03-a: S1. [auto] friend "Decent" (new log, 0 artists, Edge desktop, back from Spotify): `tdOne` read `.id` of undefined. `tdStep` was a do…while, so an empty library ran it once on nothing. Now a while. Flow check: empty library paints nothing, throws nothing. Flows 144/144.
+- [ ] S2. Skyler: Suggest a change sheet: clear the text after the suggestion is saved.
+- [ ] S3. Skyler: highlighting text in the Suggest a change sheet closes it (a drag that ends outside the box counts as a tap on the backdrop).
+- [ ] S4. Skyler (Settings › Connections › Spotify): make it clear you have to tap Connect after putting in the developer account.
+- [ ] S5. Skyler (open album, desktop, "Clear all checkmarks" icon button `grpall`): confusing, make it clearer what it does.
+- [ ] S6. JJ (Account › your look, the profile photo): crop a photo.
+- [ ] S7. JJ: "a suggestion/question answering area in the bottom right". Needs Skyler's call (answers to friends' suggestions in the app? a Q&A?).
+
+## Carried over from Dec 1
+- [ ] 11. `BIG=1` timings on the new features (search typing, This week, calendar, Year, Friends this week); any tap over ~100 ms at 4× gets an item.
+- [ ] 7. History again at BIG (rhAll, hYear, lsHeal). Only if a clear win.
+- [ ] 8. Full WebKit bench once (new animations since Nov 30).
+- [ ] F24–F52 (see overnight-2026-12-01.md, section F), in order.
+- Parked there and still parked: item 4 (artist switch first layout), item 6 (album open first layout), item 10 (layer sampler), desktop close drift (waiting on Skyler).
+
+## Run log
