@@ -4311,6 +4311,22 @@ button.tgc{cursor:pointer;opacity:.45;border-style:dashed}button.tgc.on{opacity:
   .isl-i .pvpack{transition:transform .3s cubic-bezier(.2,.8,.2,1)}
   .isl-i.new .pvpack{animation:islIn .6s cubic-bezier(.2,.9,.25,1.15) both}
   @keyframes islIn{from{transform:translateY(-40px) rotate(-6deg);opacity:0}}}
+/* 2026.12.03-h: Your rankings */
+.rk{gap:12px}
+.rk-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.rk-pk{min-height:44px;flex:1 1 200px}.rk-pk select{font-size:16px}.rk-r{min-height:44px;font-size:13px}
+.rk-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.rk-i{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 4px;border-radius:12px;background:rgb(255 255 255 / .05);border:1px solid rgb(255 255 255 / .08);position:relative}
+.rk-n{flex:0 0 26px;text-align:center;font:700 15px var(--mono);opacity:.85}
+.rk-o{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.rk-o .pvpack{flex:none}
+.rk-t{min-width:0;display:flex;flex-direction:column}.rk-t b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk-d{flex:none;font-size:11px;padding:2px 6px;border-radius:999px;background:rgb(255 255 255 / .1)}.rk-d.up{color:#9be59b}.rk-d.dn{color:#f2a99a}
+.rk-b{display:flex;gap:4px;flex:none}.rk-b .pvb{min-height:34px;width:34px;padding:0;font-size:11px}
+.rk-h{flex:0 0 30px;align-self:stretch;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;cursor:grab;touch-action:none;border-radius:8px}
+.rk-h i{display:block;width:16px;height:2px;border-radius:2px;background:currentColor;opacity:.55}
+.rk-i.drag{z-index:2;background:color-mix(in srgb,var(--c) 30%,rgb(30 30 30));box-shadow:0 10px 24px rgb(0 0 0 / .45);cursor:grabbing}
+@media (prefers-reduced-motion:no-preference){.rk-l.drag .rk-i:not(.drag){transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+  .rk-i.new{animation:rkIn .45s cubic-bezier(.2,.9,.3,1.1) both}@keyframes rkIn{from{background:color-mix(in srgb,var(--c) 45%,transparent)}}}
 /* 2026.11.29-p: Listening calendar */
 .lc{flex:1 1 420px;gap:12px;padding:20px 22px;min-width:0}
 .lc-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lc-h h3{flex:1;font-size:20px}
@@ -5468,6 +5484,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.03-h', note:'History › Shelves: Your rankings. Pick an artist (or a year) and put their albums in your own order by dragging a row or with the arrows. It starts in score order, and an album you moved shows how far it sits from where its score puts it.'},
   {v:'2026.12.03-g', note:'History and This week open a little quicker the first time: dates are written with formatters the app keeps (it made a new one for every date), and the first one is made in a quiet moment after start.'},
   {v:'2026.12.03-f', note:'History › Shelves opens a little quicker: the song shelf\'s list of your top songs is made ahead in a quiet moment, and a newly read cover color no longer means going through every song again.'},
   {v:'2026.12.03-e', note:'You can crop your profile photo now: after picking one, drag it inside the circle and zoom (slider, pinch or scroll wheel), then Save photo. Asked for by JJ.'},
@@ -9949,8 +9966,50 @@ function hShelves(every){const by=shBy(every);if(!by.size)return '';SHEV=every;
   return `<div class="pvdg pvcard otd shf pvrise" style="--d:2"><div class="otd-h"><h3 class="pvh3">Your shelves</h3><span class="pvmono pvmut">${L.length?L.length+' shel'+(L.length===1?'f':'ves'):'make your own'}</span></div>
     ${L.length?L.map(one).join(''):'<p class="pvsm isl-sub">Name a shelf (Road trip, Sunday morning, Starter pack…), then fill it and put it in your order.</p>'}
     <form class="shf-new" data-form="shfnew"><input id="shf-name" type="text" maxlength="40" autocomplete="off" placeholder="Name a new shelf" aria-label="Name a new shelf"><button type="submit" class="pvb w">Make shelf</button></form></div>`}
+/* 2026.12.03-h: YOUR RANKINGS (F24). On History › Shelves: pick an artist (or a year) and put their rated albums in your own order,
+   by dragging a row's handle or with ▲ ▼. It starts in score order; a moved album shows how far it sits from its score's place.
+   Saved per artist/year in S.rank {key: [ids]}; an album rated later slots in at its score. A change redraws just this card. */
+const rkScore=L=>L.slice().sort((x,y)=>y.r-x.r||String(x.g.year).localeCompare(String(y.g.year))||x.title.localeCompare(y.title));
+function rkKeys(every){const A=new Map(),Y=new Map();for(const e of every){if(e.sg)continue;A.set(e.a.id,(A.get(e.a.id)||0)+1);const y=/^\d{4}/.exec(String(e.g.year||''));if(y)Y.set(y[0],(Y.get(y[0])||0)+1)}
+  const as=[...A].filter(x=>x[1]>=2).map(([id,n])=>{const a=S.music.find(m=>m.id===id);return a&&{k:'a:'+id,n:a.name,c:n}}).filter(Boolean).sort((x,y)=>x.n.localeCompare(y.n));
+  const ys=[...Y].filter(x=>x[1]>=2).sort((x,y)=>y[0].localeCompare(x[0])).map(([y,n])=>({k:'y:'+y,n:y,c:n}));return {as,ys}}
+function rkList(every,k){const of=k.startsWith('a:')?e=>e.a.id===k.slice(2):e=>String(e.g.year||'').slice(0,4)===k.slice(2);
+  const sc=rkScore(every.filter(e=>!e.sg&&of(e))),by=new Map(sc.map(e=>[String(e.id),e])),saved=(S.rank&&Array.isArray(S.rank[k])?S.rank[k]:[]).map(String).filter(id=>by.has(id));
+  if(!saved.length)return {L:sc,sc,own:false};const L=saved.map(id=>by.get(id)),on=new Set(saved);
+  for(const e of sc){if(on.has(String(e.id)))continue;const j=L.findIndex(x=>x.r<e.r);if(j<0)L.push(e);else L.splice(j,0,e)}
+  return {L,sc,own:true}}
+function hRank(every){if(!every.some(e=>!e.sg))return '';SHEV=every;const {as,ys}=rkKeys(every);if(!as.length&&!ys.length)return '';
+  const all=[...as,...ys];let k=UI.rkK&&all.some(x=>x.k===UI.rkK)?UI.rkK:null;
+  if(!k){const cur=UI.sel&&UI.sel.music;k=(cur&&as.find(x=>x.k==='a:'+cur)||as.slice().sort((x,y)=>y.c-x.c)[0]||ys[0]).k}
+  const {L,sc,own}=rkList(every,k),pos=new Map(sc.map((e,i)=>[String(e.id),i])),nm=(all.find(x=>x.k===k)||{}).n||'';
+  const opt=x=>`<option value="${esc(x.k)}"${x.k===k?' selected':''}>${esc(x.n)} (${x.c})</option>`;
+  const rows=L.map((e,i)=>{const c=pvECol(e),d=pos.get(String(e.id))-i,fresh=UI.rkN===String(e.id)&&Date.now()-(UI.rkT||0)<1500;
+    return `<li class="rk-i${fresh?' new':''}" data-k="${i}" data-id="${esc(String(e.id))}" style="--c:${c}"><span class="rk-n pvmono" aria-hidden="true">${i+1}</span>
+      <button type="button" class="rk-o" data-act="hgo" data-a="${esc(e.a.id)}" data-g="${esc(e.g.id)}" data-dx="${e.dx?1:''}" aria-label="${i+1}. ${esc(e.title)}${k.startsWith('y:')?' by '+esc(e.a.name):''}, rated ${fmt(e.r)}. Open it">${pvPack(46,e.art,c,e.title,null,false)}<span class="rk-t"><b>${esc(e.title)}</b><span class="pvsm">${k.startsWith('y:')?esc(e.a.name)+' · ':''}${esc(String(e.g.year||''))} · ${fmt(e.r)}</span></span></button>
+      ${own&&d?`<span class="rk-d pvmono ${d>0?'up':'dn'}" title="${Math.abs(d)} place${Math.abs(d)===1?'':'s'} ${d>0?'above':'below'} its score">${d>0?'↑':'↓'}${Math.abs(d)}</span>`:''}
+      <span class="rk-b"><button type="button" class="pvb pvg ic" data-act="rkmv" data-k="${i}" data-d="-1" aria-label="Move ${esc(e.title)} up"${i===0?' disabled':''}>▲</button><button type="button" class="pvb pvg ic" data-act="rkmv" data-k="${i}" data-d="1" aria-label="Move ${esc(e.title)} down"${i===L.length-1?' disabled':''}>▼</button></span>
+      <span class="rk-h" aria-hidden="true" title="Drag to move"><i></i><i></i><i></i></span></li>`}).join('');
+  return `<div class="pvdg pvcard rk pvrise" style="--d:2"><div class="otd-h"><h3 class="pvh3">Your rankings</h3><span class="pvmono pvmut">${own?'your order':'by score'}</span></div>
+    <div class="rk-top"><label class="pvb pvg hsel rk-pk"><span class="pvsr">Rank an artist or a year</span><select class="rk-pick" aria-label="Rank an artist or a year">${as.length?`<optgroup label="Artists">${as.map(opt).join('')}</optgroup>`:''}${ys.length?`<optgroup label="Years">${ys.map(opt).join('')}</optgroup>`:''}</select></label>
+      ${own?`<button type="button" class="pvb pvg rk-r" data-act="rkreset">Back to score order</button>`:''}</div>
+    <p class="pvsm isl-sub">${own?`Your order of ${esc(nm)}. Arrows show how far an album sits from where its score puts it.`:`${esc(nm)}, best score first. Drag a row (or use ▲ ▼) to put them in your own order.`}</p>
+    <ol class="rk-l" data-key="${esc(k)}">${rows}</ol></div>`}
+function rkSet(k,ids,moved){S.rank={...(S.rank&&typeof S.rank==='object'?S.rank:{}),[k]:ids.map(String)};UI.rkN=moved!=null?String(moved):null;UI.rkT=Date.now();touch()}
+function rkMove(from,to){const ol=document.querySelector('.pvhist .rk-l');if(!ol||!SHEV)return;const k=ol.dataset.key,{L}=rkList(SHEV,k);
+  if(from<0||from>=L.length||to<0||to>=L.length||from===to)return;const ids=L.map(e=>String(e.id)),[m]=ids.splice(from,1);ids.splice(to,0,m);rkSet(k,ids,m);if(!shPatch())render()}
+/* dragging a row by its handle: rows' places are read once at the press, the row follows the finger by transform, the rows it passes
+   step aside by transform; the order is set (and the card redrawn) on release */
+document.addEventListener('pointerdown',ev=>{const h=ev.target.closest&&ev.target.closest('.rk-h');if(!h)return;const li=h.closest('.rk-i'),ol=li&&li.parentElement;if(!ol)return;
+  ev.preventDefault();const rows=[...ol.children],from=rows.indexOf(li),R=rows.map(r=>r.getBoundingClientRect()),y0=ev.clientY;let to=from;
+  li.classList.add('drag');ol.classList.add('drag');try{h.setPointerCapture(ev.pointerId)}catch(e){}
+  const mv=e=>{const dy=e.clientY-y0,mid=R[from].top+R[from].height/2+dy;li.style.transform=`translateY(${dy}px)`;
+    let t=from;for(let i=0;i<R.length;i++){if(i<from&&mid<R[i].top+R[i].height/2){t=i;break}if(i>from&&mid>R[i].top+R[i].height/2)t=i}
+    if(t!==to){to=t;const sh=R[from].height+(R[1]?R[1].top-R[0].bottom:0);rows.forEach((r,i)=>{if(r===li)return;r.style.transform=from<to&&i>from&&i<=to?`translateY(${-sh}px)`:from>to&&i>=to&&i<from?`translateY(${sh}px)`:''})}};
+  const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);
+    rows.forEach(r=>{r.style.transform=''});li.classList.remove('drag');ol.classList.remove('drag');if(to!==from)rkMove(from,to)};
+  h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)});
 function shPatch(){const ev=SHEV;if(!ev||UI.alb)return false;let ok=false;const f=document.activeElement,fa=f&&f.dataset?f.dataset.act:'',fk=f&&f.dataset?f.dataset.k:'';
-  for(const [q,fn] of [['.pvhist .pvcard.isl',hIsland],['.pvhist .pvcard.shf',hShelves]]){const c=document.querySelector(q);if(!c)continue;try{c.outerHTML=fn(ev)||'';ok=true}catch(e){}}
+  for(const [q,fn] of [['.pvhist .pvcard.isl',hIsland],['.pvhist .pvcard.shf',hShelves],['.pvhist .pvcard.rk',hRank]]){const c=document.querySelector(q);if(!c)continue;try{c.outerHTML=fn(ev)||'';ok=true}catch(e){}}
   if(ok&&fa){const n=document.querySelector(`.pvhist [data-act="${fa}"]${fk!=null&&fk!==undefined?`[data-k="${fk}"]`:''}`)||document.querySelector(`.pvhist [data-act="${fa}"]`);if(n)n.focus({preventScroll:true})}
   return ok}
 const shTitle=id=>{const e=SHEV&&shBy(SHEV).get(String(id));return e?e.title:''};
@@ -9962,6 +10021,7 @@ function shEdit(sid,f){const L=shOf().map(x=>({...x,ids:(x.ids||[]).slice()})),s
 function shNew(){const i=document.getElementById('shf-name'),n=(i&&i.value||'').trim().slice(0,40);if(!n){if(i)i.focus();return}
   const id='s'+Date.now().toString(36);S.shelves=[...shOf(),{id,n,ids:[]}];UI.shS=null;touch();if(!shPatch())render()}
 document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.classList)return;
+  if(t.classList.contains('rk-pick')){UI.rkK=t.value;UI.rkN=null;if(!shPatch())render();return}
   if(t.classList.contains('isl-pick')){const v=t.value;if(!v)return;islSet(+t.dataset.k,v);if(!shPatch())render()}
   else if(t.classList.contains('shf-pick')){const v=t.value;if(!v)return;const sid=t.dataset.s;shEdit(sid,sh=>{if(!sh.ids.some(x=>String(x)===v))sh.ids.push(v)});UI.shS=null;UI.shT=Date.now();UI.shN=sid+':'+v;if(!shPatch())render()}});
 /* 2026.11.28-k: ON THIS DAY. What you rated on today's date in an earlier year, newest year first; when nothing landed on the
@@ -10040,7 +10100,7 @@ function historyView(){
   return `<section class="pv pvhist${anim?'':' pvnoanim'}" aria-labelledby="hist-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><span class="pvk">${sgs.length?'Albums &amp; singles you rated':'Albums you rated'}</span><h2 id="hist-h" class="pvh">History</h2><p class="pvsub">${esc(line)}</p>
       <div class="pvset-sb">${und?`<button class="pvb pvg" data-act="hsort" data-v="none">+ Add the ${und} missing day${und===1?'':'s'}</button>`:''}<button class="pvb pvg" data-act="hspin">◎ Spin something</button><button class="pvb pvg" data-act="view" data-v="compare">⇆ Compare two albums</button><button class="pvb pvg" data-act="expalbums">↓ Export CSV</button></div></div>
-      ${hSpin()}${pvSeg('hpane',hp,HPANES,'History sections',false).replace('class="pvseg','class="pvseg hpseg')}<div class="hpc" data-p="${hp}">${hp==='year'?hYear(every)+hCal(every)+hYir(every)+hGoalYr(every)+hMir(every):hp==='shelves'?hIsland(every)+hShelves(every)+hTens(every)+hSongs()+hHeavy(every):hp==='crates'?hTags(every)+hDig(every):hp==='insights'?(hInsights(every)||'<p class="hpe">Rate a few more albums and your scores get looked at here.</p>'):hOnDay(every)+hFriends()}</div></div>
+      ${hSpin()}${pvSeg('hpane',hp,HPANES,'History sections',false).replace('class="pvseg','class="pvseg hpseg')}<div class="hpc" data-p="${hp}">${hp==='year'?hYear(every)+hCal(every)+hYir(every)+hGoalYr(every)+hMir(every):hp==='shelves'?hIsland(every)+hShelves(every)+hRank(every)+hTens(every)+hSongs()+hHeavy(every):hp==='crates'?hTags(every)+hDig(every):hp==='insights'?(hInsights(every)||'<p class="hpe">Rate a few more albums and your scores get looked at here.</p>'):hOnDay(every)+hFriends()}</div></div>
     ${hp!=='log'?'':`<div class="htools pvrise" style="--d:3"><label class="pvin pvg htq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="pvsr">Search rated albums</span><input id="hq" type="search" autocomplete="off" placeholder="Search albums &amp; artists" value="${esc(UI.hq||'')}"></label>
       ${pvSeg('hkind',UI.hk,kinds,'Show',false)}
       <label class="pvb pvg hsel"><span class="pvsr">Sort</span><select id="hsortsel" aria-label="Sort">${[['new','Newest'],['old','Oldest'],['high','Highest'],['none','No day first']].map(([v,t])=>`<option value="${v}"${UI.hs===v?' selected':''}>${t}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></label></div>
@@ -16653,6 +16713,8 @@ document.addEventListener('click',ev=>{
   else if(act==='islmv'){islMove(+b.dataset.d);if(shPatch())return}
   else if(act==='islrm'){if(UI.islS!=null)islSet(UI.islS,null);UI.islS=null;if(shPatch())return}
   else if(act==='shsel'){const s0=b.dataset.s,k=+b.dataset.k,c=UI.shS||[];UI.shS=c[0]===s0&&c[1]===k?null:[s0,k];if(shPatch())return}
+  else if(act==='rkmv'){const k=+b.dataset.k;rkMove(k,k+ +b.dataset.d);return}
+  else if(act==='rkreset'){const ol=document.querySelector('.pvhist .rk-l');if(ol&&S.rank){const o={...S.rank};delete o[ol.dataset.key];S.rank=o;UI.rkN=null;touch()}if(shPatch())return}
   else if(act==='shmv'){const [sid,k]=UI.shS||[],d=+b.dataset.d;shEdit(sid,sh=>{const j=k+d;if(j<0||j>=sh.ids.length)return;[sh.ids[k],sh.ids[j]]=[sh.ids[j],sh.ids[k]];UI.shS=[sid,j]});if(shPatch())return}
   else if(act==='shrm'){const [sid,k]=UI.shS||[];shEdit(sid,sh=>{sh.ids.splice(k,1)});UI.shS=null;if(shPatch())return}
   else if(act==='shren'){const sid=b.dataset.s,cur=shOf().find(x=>x.id===sid);const n=cur&&prompt('Rename shelf',cur.n);if(n&&n.trim()){shEdit(sid,sh=>{sh.n=n.trim().slice(0,40)})}if(shPatch())return}

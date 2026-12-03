@@ -870,6 +870,21 @@ async function flows(browser, base) {
   { const r = await page.evaluate(() => { const d = new Date(2026, 10, 9), O = [{ month: 'short', day: 'numeric', year: 'numeric' }, { weekday: 'long', month: 'long', day: 'numeric' }, { month: 'short' }, { month: 'long', year: 'numeric' }];
       const own = O.map(o => new Intl.DateTimeFormat([], o).format(d)), got = O.map(o => d.toLocaleDateString([], o)); return { own, got, bad: new Date('x').toLocaleDateString([], O[0]), plain: d.toLocaleDateString() }; });
     need('dates read the same through the kept formatters', JSON.stringify(r.own) === JSON.stringify(r.got) && r.bad === 'Invalid Date' && !!r.plain, r); }
+  // Your rankings (History › Shelves): score order first; ▼ moves a record and saves the order, a drag by the handle moves one too,
+  // only the card is redrawn, and Back to score order clears it
+  { const r = await page.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), a = S.music[0], keep = a.groups.map(g => [g.id, S.marks[g.id] ? { ...S.marks[g.id] } : null]), rk0 = S.rank;
+      a.groups.slice(0, 4).forEach((g, i) => { S.marks[g.id] = { ...(S.marks[g.id] || {}), r: [9, 7, 8, 6][i], rd: '2026-02-0' + (i + 1) }; }); delete S.rank; touch();
+      UI.view = 'history'; UI.hp = 'shelves'; UI.rkK = 'a:' + a.id; render(); await w(900);
+      const ids = () => [...document.querySelectorAll('.rk-l .rk-i')].map(x => x.dataset.id), rf = window.renderFull; let full = 0; window.renderFull = function () { full++; return rf.apply(this, arguments); };
+      const o0 = ids(), sc = [a.groups[0].id, a.groups[2].id, a.groups[1].id, a.groups[3].id].every((id, i) => o0[i] === id);
+      document.querySelector('.rk-l .rk-i [data-act="rkmv"][data-d="1"]').click(); await w(300); const o1 = ids(), saved = (S.rank || {})['a:' + a.id] || [];
+      const h = document.querySelectorAll('.rk-l .rk-i .rk-h')[3], R = h.getBoundingClientRect(), x = R.left + R.width / 2, y = R.top + R.height / 2, row = h.closest('.rk-i').getBoundingClientRect().height + 6;
+      const pe = (t, el, yy) => el.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 7, clientX: x, clientY: yy, isPrimary: true }));
+      pe('pointerdown', h, y); for (let k = 1; k <= 6; k++) { pe('pointermove', h, y - row * 3.4 * k / 6); await w(16); } pe('pointerup', h, y - row * 3.4); await w(300); const o2 = ids();
+      const delta = !!document.querySelector('.rk-l .rk-d'); document.querySelector('[data-act="rkreset"]').click(); await w(300); const o3 = ids();
+      window.renderFull = rf; keep.forEach(([id, m]) => { if (m) S.marks[id] = m; else delete S.marks[id]; }); S.rank = rk0; touch(); UI.view = null; render();
+      return { sc, moved: o1[1] === o0[0] && o1[0] === o0[1], saved: saved[1] === o0[0], dragged: o2[0] === o1[3], delta, reset: JSON.stringify(o3) === JSON.stringify(o0), full }; });
+    need('Your rankings: score order, ▼ and drag reorder and save, only the card redraws, reset', r.sc && r.moved && r.saved && r.dragged && r.delta && r.reset && r.full === 0, r); }
   // a brand-new log (no artists yet, as a friend's first visit): painting the library records has nothing to do and throws nothing
   { const r = await page.evaluate(() => { try { const j = { L: [], i: 0 }; const was = TD.job; TD.job = j; tdStep(j); TD.job = was; return { ok: true }; } catch (e) { return { ok: false, e: String(e) }; } });
     need('an empty library paints no records and throws nothing', r.ok, r); }
