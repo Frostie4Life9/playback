@@ -459,6 +459,8 @@ async function flows(browser, base) {
   // Mark all heard on another album
   { const w4 = await where('a0g4'); if (await open('a0g4')) { await click('.group.sleeve.gf [data-act="grpall"]');
     need('Mark all heard checks every song', await page.evaluate(() => S.music[0].groups[4].items.every(i => (S.marks[i.id] || {}).done)));
+    { const l = await page.evaluate(() => { const b = document.querySelector('.group.sleeve.gf [data-act="grpall"]'), r = b && b.getBoundingClientRect(), sh = b && b.closest('.group.sleeve.gf').getBoundingClientRect(); return b ? { t: b.textContent.trim(), w: Math.round(r.width), inside: r.right <= Math.min(innerWidth, sh.right) && b.scrollWidth <= b.clientWidth + 1 } : null; });
+      need('the all-heard button says what it does, and fits', !!l && l.t === 'Uncheck all' && l.inside, l); }
     still('nothing moves behind after Mark all heard', await watchClose(w4), w4); } }
   // things that finish in the background (song lengths from Apple, photos, sync) only patch an open album, never redraw the page under it
   if (await open('a0g5')) { const r = await page.evaluate(async () => { const g = S.music[0].groups[5], rf = window.renderFull; let full = 0; window.renderFull = function () { full++; return rf.apply(this, arguments); };

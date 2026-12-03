@@ -2133,6 +2133,9 @@ html{touch-action:manipulation}
 .sl-ic{width:52px;min-height:52px;align-self:center;flex:0 0 auto;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);display:grid;place-items:center}
 .sl-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .sl-ic[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+/* 2026.12.03-d: the all-heard button says what it does (an icon alone read as a mystery) */
+.sl-ic.lbl{width:auto;border-radius:26px;padding:0 14px 0 11px;display:flex;align-items:center;gap:6px;font:600 13px/1.1 var(--body);white-space:nowrap}
+.sl-ic.lbl svg{flex:0 0 auto}
 .sl-note{margin:0;padding:0 20px;font-size:13px;color:var(--muted)}
 .sl-note .diff.up{color:var(--done)}.sl-note .diff.down{color:var(--warn)}
 .tlist{display:flex;flex-direction:column;padding:6px 18px 0}
@@ -3515,6 +3518,7 @@ html.lite .hx .hxfp{-webkit-backdrop-filter:none;backdrop-filter:none;background
   .gf.jk2 .gfra .sl-ic{flex:0 0 30px;width:30px;height:30px!important;min-height:0;min-width:0;padding:0;border-radius:50%;background:none;color:var(--ink,#1b1511);box-shadow:none;border:1px solid color-mix(in srgb,var(--ink,#1b1511) 35%,transparent)}
   .gf.jk2 .gfra .sl-ic svg{width:15px;height:15px}
   .gf.jk2 .gfra .sl-ic[aria-pressed="true"]{background:color-mix(in srgb,var(--ink,#1b1511) 12%,transparent)}
+  .gf.jk2 .gfra .sl-ic.lbl{flex:0 0 auto;width:auto;border-radius:15px;padding:0 10px 0 8px;gap:5px;font:600 11px/1 var(--body);color:var(--ink,#1b1511)}
   @media (prefers-reduced-motion:no-preference){.gfph-stk{transition:opacity .15s}.gfph-stk.pop b{animation:stkPop .5s cubic-bezier(.2,.8,.2,1) both}@keyframes stkPop{from{opacity:0;translate:0 6px}}}
   .gf.jk2 .gf-rs .sl-rate.gfr{display:none}
   .gf.jk2 .gf-rs .gfra{justify-content:flex-end;min-height:0}
@@ -5442,6 +5446,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
   im.dataset.rt=n+1;const u=im.currentSrc||im.src;
   setTimeout(()=>{if(im.isConnected){im.removeAttribute('src');im.src=u}},900*(n+1))};
 const CHANGELOG=[
+  {v:'2026.12.03-d', note:'The album\'s all-heard button now says what it does: All heard, or Uncheck all once every song is checked, instead of a double-tick on its own.'},
   {v:'2026.12.03-c', note:'Spotify set-up says plainly that Connect Spotify is the last step: the steps now end with it, a green note waits after you save the Client ID, and the Settings tile reads Tap Connect to finish.'},
   {v:'2026.12.03-b', note:'Suggest a change: selecting text and letting go outside the box no longer closes it, and the box is empty again after a suggestion is saved.'},
   {v:'2026.12.03-a', note:'Fixed a crash on a brand-new log: a friend\'s first visit with nothing added yet (after connecting Spotify) threw an error while drawing the library.'},
@@ -15311,7 +15316,7 @@ function albumBar(g,a,full,n,gfm){
   if(gfm)return gfRateBar(g,a,full,n,{dx,its,rid,rn,r,avg,d,what});
   return `<div class="sl-acts">
     ${can?`<button class="sl-rate ${r?'set':''}${lsCar(g,rid)?' carry':''}${UI.rLand===rid?' landing':''}" data-act="ropen" data-id="${rid}" aria-expanded="${UI.rOpen===rid}"><span class="t">${r?'Your '+what:'Rate the '+what}</span>${r?`<b class="v">${fmt(r)}</b>`:''}<span class="avg">${rn?`<b>${f1(avg)}</b>song avg`:'<b>\u2013</b>song avg'}</span></button>`:'<span class="sl-sp"></span>'}
-    ${n?`<button class="sl-ic" data-act="grpall" data-a="${a.id}" data-g="${g.id}" aria-label="${full?'Clear all checkmarks':'Mark all heard'}" title="${full?'Clear all':'Mark all heard'}" aria-pressed="${full}">${ICO.all}</button>`:''}
+    ${n?`<button class="sl-ic lbl" data-act="grpall" data-a="${a.id}" data-g="${g.id}" aria-label="${full?'Uncheck every song (mark none heard)':'Mark every song heard'}" title="${full?'Uncheck every song':'Mark every song heard'}" aria-pressed="${full}">${ICO.all}<span aria-hidden="true">${full?'Uncheck all':'All heard'}</span></button>`:''}
   </div>
   ${can&&(d!==null||rn)?`<p class="sl-note">${rn?rn+' of '+its.length+' songs rated':''}${d===null?'':` \u00b7 <span class="diff ${Math.abs(d)<.05?'even':d>0?'up':'down'}">${Math.abs(d)<.05?'same as the songs':(d>0?'+':'\u2212')+f1(Math.abs(d))+' vs the songs'}</span>`} \u00b7 <a class="link" href="${esc(rymSearchUrl(a,g))}" target="_blank" rel="noopener">Find on RYM</a></p>`:can?`<p class="sl-note"><a class="link" href="${esc(rymSearchUrl(a,g))}" target="_blank" rel="noopener">Find on RYM</a></p>`:''}
   ${can&&r?reviewHtml(rid):''}
@@ -15717,7 +15722,7 @@ function gfRateBar(g,a,full,n,v){const {dx,its,rid,rn,r,avg,d,what}=v,f1=x=>x.to
       <span class="t"><b>${r?'Your '+what:'Rate the '+what}</b><small>${r?'Album rating':'Tap to rate it'}</small></span>
       <span class="gfr-rec" aria-hidden="true"><i></i><b class="v">${r?fmt(r):'+'}</b></span>
     </button>
-    ${n?`<button class="sl-ic" data-act="grpall" data-a="${a.id}" data-g="${g.id}" aria-label="${full?'Clear all checkmarks':'Mark all heard'}" title="${full?'Clear all':'Mark all heard'}" aria-pressed="${full}">${ICO.all}</button>`:''}
+    ${n?`<button class="sl-ic lbl" data-act="grpall" data-a="${a.id}" data-g="${g.id}" aria-label="${full?'Uncheck every song (mark none heard)':'Mark every song heard'}" title="${full?'Uncheck every song':'Mark every song heard'}" aria-pressed="${full}">${ICO.all}<span aria-hidden="true">${full?'Uncheck all':'All heard'}</span></button>`:''}
   </div>
   ${/* 2026.11.21-m: the song average moved out of the album pill (where it read like the album's own score) to its own line
        heading the song list, with how many are rated and how the album compares */''}
