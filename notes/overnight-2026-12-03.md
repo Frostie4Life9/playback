@@ -26,7 +26,8 @@ Live at the start: **2026.12.01-zk** (da7d7fd). Builds tonight: `2026.12.03-a`, 
 - [x] already in the app (no build): F26. Interludes off: the rating card's "Leave out of avg" (romit, since 11.20-p) does exactly this.
 - [x] build 2026.12.03-j: F27. Skip list: album/single song rows rated ≤ 4 get `.skip` (title at half strength) and a small SKIP mark; patched like any row. Full Chrome bench: all budgets met (rate:card 45.6, close 143 block); flows 152/152.
 - [x] build 2026.12.03-k: F28. Song notes: a song's rating card has a one-line note (80 letters, m.nt), saved on Enter or on leaving the box, printed in italics under the title; patched. Full Chrome bench: album close 175 ms block on the first full run and 155 on an album re-run (over 150), then 124 / 93 / 106 on three more; the live -j measured 113 in between. Noise tonight, but watch the close on the phone. Flows 153/153.
-- [ ] F29–F52 (see overnight-2026-12-01.md, section F), in order.
+- [x] build 2026.12.03-l: F29. Songs of the year: History › Year card after Year in records (same year): #1 song as a 7-inch (the Song of the day record) + 2–10 listed; songs from records rated that year, one per artist+title, ties to the better album. Flow check. Flows 155/155.
+- [ ] F30–F52 (see overnight-2026-12-01.md, section F), in order.
 - Parked there and still parked: item 4 (artist switch first layout), item 6 (album open first layout), item 10 (layer sampler), desktop close drift (waiting on Skyler).
 
 ## Run log

@@ -910,6 +910,13 @@ async function flows(browser, base) {
       window.renderFull = rf; keep.forEach(([id, m]) => { if (m) S.marks[id] = m; else delete S.marks[id]; }); S.rank = rk0; touch(); UI.view = null; render();
       return { sc, moved: o1[1] === o0[0] && o1[0] === o0[1], saved: saved[1] === o0[0], dragged: o2[0] === o1[3], delta, reset: JSON.stringify(o3) === JSON.stringify(o0), full }; });
     need('Your rankings: score order, ▼ and drag reorder and save, only the card redraws, reset', r.sc && r.moved && r.saved && r.dragged && r.delta && r.reset && r.full === 0, r); }
+  // Songs of the year (2026.12.03-l): History › Year shows the year's best song as a 7-inch and the next ones listed, best first
+  { const r = await page.evaluate(async () => { const g = S.music[0].groups[1], keep = [g.id, ...g.items.map(i => i.id)].map(id => [id, S.marks[id] ? { ...S.marks[id] } : null]), y = new Date().getFullYear();
+      S.marks[g.id] = { ...(S.marks[g.id] || {}), r: 8, rd: y + '-01-15' }; g.items.slice(0, 5).forEach((i, k) => { S.marks[i.id] = { ...(S.marks[i.id] || {}), r: [7, 9.5, 6, 8, 5][k], done: true }; }); touch();
+      UI.view = 'history'; UI.hp = 'year'; UI.hYr = y; render(); await new Promise(r => setTimeout(r, 900)); const c = document.querySelector('.soty');
+      const out = c ? { card: true, top: (c.querySelector('.soty-1t b') || {}).textContent, n: c.querySelectorAll('.soty-l li').length, sc: [...c.querySelectorAll('.soty-l .soty-r>.pvmono:not(.soty-n)')].map(x => parseFloat(x.textContent)) } : { card: false };
+      keep.forEach(([id, m]) => { if (m) S.marks[id] = m; else delete S.marks[id]; }); touch(); UI.view = null; render(); return { ...out, want: songShow(g.items[1]).t || g.items[1].title, want2: songShow(g.items[3]).t || g.items[3].title }; });
+    need('Songs of the year: the best song on the 7-inch, the rest listed best first', r.card && r.top === r.want && r.n >= 4 && r.sc.every((v, i) => !i || v <= r.sc[i - 1]) && r.sc[0] <= 9.5, r); }
   // a brand-new log (no artists yet, as a friend's first visit): painting the library records has nothing to do and throws nothing
   { const r = await page.evaluate(() => { try { const j = { L: [], i: 0 }; const was = TD.job; TD.job = j; tdStep(j); TD.job = was; return { ok: true }; } catch (e) { return { ok: false, e: String(e) }; } });
     need('an empty library paints no records and throws nothing', r.ok, r); }

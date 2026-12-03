@@ -4324,6 +4324,14 @@ button.tgc{cursor:pointer;opacity:.45;border-style:dashed}button.tgc.on{opacity:
   .isl-i .pvpack{transition:transform .3s cubic-bezier(.2,.8,.2,1)}
   .isl-i.new .pvpack{animation:islIn .6s cubic-bezier(.2,.9,.25,1.15) both}
   @keyframes islIn{from{transform:translateY(-40px) rotate(-6deg);opacity:0}}}
+/* 2026.12.03-l: Songs of the year */
+.soty{gap:12px}
+.soty-1{display:flex;align-items:center;gap:16px;border:0;background:none;padding:4px 0;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.soty-7{transform:scale(1.35);transform-origin:left center;margin-right:34px}
+.soty-1t{display:flex;flex-direction:column;gap:2px;min-width:0}.soty-1t b{font:700 20px/1.15 var(--display);overflow-wrap:anywhere}
+.soty-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.soty-r{width:100%;display:flex;align-items:center;gap:10px;padding:8px 0;border:0;border-top:1px solid rgb(255 255 255 / .1);background:none;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.soty-n{flex:0 0 22px;opacity:.6}.soty-t{flex:1;min-width:0;display:flex;flex-direction:column}.soty-t b,.soty-t .pvsm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 2026.12.03-h: Your rankings */
 .rk{gap:12px}
 .rk-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.rk-pk{min-height:44px;flex:1 1 200px}.rk-pk select{font-size:16px}.rk-r{min-height:44px;font-size:13px}
@@ -5497,6 +5505,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.03-l', note:'History › Year: Songs of the year. The song you rated highest from that year\'s records is pressed as a 7-inch, with the next nine listed under it. It follows the year picked in Year in records.'},
   {v:'2026.12.03-k', note:'Song notes: a song\'s rating card has a line for a short note (the bridge at 2:10, skip the intro…), printed in small italics under the song\'s title on the album.'},
   {v:'2026.12.03-j', note:'Skip list: songs you rated 4 or lower are printed faded on the album, with a small Skip mark.'},
   {v:'2026.12.03-i', note:'Albums of six songs or more are split into Side A and Side B like a record, each side with its own song average. The break starts in the middle; the arrows on the Side B label move it a song at a time.'},
@@ -9834,6 +9843,22 @@ function hYir(every){
       <div class="yr-r"><div><span class="pvlab">Top albums</span>${alb}</div>
         ${ts.length?`<div><span class="pvlab">Top songs</span><ol class="yr-s">${sng}</ol></div>`:''}
         ${ta?`<div class="yr-t"><span class="pvlab">Artist of the year</span><b>${esc(ta.a.name)}</b><span class="pvsm">${ta.n} album${ta.n===1?'':'s'} rated · ${(ta.t/ta.n).toFixed(1)} average</span></div>`:''}</div></div></div>`}
+/* 2026.12.03-l: SONGS OF THE YEAR (F29). Year in records for songs: of the albums and singles you rated in the year picked above
+   (Year in records' year), the song you rated highest is pressed as a 7-inch with its cover, and the next nine are listed under it.
+   Ties go to the better album. Tap one to open its record. */
+function hSoty(every){const dated=every.filter(e=>e.d&&hYmd(e.d));if(!dated.length)return '';
+  const yrs=[...new Set(dated.map(e=>+e.d.slice(0,4)))].sort((x,y)=>y-x),Y=yrs.includes(UI.hYr)?UI.hYr:yrs[0];
+  const seen=new Set(),L=[];for(const e of dated){if(+e.d.slice(0,4)!==Y)continue;const its=e.dx?(e.g.items||[]):stdItems(e.g);
+    for(const i of its){const r=avgR(i.id);if(!r)continue;const k=nrm(e.a.name)+'|'+nrm(songShow(i).t||i.title);if(seen.has(k))continue;seen.add(k);L.push({e,i,r})}}
+  if(L.length<3)return '';L.sort((x,y)=>y.r-x.r||y.e.r-x.e.r||(songShow(x.i).t||'').localeCompare(songShow(y.i).t||''));
+  const T=L.slice(0,10),t=T[0],c=pvECol(t.e),art=t.e.art,nm=x=>songShow(x.i).t||x.i.title;
+  const go=x=>`data-act="hgo" data-a="${esc(x.e.a.id)}" data-g="${esc(x.e.g.id)}" data-dx="${x.e.dx?1:''}"`;
+  const rest=T.slice(1).map((x,k)=>`<li style="--i:${k}"><button type="button" class="soty-r" ${go(x)} aria-label="${k+2}. ${esc(nm(x))} by ${esc(x.e.a.name)}, ${fmt(x.r)}. Open ${esc(x.e.title)}"><span class="pvmono soty-n" aria-hidden="true">${String(k+2).padStart(2,'0')}</span><span class="soty-t"><b>${esc(nm(x))}</b><span class="pvsm">${esc(x.e.a.name)} · ${esc(x.e.title)}</span></span><span class="pvmono">${esc(fmt(x.r))}</span></button></li>`).join('');
+  return `<div class="pvdg pvcard soty pvrise" style="--d:3"><div class="hy-h"><h3 class="pvh3">Songs of ${Y}</h3><span class="pvmono pvmut">${L.length} songs rated</span></div>
+    <button type="button" class="soty-1" ${go(t)} aria-label="Song of ${Y}: ${esc(nm(t))} by ${esc(t.e.a.name)}, ${fmt(t.r)}. Open ${esc(t.e.title)}">
+      <span class="wk-7 soty-7" style="--c:${c};--ci:${pvInk(c)}" aria-hidden="true"><span class="wk-7r"><i>${fmt(t.r)}</i></span><span class="wk-7s">${art?`<img src="${esc(art)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}</span></span>
+      <span class="soty-1t"><span class="pvlab">Song of the year</span><b>${esc(nm(t))}</b><span class="pvsm">${esc(t.e.a.name)} · ${esc(t.e.title)}</span></span></button>
+    ${rest?`<ol class="soty-l">${rest}</ol>`:''}</div>`}
 /* 2026.12.01-d: MONTH IN RECORDS. Like Year in records, for one month (‹ › walk the months you rated in): the month pressed into a
    record whose grooves are that month's rating spread, its label in the best album's color, the top albums and songs, and
    ↗ Share, which makes a picture of the record and its top three. */
@@ -10117,7 +10142,7 @@ function historyView(){
   return `<section class="pv pvhist${anim?'':' pvnoanim'}" aria-labelledby="hist-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><span class="pvk">${sgs.length?'Albums &amp; singles you rated':'Albums you rated'}</span><h2 id="hist-h" class="pvh">History</h2><p class="pvsub">${esc(line)}</p>
       <div class="pvset-sb">${und?`<button class="pvb pvg" data-act="hsort" data-v="none">+ Add the ${und} missing day${und===1?'':'s'}</button>`:''}<button class="pvb pvg" data-act="hspin">◎ Spin something</button><button class="pvb pvg" data-act="view" data-v="compare">⇆ Compare two albums</button><button class="pvb pvg" data-act="expalbums">↓ Export CSV</button></div></div>
-      ${hSpin()}${pvSeg('hpane',hp,HPANES,'History sections',false).replace('class="pvseg','class="pvseg hpseg')}<div class="hpc" data-p="${hp}">${hp==='year'?hYear(every)+hCal(every)+hYir(every)+hGoalYr(every)+hMir(every):hp==='shelves'?hIsland(every)+hShelves(every)+hRank(every)+hTens(every)+hSongs()+hHeavy(every):hp==='crates'?hTags(every)+hDig(every):hp==='insights'?(hInsights(every)||'<p class="hpe">Rate a few more albums and your scores get looked at here.</p>'):hOnDay(every)+hFriends()}</div></div>
+      ${hSpin()}${pvSeg('hpane',hp,HPANES,'History sections',false).replace('class="pvseg','class="pvseg hpseg')}<div class="hpc" data-p="${hp}">${hp==='year'?hYear(every)+hCal(every)+hYir(every)+hSoty(every)+hGoalYr(every)+hMir(every):hp==='shelves'?hIsland(every)+hShelves(every)+hRank(every)+hTens(every)+hSongs()+hHeavy(every):hp==='crates'?hTags(every)+hDig(every):hp==='insights'?(hInsights(every)||'<p class="hpe">Rate a few more albums and your scores get looked at here.</p>'):hOnDay(every)+hFriends()}</div></div>
     ${hp!=='log'?'':`<div class="htools pvrise" style="--d:3"><label class="pvin pvg htq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="pvsr">Search rated albums</span><input id="hq" type="search" autocomplete="off" placeholder="Search albums &amp; artists" value="${esc(UI.hq||'')}"></label>
       ${pvSeg('hkind',UI.hk,kinds,'Show',false)}
       <label class="pvb pvg hsel"><span class="pvsr">Sort</span><select id="hsortsel" aria-label="Sort">${[['new','Newest'],['old','Oldest'],['high','Highest'],['none','No day first']].map(([v,t])=>`<option value="${v}"${UI.hs===v?' selected':''}>${t}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></label></div>
