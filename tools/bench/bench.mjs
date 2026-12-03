@@ -506,15 +506,6 @@ async function flows(browser, base) {
     await page.unroute(SH + '/**'); await page.evaluate(() => { saveSync(); render(); }); await page.waitForTimeout(400);
     const want = { fail: 'error', slow: 'error', newer: 'ok', choice: 'conflict' };
     need('sync failing, slow, newer or needing a choice under an open album: no page redraw', Object.entries(res).every(([m, r]) => r && r.full === 0 && r.open && r.st === want[m]), res); }
-  // Side A / Side B (2026.12.03-i): a 14-song album shows two side labels with averages, side B starts at song 8, and ↓ moves the
-  // break one song later by patching the open album (no page redraw)
-  if (await open('a0g2')) { const r = await page.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), el = () => document.querySelector('.group.sleeve.gf');
-      const bAt = () => { const kids = [...el().querySelectorAll('.gf-rs .tlist > *')], bi = kids.findIndex(x => x.classList.contains('sl-side') && x.classList.contains('b')); return kids.slice(0, bi).filter(x => x.classList.contains('track')).length; };
-      const n = el().querySelectorAll('.gf-rs .sl-side').length, b0 = bAt(), rf = window.renderFull; let full = 0; window.renderFull = function () { full++; return rf.apply(this, arguments); };
-      el().querySelector('.gf-rs [data-act="sidemv"][data-d="1"]').click(); await w(500); const b1 = bAt(); el().querySelector('.gf-rs [data-act="sidemv"][data-d="-1"]').click(); await w(500);
-      window.renderFull = rf; const gid = S.music[0].groups[2].id, saved = S.sides && S.sides[gid]; return { n, b0, b1, back: bAt(), saved, full, open: !!el() }; });
-    need('Side A / Side B: two labels, B at the middle, ↓ moves it (patched, no page redraw)', r.n === 2 && r.b0 === 7 && r.b1 === 8 && r.back === 7 && r.full === 0 && r.open, r);
-    await close(); }
   // the skip list (2026.12.03-j): a song rated 4 or lower is faded with a Skip mark, patched in the open album
   if (await open('a0g3')) { const r = await page.evaluate(async () => { const g = S.music[0].groups[3], i = g.items[1], was = S.marks[i.id] ? { ...S.marks[i.id] } : null, rf = window.renderFull; let full = 0;
       window.renderFull = function () { full++; return rf.apply(this, arguments); }; S.marks[i.id] = { ...(S.marks[i.id] || {}), r: 3, done: true }; UI.gfQ = true; touch(); render(); await new Promise(r => setTimeout(r, 400));

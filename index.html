@@ -2142,13 +2142,6 @@ html{touch-action:manipulation}
 .sl-note{margin:0;padding:0 20px;font-size:13px;color:var(--muted)}
 .sl-note .diff.up{color:var(--done)}.sl-note .diff.down{color:var(--warn)}
 .tlist{display:flex;flex-direction:column;padding:6px 18px 0}
-/* 2026.12.03-i: Side A / Side B labels in an album's song list, printed like a label run on the inner sleeve */
-.sl-side{display:flex;align-items:center;gap:8px;padding:10px 2px 4px;font:700 10.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:inherit}
-.sl-side.b{margin-top:6px}
-.sl-side>i{flex:1;height:1px;background:currentColor;opacity:.25}
-.sl-sdk{opacity:.7}.sl-sda{font-size:12px;letter-spacing:.02em;opacity:.85}
-.sl-sdm{display:flex;gap:4px}.sl-sdm button{width:26px;height:26px;padding:0;border-radius:50%;border:1px solid color-mix(in srgb,currentColor 30%,transparent);background:none;color:inherit;font:600 12px/1 var(--body);cursor:pointer}
-.sl-sdm button:disabled{opacity:.3;cursor:default}
 /* 2026.12.03-j: the skip list (F27): a song you rated 4 or lower is printed faded, with a small Skip mark, like a track you lift the needle over */
 .track.sl-t.skip .ttl{opacity:.5}
 .rt-nt{margin-top:10px}.rt-nt input{width:100%;box-sizing:border-box;font:500 16px var(--body);color:inherit;background:color-mix(in srgb,currentColor 7%,transparent);border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:10px;padding:8px 12px}
@@ -5508,6 +5501,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.03-o', note:'Took Side A / Side B back out: albums show their songs as one list again, the way the artist made them.'},
   {v:'2026.12.03-n', note:'Closing an album is smoother when the artist\'s big record is being repainted with lots of rated songs: that painting now stops every few milliseconds to let the screen move, instead of in long chunks.'},
   {v:'2026.12.03-m', note:'Pressing numbers: every album you\'ve rated is numbered in the order you first rated it, stamped under the rated date on the open album like a numbered pressing (No. 0147).'},
   {v:'2026.12.03-l', note:'History › Year: Songs of the year. The song you rated highest from that year\'s records is pressed as a 7-inch, with the next nine listed under it. It follows the year picked in Year in records.'},
@@ -16017,16 +16011,9 @@ function gfHtml(a,g){return lsWith(g,()=>{
       rings.push(!seg.length||!seg.every(i=>rating(i.id))?0:seg.some(i=>lsCar(g,i.id))?1:2)}
     const hold=UI.lit&&UI.lit.g===String(g.id)?UI.lit.idx:null;   /* grooves about to light stay dark until the animation lights them */
     const ringHtml=rings.map((st,j)=>{const d=96-j*(52/Math.max(R,1)),held=hold&&hold.includes(j),cls=held?(UI.lit.fi&&UI.lit.fi.includes(j)?'on fade':''):st===2?'on':st===1?'on fade':'';return `<i class="${cls}" style="--d:${d.toFixed(1)}%;--o:${R-1-j}"></i>`}).join('');
-    /* 2026.12.03-i: SIDE A / SIDE B (F25). An album of 6+ songs is split in two like a record: a side label before the first song of
-       each side with that side's song average; the break sits at the middle and moves a song at a time (S.sides {album id: first B song}) */
-    const sdN=!dx&&g.kind!=='Single'&&shown.length>=6?shown.length:0,sdB=sdN?Math.max(1,Math.min(sdN-1,(S.sides&&+S.sides[g.id])||Math.ceil(sdN/2))):0;
-    const sdAvg=L=>{const v=L.map(i=>avgR(i.id)).filter(Boolean);return v.length?(v.reduce((x,y)=>x+y,0)/v.length).toFixed(1):'\u2013'};
-    const sdHtml=b=>{const L=b?shown.slice(sdB):shown.slice(0,sdB),av=sdAvg(L);return `<div class="sl-side${b?' b':''}" role="group" aria-label="Side ${b?'B':'A'}, ${L.length} songs, song average ${av}"><span class="sl-sdk" aria-hidden="true">Side ${b?'B':'A'}</span><i aria-hidden="true"></i><span class="sl-sda" aria-hidden="true">${av}</span>${b?`<span class="sl-sdm"><button type="button" data-act="sidemv" data-g="${esc(g.id)}" data-d="-1" aria-label="Start side B one song earlier"${sdB<=1?' disabled':''}>\u2191</button><button type="button" data-act="sidemv" data-g="${esc(g.id)}" data-d="1" aria-label="Start side B one song later"${sdB>=sdN-1?' disabled':''}>\u2193</button></span>`:''}</div>`};
-    let sdA=false,sdBd=false;
     const trackRows=rows.map(({i,k})=>{const s=songShow(i),r=rating(i.id),dn=isDone(i.id);
-      let sdPre='';if(sdN){if(!sdA&&k<sdB){sdA=true;sdPre+=sdHtml(false)}if(!sdBd&&k>=sdB){sdBd=true;sdPre+=sdHtml(true)}}
       const pc=r?r*10:0,dash=(pc*100.53/100).toFixed(2)+' 100.53';
-      return `${sdPre}<div class="track sl-t${isOmit(i.id)?' omit':''}${r&&r<=4?' skip':''}${lsCar(g,i.id)?' carry':''} ${i.dx?'dx':''} ${dn?'done':''} ${r?'rated':''} ${UI.rOpen===i.id?'ropen':''} ${UI.rAnim===i.id?'opening':''} ${UI.rLand===i.id?'landing':''}" data-act="ropen" data-id="${i.id}" tabindex="0" role="button" aria-expanded="${UI.rOpen===i.id}" aria-label="${esc(s.t)}: ${r?'rated '+fmt(r)+', ':''}${UI.rOpen===i.id?'close rating':'open rating'}"${i.dx&&UI.dxAnim===g.id?` style="animation-delay:${60+Math.min(k,14)*38}ms"`:''}>${r?`<span class="wash" style="width:${pc}%" aria-hidden="true"></span>`:''}${lsSongBar(g,i.id,pc)}<span class="num">${k+1}</span>
+      return `<div class="track sl-t${isOmit(i.id)?' omit':''}${r&&r<=4?' skip':''}${lsCar(g,i.id)?' carry':''} ${i.dx?'dx':''} ${dn?'done':''} ${r?'rated':''} ${UI.rOpen===i.id?'ropen':''} ${UI.rAnim===i.id?'opening':''} ${UI.rLand===i.id?'landing':''}" data-act="ropen" data-id="${i.id}" tabindex="0" role="button" aria-expanded="${UI.rOpen===i.id}" aria-label="${esc(s.t)}: ${r?'rated '+fmt(r)+', ':''}${UI.rOpen===i.id?'close rating':'open rating'}"${i.dx&&UI.dxAnim===g.id?` style="animation-delay:${60+Math.min(k,14)*38}ms"`:''}>${r?`<span class="wash" style="width:${pc}%" aria-hidden="true"></span>`:''}${lsSongBar(g,i.id,pc)}<span class="num">${k+1}</span>
         <span class="ttl">${esc(s.t)}${s.f.length?`<span class="feat">feat. ${esc(s.f.join(', '))}</span>`:''}${isOmit(i.id)?'<span class="omt">Not in song avg</span>':''}${r&&r<=4?'<span class="skt">Skip</span>':''}${sntOf(i.id)?`<span class="snt">\u201c${esc(sntOf(i.id))}\u201d</span>`:''}</span>${lsSongDelta(g,i.id)}${plBadge(i.id)}
         <button class="check" data-act="tog" data-id="${i.id}" aria-pressed="${dn}" aria-label="${r?'Rated '+fmt(r)+'. ':''}${dn?'Heard':'Not heard'}: ${esc(i.title)}"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="rg-t" cx="22" cy="22" r="16"/>${r?`<circle class="rg-v" cx="22" cy="22" r="16" stroke-dasharray="${dash}"/>`:''}</svg>${r?`<span class="rg-n">${fmt(r)}</span>`:dn?'<span class="rg-d"></span>':''}</button></div>
         ${UI.rOpen===i.id?rateMeter(i.id,s.t,simSong(a,i,s.t),{a:a.id,g:g.id}):''}`}).join('');
@@ -16898,9 +16885,6 @@ document.addEventListener('click',ev=>{
   else if(act==='filter'){UI.filter=b.dataset.v;UI.flip=true;UI.hcPop='filter'}
   else if(act==='relkind'){UI.flip=true;const h=document.querySelector('.hero[data-aid]');UI.rel=h?{aid:h.dataset.aid,kind:b.dataset.v}:null}
   else if(act==='epx'){UI.epOpen[id]=!UI.epOpen[id]}
-  else if(act==='sidemv'){const a=S.music.find(x=>x.groups.some(g=>String(g.id)===b.dataset.g)),g=a&&a.groups.find(x=>String(x.id)===b.dataset.g);if(!g)return;
-    const n=stdItems(g).length,cur=(S.sides&&+S.sides[g.id])||Math.ceil(n/2),nx=Math.max(1,Math.min(n-1,cur+ +b.dataset.d));if(nx===cur)return;
-    if(gfPhOpen())UI.gfQ=true;S.sides={...(S.sides||{}),[g.id]:nx};touch()}
   else if(act==='tog'){const wc=lsOwn(id),was=isDone(id)&&!wc;   /* tapping a carried-over song confirms it for this listen */
     if(gfPhOpen()){UI.gfQ=true;UI.jkFx={kind:was?'unheard':'heard',id}}   /* 2026.11.27-r: on the phone jacket only the album is patched, and the little record animates */
     S.marks[id]={...(S.marks[id]||{}),done:!was};if(!was){const g=grpOfItem(id);if(g)slLitAsk(g)}touch()}
