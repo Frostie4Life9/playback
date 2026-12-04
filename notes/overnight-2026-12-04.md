@@ -1,0 +1,15 @@
+# Overnight list — night of Dec 3 → Dec 4, 2026
+
+> Carries on from `overnight-2026-12-03.md`. Live at the start: **2026.12.03-p** (a1ff062). Builds: `2026.12.04-a`, `-b`, …
+
+Skyler (01:28 Denver, Dec 4): "I'm going to sleep, go ahead and build throughout the night. I'll be awake at 9 to see results." The run stopped early on a usage limit (after -a, with -b built but not pushed); Skyler reset usage at 08:42 and the run carried on.
+
+**Suggest box:** nothing new since the Dec 2 batch (D1 `bugs` newest is S2/S3 from Dec 2, all done; KV `suggestions` newest is a Dec 2 Speed watch note on 12.01-y). S7 (JJ's "answering area in the bottom right") still parked for Skyler.
+
+## Builds
+- [x] build 2026.12.04-a: F30. Hype sticker: albums/EPs with a song rated 8+ get a round stamped sticker on the jacket's details side under the rated date ("Featuring", the best song, its score; ties → earlier song). Stamped in the card's ink like the pressing number, not gold (the gold score sticker of 11.27-h was called cheesy). Part of `.sl-meta`, so it is patched like the rest; pops on only when it first appears or changes (HYK). The phone jacket hides `.sl-pack` (no cover inside), so it can't sit on the cover. Flow check. Flows 155/155; album bench all met (re-run: rate:done 52.4 → 45.9 ms).
+- [x] build 2026.12.04-b: F32. Run-out etching on 7-inch singles only: SVG text on the run-out ring ("PB-xxxxx-A △ FIRST RATED 14 NOV 2026"), patched in by the s7 patcher on the first rating. Albums skipped on purpose: their record only peeks out of the sleeve edge, so the run-out is never seen. Flow check. Flows 156/156; single bench all met.
+- [x] build 2026.12.04-c: F33. Inner sleeve card: 2+ song notes → a ruled insert card on the details side listing them in track order; tap a line to open that song's rating. Slides in only when it first appears (ISCK). Flow check. Flows 157/157; album bench all met.
+- [ ] F34 onward (see overnight-2026-12-01.md, section F), in order.
+
+Still parked: S7, item 8 (WebKit bench, cdn.playwright.dev blocked), items 4/6/10, desktop close drift.
