@@ -577,6 +577,15 @@ async function flows(browser, base) {
         return { s3: m('a0g5t2'), s5: m('a0g5t4'), s1: m('a0g5t0') }; });
       need('singles on the album: lead single (before) and a later single are marked in the list, others not', r.s3 === 'Lead single+' && r.s5 === 'Single' && r.s1 === '', r); await close(); }
     await page.evaluate(() => { const A = S.music[0], g = A.groups[5]; A.groups = A.groups.filter(x => !/^sgT/.test(x.id)); if (window.__sg === undefined) delete g.dt; else g.dt = window.__sg; touch(); render(); }); await page.waitForTimeout(400); }
+  // singles folded into an album at import (2026.12.04-i): a single whose only song is on the album is remembered on the album and marked
+  { const r = await page.evaluate(() => { const T = t => ({ title: t, recording: { title: t } });
+      const out = mbClaim([{ rgid: 'xA', title: 'Big LP', kind: 'Studio album', date: '2025-09-26', year: '2025', rep: [T('Trinidad'), T('Taxes'), T('Cobra')], others: [], items: [] },
+        { rgid: 'xS1', title: 'Taxes', kind: 'Single', date: '2025-07-01', year: '2025', rep: [T('Taxes')], others: [], items: [] },
+        { rgid: 'xS2', title: 'Cobra', kind: 'Single', date: '2025-11-01', year: '2025', rep: [T('Cobra')], others: [], items: [] }], false);
+      const al = out.find(x => x.rgid === 'xA'), g = { id: 'xg', kind: 'Studio album', dt: '2025-09-26', title: 'Big LP', items: al.items.map((i, n) => ({ id: 'xi' + n, k: i.k, title: i.title })), sgs: al.sgs };
+      const M = sgMap({ id: 'xa', groups: [g] }, g), lab = n => { const o = M && M.get('xi' + n); return o ? (o.bf ? 'before' : 'after') : ''; };
+      return { kept: out.map(x => x.kind).join(','), sgs: (al.sgs || []).length, t: lab(0), x: lab(1), c: lab(2) }; });
+    need('singles folded into an album at import are remembered and marked (before / after)', r.kept === 'Studio album' && r.sgs === 2 && r.t === '' && r.x === 'before' && r.c === 'after', r); }
   // a long title and a 34-song album: the jacket's title, list and record stay inside the sleeve, nothing scrolls sideways
   { await page.evaluate(() => { const g = S.music[0].groups[1]; g.title = 'The Incredibly Long and Winding Title of an Album That Goes On (Expanded Anniversary Remaster)';
       for (let t = g.items.length; t < 34; t++) g.items.push({ id: g.id + 't' + t, title: 'A very long song title number ' + (t + 1) + ' (feat. Somebody, Somebody Else and the Orchestra)' }); render(); });

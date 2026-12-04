@@ -5547,6 +5547,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.04-i', note:'Single marks now show for singles whose only song is on the album (most of them). Playback folds those into the album, so they were missed before. Tap Check for new releases on an artist once to fill in their singles.'},
   {v:'2026.12.04-h', note:'Albums now mark the songs that came out as singles, right in the song list. A solid Single mark with a dot means it came out before the album (the first one says Lead single); a dashed one was released as a single later.'},
   {v:'2026.12.04-g', note:'Two new ways to sort the Music wall: Color files your artists by the color of their cover (reds through pinks, then the greys), and Decade groups them by the decade of their first release.'},
   {v:'2026.12.04-f', note:'This week: Anniversaries. Albums you\'ve rated that turn 5, 10, 15, 20 (and so on) years old this week show as a shelf, each with its age and the day it turns. Tap one to open it.'},
@@ -7604,6 +7605,9 @@ function mbClaim(entries,versions){
      album's list, flagged, so the page can tuck it into the album's dropdown. */
   const add=(E,key,title,full,f,dx)=>{
     const by=claimed.get(key);
+    /* 2026.12.04-h: a single whose song an album already has isn't kept as its own release, so the album remembers it (sgs),
+       for the Single marks on its song list */
+    if(by&&full&&E.kind==='Single'&&by.kind==='Studio album'&&!(by.sgs||[]).some(x=>x.k===key))(by.sgs=by.sgs||[]).push({k:key,t:E.title,d:dtClean(E.date)||E.year||''});
     if(by){if(!full||by===E||E.kind!=='Studio album'||by.kind!=='Studio album')return;
       key=key+'@'+mbK(nTitle(E.title));if(claimed.has(key))return}
     claimed.set(key,E);E.items.push({k:key,title,...(f?{f}:{}),...(dx?{dx:1}:{})})};
@@ -7622,7 +7626,7 @@ function mbClaim(entries,versions){
   order.forEach(mbDeluxeOrder);
   return order.filter(E=>E.items.length)
     .sort((a,b)=>(MB_KIND_ORDER.indexOf(a.kind)-MB_KIND_ORDER.indexOf(b.kind))||(a.date<b.date?-1:a.date>b.date?1:0))
-    .map(E=>({rgid:E.rgid,title:E.title,year:E.year,kind:E.kind,img:E.img||'',...(dtClean(E.date)?{dt:dtClean(E.date)}:{}),...(E.dxImg?{dxImg:E.dxImg}:{}),...(E.dxTitle?{dxTitle:E.dxTitle}:{}),...(E.w&&E.w.length?{w:E.w}:{}),items:E.items}));
+    .map(E=>({rgid:E.rgid,title:E.title,year:E.year,kind:E.kind,img:E.img||'',...(dtClean(E.date)?{dt:dtClean(E.date)}:{}),...(E.dxImg?{dxImg:E.dxImg}:{}),...(E.dxTitle?{dxTitle:E.dxTitle}:{}),...(E.w&&E.w.length?{w:E.w}:{}),...(E.sgs&&E.sgs.length?{sgs:E.sgs}:{}),items:E.items}));
 }
 
 /* ---- merge into the log: safe to repeat, never drops a mark ---- */
@@ -7657,7 +7661,7 @@ function mbMerge(art,incoming,versions,tidy,sp){
     for(const t of G.items){if(placed.has(t.k))continue;placed.add(t.k);items.push({id:idFor(t.k),title:t.title,k:t.k,...(t.f&&t.f.length?{f:t.f}:{}),...(t.dx?{dx:1}:{})})}
     const ow=(a.groups.find(x=>x.id===sid(a.id,'rg',G.rgid))||{}).w;
     const od=(a.groups.find(x=>x.id===sid(a.id,'rg',G.rgid))||{}).dt,nd=G.dt||dtClean(G.date)||od;
-    if(items.length)groups.push({id:sid(a.id,'rg',G.rgid),src:'mb',mbid:G.rgid,title:G.title,year:G.year,kind:G.kind,...(nd?{dt:nd}:{}),...(G.ed?{ed:G.ed}:{}),...(ow&&ow.length?{w:ow}:G.w&&G.w.length?{w:G.w}:{}),...(G.img?{img:G.img}:{}),...(G.dxImg?{dxImg:G.dxImg}:{}),...(G.dxTitle?{dxTitle:G.dxTitle}:{}),items});
+    if(items.length)groups.push({id:sid(a.id,'rg',G.rgid),src:'mb',mbid:G.rgid,title:G.title,year:G.year,kind:G.kind,...(nd?{dt:nd}:{}),...(G.ed?{ed:G.ed}:{}),...(ow&&ow.length?{w:ow}:G.w&&G.w.length?{w:G.w}:{}),...(G.img?{img:G.img}:{}),...(G.dxImg?{dxImg:G.dxImg}:{}),...(G.dxTitle?{dxTitle:G.dxTitle}:{}),...(G.sgs&&G.sgs.length?{sgs:G.sgs.map(x=>({k:x.k,t:x.t,d:x.d}))}:{}),items});
   }
   /* A song with no exact match, when exactly ONE song on the new tracklists has the same title once a
      subtitle in brackets is ignored, moves onto that song with its checkmark and rating. Never when two
@@ -7779,7 +7783,7 @@ function undoApply(aid){
 }
 setTimeout(undoLoad,0);
 function mbTidy(a){
-  const inc=a.groups.filter(g=>g.src==='mb').map(g=>({rgid:g.mbid,title:g.title,year:g.year,kind:g.kind,img:g.img||'',...(g.dt?{dt:g.dt}:{}),...(g.ed?{ed:g.ed}:{}),...(g.dxImg?{dxImg:g.dxImg}:{}),...(g.dxTitle?{dxTitle:g.dxTitle}:{}),...(g.w&&g.w.length?{w:g.w}:{}),items:g.items.map(i=>({k:mbItemKey(i),title:i.title,...(i.f&&i.f.length?{f:i.f}:{}),...(i.dx?{dx:1}:{})}))}));
+  const inc=a.groups.filter(g=>g.src==='mb').map(g=>({rgid:g.mbid,title:g.title,year:g.year,kind:g.kind,img:g.img||'',...(g.dt?{dt:g.dt}:{}),...(g.ed?{ed:g.ed}:{}),...(g.dxImg?{dxImg:g.dxImg}:{}),...(g.dxTitle?{dxTitle:g.dxTitle}:{}),...(g.w&&g.w.length?{w:g.w}:{}),...(g.sgs?{sgs:g.sgs}:{}),items:g.items.map(i=>({k:mbItemKey(i),title:i.title,...(i.f&&i.f.length?{f:i.f}:{}),...(i.dx?{dx:1}:{})}))}));
   mbMerge({id:a.mbid,name:a.name},inc,a.mbVersions,true);
 }
 function mbReportText(r){
@@ -15616,15 +15620,16 @@ function obiHtml(g){if(!favOf(g.id))return '';const k=String(g.id),nw=UI.obiNew=
 const SGB={k:'',m:null};
 function sgDay(g){const d=String(g&&(g.dt||g.year)||'');return /^\d{4}/.test(d)?d:''}
 function sgMap(a,g){if(!a||!g||g.kind==='Single'||!g.items||!g.items.length)return null;
-  const k=a.id+'|'+g.id+'|'+a.groups.length+'|'+g.items.length+'|'+(g.dt||g.year||'');if(SGB.k===k)return SGB.m;
+  const k=a.id+'|'+g.id+'|'+a.groups.length+'|'+g.items.length+'|'+(g.dt||g.year||'')+'|'+(g.sgs?g.sgs.length:0);if(SGB.k===k)return SGB.m;
   const ad=sgDay(g),keys=new Map();for(const i of g.items){const t=hxSongKey(i);if(t&&!keys.has(t))keys.set(t,i.id)}
-  const hit=new Map();
+  const hit=new Map(),bfOf=sd=>!!(sd&&ad&&(sd.length>=10&&ad.length>=10?sd<ad:sd.slice(0,4)<ad.slice(0,4))),put=(id,o)=>{const p=hit.get(id);if(!p||(o.bf&&!p.bf)||(o.bf===p.bf&&o.d&&(!p.d||o.d<p.d)))hit.set(id,o)};
+  /* singles folded into this album when it was imported (their only song is on it) */
+  if(g.sgs&&g.sgs.length){const byK=new Map(g.items.map(i=>[mbItemKey(i),i.id]));for(const x of g.sgs){const id=byK.get(x.k)||keys.get(hxSongKey({title:x.t}));if(id)put(id,{bf:bfOf(String(x.d||'')),d:String(x.d||''),t:x.t})}}
   for(const s of a.groups){if(s===g||s.kind!=='Single')continue;const sd=sgDay(s);
     for(const t of new Set([s.title,...String(s.title||'').split(/\s+\/\s+|\s*:\s+/)].map(x=>hxSongKey({title:x})).filter(Boolean))){
       const id=keys.get(t);if(!id)continue;
       /* before: an earlier full date, or an earlier year when either side only has a year */
-      const bf=!!(sd&&ad&&(sd.length>=10&&ad.length>=10?sd<ad:sd.slice(0,4)<ad.slice(0,4)));
-      const o=hit.get(id);if(!o||(bf&&!o.bf)||(bf===o.bf&&sd&&(!o.d||sd<o.d)))hit.set(id,{bf,d:sd,t:s.title})}}
+      put(id,{bf:bfOf(sd),d:sd,t:s.title})}}
   let lead=null;for(const [id,o] of hit)if(o.bf&&(!lead||o.d<hit.get(lead).d))lead=id;if(lead)hit.get(lead).lead=1;
   SGB.k=k;SGB.m=hit;return hit}
 function sgBadge(M,i){const o=M&&M.get(i.id);if(!o)return '';

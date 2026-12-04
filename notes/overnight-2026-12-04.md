@@ -22,3 +22,4 @@ Skyler (01:28 Denver, Dec 4): "I'm going to sleep, go ahead and build throughout
 7 builds, 2026.12.04-a → -g, all on main. Flows 157 → 161, every album/single budget met (Chrome only).
 
 Still parked: S7, item 8 (WebKit bench, cdn.playwright.dev blocked), items 4/6/10, desktop close drift.
+- [x] build 2026.12.04-i: single marks were missing on real albums (Skyler, Getting Killed): mbClaim drops a single whose only song an album already has, so most lead singles never exist as releases. Now the album keeps them as `g.sgs` [{k,t,d}] (mbClaim → mbMerge → mbTidy), and sgMap reads them first. Existing artists need one Check for new releases to fill it in. Flow check on mbClaim. Flows 163/163.
