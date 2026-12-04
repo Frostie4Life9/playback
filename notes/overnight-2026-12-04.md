@@ -11,6 +11,7 @@ Skyler (01:28 Denver, Dec 4): "I'm going to sleep, go ahead and build throughout
 - [x] build 2026.12.04-b: F32. Run-out etching on 7-inch singles only: SVG text on the run-out ring ("PB-xxxxx-A △ FIRST RATED 14 NOV 2026"), patched in by the s7 patcher on the first rating. Albums skipped on purpose: their record only peeks out of the sleeve edge, so the run-out is never seen. Flow check. Flows 156/156; single bench all met.
 - [x] build 2026.12.04-c: F33. Inner sleeve card: 2+ song notes → a ruled insert card on the details side listing them in track order; tap a line to open that song's rating. Slides in only when it first appears (ISCK). Flow check. Flows 157/157; album bench all met.
 - [x] build 2026.12.04-d: F34. Obi strip: More › "Favorite: wrap it in an obi strip" sets `S.marks[g].fav`; the shelf sleeve gets a paper obi down the cover's left edge (colored FAVORITE head, cream body with the title), slides on once after you mark it (UI.obiNew). gfClosePatch now patches the obi and the tile's label, so it shows right after closing. Flow check. Flows 158/158; album bench all met.
-- [ ] F35 onward (see overnight-2026-12-01.md, section F), in order.
+- [x] build 2026.12.04-e: F35. Needle drop: This week › Song of the day has "Drop the needle" (2+ songs rated 8+): a random other 8+ song (never today's or the last one), card labelled Needle drop, a small tonearm swings in and lowers while the 7-inch spins 4 turns. Only the card is swapped (ndDrop), no render. Flow check. Flows 159/159. Tonearm look not screenshotted; check it on the phone.
+- [ ] F36 onward (see overnight-2026-12-01.md, section F), in order.
 
 Still parked: S7, item 8 (WebKit bench, cdn.playwright.dev blocked), items 4/6/10, desktop close drift.

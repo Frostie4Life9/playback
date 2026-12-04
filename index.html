@@ -3948,6 +3948,19 @@ button.wk-d{cursor:pointer}
 .wk-7r::after{content:"";position:absolute;inset:47%;border-radius:50%;background:#0d0d0d}
 .wk-7r i{position:relative;z-index:1;font:800 8px var(--mono);font-style:normal;color:var(--ci);transform:translateY(-9px)}
 @keyframes wk7Out{from{transform:translateX(-26px) rotate(-200deg)}}
+/* 2026.12.04-e: needle drop: a tonearm swings in over the 7-inch and lowers as the record spins up (transforms only) */
+.wk-arm{position:absolute;z-index:2;right:-4px;top:-6px;width:3px;height:44px;border-radius:2px;background:linear-gradient(#cfcac2,#8d877e);transform-origin:50% 3px;rotate:62deg;opacity:0;pointer-events:none}
+.wk-arm::before{content:"";position:absolute;left:-3.5px;top:-3px;width:10px;height:10px;border-radius:50%;background:#6f6a63}
+.wk-arm::after{content:"";position:absolute;left:-2px;bottom:-4px;width:7px;height:9px;border-radius:1.5px;background:#2b2724}
+.wk-7.nd .wk-arm{opacity:1;rotate:24deg}
+.wk-7.nd .wk-7r{animation:wk7Spin 1.8s linear .95s 4}
+.wk-ndb{display:block;margin:8px 0 0 auto;font-size:12px}
+@keyframes wk7Spin{to{transform:rotate(360deg)}}
+@keyframes wkArm{0%{rotate:62deg;translate:0 0;opacity:0}20%{opacity:1}65%{rotate:24deg;translate:0 -2px}100%{rotate:24deg;translate:0 0;opacity:1}}
+@media (prefers-reduced-motion:no-preference){.wk-7.nd .wk-arm{animation:wkArm .9s cubic-bezier(.3,.7,.2,1) both}}
+.pvnoanim .wk-7.nd .wk-7r,html.pbstill .wk-7.nd .wk-7r{animation:none}
+@media (prefers-reduced-motion:reduce){.wk-7.nd .wk-7r{animation:none}}
+
 .pvnoanim .wk-7r,html.pbstill .wk-7r{animation:none}
 @media (prefers-reduced-motion:reduce){.wk-7r{animation:none}}
 @media (prefers-reduced-motion:reduce){.wk-r{animation:none}}
@@ -5530,6 +5543,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.04-e', note:'Needle drop: under Song of the day on This week, tap Drop the needle for another of your songs rated 8 or more, picked at random. A little tonearm swings onto the record as it spins up. Tap again for another.'},
   {v:'2026.12.04-d', note:'Favorites wear an obi strip: in an album\'s More menu, tap Favorite and its sleeve on the shelf gets the paper band Japanese pressings wear down the left of the cover, printed with the title. Tap it again to take it off.'},
   {v:'2026.12.04-c', note:'Inner sleeve: once two or more songs on an album have a song note, the album\'s details side gets a printed insert card listing them in track order, like a lyric sheet. Tap a line to open that song.'},
   {v:'2026.12.04-b', note:'Run-out etching on singles: once you\'ve rated a 7-inch, the shiny ring between its grooves and the label is scratched with a matrix number and the day you first rated it, like the hand-etched dead wax on a real pressing.'},
@@ -15154,10 +15168,17 @@ function wkRange(off){const t=new Date(),d=(t.getDay()+6)%7+7*(off||0),m=new Dat
 /* 2026.12.01-c: SONG OF THE DAY. One of your songs rated 8 or more, the same all day and a different one each day (a pick seeded by
    the date), shown on This week as a 7-inch single in its album's color; tap opens the album. Kept per day and change count. */
 const SOTD={k:'',v:null};
+function sotdList(){const L=[],seen=new Set();for(const a of S.music||[])for(const g of a.groups||[])for(const i of stdItems(g)||[]){if(!i||!i.title)continue;const r=avgR(i.id);if(r<8)continue;
+    const nk=nrm(a.name)+'|'+nrm(i.title);if(seen.has(nk))continue;seen.add(nk);L.push({a,g,i,r})}return L}
+/* 2026.12.04-e: NEEDLE DROP (F35). Under Song of the day, "Drop the needle" picks another of your 8+ songs at random: the tonearm
+   swings in and lowers onto the little 7-inch as it spins up. Only that card is swapped, the page isn't redrawn. */
+function soCard(so,soC,nd,n){return `<div class="pvcard wk-c wk-so${nd?'':' pvrise'}" style="--d:3"><span class="pvlab">${nd?'Needle drop':'Song of the day'}</span><button type="button" class="wk-b" data-act="hgo" data-a="${esc(so.a.id)}" data-g="${esc(so.g.id)}" aria-label="${nd?'Needle drop':'Song of the day'}: ${esc(so.i.title)} by ${esc(so.a.name)}, rated ${fmt(so.r)}. Open ${esc(so.g.title)}"><span class="wk-7${nd?' nd':''}" style="--c:${soC};--ci:${pvInk(soC)}" aria-hidden="true"><i class="wk-arm"></i><span class="wk-7r"><i>${fmt(so.r)}</i></span><span class="wk-7s">${so.g.art||gArt(so.g)?`<img src="${esc(gArt(so.g))}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}</span></span><span><b>${esc(so.i.title)}</b><span class="pvsm">${esc(so.a.name)} · ${esc(so.g.title)}</span></span></button>${n>1?`<button type="button" class="link wk-ndb" data-act="ndrop">${nd?'Drop it again':'Drop the needle'}</button>`:''}</div>`}
+function ndDrop(){const c=document.querySelector('.wk-so');if(!c)return;const L=sotdList();if(L.length<2)return;const cur=c.querySelector('.wk-b')&&c.querySelector('.wk-b').dataset.g;
+  const t=new Date(),day=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'),today=sotdPick(day),last=UI.ndLast;
+  const P=L.filter(x=>x.i.id!==last&&(!today||x.i.id!==today.i.id));const so=(P.length?P:L)[Math.floor(Math.random()*(P.length?P:L).length)];UI.ndLast=so.i.id;
+  const t2=document.createElement('template');t2.innerHTML=soCard(so,gCol(so.g,gArt(so.g),true),1,L.length).trim();const nc=t2.content.firstElementChild;if(nc)c.replaceWith(nc)}
 function sotdPick(day){const k=day+'|'+CHG+'|'+(S.music||[]).length;if(SOTD.k===k)return SOTD.v;
-  const L=[],seen=new Set();for(const a of S.music||[])for(const g of a.groups||[])for(const i of stdItems(g)||[]){if(!i||!i.title)continue;const r=avgR(i.id);if(r<8)continue;
-    const nk=nrm(a.name)+'|'+nrm(i.title);if(seen.has(nk))continue;seen.add(nk);L.push({a,g,i,r})}
-  let v=null;if(L.length){L.sort((x,y)=>x.i.id<y.i.id?-1:1);let h=2166136261;for(const c of 'sotd'+day){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}v=L[(h>>>0)%L.length]}
+  const L=sotdList();let v=null;if(L.length){L.sort((x,y)=>x.i.id<y.i.id?-1:1);let h=2166136261;for(const c of 'sotd'+day){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}v=L[(h>>>0)%L.length]}
   SOTD.k=k;SOTD.v=v;return v}
 /* 2026.12.01-q: GOALS. A weekly album goal (a ring on This week) and a yearly target (a record filling on History), set with a tap,
    kept in the log as S.goals {wk, yr}. Counts albums and EPs rated (first listens and relistens), not singles. */
@@ -15205,7 +15226,7 @@ function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
   const gw=goalOf('wk'),gn=al.length+re.length;
   const glH=off?'':`<div class="pvcard wk-c gl pvrise" style="--d:3"><span class="pvlab">Weekly goal</span>${gw?`<div class="gl-b">${goalRing(gn,gw,gn>=gw?'#e8c45a':'#7ad6a0')}<span><b>${gn>=gw?'Goal met':gw-gn+' to go'}</b><span class="pvsm">${gn} album${gn===1?'':'s'} rated or relistened of ${gw}</span></span></div>`:`<p class="pvsm">How many albums a week?</p>`}${goalPick('wk',[1,2,3,5,7])}</div>`;
   const so=off?null:sotdPick(today),soC=so?gCol(so.g,gArt(so.g),true):'';
-  const soH=so?`<div class="pvcard wk-c wk-so pvrise" style="--d:3"><span class="pvlab">Song of the day</span><button type="button" class="wk-b" data-act="hgo" data-a="${esc(so.a.id)}" data-g="${esc(so.g.id)}" aria-label="Song of the day: ${esc(so.i.title)} by ${esc(so.a.name)}, rated ${fmt(so.r)}. Open ${esc(so.g.title)}"><span class="wk-7" style="--c:${soC};--ci:${pvInk(soC)}" aria-hidden="true"><span class="wk-7r"><i>${fmt(so.r)}</i></span><span class="wk-7s">${so.g.art||gArt(so.g)?`<img src="${esc(gArt(so.g))}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}</span></span><span><b>${esc(so.i.title)}</b><span class="pvsm">${esc(so.a.name)} · ${esc(so.g.title)}</span></span></button></div>`:'';
+  const soH=so?soCard(so,soC,0,sotdList().length):'';
   const nx=listenAll().map(llResolve).filter(r=>!r.heard).sort((p,q)=>(q.x.added||0)-(p.x.added||0))[0];
   const df=isOwnerUI()?(dfPick(D,ks)||(off?null:(()=>{const all=Object.keys(D).filter(k=>k<ks[0]).sort().reverse().slice(0,400);for(const k of all){const x=dfPick(D,[k]);if(x)return x}return null})())):null;
   const dfH=df?`<div class="pvcard wk-c wk-df pvrise" style="--d:5"><span class="pvlab">Double feature${ks.includes(df.k)?'':' · '+esc(hYmd(df.k).toLocaleDateString([],{month:'short',day:'numeric'}))}</span><div class="df-p"><button type="button" class="df-t" data-act="sqfilm" data-id="${esc(df.f.id)}" aria-label="${esc(df.f.title)}"><span class="df-k">ADMIT ONE</span><b>${esc(df.f.title)}</b><span class="pvsm">${df.fr?'Seat '+fmt(df.fr):'Film'}</span></button><span class="df-x" aria-hidden="true">+</span><button type="button" class="df-a" data-act="hgo" data-a="${esc(df.a.a.id)}" data-g="${esc(df.a.g.id)}" aria-label="${esc(df.a.title)} by ${esc(df.a.a.name)}">${pvPack(64,df.a.art,pvECol(df.a),df.a.title,null,true)}<span><b>${esc(df.a.title)}</b><span class="pvsm">${esc(df.a.a.name)} · ${fmt(df.a.r)}</span></span></button></div></div>`:'';
@@ -17015,6 +17036,7 @@ document.addEventListener('click',ev=>{
   else if(act==='oedit'){UI.oEdit=UI.oEdit===b.dataset.g?null:b.dataset.g;formUp()}
   else if(act==='origall'){origAll()}
   else if(act==='dedit'){UI.dEdit=UI.dEdit===b.dataset.g?null:b.dataset.g;formUp()}
+  else if(act==='ndrop'){ndDrop();return}
   else if(act==='gfav'){const k=b.dataset.g,m={...(S.marks[k]||{})};if(m.fav)delete m.fav;else m.fav=1;S.marks[k]=m;if(gfPhOpen())UI.gfQ=true;UI.obiNew=m.fav?k:null;touch()}
   else if(act==='rvedit'){UI.rvEdit=b.dataset.id;UI.rvAnim=null;setTimeout(()=>{const t=document.querySelector('.rv-f textarea');if(t){t.scrollIntoView({block:'center',behavior:'smooth'});t.focus({preventScroll:true});t.setSelectionRange(t.value.length,t.value.length)}},60)}
   else if(act==='rvcancel'){UI.rvEdit=null}

@@ -1110,6 +1110,14 @@ async function flows(browser, base) {
       const t2 = c2 && c2.querySelector('.wk-b b').textContent, r = c2.querySelector('.wk-7r').getBoundingClientRect(), sl = c2.querySelector('.wk-7s').getBoundingClientRect();
       return { card: true, t1, t2, r: pick && pick.r, sameSong: pick && pick.i.title === t1, a, g, out: r.right > sl.right + 10 && r.left < sl.right }; });
     need('This week: Song of the day shows a song rated 8+, the same on a redraw, its record half out of the sleeve', so.card && so.t1 === so.t2 && so.r >= 8 && so.sameSong && so.out, so);
+    // Needle drop (12.04-e): Drop the needle swaps only that card for another 8+ song (not today's), with the tonearm down, no redraw
+    const nd = await page.evaluate(async () => { const b = document.querySelector('.pvweek .wk-so [data-act="ndrop"]'); if (!b) return { btn: false, n: sotdList().length };
+      let full = 0; const rf = window.renderFull; window.renderFull = (...x) => { full++; return rf(...x); }; const t0 = document.querySelector('.pvweek .wk-so .wk-b b').textContent;
+      b.click(); await new Promise(r => setTimeout(r, 400)); const c = document.querySelector('.pvweek .wk-so'); window.renderFull = rf;
+      const id = UI.ndLast, it = sotdList().find(x => x.i.id === id);
+      return { btn: true, lab: c.querySelector('.pvlab').textContent, t0, t1: c.querySelector('.wk-b b').textContent, r: it && it.r, arm: !!c.querySelector('.wk-7.nd .wk-arm'), full }; });
+    need('This week: Drop the needle picks another 8+ song with the tonearm down, swapping only the card', nd.btn && nd.lab === 'Needle drop' && nd.t1 !== nd.t0 && nd.r >= 8 && nd.arm && nd.full === 0, nd);
+    await page.evaluate(() => render()); await page.waitForTimeout(300);
     // Weekly goal (12.01-q): tapping 2 sets the goal; the ring shows albums logged this week out of 2
     await click('.pvweek .gl [data-act="goalset"][data-v="2"]', false); await page.waitForTimeout(700);
     const gl = await page.evaluate(() => { const c = document.querySelector('.pvweek .gl'); return { set: (S.goals || {}).wk, ring: c && (c.querySelector('.gl-ring text') || {}).textContent, pressed: !!(c && c.querySelector('[data-v="2"][aria-pressed="true"]')) }; });
