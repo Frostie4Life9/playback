@@ -3652,6 +3652,8 @@ html.lite .hx .hxfp{-webkit-backdrop-filter:none;backdrop-filter:none;background
   .gf.s7 .s7-sl{position:relative;width:var(--S);height:var(--S);margin:var(--t) 0 0 calc((100% - var(--S) * 1.49) / 2);transform-origin:0 0}
   .gf.s7 .s7-rec{position:absolute;left:0;top:1.75%;width:96.5%;height:96.5%;z-index:1;border-radius:50%;translate:50.4% 0;
     background:radial-gradient(circle,transparent 46%,rgb(255 255 255 / .05) 46.5% 47%,transparent 47.5%),repeating-radial-gradient(circle,#1c1d1f 0 1px,#0b0c0d 1px 3px);box-shadow:0 8px 20px rgb(0 0 0 / .5)}
+  .gf.s7 .s7-etch{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+  .gf.s7 .s7-etch text{font:600 2.3px/1 var(--mono);letter-spacing:.32px;fill:rgb(255 255 255 / .34)}
   .gf.s7 .s7-lab{position:absolute;inset:27.5%;border-radius:50%;background:var(--acs,#888);box-shadow:inset 0 0 0 1px rgb(0 0 0 / .18)}
   .gf.s7 .s7-lab::before{content:"";position:absolute;inset:31%;border-radius:50%;background:#0d0e10;box-shadow:inset 0 1px 2px rgb(0 0 0 / .6)}   /* the big 7-inch center hole */
   .gf.s7 .s7-n{position:absolute;right:5%;top:50%;height:1.3em;margin-top:-.65em;overflow:hidden;font:700 calc(var(--S) * .062)/1.3em var(--display);color:#151515;mix-blend-mode:normal}
@@ -5510,6 +5512,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.04-b', note:'Run-out etching on singles: once you\'ve rated a 7-inch, the shiny ring between its grooves and the label is scratched with a matrix number and the day you first rated it, like the hand-etched dead wax on a real pressing.'},
   {v:'2026.12.04-a', note:'Hype sticker: once a song on an album is rated 8 or higher, the album\'s details side gets a round stamped sticker, "Featuring" your best song and its score, like the one you save off the shrink-wrap. It changes as soon as a new song tops it.'},
   {v:'2026.12.03-p', note:'Signed in with Google? Your log now saves to your account automatically and follows you to every device you sign in on. The "Keep my log on all my devices" checkbox is gone. If a device already has its own log when it first syncs, it still asks which one to keep, so nothing is overwritten.'},
   {v:'2026.12.03-o', note:'Took Side A / Side B back out: albums show their songs as one list again, the way the artist made them.'},
@@ -10830,7 +10833,8 @@ const SLEEVE={
   jk2:{patch:(gf,n)=>gfQuickJk(gf,n)},
   s7:{patch(gf,n){
       const ob=gf.querySelector('.s7-b'),nb=n.querySelector('.s7-b'),ol=gf.querySelector('.s7-lab'),nl=n.querySelector('.s7-lab');if(!ob||!nb||!ol||!nl)return false;
-      gfMorph(ob,nb);gfMorph(ol,nl);   /* patched in place, so the card keeps its scroll (reading and setting it forced a layout) */
+      gfMorph(ob,nb);gfMorph(ol,nl);{const oe=gf.querySelector('.s7-rec>.s7-etch'),ne=n.querySelector('.s7-rec>.s7-etch'),rc=gf.querySelector('.s7-rec');if(!(oe&&ne&&oe.dataset.d===ne.dataset.d)){if(oe)oe.remove();if(ne&&rc)rc.insertBefore(ne,rc.firstChild)}}   /* 2026.12.04-b: the run-out etching appears with the first rating */
+      /* patched in place, so the card keeps its scroll (reading and setting it forced a layout) */
       for(const k of ['.s7-hint','.s7-act']){const o=gf.querySelector(':scope>'+k),w=n.querySelector(':scope>'+k);if(o&&w){if(gfSame(o,w))gfMorph(o,w);else o.replaceWith(w)}}
       return true},
     after(gf){gfInsLift(gf);gfS7Lab(gf)}},
@@ -16105,6 +16109,13 @@ function gfSingleHtml(a,g,v){if(gfS7(g))return gfS7Html(a,g,v);const {sArt,col,c
    label and your score on it. Rating pulls the same insert card out of the bottom edge as an album. Crash-safe singles and a zoomed
    screen keep the old sheet. */
 const gfS7=g=>!!g&&g.kind==='Single'&&gfPh()&&!gfSafe(g.id)&&!gfZoomed();
+/* 2026.12.04-b: MATRIX ETCHING (F32). The run-out of a 7-inch, between the grooves and the label, is scratched with its matrix
+   number and the day you first rated it, the way pressing plants hand-etch the dead wax. Only on the 7-inch: an album's record
+   stays in its sleeve with just the edge showing, so its run-out is never seen. Plain SVG text, nothing animated. */
+function s7Etch(g,id){const ds=lsList(id).map(x=>x.d).filter(Boolean).sort(),d=ds[0]||'';if(!d||!rating(id)&&!lsRaw(id).length)return '';
+  let w='';try{w=new Date(d+'T12:00:00').toLocaleDateString([],{day:'numeric',month:'short',year:'numeric'}).toUpperCase()}catch(e){w=d}
+  const mx='PB-'+String(g.id).replace(/[^a-z0-9]/gi,'').slice(-5).toUpperCase()+'-A';
+  return `<svg class="s7-etch" viewBox="0 0 100 100" data-d="${esc(d)}"><path id="s7e${esc(String(g.id))}" d="M50 50m-26.4 0a26.4 26.4 0 1 1 52.8 0a26.4 26.4 0 1 1-52.8 0" fill="none"/><text><textPath href="#s7e${esc(String(g.id))}" startOffset="50%" text-anchor="middle">${esc(mx)} \u2002\u25B3\u2002 FIRST RATED ${esc(w)}</textPath></text></svg>`}
 function gfS7Html(a,g,v){const {sArt,col,colD,dx,gd,shown,trackRows,anim}=v;
   const rid=dx?dxId(g):g.id,ar=RATEABLE.includes(g.kind)?rating(rid):0,sr=shown.map(i=>avgR(i.id)).filter(Boolean),sav=sr.length?sr.reduce((x,y)=>x+y,0)/sr.length:0;
   const lab=ar?fmt(ar):sav?String(Math.round(sav*10)/10):'',L=lsList(g.id).length,yr=(String(dtShow(g)||'').match(/\d{4}/)||[''])[0];
@@ -16113,7 +16124,7 @@ function gfS7Html(a,g,v){const {sArt,col,colD,dx,gd,shown,trackRows,anim}=v;
   const sub=[shown.length+' song'+(shown.length===1?'':'s'),gd===shown.length&&shown.length?'heard':gd?gd+' heard':'',L?'played '+L+' time'+(L===1?'':'s'):''].filter(Boolean).join(' · ');
   return `<div class="group sleeve gf sg7 s7${lsCls(g)} ${SLIN.has(String(g.id))?'in':''}${anim?' gfopen':''}" role="dialog" aria-label="${esc(g.title)}" data-acol="${g.id}" style="--acs:${col};--acd:${colD}${sArt?`;--art:url(&quot;${esc(sArt)}&quot;)`:''}">
     <div class="s7-sl">
-      <div class="s7-rec" aria-hidden="true"><div class="s7-lab"><span class="s7-n"><b>${lab}</b></span></div></div>
+      <div class="s7-rec" aria-hidden="true">${s7Etch(g,rid)}<div class="s7-lab"><span class="s7-n"><b>${lab}</b></span></div></div>
       <div class="s7-b">
         <p class="s7-k">${esc([g.kind,yr,'45 RPM'].filter(Boolean).join(' · '))}</p>
         <h3>${esc(g.title)}</h3>

@@ -538,6 +538,12 @@ async function flows(browser, base) {
         const next = el() ? el().getAttribute('aria-label') : '', isNew = !!(el() && el().classList.contains('new')); window.renderFull = rf; return { first, next, isNew, full }; });
       need('hype sticker: best song stamped on the jacket, follows a new best, patched', /Song 3 of album 6, your 9$/.test(r.first) && /Song 7 of album 6, your 10$/.test(r.next) && r.isNew && r.full === 0, r); await close(); }
     await page.evaluate(() => { for (const [id, m] of window.__hy) { if (m) S.marks[id] = m; else delete S.marks[id]; } touch(); render(); }); }
+  // run-out etching (2026.12.04-b): a rated 7-inch has its matrix number and first-rated day etched on the run-out; an unrated one has none
+  { const sid = await page.evaluate(() => { const g = S.music[0].groups.find(x => x.kind === 'Single' && !rating(x.id) && !lsRaw(x.id).length); if (!g) return ''; window.__et = [g.id, g.items[0].id];
+      S.marks[g.id] = { r: 8, rd: '2026-11-14' }; touch(); render(); return g.id; }); await page.waitForTimeout(400);
+    if (sid && await open(sid)) { const r = await page.evaluate(() => { const e = document.querySelector('.group.sleeve.gf.s7 .s7-rec>.s7-etch'); return e ? e.textContent : ''; });
+      need('run-out etching: a rated 7-inch shows its first-rated day in the run-out', /FIRST RATED/.test(r) && /2026/.test(r), { r }); await close(); }
+    await page.evaluate(() => { if (window.__et) { delete S.marks[window.__et[0]]; touch(); render(); } }); }
   // a long title and a 34-song album: the jacket's title, list and record stay inside the sleeve, nothing scrolls sideways
   { await page.evaluate(() => { const g = S.music[0].groups[1]; g.title = 'The Incredibly Long and Winding Title of an Album That Goes On (Expanded Anniversary Remaster)';
       for (let t = g.items.length; t < 34; t++) g.items.push({ id: g.id + 't' + t, title: 'A very long song title number ' + (t + 1) + ' (feat. Somebody, Somebody Else and the Orchestra)' }); render(); });
