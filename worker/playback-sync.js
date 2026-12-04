@@ -1,5 +1,5 @@
 /* =========================================================
-   Playback — sync  (worker version 23, 2026.11.23)
+   Playback — sync  (worker version 25, 2026.12.04)
    Cloudflare Worker + KV. Same setup pattern as protocol-sync
    and gamelog-sync.
 
@@ -50,7 +50,7 @@
    Every response carries x-pb-worker: 5 so the app knows what this Worker
    can do (2 = compressed sync, 3 = Spotify plays, 4 = Spotify catalog too,
    5 = the morning-brief list, 6 = Discogs pressing search, 7 = Discogs pressing photos, 8 = your own record photos,
-   11 = Google accounts, friends and friends' ratings, 12 = a capped copy of a friend's log under their Google account, 13 = the owner can sign in with Google instead of pasting the sync key, 14 = profile picture and account color, 15 = the owner can list every account: GET /users, see the accounts section above the export, 16 = Apple Music artist photos: GET /apple/art, 20 = those photos saved for everyone and open to signed-in friends: GET /acct/apple/art, 21 = &fresh=1 skips the saved copy, 22 = POST /spotify/play starts an album on your Spotify).
+   11 = Google accounts, friends and friends' ratings, 12 = a capped copy of a friend's log under their Google account, 13 = the owner can sign in with Google instead of pasting the sync key, 14 = profile picture and account color, 15 = the owner can list every account: GET /users, see the accounts section above the export, 16 = Apple Music artist photos: GET /apple/art, 20 = those photos saved for everyone and open to signed-in friends: GET /acct/apple/art, 21 = &fresh=1 skips the saved copy, 22 = POST /spotify/play starts an album on your Spotify, 25 = new music from followed artists and push notifications: /acct/nm).
 
    MORNING BRIEF (version 5)
    The app keeps a tiny list of the next episode of each show you follow
@@ -123,7 +123,7 @@ const CORS = {
   'Access-Control-Allow-Headers': 'content-type, x-sync-key, authorization',
   'Access-Control-Expose-Headers': 'x-pb-worker, retry-after, x-pb-cache',
   'Access-Control-Max-Age': '86400',
-  'x-pb-worker': '24'
+  'x-pb-worker': '25'
 };
 const JSON_H = Object.assign({ 'content-type': 'application/json', 'cache-control': 'no-store' }, CORS);
 const GZ_H = Object.assign({ 'content-type': 'application/gzip', 'cache-control': 'no-store' }, CORS);
@@ -877,6 +877,7 @@ async function acct(request, env, url) {
         env.CATALOG.prepare('DELETE FROM acct_friends WHERE a = ?1 OR b = ?1').bind(me.uid),
         env.CATALOG.prepare('DELETE FROM acct_users WHERE uid = ?1').bind(me.uid)
       ]);
+      try { await nmInit(env); await env.CATALOG.batch(['nm_follow', 'nm_pref', 'nm_sub', 'nm_q'].map(t => env.CATALOG.prepare('DELETE FROM ' + t + ' WHERE uid = ?1').bind(me.uid))); } catch (e) { /* nothing to remove */ }
       return reply({ ok: true });
     }
     return reply({ error: 'method not allowed' }, 405);
@@ -1004,6 +1005,9 @@ async function acct(request, env, url) {
     return r.meta && r.meta.changes ? reply({ ok: true }) : reply({ error: 'That request is gone.' }, 404);
   }
 
+  /* new music from the artists you follow, and its notifications (version 25) */
+  if (path === '/nm' || path.startsWith('/nm/')) return nmRoute(request, env, url, me);
+
   /* similar artists or songs from Last.fm (version 19); any signed-in account, saved answers are free, fresh ones are capped per person */
   if (path === '/similar' && M === 'GET') return similarGet(env, url, me.uid);
 
@@ -1055,8 +1059,277 @@ async function acct(request, env, url) {
   return reply({ error: 'not found' }, 404);
 }
 
+/* ---------- New music from your artists (version 25) ----------
+   Every 15 minutes the cron looks at a few of the artists people follow (the ones checked longest ago, each at most
+   once every 20 hours) on Apple Music's keyless lookup, and remembers each artist's albums, EPs and singles in D1.
+   The first look at an artist only takes note of what is already out. After that, a release that appears and is out
+   (within the last 14 days), or an announced one whose day arrives, is "new": it is queued for everyone who follows
+   that artist and sent as a Web Push notification to the devices they turned notifications on for, if they chose
+   that kind (Albums & EPs, Singles, or both). Announced releases are kept too, so the app can show their date.
+   Push is signed with a VAPID key this Worker makes once and keeps in KV (vapid), and each message is encrypted for
+   its device (RFC 8291, aes128gcm). It sends Apple and the push service nothing but artist ids and the message.
+   Routes (signed-in account, /acct/nm...):
+   GET    /acct/nm          -> {key, prefs:{alb,sgl}, unseen, rel:[{m,c,t,k,d,i,u}], up:[...]}  out in the last 45 days / announced
+   PUT    /acct/nm/follow   {list:[{m: Apple artist id, n: name}]}  -> the artists to watch (replaces the list)
+   PUT    /acct/nm/prefs    {alb, sgl}                              -> what to be notified about
+   POST   /acct/nm/sub      {endpoint, keys:{p256dh, auth}}         -> this device's push subscription
+   DELETE /acct/nm/sub      {endpoint}                              -> forget it
+   POST   /acct/nm/seen     {n}                                     -> how many new releases are still unopened (the icon badge)
+   POST   /acct/nm/test                                             -> a test notification to your devices */
+const NM_BATCH = 8, NM_EVERY = 20 * 3600 * 1000, NM_NEW = 14 * 86400 * 1000, NM_KEEP = 45 * 86400 * 1000, NM_GAP = 1200;
+const NM_FOLLOW_MAX = 1500, NM_PUSH_MAX = 30;
+const APP_URL = 'https://frostie4life9.github.io/playback/';
+const PUSH_HOSTS = /^(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)$/;
+const NM_SKIP = /\b(remix(es|ed)?|instrumentals?|karaoke|acapellas?|a cappella)\b|[\(\[]\s*live\b|\s[-–—]\s*live\b|\blive (at|in|from|on)\b|\bremaster(ed)?\b/i;
+let nmReady = false;
+async function nmInit(env) {
+  if (nmReady) return;
+  await env.CATALOG.batch([
+    env.CATALOG.prepare('CREATE TABLE IF NOT EXISTS nm_follow (uid TEXT NOT NULL, amid TEXT NOT NULL, PRIMARY KEY (uid, amid))'),
+    env.CATALOG.prepare('CREATE INDEX IF NOT EXISTS nm_follow_a ON nm_follow (amid)'),
+    env.CATALOG.prepare('CREATE TABLE IF NOT EXISTS nm_artist (amid TEXT PRIMARY KEY, name TEXT, checked INTEGER NOT NULL DEFAULT 0, base INTEGER NOT NULL DEFAULT 0)'),
+    env.CATALOG.prepare('CREATE TABLE IF NOT EXISTS nm_rel (amid TEXT NOT NULL, cid TEXT NOT NULL, title TEXT NOT NULL, kind TEXT NOT NULL, day TEXT NOT NULL, img TEXT, url TEXT, seen INTEGER NOT NULL, out INTEGER NOT NULL, PRIMARY KEY (amid, cid))'),
+    env.CATALOG.prepare('CREATE INDEX IF NOT EXISTS nm_rel_day ON nm_rel (day)'),
+    env.CATALOG.prepare('CREATE TABLE IF NOT EXISTS nm_pref (uid TEXT PRIMARY KEY, alb INTEGER NOT NULL DEFAULT 1, sgl INTEGER NOT NULL DEFAULT 0, unseen INTEGER NOT NULL DEFAULT 0)'),
+    env.CATALOG.prepare('CREATE TABLE IF NOT EXISTS nm_sub (endpoint TEXT PRIMARY KEY, uid TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, made INTEGER NOT NULL, fails INTEGER NOT NULL DEFAULT 0)'),
+    env.CATALOG.prepare('CREATE INDEX IF NOT EXISTS nm_sub_u ON nm_sub (uid)'),
+    env.CATALOG.prepare('CREATE TABLE IF NOT EXISTS nm_q (uid TEXT NOT NULL, amid TEXT NOT NULL, cid TEXT NOT NULL, artist TEXT, title TEXT, kind TEXT, day TEXT, soon INTEGER, t INTEGER NOT NULL, PRIMARY KEY (uid, cid))')
+  ]);
+  nmReady = true;
+}
+const nmToday = () => new Date(Date.now() - 7 * 3600 * 1000).toISOString().slice(0, 10);   /* the day in Provo (close enough for release days) */
+const b64uEnc = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
+const utf8 = s => new TextEncoder().encode(s);
+async function hmac(key, data) {
+  const k = await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return new Uint8Array(await crypto.subtle.sign('HMAC', k, data));
+}
+/* the VAPID key pair, made once and kept in KV */
+let vapidCache = null;
+async function vapid(env) {
+  if (vapidCache) return vapidCache;
+  let v = await getJSON(env, 'vapid');
+  if (!v || !v.jwk || !v.pub) {
+    const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    v = { jwk: await crypto.subtle.exportKey('jwk', kp.privateKey), pub: b64uEnc(await crypto.subtle.exportKey('raw', kp.publicKey)) };
+    await env.STATE.put('vapid', JSON.stringify(v));
+  }
+  vapidCache = { pub: v.pub, key: await crypto.subtle.importKey('jwk', v.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']) };
+  return vapidCache;
+}
+async function vapidAuth(v, endpoint) {
+  const aud = new URL(endpoint).origin;
+  const head = b64uEnc(utf8(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
+  const body = b64uEnc(utf8(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: APP_URL })));
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, v.key, utf8(head + '.' + body));
+  return 'vapid t=' + head + '.' + body + '.' + b64uEnc(sig) + ', k=' + v.pub;
+}
+/* RFC 8291: the message encrypted for one device (one aes128gcm record) */
+async function pushEncrypt(p256dh, authSecret, text) {
+  const ua = b64u(p256dh), auth = b64u(authSecret);
+  const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const as = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey));
+  const uaKey = await crypto.subtle.importKey('raw', ua, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const secret = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: uaKey }, kp.privateKey, 256));
+  const prkKey = await hmac(auth, secret);
+  const ikm = await hmac(prkKey, cat(utf8('WebPush: info\0'), ua, as, new Uint8Array([1])));
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const prk = await hmac(salt, ikm);
+  const cek = (await hmac(prk, cat(utf8('Content-Encoding: aes128gcm\0'), new Uint8Array([1])))).slice(0, 16);
+  const nonce = (await hmac(prk, cat(utf8('Content-Encoding: nonce\0'), new Uint8Array([1])))).slice(0, 12);
+  const key = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, key, cat(utf8(text), new Uint8Array([2]))));
+  const rs = new Uint8Array([0, 0, 16, 0]);   /* record size 4096 */
+  return cat(salt, rs, new Uint8Array([as.length]), as, ct);
+}
+/* one push to one device: true sent, false gone (the subscription is removed), null try later */
+async function pushSend(env, v, sub, msg) {
+  let r;
+  try {
+    r = await fetch(sub.endpoint, { method: 'POST', headers: { authorization: await vapidAuth(v, sub.endpoint), 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '86400', urgency: 'normal' }, body: await pushEncrypt(sub.p256dh, sub.auth, JSON.stringify(msg)) });
+  } catch (e) { return null; }
+  if (r.status === 404 || r.status === 410) { await env.CATALOG.prepare('DELETE FROM nm_sub WHERE endpoint = ?1').bind(sub.endpoint).run(); return false; }
+  if (!r.ok) {
+    const t = (await r.text().catch(() => '')).slice(0, 200);
+    console.log('push ' + r.status + ' ' + new URL(sub.endpoint).host + ' ' + t);
+    await env.CATALOG.prepare('UPDATE nm_sub SET fails = fails + 1 WHERE endpoint = ?1').bind(sub.endpoint).run();
+    if (r.status === 400 || r.status === 403) await env.CATALOG.prepare('DELETE FROM nm_sub WHERE endpoint = ?1 AND fails >= 5').bind(sub.endpoint).run();
+    return null;
+  }
+  if (sub.fails) await env.CATALOG.prepare('UPDATE nm_sub SET fails = 0 WHERE endpoint = ?1').bind(sub.endpoint).run();
+  return true;
+}
+const KIND_NAME = { a: 'album', e: 'EP', s: 'single' };
+/* a notification both ways: iOS 18.4+ can show it on its own (Declarative Web Push), and the app's service worker shows the same thing */
+function nmMsg(items, badge) {
+  let title, body;
+  const one = items[0];
+  if (items.length === 1) {
+    title = one.artist || 'New music';
+    body = (one.soon ? 'Out today: ' : 'New ' + KIND_NAME[one.kind] + ': ') + one.title;
+  } else {
+    const arts = [...new Set(items.map(x => x.artist).filter(Boolean))];
+    title = arts.length === 1 ? arts[0] + ': ' + items.length + ' new releases' : items.length + ' new releases from your artists';
+    body = items.slice(0, 4).map(x => (arts.length === 1 ? '' : x.artist + ' – ') + x.title).join('\n') + (items.length > 4 ? '\n+' + (items.length - 4) + ' more' : '');
+  }
+  const navigate = APP_URL + '?nm=' + encodeURIComponent(items.length === 1 ? one.cid : 'all');
+  return { web_push: 8030, notification: { title: title.slice(0, 120), body: body.slice(0, 400), navigate, tag: 'nm-' + (items.length === 1 ? one.cid : 'all'), app_badge: String(Math.min(99, badge)) } };
+}
+async function nmSendQueue(env, budget) {
+  if (budget <= 0) return;
+  const uids = (await env.CATALOG.prepare('SELECT uid FROM nm_q GROUP BY uid ORDER BY MIN(t) LIMIT 20').all()).results || [];
+  if (!uids.length) return;
+  const v = await vapid(env);
+  for (const { uid } of uids) {
+    const items = (await env.CATALOG.prepare('SELECT * FROM nm_q WHERE uid = ?1 ORDER BY t').bind(uid).all()).results || [];
+    const pref = (await env.CATALOG.prepare('SELECT alb, sgl, unseen FROM nm_pref WHERE uid = ?1').bind(uid).first()) || { alb: 1, sgl: 0, unseen: 0 };
+    const want = items.filter(x => x.kind === 's' ? pref.sgl : pref.alb);
+    const subs = want.length ? ((await env.CATALOG.prepare('SELECT * FROM nm_sub WHERE uid = ?1 LIMIT 6').bind(uid).all()).results || []) : [];
+    if (subs.length > budget) break;   /* the rest go next time */
+    if (want.length) {
+      const badge = (pref.unseen || 0) + want.length;
+      await env.CATALOG.prepare('INSERT INTO nm_pref (uid, unseen) VALUES (?1, ?2) ON CONFLICT(uid) DO UPDATE SET unseen = ?2').bind(uid, badge).run();
+      const msg = nmMsg(want, badge);
+      for (const s of subs) { budget--; await pushSend(env, v, s, msg); }
+    }
+    await env.CATALOG.prepare('DELETE FROM nm_q WHERE uid = ?1 AND t <= ?2').bind(uid, items.length ? items[items.length - 1].t : 0).run();
+  }
+}
+function nmParse(res, amid) {
+  const out = [];
+  for (const c of res) {
+    if (!c || c.wrapperType !== 'collection' || !c.collectionId || String(c.artistId) !== String(amid)) continue;
+    let name = String(c.collectionName || ''); const when = Date.parse(c.releaseDate || '');
+    if (!name || !when || NM_SKIP.test(name)) continue;
+    const kind = /\s-\s(single)$/i.test(name) ? 's' : /\s-\sEP$/i.test(name) ? 'e' : 'a';
+    name = name.replace(/\s-\s(single|EP)$/i, '').trim();
+    out.push({ cid: String(c.collectionId), title: name.slice(0, 200), kind, day: new Date(when).toISOString().slice(0, 10),
+      img: String(c.artworkUrl100 || '').replace(/\/\d+x\d+bb\.(jpg|png)$/, '/300x300bb.$1').slice(0, 300), url: /^https:\/\//.test(c.collectionViewUrl || '') ? String(c.collectionViewUrl).slice(0, 300) : '' });
+  }
+  return out;
+}
+/* one cron step: look at a few artists, queue what is new, send what is queued */
+async function nmRun(env) {
+  if (!env.CATALOG) return;
+  await acctInit(env); await nmInit(env);
+  const now = Date.now(), today = nmToday(), fresh = new Date(now - NM_NEW - 7 * 3600 * 1000).toISOString().slice(0, 10);
+  const arts = (await env.CATALOG.prepare('SELECT a.amid, a.name, a.base FROM nm_artist a WHERE a.checked < ?1 AND EXISTS (SELECT 1 FROM nm_follow f WHERE f.amid = a.amid) ORDER BY a.checked LIMIT ?2').bind(now - NM_EVERY, NM_BATCH).all()).results || [];
+  let calls = 0;
+  for (const a of arts) {
+    if (calls) await new Promise(r => setTimeout(r, NM_GAP));
+    calls++;
+    let res;
+    try {
+      const r = await fetch('https://itunes.apple.com/lookup?' + new URLSearchParams({ id: a.amid, entity: 'album', limit: '200', country: 'us' }), { headers: { 'user-agent': 'Playback/1.0' } });
+      if (r.status === 403 || r.status === 429 || r.status === 503) { console.log('apple ' + r.status + ' after ' + calls); break; }
+      if (!r.ok) { await env.CATALOG.prepare('UPDATE nm_artist SET checked = ?2 WHERE amid = ?1').bind(a.amid, now).run(); continue; }
+      res = (await r.json()).results || [];
+    } catch (e) { break; }
+    const rels = nmParse(res, a.amid);
+    const artistName = (res.find(x => x && x.wrapperType === 'artist') || {}).artistName || a.name || '';
+    const have = new Map(((await env.CATALOG.prepare('SELECT cid, day, out FROM nm_rel WHERE amid = ?1').bind(a.amid).all()).results || []).map(x => [x.cid, x]));
+    const st = [], events = [];
+    for (const x of rels) {
+      const h = have.get(x.cid), isOut = x.day <= today;
+      if (!h) {
+        st.push(env.CATALOG.prepare('INSERT OR IGNORE INTO nm_rel (amid, cid, title, kind, day, img, url, seen, out) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)').bind(a.amid, x.cid, x.title, x.kind, x.day, x.img, x.url, now, isOut ? 1 : 0));
+        if (a.base && isOut && x.day >= fresh) events.push(Object.assign({ soon: 0 }, x));
+      } else if (!h.out && isOut) {
+        st.push(env.CATALOG.prepare('UPDATE nm_rel SET out = 1, day = ?3, title = ?4, img = ?5, url = ?6 WHERE amid = ?1 AND cid = ?2').bind(a.amid, x.cid, x.day, x.title, x.img, x.url));
+        if (a.base && x.day >= fresh) events.push(Object.assign({ soon: 1 }, x));
+      } else if (h.day !== x.day) st.push(env.CATALOG.prepare('UPDATE nm_rel SET day = ?3 WHERE amid = ?1 AND cid = ?2').bind(a.amid, x.cid, x.day));
+    }
+    st.push(env.CATALOG.prepare('UPDATE nm_artist SET checked = ?2, base = 1, name = ?3 WHERE amid = ?1').bind(a.amid, now, String(artistName).slice(0, 120)));
+    if (events.length) {
+      const fol = (await env.CATALOG.prepare('SELECT uid FROM nm_follow WHERE amid = ?1').bind(a.amid).all()).results || [];
+      for (const f of fol) for (const e of events.slice(0, 10))
+        st.push(env.CATALOG.prepare('INSERT OR IGNORE INTO nm_q (uid, amid, cid, artist, title, kind, day, soon, t) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)').bind(f.uid, a.amid, e.cid, String(artistName).slice(0, 120), e.title, e.kind, e.day, e.soon, now));
+      console.log('new music ' + a.amid + ': ' + events.map(e => e.title).join(' | '));
+    }
+    for (let i = 0; i < st.length; i += 50) await env.CATALOG.batch(st.slice(i, i + 50));
+  }
+  await nmSendQueue(env, NM_PUSH_MAX + NM_BATCH - calls);
+  /* releases nobody follows any more and old ones are dropped once a day */
+  if (new Date().getUTCHours() === 10 && new Date().getUTCMinutes() < 15) {
+    await env.CATALOG.prepare('DELETE FROM nm_artist WHERE NOT EXISTS (SELECT 1 FROM nm_follow f WHERE f.amid = nm_artist.amid)').run();
+    await env.CATALOG.prepare('DELETE FROM nm_rel WHERE NOT EXISTS (SELECT 1 FROM nm_artist a WHERE a.amid = nm_rel.amid)').run();
+    await env.CATALOG.prepare('DELETE FROM nm_q WHERE t < ?1').bind(now - 3 * 86400 * 1000).run();
+  }
+}
+/* the signed-in person's routes under /acct/nm */
+async function nmRoute(request, env, url, me) {
+  await nmInit(env);
+  const path = url.pathname.slice(8), M = request.method, now = Date.now();
+  if (path === '' && M === 'GET') {
+    const v = await vapid(env);
+    const pref = (await env.CATALOG.prepare('SELECT alb, sgl, unseen FROM nm_pref WHERE uid = ?1').bind(me.uid).first()) || { alb: 1, sgl: 0, unseen: 0 };
+    const since = new Date(now - NM_KEEP).toISOString().slice(0, 10), today = nmToday();
+    const rows = (await env.CATALOG.prepare('SELECT r.amid AS m, r.cid AS c, r.title AS t, r.kind AS k, r.day AS d, r.img AS i, r.url AS u, r.out AS o, r.seen AS s FROM nm_rel r JOIN nm_follow f ON f.amid = r.amid AND f.uid = ?1 WHERE r.day >= ?2 ORDER BY r.day DESC LIMIT 300').bind(me.uid, since).all()).results || [];
+    const follows = await env.CATALOG.prepare('SELECT COUNT(*) AS n, SUM(CASE WHEN a.base = 1 THEN 1 ELSE 0 END) AS done FROM nm_follow f LEFT JOIN nm_artist a ON a.amid = f.amid WHERE f.uid = ?1').bind(me.uid).first();
+    const subs = await env.CATALOG.prepare('SELECT COUNT(*) AS n FROM nm_sub WHERE uid = ?1').bind(me.uid).first('n');
+    return reply({ key: v.pub, today, prefs: { alb: !!pref.alb, sgl: !!pref.sgl }, unseen: pref.unseen || 0, devices: subs || 0, follows: follows ? follows.n || 0 : 0, checked: follows ? follows.done || 0 : 0,
+      rel: rows.filter(x => x.d <= today), up: rows.filter(x => x.d > today) });
+  }
+  if (path === '/follow' && M === 'PUT') {
+    if (!(await rlHit(env, 'nmf:' + me.uid, 30, 3600))) return reply({ error: 'too many' }, 429);
+    const { j, err } = await readBody(request, 256 * 1024); if (err) return err;
+    const seen = new Set(), list = [];
+    for (const x of (Array.isArray(j.list) ? j.list : [])) {
+      const m = String(x && x.m || ''); if (!/^\d{1,12}$/.test(m) || seen.has(m)) continue;
+      seen.add(m); list.push({ m, n: cleanName(String(x.n || '')).slice(0, 120) });
+      if (list.length >= NM_FOLLOW_MAX) break;
+    }
+    const st = [env.CATALOG.prepare('DELETE FROM nm_follow WHERE uid = ?1').bind(me.uid)];
+    for (const x of list) {
+      st.push(env.CATALOG.prepare('INSERT OR IGNORE INTO nm_follow (uid, amid) VALUES (?1, ?2)').bind(me.uid, x.m));
+      st.push(env.CATALOG.prepare('INSERT OR IGNORE INTO nm_artist (amid, name, checked, base) VALUES (?1, ?2, 0, 0)').bind(x.m, x.n));
+    }
+    await env.CATALOG.batch(st);
+    return reply({ ok: true, follows: list.length });
+  }
+  if (path === '/prefs' && M === 'PUT') {
+    const { j, err } = await readBody(request); if (err) return err;
+    await env.CATALOG.prepare('INSERT INTO nm_pref (uid, alb, sgl) VALUES (?1, ?2, ?3) ON CONFLICT(uid) DO UPDATE SET alb = ?2, sgl = ?3').bind(me.uid, j.alb ? 1 : 0, j.sgl ? 1 : 0).run();
+    return reply({ ok: true });
+  }
+  if (path === '/seen' && M === 'POST') {
+    const { j, err } = await readBody(request); if (err) return err;
+    const n = Math.max(0, Math.min(999, parseInt(j.n, 10) || 0));
+    await env.CATALOG.prepare('INSERT INTO nm_pref (uid, unseen) VALUES (?1, ?2) ON CONFLICT(uid) DO UPDATE SET unseen = ?2').bind(me.uid, n).run();
+    return reply({ ok: true });
+  }
+  if (path === '/sub') {
+    const { j, err } = await readBody(request); if (err) return err;
+    let ep; try { ep = new URL(String(j.endpoint || '')); } catch (e) { return reply({ error: 'bad subscription' }, 400); }
+    if (ep.protocol !== 'https:' || !PUSH_HOSTS.test(ep.hostname) || ep.href.length > 1000) return reply({ error: 'unknown push service' }, 400);
+    if (M === 'DELETE') { await env.CATALOG.prepare('DELETE FROM nm_sub WHERE endpoint = ?1 AND uid = ?2').bind(ep.href, me.uid).run(); return reply({ ok: true }); }
+    if (M !== 'POST') return reply({ error: 'method not allowed' }, 405);
+    const k = j.keys || {};
+    if (typeof k.p256dh !== 'string' || typeof k.auth !== 'string' || !/^[A-Za-z0-9_-]{80,100}$/.test(k.p256dh) || !/^[A-Za-z0-9_-]{16,32}$/.test(k.auth)) return reply({ error: 'bad subscription keys' }, 400);
+    const n = await env.CATALOG.prepare('SELECT COUNT(*) AS n FROM nm_sub WHERE uid = ?1 AND endpoint != ?2').bind(me.uid, ep.href).first('n');
+    if (n >= 6) await env.CATALOG.prepare('DELETE FROM nm_sub WHERE endpoint = (SELECT endpoint FROM nm_sub WHERE uid = ?1 ORDER BY made LIMIT 1)').bind(me.uid).run();
+    await env.CATALOG.prepare('INSERT OR REPLACE INTO nm_sub (endpoint, uid, p256dh, auth, made, fails) VALUES (?1, ?2, ?3, ?4, ?5, 0)').bind(ep.href, me.uid, k.p256dh, k.auth, now).run();
+    await env.CATALOG.prepare('INSERT OR IGNORE INTO nm_pref (uid) VALUES (?1)').bind(me.uid).run();
+    return reply({ ok: true });
+  }
+  if (path === '/test' && M === 'POST') {
+    if (!(await rlHit(env, 'nmt:' + me.uid, 10, 3600))) return reply({ error: 'You sent a lot of tests just now. Try again in a while.' }, 429);
+    const subs = (await env.CATALOG.prepare('SELECT * FROM nm_sub WHERE uid = ?1 LIMIT 6').bind(me.uid).all()).results || [];
+    if (!subs.length) return reply({ error: 'Notifications are not on for any of your devices yet.' }, 404);
+    const v = await vapid(env), msg = { web_push: 8030, notification: { title: 'Playback', body: 'Notifications are on. New music from your artists will show up here.', navigate: APP_URL, tag: 'nm-test' } };
+    let sent = 0; for (const s of subs) if (await pushSend(env, v, s, msg)) sent++;
+    return reply({ ok: true, sent, devices: subs.length });
+  }
+  return reply({ error: 'not found' }, 404);
+}
+
 export default {
   async scheduled(event, env, ctx) {
+    /* the cron runs every 15 minutes (version 25): Spotify on the hour as before, new music every time */
+    const at = new Date(event.scheduledTime);
+    if (env.CATALOG) ctx.waitUntil(nmRun(env).catch(e => console.log('nm ' + (e && e.message))));
+    if (at.getUTCMinutes() >= 15) return;
     if (env.STATE) ctx.waitUntil(spCheck(env, true, true));
     /* once a day (the 10:00 UTC check), drop saved catalog copies that have expired */
     if (env.CATALOG && new Date(event.scheduledTime).getUTCHours() === 10) ctx.waitUntil(env.CATALOG.prepare('DELETE FROM catalog WHERE exp < ?1').bind(Date.now()).run().catch(() => {}));
