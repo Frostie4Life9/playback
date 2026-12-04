@@ -569,6 +569,14 @@ async function flows(browser, base) {
       const t0 = UI.tab; UI.tab = 'screen'; const scr = lSorts().map(x => x[0]); UI.tab = t0; return { dec, col, scr }; });
     const okCol = r.col.length >= 1 && r.col.every(k => ['Reds', 'Oranges', 'Yellows', 'Greens', 'Blues', 'Purples', 'Pinks', 'Greys'].includes(k));
     need('library: Decade sorts artists into ascending decades, Color into color groups, music only', r.dec.join(',') === '1970s,1980s,1990s' && okCol && !r.scr.includes('color') && !r.scr.includes('decade'), r); }
+  // singles on the album (2026.12.04-h): a song released as a single before the album is marked Lead single, one released after is marked Single
+  { await page.evaluate(() => { const A = S.music[0], g = A.groups[5]; window.__sg = g.dt;
+      g.dt = '2015-06-01'; A.groups.push({ id: 'sgT1', title: 'Song 3 of album 6', kind: 'Single', dt: '2015-03-02', items: [{ id: 'sgT1t', title: 'A B-side' }] },
+        { id: 'sgT2', title: 'Song 5 of album 6 / Other', kind: 'Single', dt: '2015-09-09', items: [{ id: 'sgT2t', title: 'Other' }] }); touch(); render(); }); await page.waitForTimeout(500);
+    if (await open('a0g5')) { const r = await page.evaluate(() => { const m = id => { const e = document.querySelector('.group.sleeve.gf .track.sl-t[data-id="' + id + '"] .sgt'); return e ? e.textContent + (e.classList.contains('bf') ? '+' : '') : ''; };
+        return { s3: m('a0g5t2'), s5: m('a0g5t4'), s1: m('a0g5t0') }; });
+      need('singles on the album: lead single (before) and a later single are marked in the list, others not', r.s3 === 'Lead single+' && r.s5 === 'Single' && r.s1 === '', r); await close(); }
+    await page.evaluate(() => { const A = S.music[0], g = A.groups[5]; A.groups = A.groups.filter(x => !/^sgT/.test(x.id)); if (window.__sg === undefined) delete g.dt; else g.dt = window.__sg; touch(); render(); }); await page.waitForTimeout(400); }
   // a long title and a 34-song album: the jacket's title, list and record stay inside the sleeve, nothing scrolls sideways
   { await page.evaluate(() => { const g = S.music[0].groups[1]; g.title = 'The Incredibly Long and Winding Title of an Album That Goes On (Expanded Anniversary Remaster)';
       for (let t = g.items.length; t < 34; t++) g.items.push({ id: g.id + 't' + t, title: 'A very long song title number ' + (t + 1) + ' (feat. Somebody, Somebody Else and the Orchestra)' }); render(); });

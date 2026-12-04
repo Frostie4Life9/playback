@@ -2156,6 +2156,10 @@ html{touch-action:manipulation}
 .rt-nt{margin-top:10px}.rt-nt input{width:100%;box-sizing:border-box;font:500 16px var(--body);color:inherit;background:color-mix(in srgb,currentColor 7%,transparent);border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:10px;padding:8px 12px}
 .rt-nt input::placeholder{color:inherit;opacity:.55}
 .track.sl-t .snt{display:block;margin-top:2px;font:italic 500 12.5px/1.3 var(--body);opacity:.75;white-space:normal}
+.track.sl-t .sgt{display:inline-block;margin-left:8px;padding:1px 6px;border-radius:4px;border:1px solid currentColor;font:700 9px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;vertical-align:2px;opacity:.72;white-space:nowrap}
+.track.sl-t .sgt{border-style:dashed;opacity:.6}
+.track.sl-t .sgt.bf{border-style:solid;border-width:1.5px;opacity:.9}
+.track.sl-t .sgt.bf::before{content:"";display:inline-block;width:5px;height:5px;margin-right:4px;border-radius:50%;background:currentColor;vertical-align:1px}
 .track.sl-t .skt{display:inline-block;margin-left:8px;padding:1px 6px;border-radius:4px;border:1px solid currentColor;font:700 9px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;vertical-align:2px;opacity:.8}
 /* a song: number, title, and a ring that is the heard-check and the rating in one; a soft wash of the album's color eases out toward the rating.
    Standard songs use the standard cover's color; deluxe songs use the deluxe cover's. */
@@ -5543,6 +5547,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.04-h', note:'Albums now mark the songs that came out as singles, right in the song list. A solid Single mark with a dot means it came out before the album (the first one says Lead single); a dashed one was released as a single later.'},
   {v:'2026.12.04-g', note:'Two new ways to sort the Music wall: Color files your artists by the color of their cover (reds through pinks, then the greys), and Decade groups them by the decade of their first release.'},
   {v:'2026.12.04-f', note:'This week: Anniversaries. Albums you\'ve rated that turn 5, 10, 15, 20 (and so on) years old this week show as a shelf, each with its age and the day it turns. Tap one to open it.'},
   {v:'2026.12.04-e', note:'Needle drop: under Song of the day on This week, tap Drop the needle for another of your songs rated 8 or more, picked at random. A little tonearm swings onto the record as it spins up. Tap again for another.'},
@@ -15604,6 +15609,27 @@ function rdLine(g,dx){
 const favOf=id=>!!(S.marks[id]&&S.marks[id].fav);
 function obiHtml(g){if(!favOf(g.id))return '';const k=String(g.id),nw=UI.obiNew===k;if(nw)UI.obiNew=null;
   return `<i class="hxobi${nw?' new':''}" aria-hidden="true"><b>Favorite</b><em>${esc(g.title||'')}</em></i>`}
+/* 2026.12.04-h: SINGLES ON THE ALBUM (Skyler's idea). Songs that came out as a single are marked in the album's list, in the
+   artist's order: a solid SINGLE mark with a dot for one released before the album (the first of those reads LEAD SINGLE), a
+   dashed one for a single taken off it later. A single is matched by its own title ("A / B" and "A: B" titles count each side), the
+   way the shelf files singles under their album. Kept per album until the artist's releases change. */
+const SGB={k:'',m:null};
+function sgDay(g){const d=String(g&&(g.dt||g.year)||'');return /^\d{4}/.test(d)?d:''}
+function sgMap(a,g){if(!a||!g||g.kind==='Single'||!g.items||!g.items.length)return null;
+  const k=a.id+'|'+g.id+'|'+a.groups.length+'|'+g.items.length+'|'+(g.dt||g.year||'');if(SGB.k===k)return SGB.m;
+  const ad=sgDay(g),keys=new Map();for(const i of g.items){const t=hxSongKey(i);if(t&&!keys.has(t))keys.set(t,i.id)}
+  const hit=new Map();
+  for(const s of a.groups){if(s===g||s.kind!=='Single')continue;const sd=sgDay(s);
+    for(const t of new Set([s.title,...String(s.title||'').split(/\s+\/\s+|\s*:\s+/)].map(x=>hxSongKey({title:x})).filter(Boolean))){
+      const id=keys.get(t);if(!id)continue;
+      /* before: an earlier full date, or an earlier year when either side only has a year */
+      const bf=!!(sd&&ad&&(sd.length>=10&&ad.length>=10?sd<ad:sd.slice(0,4)<ad.slice(0,4)));
+      const o=hit.get(id);if(!o||(bf&&!o.bf)||(bf===o.bf&&sd&&(!o.d||sd<o.d)))hit.set(id,{bf,d:sd,t:s.title})}}
+  let lead=null;for(const [id,o] of hit)if(o.bf&&(!lead||o.d<hit.get(lead).d))lead=id;if(lead)hit.get(lead).lead=1;
+  SGB.k=k;SGB.m=hit;return hit}
+function sgBadge(M,i){const o=M&&M.get(i.id);if(!o)return '';
+  const w=o.d?(o.d.length>=7?(()=>{const p=o.d.split('-').map(Number);try{return new Date(p[0],p[1]-1,p[2]||1).toLocaleDateString([],{month:'short',year:'numeric'})}catch(e){return o.d.slice(0,4)}})():o.d.slice(0,4)):'';
+  return `<span class="sgt${o.bf?' bf':''}" title="${o.lead?'Lead single':o.bf?'Single before the album':'Single'}${w?', '+esc(w):''}">${o.lead?'Lead single':'Single'}</span>`}
 /* 2026.12.04-a: HYPE STICKER (F30). The round sticker a shop puts on the shrink-wrap, printed with the song you rated highest on
    the record (8 or up; ties go to the earlier song). Kept inside the jacket under the rated date, the way collectors save the one
    off the shrink-wrap; it is part of the details line, so the open album patches it like any other words there. */
@@ -16110,6 +16136,7 @@ function gfHtml(a,g){return lsWith(g,()=>{
     const gd=shown.filter(i=>isDone(i.id)).length,full=gd===shown.length&&shown.length>0;
     const sd=std.filter(i=>isDone(i.id)).length,dd=g.items.filter(i=>isDone(i.id)).length;
     const rows=shown.map((i,k)=>({i,k})).filter(({i})=>UI.filter==='all'||!isDone(i.id));
+    const SGM=g.kind==='Single'?null:sgMap(a,g);   /* 2026.12.04-h: which songs came out as singles */
     const sArt=g.img||(g.mbid&&!/^sp:/.test(g.mbid)?'https://coverartarchive.org/release-group/'+g.mbid+'/front-250':''),art=dx?(g.dxImg||sArt):sArt;
     const col=acolFor(g.id,sArt,g),colD=g.dxImg&&g.dxImg!==sArt?acolFor(g.id+'~dx',g.dxImg,{title:dxName(g),id:g.id}):col;
     /* one groove per song; a long release folds songs into at most 22 grooves */
@@ -16121,7 +16148,7 @@ function gfHtml(a,g){return lsWith(g,()=>{
     const trackRows=rows.map(({i,k})=>{const s=songShow(i),r=rating(i.id),dn=isDone(i.id);
       const pc=r?r*10:0,dash=(pc*100.53/100).toFixed(2)+' 100.53';
       return `<div class="track sl-t${isOmit(i.id)?' omit':''}${r&&r<=4?' skip':''}${lsCar(g,i.id)?' carry':''} ${i.dx?'dx':''} ${dn?'done':''} ${r?'rated':''} ${UI.rOpen===i.id?'ropen':''} ${UI.rAnim===i.id?'opening':''} ${UI.rLand===i.id?'landing':''}" data-act="ropen" data-id="${i.id}" tabindex="0" role="button" aria-expanded="${UI.rOpen===i.id}" aria-label="${esc(s.t)}: ${r?'rated '+fmt(r)+', ':''}${UI.rOpen===i.id?'close rating':'open rating'}"${i.dx&&UI.dxAnim===g.id?` style="animation-delay:${60+Math.min(k,14)*38}ms"`:''}>${r?`<span class="wash" style="width:${pc}%" aria-hidden="true"></span>`:''}${lsSongBar(g,i.id,pc)}<span class="num">${k+1}</span>
-        <span class="ttl">${esc(s.t)}${s.f.length?`<span class="feat">feat. ${esc(s.f.join(', '))}</span>`:''}${isOmit(i.id)?'<span class="omt">Not in song avg</span>':''}${r&&r<=4?'<span class="skt">Skip</span>':''}${sntOf(i.id)?`<span class="snt">\u201c${esc(sntOf(i.id))}\u201d</span>`:''}</span>${lsSongDelta(g,i.id)}${plBadge(i.id)}
+        <span class="ttl">${esc(s.t)}${s.f.length?`<span class="feat">feat. ${esc(s.f.join(', '))}</span>`:''}${isOmit(i.id)?'<span class="omt">Not in song avg</span>':''}${sgBadge(SGM,i)}${r&&r<=4?'<span class="skt">Skip</span>':''}${sntOf(i.id)?`<span class="snt">\u201c${esc(sntOf(i.id))}\u201d</span>`:''}</span>${lsSongDelta(g,i.id)}${plBadge(i.id)}
         <button class="check" data-act="tog" data-id="${i.id}" aria-pressed="${dn}" aria-label="${r?'Rated '+fmt(r)+'. ':''}${dn?'Heard':'Not heard'}: ${esc(i.title)}"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="rg-t" cx="22" cy="22" r="16"/>${r?`<circle class="rg-v" cx="22" cy="22" r="16" stroke-dasharray="${dash}"/>`:''}</svg>${r?`<span class="rg-n">${fmt(r)}</span>`:dn?'<span class="rg-d"></span>':''}</button></div>
         ${UI.rOpen===i.id?rateMeter(i.id,s.t,simSong(a,i,s.t),{a:a.id,g:g.id}):''}`}).join('');
     const anim=UI.gfAnim===String(g.id),rid=dx?dxId(g):g.id,ar=RATEABLE.includes(g.kind)?rating(rid):0,sr=shown.map(i=>avgR(i.id)).filter(Boolean),sav=sr.length?sr.reduce((x,y)=>x+y,0)/sr.length:0;

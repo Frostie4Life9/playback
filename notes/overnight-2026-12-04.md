@@ -15,7 +15,8 @@ Skyler (01:28 Denver, Dec 4): "I'm going to sleep, go ahead and build throughout
 - [!] held for Skyler: F36 (first listen mode) and F37 (listening session) change how rating an album works; they need his call on the design first.
 - [x] build 2026.12.04-f: F38. Anniversaries on This week: rated albums (not deluxe twins) whose original release date (g.dt, full dates only) lands in the week shown at a round age (5, 10, 15…), with the age and the day ("today" for today). Uses the History row look (otd-i). One pass over the rated list × 7 days, so no BIG run. Flow check. Flows 160/160.
 - [x] build 2026.12.04-g: F39. Music wall sorts Color (reds → pinks by the tile's cover color, then Greys for low saturation) and Decade (decade of the artist's first release, g.dt or g.year; "No year yet" last). Music tab only (lSorts()). Default sorts unchanged, so no BIG run; try Color on the phone with your real library. Flow check. Flows 161/161.
-- [ ] Next: F40 (turntable mode) onward. F36/F37 waiting on Skyler. (see overnight-2026-12-01.md, section F), in order.
+- **On hold (Skyler, 14:07 Denver): don't continue the F list until asked.** Next would be F40; F36/F37 need his design call.
+- [x] build 2026.12.04-h (Skyler's ask, 14:03): album songs that came out as singles are marked in the list, order untouched. Matched by the Single's own title ("A / B", "A: B" split), like the shelf's era filing. Solid mark with a dot = released before the album (first one: LEAD SINGLE), dashed = single later; uses g.dt (or year). sgMap cached per album. Flow check; flows 162/162; album bench all met (open 129 ms, ~192 MB). (see overnight-2026-12-01.md, section F), in order.
 
 ## Summary (Dec 4, ~10:00 Denver)
 7 builds, 2026.12.04-a → -g, all on main. Flows 157 → 161, every album/single budget met (Chrome only).
