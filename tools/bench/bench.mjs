@@ -586,6 +586,12 @@ async function flows(browser, base) {
       const M = sgMap({ id: 'xa', groups: [g] }, g), lab = n => { const o = M && M.get('xi' + n); return o ? (o.bf ? 'before' : 'after') : ''; };
       return { kept: out.map(x => x.kind).join(','), sgs: (al.sgs || []).length, t: lab(0), x: lab(1), c: lab(2) }; });
     need('singles folded into an album at import are remembered and marked (before / after)', r.kept === 'Studio album' && r.sgs === 2 && r.t === '' && r.x === 'before' && r.c === 'after', r); }
+  // single marks filled in for artists already in the log (2026.12.04-j): singles looked up later are matched onto album songs by title, once each
+  { const r = await page.evaluate(() => { const a = { id: 'xa2', groups: [{ id: 'xg2', kind: 'Studio album', dt: '2025-09-26', title: 'Big LP', items: [{ id: 'y0', k: 'trinidad', title: 'Trinidad' }, { id: 'y1', k: 'taxes', title: 'Taxes' }, { id: 'y2', k: 'cobra', title: 'Cobra' }] }] };
+      const n1 = sgApply(a, [{ t: 'Taxes', d: '2025-07-01' }, { t: 'Cobra / Husbands', d: '2025-11-01' }, { t: 'Not On It', d: '2025-01-01' }]), n2 = sgApply(a, [{ t: 'Taxes', d: '2025-07-01' }]);
+      const M = sgMap(a, a.groups[0]), lab = id => { const o = M && M.get(id); return o ? (o.lead ? 'lead' : o.bf ? 'before' : 'after') : ''; };
+      return { n1, n2, t: lab('y0'), x: lab('y1'), c: lab('y2') }; });
+    need('single marks fill in for artists already in the log (matched once, before/after right)', r.n1 === 2 && r.n2 === 0 && r.t === '' && r.x === 'lead' && r.c === 'after', r); }
   // a long title and a 34-song album: the jacket's title, list and record stay inside the sleeve, nothing scrolls sideways
   { await page.evaluate(() => { const g = S.music[0].groups[1]; g.title = 'The Incredibly Long and Winding Title of an Album That Goes On (Expanded Anniversary Remaster)';
       for (let t = g.items.length; t < 34; t++) g.items.push({ id: g.id + 't' + t, title: 'A very long song title number ' + (t + 1) + ' (feat. Somebody, Somebody Else and the Orchestra)' }); render(); });

@@ -5547,6 +5547,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.04-j', note:'Single marks fill in by themselves now: in the background, a little after Playback opens, each artist\'s singles are looked up once (a second or so each) and their albums get the marks. No need to refresh artists by hand.'},
   {v:'2026.12.04-i', note:'Single marks now show for singles whose only song is on the album (most of them). Playback folds those into the album, so they were missed before. Tap Check for new releases on an artist once to fill in their singles.'},
   {v:'2026.12.04-h', note:'Albums now mark the songs that came out as singles, right in the song list. A solid Single mark with a dot means it came out before the album (the first one says Lead single); a dashed one was released as a single later.'},
   {v:'2026.12.04-g', note:'Two new ways to sort the Music wall: Color files your artists by the color of their cover (reds through pinks, then the greys), and Decade groups them by the decade of their first release.'},
@@ -15632,6 +15633,28 @@ function sgMap(a,g){if(!a||!g||g.kind==='Single'||!g.items||!g.items.length)retu
       put(id,{bf:bfOf(sd),d:sd,t:s.title})}}
   let lead=null;for(const [id,o] of hit)if(o.bf&&(!lead||o.d<hit.get(lead).d))lead=id;if(lead)hit.get(lead).lead=1;
   SGB.k=k;SGB.m=hit;return hit}
+/* 2026.12.04-j: FILLING IN SINGLES FOR ARTISTS ALREADY IN THE LOG. Albums loaded before -i don't know the singles folded into them,
+   so once per artist, quietly in the background, MusicBrainz is asked for the artist's singles (one request, at its 1-a-second
+   pace) and each album remembers the ones whose title is one of its songs. Waits while an album is open, an import runs or the
+   app is in the background; an artist that fails twice is left for Check for new releases. */
+const SGF={on:0,err:new Map()};
+function sgApply(a,L){let ch=0;
+  for(const g of a.groups||[]){if(g.kind!=='Studio album'||!g.items||!g.items.length)continue;const keys=new Map();for(const i of g.items){const t=hxSongKey(i);if(t&&!keys.has(t))keys.set(t,i)}
+    for(const x of L)for(const t of new Set([x.t,...String(x.t||'').split(/\s+\/\s+|\s*:\s+/)].map(y=>hxSongKey({title:y})).filter(Boolean))){const i=keys.get(t);if(!i)continue;
+      const k=mbItemKey(i);if((g.sgs||[]).some(y=>y.k===k))continue;(g.sgs=g.sgs||[]).push({k,t:x.t,d:x.d||''});ch++}}
+  return ch}
+function sgFillSoon(ms){if(SGF.on)return;SGF.on=1;setTimeout(sgFillRun,ms||15000)}
+async function sgFillRun(){
+  try{for(let n=0;n<400;n++){
+    if(document.hidden||MBX.busy||document.documentElement.classList.contains('gfsh')||document.querySelector('.group.sleeve.gf')){await mbSleep(6000);continue}
+    const a=(S.music||[]).find(x=>!x.sgv&&/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(String(x.mbid||''))&&(SGF.err.get(x.id)||0)<2&&(x.groups||[]).some(g=>g.kind==='Studio album'));
+    if(!a)break;
+    let j;try{j=await mbGet('release-group',{artist:a.mbid,type:'single',limit:100})}
+    catch(e){if(e&&(e.code==='cancel'||e.code==='offline'||navigator.onLine===false)){await mbSleep(20000);continue}SGF.err.set(a.id,(SGF.err.get(a.id)||0)+1);await mbSleep(30000);continue}
+    const L=((j&&j['release-groups'])||[]).map(r=>({t:r.title,d:r['first-release-date']||''})).filter(x=>x.t);
+    sgApply(a,L);a.sgv=1;touch()}}
+  finally{SGF.on=0}}
+setTimeout(()=>{try{sgFillSoon()}catch(e){}},0);
 function sgBadge(M,i){const o=M&&M.get(i.id);if(!o)return '';
   const w=o.d?(o.d.length>=7?(()=>{const p=o.d.split('-').map(Number);try{return new Date(p[0],p[1]-1,p[2]||1).toLocaleDateString([],{month:'short',year:'numeric'})}catch(e){return o.d.slice(0,4)}})():o.d.slice(0,4)):'';
   return `<span class="sgt${o.bf?' bf':''}" title="${o.lead?'Lead single':o.bf?'Single before the album':'Single'}${w?', '+esc(w):''}">${o.lead?'Lead single':'Single'}</span>`}
