@@ -544,6 +544,14 @@ async function flows(browser, base) {
     if (sid && await open(sid)) { const r = await page.evaluate(() => { const e = document.querySelector('.group.sleeve.gf.s7 .s7-rec>.s7-etch'); return e ? e.textContent : ''; });
       need('run-out etching: a rated 7-inch shows its first-rated day in the run-out', /FIRST RATED/.test(r) && /2026/.test(r), { r }); await close(); }
     await page.evaluate(() => { if (window.__et) { delete S.marks[window.__et[0]]; touch(); render(); } }); }
+  // inner sleeve card (2026.12.04-c): two or more song notes are listed in track order on the details side, patched as one is added
+  { await page.evaluate(() => { const g = S.music[0].groups[5]; window.__isc = [1, 3, 5].map(k => [g.items[k].id, S.marks[g.items[k].id] ? { ...S.marks[g.items[k].id] } : null]);
+      S.marks[g.items[3].id] = { nt: 'the drop' }; S.marks[g.items[1].id] = { nt: 'cold open' }; touch(); render(); }); await page.waitForTimeout(400);
+    if (await open('a0g5')) { const r = await page.evaluate(async () => { const g = S.music[0].groups[5], li = () => [...document.querySelectorAll('.group.sleeve.gf .gf-isc li')].map(x => x.textContent.replace(/\s+/g, ' ').trim());
+        const first = li(); let full = 0; const rf = window.renderFull; window.renderFull = (...x) => { full++; return rf(...x); };
+        S.marks[g.items[5].id] = { nt: 'outro' }; touch(); UI.gfQ = true; render(); await new Promise(q => setTimeout(q, 300)); const next = li(); window.renderFull = rf; return { first, next, full }; });
+      need('inner sleeve: song notes listed in track order, patched when one is added', r.first.length === 2 && /cold open/.test(r.first[0]) && /the drop/.test(r.first[1]) && r.next.length === 3 && /outro/.test(r.next[2]) && r.full === 0, r); await close(); }
+    await page.evaluate(() => { for (const [id, m] of window.__isc) { if (m) S.marks[id] = m; else delete S.marks[id]; } touch(); render(); }); }
   // a long title and a 34-song album: the jacket's title, list and record stay inside the sleeve, nothing scrolls sideways
   { await page.evaluate(() => { const g = S.music[0].groups[1]; g.title = 'The Incredibly Long and Winding Title of an Album That Goes On (Expanded Anniversary Remaster)';
       for (let t = g.items.length; t < 34; t++) g.items.push({ id: g.id + 't' + t, title: 'A very long song title number ' + (t + 1) + ' (feat. Somebody, Somebody Else and the Orchestra)' }); render(); });

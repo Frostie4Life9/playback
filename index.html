@@ -4303,7 +4303,18 @@ button.tgc{cursor:pointer;opacity:.45;border-style:dashed}button.tgc.on{opacity:
 .tg-add{display:flex;gap:10px;align-items:center;width:100%}.tg-add input{flex:1;min-width:0;font:600 14px var(--mono);padding:7px 10px;border-radius:8px;border:1px solid color-mix(in srgb,currentColor 30%,transparent);background:color-mix(in srgb,currentColor 7%,transparent);color:inherit}
 .gf-tga{margin-top:2px}
 .htg{flex:1 1 100%;gap:14px;padding:22px 24px;min-width:0}.htg-t{justify-content:flex-start}
-@media (max-width:1099px){.gf-ln{margin-inline:22px}}
+@media (max-width:1099px){.gf-ln,.gf-isc{margin-inline:22px}}
+/* 2026.12.04-c: the inner sleeve card: your song notes set like a lyric insert, a thin printed card with ruled lines */
+.gf-isc{margin:12px calc(var(--P,0px) * .07) 4px;padding:10px 12px 8px;align-self:stretch;border:1px solid color-mix(in srgb,currentColor 20%,transparent);border-radius:3px;background:color-mix(in srgb,currentColor 4%,transparent);min-width:0;rotate:-.4deg}
+.gf-isc ol{list-style:none;margin:6px 0 0;padding:0;display:grid}
+.gf-isc li+li{border-top:1px dotted color-mix(in srgb,currentColor 28%,transparent)}
+.gf-isc button{display:flex;gap:10px;align-items:baseline;width:100%;padding:6px 0;border:0;background:none;color:inherit;text-align:left;cursor:pointer;font:italic 14px/1.35 Georgia,"Times New Roman",serif;-webkit-tap-highlight-color:transparent}
+.gf-isc b{font:700 10px/1 var(--mono);font-style:normal;opacity:.6;min-width:1.4em}
+.gf-isc em{display:block;font:600 11px/1.3 var(--body);font-style:normal;letter-spacing:.02em;opacity:.7}
+.gf-isc span{overflow-wrap:anywhere;min-width:0}
+@media (prefers-reduced-motion:no-preference){.gf-isc.new{animation:iscIn .45s cubic-bezier(.2,.8,.2,1) both}}
+@keyframes iscIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
 @media (prefers-reduced-motion:no-preference){.gf-ln.new blockquote{animation:lnPrint .9s steps(24,end) both}@keyframes lnPrint{from{clip-path:inset(0 100% 0 0)}}
   .gf-ln.new .gf-lnk{animation:lnInk .5s ease-out both}@keyframes lnInk{from{opacity:0}}}
 /* 2026.12.01-zk: Desert island 10 + Your shelves */
@@ -5512,6 +5523,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.04-c', note:'Inner sleeve: once two or more songs on an album have a song note, the album\'s details side gets a printed insert card listing them in track order, like a lyric sheet. Tap a line to open that song.'},
   {v:'2026.12.04-b', note:'Run-out etching on singles: once you\'ve rated a 7-inch, the shiny ring between its grooves and the label is scratched with a matrix number and the day you first rated it, like the hand-etched dead wax on a real pressing.'},
   {v:'2026.12.04-a', note:'Hype sticker: once a song on an album is rated 8 or higher, the album\'s details side gets a round stamped sticker, "Featuring" your best song and its score, like the one you save off the shrink-wrap. It changes as soon as a new song tops it.'},
   {v:'2026.12.03-p', note:'Signed in with Google? Your log now saves to your account automatically and follows you to every device you sign in on. The "Keep my log on all my devices" checkbox is gone. If a device already has its own log when it first syncs, it still asks which one to keep, so nothing is overwritten.'},
@@ -15951,6 +15963,11 @@ const TAG0=['late night','rainy day','driving','focus','workout','summer','comfo
 const tagsOf=id=>(S.marks[id]&&Array.isArray(S.marks[id].tg))?S.marks[id].tg:[];
 function tagCounts(){const m=new Map();for(const id in S.marks){const t=S.marks[id]&&S.marks[id].tg;if(Array.isArray(t))for(const x of t)m.set(x,(m.get(x)||0)+1)}return m}
 const tagNorm=v=>String(v||'').replace(/\s+/g,' ').trim().toLowerCase().slice(0,24);
+/* 2026.12.04-c: INNER SLEEVE CARD (F33). The printed insert some records come with, set with the lyrics; here it is set with your own
+   song notes, in track order, once two or more songs have one. Tapping a line opens that song's rating card, where the note is edited. */
+const ISCK=new Map();   /* album -> had the card last time, so it slides in only when it first appears */
+function inSleeveHtml(g,shown){if(!RATEABLE.includes(g.kind))return '';const L=(shown||[]).map((i,k)=>({i,k,n:sntOf(i.id)})).filter(x=>x.n),was=ISCK.get(String(g.id));ISCK.set(String(g.id),L.length>=2);if(L.length<2)return '';
+  return `<section class="gf-isc${was===false?' new':''}" aria-label="Inner sleeve: your song notes"><span class="gf-lnk" aria-hidden="true">Inner sleeve</span><ol>${L.map(x=>`<li><button type="button" data-act="ropen" data-id="${esc(x.i.id)}" aria-label="${esc(songShow(x.i).t)}: ${esc(x.n)}. Open its rating"><b>${x.k+1}</b><span><em>${esc(songShow(x.i).t)}</em>${esc(x.n)}</span></button></li>`).join('')}</ol></section>`}
 function tagsHtml(g,rid){if(!RATEABLE.includes(g.kind))return '';const T=tagsOf(rid),ro=LSV!==null,rot=k=>[-1.6,1.1,-.6,1.7,-1.2,.8][k%6];
   const chip=(t,k,on,act)=>`<${act?'button type="button"':'span'} class="tgc${on?' on':''}${UI.tgAnim===rid+'|'+t?' new':''}" style="--r:${rot(k)}deg"${act?` data-act="tgtog" data-id="${esc(rid)}" data-t="${esc(t)}" aria-pressed="${on}"`:''}>${esc(t)}</${act?'button':'span'}>`;
   if(UI.tgEdit===rid&&!ro){const all=[...new Set([...T,...TAG0,...[...tagCounts().keys()]])];
@@ -16063,6 +16080,7 @@ function gfHtml(a,g){return lsWith(g,()=>{
           ${dxs.length?`<div class="dxseg" role="group" aria-label="Edition" data-dx="${dx?1:0}"><button type="button" data-act="dxsel" data-g="${g.id}" data-v="0" aria-pressed="${!dx}">Standard<span class="mono">${sd}/${std.length}</span></button><button type="button" class="dx" data-act="dxsel" data-g="${g.id}" data-v="1" aria-pressed="${dx}">Deluxe<span class="mono">${dd}/${g.items.length}</span></button></div>`:''}
           ${linerHtml(g,dx?dxId(g):g.id)}
           ${tagsHtml(g,dx?dxId(g):g.id)}
+          ${inSleeveHtml(g,shown)}
           ${gfInfo(a,g,dx,shown)}
           </div>
         </div>
