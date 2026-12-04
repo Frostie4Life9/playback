@@ -2108,6 +2108,15 @@ html{touch-action:manipulation}
 @keyframes sdin{0%{opacity:0;transform:translateY(6px) scale(.92)}60%{opacity:1;transform:translateY(-1px) scale(1.04)}100%{transform:none}}
 @media (prefers-reduced-motion:no-preference){.sl-rd.sd-new{animation:sdin .6s cubic-bezier(.2,.8,.2,1) .35s both}}
 .sl-rd{text-decoration:none;font-weight:600;font-size:13px;letter-spacing:.02em;color:color-mix(in srgb,var(--hi) 88%,transparent)}
+/* 2026.12.04-a: the hype sticker, kept inside the jacket the way collectors save the one off the shrink-wrap (stamped in the card's own ink like the pressing number: the gold score sticker of 11.27-h looked cheesy) */
+.hype{--hs:82px;position:relative;margin:10px 0 0;width:var(--hs);height:var(--hs);flex:none;box-sizing:border-box;border-radius:50%;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;rotate:-7deg;
+  border:1.5px solid currentColor;box-shadow:inset 0 0 0 3px transparent,inset 0 0 0 3.8px color-mix(in srgb,currentColor 45%,transparent);background:color-mix(in srgb,currentColor 5%,transparent);opacity:.86}
+.hype i{font:700 7px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;font-style:normal;opacity:.75}
+.hype b{font:700 10px/1.1 var(--body);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%;overflow-wrap:anywhere}
+.hype.lng b{font-size:8.5px;-webkit-line-clamp:3}
+.hype em{font:700 9px/1 var(--mono);font-style:normal;margin-top:1px;padding:1px 5px;border:1px solid currentColor;border-radius:99px}
+@keyframes hypeOn{0%{opacity:0;transform:scale(1.35) rotate(-14deg)}60%{opacity:1;transform:scale(.94)}100%{transform:none}}
+@media (prefers-reduced-motion:no-preference){.hype.new{animation:hypeOn .5s cubic-bezier(.2,.8,.2,1) .15s both}}
 /* 2026.12.03-m: the pressing number, stamped like the hand-numbered run on a limited sleeve */
 .sl-no{display:inline-flex;align-items:baseline;gap:4px;margin:6px 0 0;padding:2px 8px;border:1.5px solid currentColor;border-radius:3px;font:700 12px/1.3 var(--mono);letter-spacing:.12em;opacity:.8;transform:rotate(-2deg);width:max-content}
 .sl-no i{font-style:normal;font-size:9px;letter-spacing:.1em}
@@ -5501,6 +5510,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.04-a', note:'Hype sticker: once a song on an album is rated 8 or higher, the album\'s details side gets a round stamped sticker, "Featuring" your best song and its score, like the one you save off the shrink-wrap. It changes as soon as a new song tops it.'},
   {v:'2026.12.03-p', note:'Signed in with Google? Your log now saves to your account automatically and follows you to every device you sign in on. The "Keep my log on all my devices" checkbox is gone. If a device already has its own log when it first syncs, it still asks which one to keep, so nothing is overwritten.'},
   {v:'2026.12.03-o', note:'Took Side A / Side B back out: albums show their songs as one list again, the way the artist made them.'},
   {v:'2026.12.03-n', note:'Closing an album is smoother when the artist\'s big record is being repainted with lots of rated songs: that painting now stops every few milliseconds to let the screen move, instead of in long chunks.'},
@@ -15511,6 +15521,15 @@ function rdLine(g,dx){
   const ln=!dx&&lsRaw(g.id).length>1?'Listen '+(lsIdx(g.id)+1)+' \u00b7 ':'Rated ';
   return d?`<button type="button" class="sl-wb sl-rd" data-act="dedit" data-g="${g.id}" aria-label="${esc(ln)}${esc(fmtRd(d))}. Change the date">${esc(ln)}${esc(fmtRd(d))}</button>${pressNo(id)}`
           :''}
+/* 2026.12.04-a: HYPE STICKER (F30). The round sticker a shop puts on the shrink-wrap, printed with the song you rated highest on
+   the record (8 or up; ties go to the earlier song). Kept inside the jacket under the rated date, the way collectors save the one
+   off the shrink-wrap; it is part of the details line, so the open album patches it like any other words there. */
+function hypeSong(g,shown){if(!RATEABLE.includes(g.kind)||g.kind==='Single')return null;let b=null,br=0;
+  for(const i of shown||[]){const r=avgR(i.id);if(r>=8&&r>br){b=i;br=r}}return b?{i:b,r:br}:null}
+const HYK=new Map();   /* album -> the sticker last printed, so only a new or changed one is pressed on */
+function hypeHtml(g,shown){const h=hypeSong(g,shown),k=h?h.i.id+'|'+h.r:'',was=HYK.get(String(g.id));HYK.set(String(g.id),k);if(!h)return '';
+  const t=songShow(h.i).t,nw=was!==undefined&&was!==k;
+  return `<span class="hype${t.length>22?' lng':''}${nw?' new':''}" role="img" aria-label="Sticker: featuring ${esc(t)}, your ${fmt(h.r)}"><i aria-hidden="true">Featuring</i><b aria-hidden="true">\u201c${esc(t)}\u201d</b><em aria-hidden="true">${fmt(h.r)}</em></span>`}
 /* 2026.12.03-m: PRESSING NUMBER (F31). Every album and EP you've rated gets a number in the order you first rated it (its first
    listen's day), printed on the jacket like a numbered pressing: No. 0147. Worked out once per change, in the quiet moment after one. */
 const PRN={k:'',s:null,m:null};
@@ -16035,7 +16054,7 @@ function gfHtml(a,g){return lsWith(g,()=>{
           <div class="sl-hero">
             ${albBar(g,a)}
             <div class="sl-pack"><div class="sl-cover">${art?`<img src="${esc(amBig(art))}" ${dx&&sArt&&art!==sArt?`data-f="${esc(sArt)}" `:''}alt="" loading="lazy" decoding="async" onerror="if(this.dataset.f){this.src=this.dataset.f;this.removeAttribute('data-f')}else coverErr(this)">`:''}<span class="sl-ph" aria-hidden="true">${esc((g.title||'?').trim().charAt(0).toUpperCase())}</span></div></div>
-            <div class="sl-meta"><span class="sl-kind">${esc(g.kind)} ${esc(g.year)}${origBtn(g)}</span><h3>${esc(dx?dxName(g):g.title)}</h3>${dx?'<span class="dxbadge">Deluxe</span>':''}${g.w&&g.w.length?`<span class="sl-w">with ${esc(g.w.join(' & '))}</span>`:''}<span class="sl-sub">${gd} of ${shown.length} heard</span>${rdLine(g,dx)}${origLine(g,a)}${lsPager(g)}${UI.wEdit===g.id?`<form class="sl-wf" data-form="gwith" data-a="${a.id}" data-g="${g.id}"><input name="w" value="${esc((g.w||[]).join(' & '))}" placeholder="Other artist, like Kenny Beats" aria-label="Collab with" autocomplete="off" autocapitalize="words"><button>Save</button></form>`:''}</div>
+            <div class="sl-meta"><span class="sl-kind">${esc(g.kind)} ${esc(g.year)}${origBtn(g)}</span><h3>${esc(dx?dxName(g):g.title)}</h3>${dx?'<span class="dxbadge">Deluxe</span>':''}${g.w&&g.w.length?`<span class="sl-w">with ${esc(g.w.join(' & '))}</span>`:''}<span class="sl-sub">${gd} of ${shown.length} heard</span>${rdLine(g,dx)}${hypeHtml(g,shown)}${origLine(g,a)}${lsPager(g)}${UI.wEdit===g.id?`<form class="sl-wf" data-form="gwith" data-a="${a.id}" data-g="${g.id}"><input name="w" value="${esc((g.w||[]).join(' & '))}" placeholder="Other artist, like Kenny Beats" aria-label="Collab with" autocomplete="off" autocapitalize="words"><button>Save</button></form>`:''}</div>
           </div>
           ${dxs.length?`<div class="dxseg" role="group" aria-label="Edition" data-dx="${dx?1:0}"><button type="button" data-act="dxsel" data-g="${g.id}" data-v="0" aria-pressed="${!dx}">Standard<span class="mono">${sd}/${std.length}</span></button><button type="button" class="dx" data-act="dxsel" data-g="${g.id}" data-v="1" aria-pressed="${dx}">Deluxe<span class="mono">${dd}/${g.items.length}</span></button></div>`:''}
           ${linerHtml(g,dx?dxId(g):g.id)}

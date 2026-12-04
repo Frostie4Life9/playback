@@ -529,6 +529,15 @@ async function flows(browser, base) {
         return { shown: el ? el.textContent.replace(/\s+/g, '') : '', a: m.get(String(G[6].id)), b: m.get(String(G[5].id)) }; });
       need('pressing number: numbered in rating order and stamped on the open jacket', r.a === 1 && r.b === 2 && r.shown === 'No.0002', r); await close(); }
     await page.evaluate(() => { for (const [id, m] of window.__pn) { if (m) S.marks[id] = m; else delete S.marks[id]; } touch(); render(); }); }
+  // hype sticker (2026.12.04-a): the best-rated song (8+) is stamped on the open jacket's details and follows a new best without a full redraw
+  { await page.evaluate(() => { const g = S.music[0].groups[5]; window.__hy = [2, 4, 6].map(k => [g.items[k].id, S.marks[g.items[k].id] ? { ...S.marks[g.items[k].id] } : null]);
+      S.marks[g.items[2].id] = { r: 9 }; S.marks[g.items[4].id] = { r: 7 }; touch(); render(); }); await page.waitForTimeout(400);
+    if (await open('a0g5')) { const r = await page.evaluate(async () => { const g = S.music[0].groups[5], el = () => document.querySelector('.group.sleeve.gf .hype');
+        const first = el() ? el().getAttribute('aria-label') : ''; let full = 0; const rf = window.renderFull; window.renderFull = (...x) => { full++; return rf(...x); };
+        S.marks[g.items[6].id] = { r: 10 }; touch(); UI.gfQ = true; render(); await new Promise(q => setTimeout(q, 300));
+        const next = el() ? el().getAttribute('aria-label') : '', isNew = !!(el() && el().classList.contains('new')); window.renderFull = rf; return { first, next, isNew, full }; });
+      need('hype sticker: best song stamped on the jacket, follows a new best, patched', /Song 3 of album 6, your 9$/.test(r.first) && /Song 7 of album 6, your 10$/.test(r.next) && r.isNew && r.full === 0, r); await close(); }
+    await page.evaluate(() => { for (const [id, m] of window.__hy) { if (m) S.marks[id] = m; else delete S.marks[id]; } touch(); render(); }); }
   // a long title and a 34-song album: the jacket's title, list and record stay inside the sleeve, nothing scrolls sideways
   { await page.evaluate(() => { const g = S.music[0].groups[1]; g.title = 'The Incredibly Long and Winding Title of an Album That Goes On (Expanded Anniversary Remaster)';
       for (let t = g.items.length; t < 34; t++) g.items.push({ id: g.id + 't' + t, title: 'A very long song title number ' + (t + 1) + ' (feat. Somebody, Somebody Else and the Orchestra)' }); render(); });
