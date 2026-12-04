@@ -14,6 +14,10 @@ Skyler (01:28 Denver, Dec 4): "I'm going to sleep, go ahead and build throughout
 - [x] build 2026.12.04-e: F35. Needle drop: This week › Song of the day has "Drop the needle" (2+ songs rated 8+): a random other 8+ song (never today's or the last one), card labelled Needle drop, a small tonearm swings in and lowers while the 7-inch spins 4 turns. Only the card is swapped (ndDrop), no render. Flow check. Flows 159/159. Tonearm look not screenshotted; check it on the phone.
 - [!] held for Skyler: F36 (first listen mode) and F37 (listening session) change how rating an album works; they need his call on the design first.
 - [x] build 2026.12.04-f: F38. Anniversaries on This week: rated albums (not deluxe twins) whose original release date (g.dt, full dates only) lands in the week shown at a round age (5, 10, 15…), with the age and the day ("today" for today). Uses the History row look (otd-i). One pass over the rated list × 7 days, so no BIG run. Flow check. Flows 160/160.
-- [ ] F39 onward (see overnight-2026-12-01.md, section F), in order.
+- [x] build 2026.12.04-g: F39. Music wall sorts Color (reds → pinks by the tile's cover color, then Greys for low saturation) and Decade (decade of the artist's first release, g.dt or g.year; "No year yet" last). Music tab only (lSorts()). Default sorts unchanged, so no BIG run; try Color on the phone with your real library. Flow check. Flows 161/161.
+- [ ] Next: F40 (turntable mode) onward. F36/F37 waiting on Skyler. (see overnight-2026-12-01.md, section F), in order.
+
+## Summary (Dec 4, ~10:00 Denver)
+7 builds, 2026.12.04-a → -g, all on main. Flows 157 → 161, every album/single budget met (Chrome only).
 
 Still parked: S7, item 8 (WebKit bench, cdn.playwright.dev blocked), items 4/6/10, desktop close drift.

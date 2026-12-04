@@ -561,6 +561,14 @@ async function flows(browser, base) {
       need('obi strip: Favorite in More is patched in the album and the shelf sleeve wears an obi after close', r.btn && r.fav && /Take off/.test(r.label) && r.full === 0 && /Favorite/.test(t), { ...r, t }); }
     if (process.env.SHOTS) { await page.evaluate(() => document.querySelector('.hxsl[data-g="a0g5"]').scrollIntoView({ block: 'center' })); await page.waitForTimeout(1200); await page.screenshot({ path: path.join(OUT, 'obi-shelf.png') }); }
     await page.evaluate(() => { if (S.marks.a0g5) delete S.marks.a0g5.fav; touch(); render(); }); }
+  // shelf by color and decade (2026.12.04-g): the Music wall sorts into color groups and ascending decades; the screen tab doesn't offer them
+  { const r = await page.evaluate(() => { const P0 = lPrefs(), secs = () => { const d = document.createElement('div'); d.innerHTML = sideList(S.music, null); return [...d.querySelectorAll('.lsec')].map(x => x.dataset.sec); };
+      const y0 = S.music.map(a => a.groups.map(g => [g.year, g.dt])); S.music.forEach((a, i) => a.groups.forEach(g => { g.year = String(1975 + i * 12); delete g.dt; }));
+      lSave({ ...P0, sort: 'decade' }); const dec = secs(); lSave({ ...P0, sort: 'color' }); const col = secs(); lSave(P0);
+      S.music.forEach((a, i) => a.groups.forEach((g, k) => { g.year = y0[i][k][0]; if (y0[i][k][1] !== undefined) g.dt = y0[i][k][1]; }));
+      const t0 = UI.tab; UI.tab = 'screen'; const scr = lSorts().map(x => x[0]); UI.tab = t0; return { dec, col, scr }; });
+    const okCol = r.col.length >= 1 && r.col.every(k => ['Reds', 'Oranges', 'Yellows', 'Greens', 'Blues', 'Purples', 'Pinks', 'Greys'].includes(k));
+    need('library: Decade sorts artists into ascending decades, Color into color groups, music only', r.dec.join(',') === '1970s,1980s,1990s' && okCol && !r.scr.includes('color') && !r.scr.includes('decade'), r); }
   // a long title and a 34-song album: the jacket's title, list and record stay inside the sleeve, nothing scrolls sideways
   { await page.evaluate(() => { const g = S.music[0].groups[1]; g.title = 'The Incredibly Long and Winding Title of an Album That Goes On (Expanded Anniversary Remaster)';
       for (let t = g.items.length; t < 34; t++) g.items.push({ id: g.id + 't' + t, title: 'A very long song title number ' + (t + 1) + ' (feat. Somebody, Somebody Else and the Orchestra)' }); render(); });

@@ -5543,6 +5543,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.04-g', note:'Two new ways to sort the Music wall: Color files your artists by the color of their cover (reds through pinks, then the greys), and Decade groups them by the decade of their first release.'},
   {v:'2026.12.04-f', note:'This week: Anniversaries. Albums you\'ve rated that turn 5, 10, 15, 20 (and so on) years old this week show as a shelf, each with its age and the day it turns. Tap one to open it.'},
   {v:'2026.12.04-e', note:'Needle drop: under Song of the day on This week, tap Drop the needle for another of your songs rated 8 or more, picked at random. A little tonearm swings onto the record as it spins up. Tap again for another.'},
   {v:'2026.12.04-d', note:'Favorites wear an obi strip: in an album\'s More menu, tap Favorite and its sleeve on the shelf gets the paper band Japanese pressings wear down the left of the cover, printed with the title. Tap it again to take it off.'},
@@ -10241,7 +10242,18 @@ const LCOL=new Intl.Collator(undefined,{sensitivity:'base',ignorePunctuation:tru
 /* 2026.11.20-p: a leading $ reads as S ($uicideboy$ goes under S), and other leading symbols are skipped, so sorting and the A–Z sections agree */
 const lName=x=>(x.name||x.title||'').replace(/^the\s+/i,'').replace(/^\$/,'S').replace(/^[^\p{L}\p{N}]+/u,'');
 const lLetter=x=>{const c=(lName(x).normalize('NFD').match(/[a-z0-9]/i)||['#'])[0].toUpperCase();return /[A-Z]/.test(c)?c:'#'};
-const LSORTS={progress:'Progress',az:'A\u2013Z',rating:'Rating',size:'Size'};
+const LSORTS={progress:'Progress',az:'A\u2013Z',rating:'Rating',size:'Size',color:'Color',decade:'Decade'};
+/* 2026.12.04-g: SHELF BY COLOR AND BY DECADE (F39), music only. Color files each artist by the color of their cover on the wall
+   (red through pink, then the greys); Decade by the decade of their first release. */
+const LSORT_MUSIC=new Set(['color','decade']),lSorts=()=>Object.entries(LSORTS).filter(([k])=>UI.tab==='music'||!LSORT_MUSIC.has(k));
+function lHsl(c){c=String(c||'');let r,g,b,m;if((m=c.match(/^#([0-9a-f]{6})$/i))){const n=parseInt(m[1],16);r=n>>16&255;g=n>>8&255;b=n&255}
+  else if((m=c.match(/rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/i))){r=+m[1];g=+m[2];b=+m[3]}else return null;
+  r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn,l=(mx+mn)/2;let h=0;
+  if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return{h,s:d?d/(1-Math.abs(2*l-1)):0,l}}
+const LHUES=[[15,'Reds'],[45,'Oranges'],[70,'Yellows'],[165,'Greens'],[255,'Blues'],[290,'Purples'],[340,'Pinks'],[360,'Reds']];
+function lColKey(x){const cv=lCover(x),c=(cv&&ACOL[cv.g.id])||acolFallback({title:x.name,id:x.id}),v=lHsl(c);
+  if(!v||v.s<.16||v.l<.08)return{k:'Greys',o:LHUES.length,h:v?v.l:0};const i=LHUES.findIndex(([t])=>v.h<t),j=i===LHUES.length-1?0:i;return{k:LHUES[j][1],o:j,h:(v.h+360-15)%360}}
+function lFirstYr(x){let y=0;for(const g of x.groups||[]){const v=parseInt(String(g.dt||g.year||'').slice(0,4),10);if(v>1800&&(!y||v<y))y=v}return y}
 const LSHOWS={all:'All',going:'Started',fresh:'New',done:'Done'};
 function lPrefs(){const d={sort:'progress',show:'all'};
   try{return{...d,...JSON.parse(localStorage.getItem(KEY+'_side_'+UI.tab)||'{}')}}catch(e){return d}}
@@ -10268,7 +10280,7 @@ function sideFinder(list){
     <div class="lqrow">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>
       <div class="q"><input id="lq" type="search" autocomplete="off" placeholder="Search ${music?'artists & albums':noun}" value="${esc(UI.lq[UI.tab]||'')}" aria-label="Search ${music?'artists and albums':noun}">${UI.lq[UI.tab]?'<button data-act="lqx" aria-label="Clear search">×</button>':''}</div>
-      <label class="lsort"><select id="lsort" aria-label="Sort ${noun}">${Object.entries(LSORTS).map(([k,v])=>`<option value="${k}"${P.sort===k?' selected':''}>${v}</option>`).join('')}</select></label>
+      <label class="lsort"><select id="lsort" aria-label="Sort ${noun}">${lSorts().map(([k,v])=>`<option value="${k}"${P.sort===k?' selected':''}>${v}</option>`).join('')}</select></label>
     </div>
     <div class="lseg" role="group" aria-label="Show">${Object.entries(LSHOWS).map(([k,v])=>`<button data-act="lshow" data-v="${k}" aria-pressed="${P.show===k}">${v}<span class="c">${c[k]}</span></button>`).join('')}</div>
   </div>`}
@@ -10326,6 +10338,8 @@ function sideList(list,e){
   if(P.sort==='az'){sums.sort(az);sec=s=>lLetter(s.x)}
   else if(P.sort==='rating'){sums.sort((a,b)=>(b.r-a.r)||((b.sa||0)-(a.sa||0))||((b.pl||0)-(a.pl||0))||az(a,b));   /* ties: song average, then plays (like album ranks) */
     sec=s=>!s.r?'Not rated':s.r>=9?'9 \u2013 10':s.r>=8?'8s':s.r>=7?'7s':s.r>=6?'6s':'Under 6'}
+  else if(P.sort==='color'&&music){const K=new Map(sums.map(x=>[x,lColKey(x.x)]));sums.sort((a,b)=>(K.get(a).o-K.get(b).o)||(K.get(a).h-K.get(b).h)||az(a,b));sec=s=>K.get(s).k}
+  else if(P.sort==='decade'&&music){const Y=new Map(sums.map(x=>[x,lFirstYr(x.x)]));sums.sort((a,b)=>((Y.get(a)||9999)-(Y.get(b)||9999))||az(a,b));sec=s=>{const y=Y.get(s);return y?Math.floor(y/10)*10+'s':'No year yet'}}
   else if(P.sort==='size'){sums.sort((a,b)=>(b.n-a.n)||az(a,b));
     sec=s=>s.n>=100?'100+ '+(UI.tab==='music'?'songs':'episodes'):s.n>=30?'30 \u2013 99':s.n>=10?'10 \u2013 29':s.n?'Under 10':'Nothing listed yet'}
   else{const o={going:0,fresh:1,done:2};
@@ -10522,8 +10536,8 @@ function lxFinder(list,P,c){
     </div>
     <div class="lxchips">
       <div class="lseg" role="group" aria-label="Show">${Object.entries(LSHOWS).map(([k,v])=>`<button data-act="lshow" data-v="${k}" aria-pressed="${P.show===k}">${v}<span class="c">${c[k]}</span></button>`).join('')}</div>
-      <div class="lxsort"><button class="lxsortb" data-act="lxsortm" aria-haspopup="menu" aria-expanded="false"><span>Sort</span><b>${LSORTS[P.sort]}</b><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
-        <div class="lxsortm" role="menu" aria-label="Sort artists">${Object.entries(LSORTS).map(([k,v])=>`<button role="menuitemradio" aria-checked="${P.sort===k}" data-act="lsort" data-v="${k}">${v}<i aria-hidden="true"></i></button>`).join('')}</div></div>
+      <div class="lxsort"><button class="lxsortb" data-act="lxsortm" aria-haspopup="menu" aria-expanded="false"><span>Sort</span><b>${LSORTS[P.sort]||LSORTS.progress}</b><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div class="lxsortm" role="menu" aria-label="Sort artists">${lSorts().map(([k,v])=>`<button role="menuitemradio" aria-checked="${P.sort===k}" data-act="lsort" data-v="${k}">${v}<i aria-hidden="true"></i></button>`).join('')}</div></div>
       <button class="lxadd" data-act="addart"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add artist</button>
     </div>
   </div>`}
