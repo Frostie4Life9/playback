@@ -577,7 +577,7 @@ async function flows(browser, base) {
         return { s3: m('a0g5t2'), s5: m('a0g5t4'), s1: m('a0g5t0') }; });
       need('singles on the album: lead single (before) and a later single are marked in the list, others not', r.s3 === 'Lead single+' && r.s5 === 'Single' && r.s1 === '', r); await close(); }
     await page.evaluate(() => { const A = S.music[0], g = A.groups[5]; A.groups = A.groups.filter(x => !/^sgT/.test(x.id)); if (window.__sg === undefined) delete g.dt; else g.dt = window.__sg; touch(); render(); }); await page.waitForTimeout(400); }
-  // singles folded into an album at import (2026.12.04-i): a single whose only song is on the album is remembered on the album and marked
+  // singles folded into an album at import (2026.12.04-k): a single whose only song is on the album is remembered on the album and marked
   { const r = await page.evaluate(() => { const T = t => ({ title: t, recording: { title: t } });
       const out = mbClaim([{ rgid: 'xA', title: 'Big LP', kind: 'Studio album', date: '2025-09-26', year: '2025', rep: [T('Trinidad'), T('Taxes'), T('Cobra')], others: [], items: [] },
         { rgid: 'xS1', title: 'Taxes', kind: 'Single', date: '2025-07-01', year: '2025', rep: [T('Taxes')], others: [], items: [] },
@@ -1337,6 +1337,16 @@ async function flows(browser, base) {
     need('Settings: every switch takes the tap', flipped.length === SET.length, { want, before });
     need('Settings: every switch survives a reload', !lost.length, { lost, before, after });
     await page.evaluate(() => { UI.view = null; render(); }); await page.waitForTimeout(400); }
+  // New music (2026.12.04-k): a release on Fresh pressings gives its artist a New chip; tapping it opens that album, and opening it takes the tag off
+  { await load(); const g = await page.evaluate(() => { const a = S.music[0], g = a.groups[3]; S.nr = { seen: {}, list: [{ id: 'am:1', aid: a.id, a: a.name, t: g.title, d: todayISO(), ep: false, k: 'a' }] }; render(); return String(g.id); });
+    await page.waitForTimeout(400);
+    const chip = !!(await page.$('.hx .nmchip[data-act="nmgo"]'));
+    await click('.hx .nmchip[data-act="nmgo"]'); await page.waitForTimeout(600);
+    const opened = await page.evaluate(g => !!document.querySelector('.group.sleeve.gf') && UI.alb && UI.alb.g === g, g);
+    await page.waitForTimeout(1800);
+    const left = await page.evaluate(() => (S.nr && S.nr.list || []).length);
+    need('New chip opens the new album and comes off', chip && opened && left === 0, { chip, opened, left });
+    if (await page.$('.group.sleeve.gf')) await close(); await page.waitForTimeout(400); }
   } catch (e) { if (e && e.smoke && !crashed) return { kind: 'flows', sleeve: '-', steps: {}, errors, fails, ok }; fails.push(crashed ? crashed + ' (last step after: ' + (ok[ok.length - 1] || 'start') + ')' : 'stopped: ' + String(e.message).split('\n')[0].slice(0, 160)); }
   if (process.env.RM) { const M = await page.evaluate(() => window.__rm).catch(() => null); console.log('  RM: animations that still move with reduced motion on (name on element [properties]: samples)');
     for (const [k, v] of Object.entries(M || {}).sort((a, b) => b[1] - a[1])) console.log('   ', k + ':', v); }

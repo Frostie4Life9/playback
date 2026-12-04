@@ -1241,6 +1241,7 @@ async function nmRun(env) {
       } else if (h.day !== x.day) st.push(env.CATALOG.prepare('UPDATE nm_rel SET day = ?3 WHERE amid = ?1 AND cid = ?2').bind(a.amid, x.cid, x.day));
     }
     st.push(env.CATALOG.prepare('UPDATE nm_artist SET checked = ?2, base = 1, name = ?3 WHERE amid = ?1').bind(a.amid, now, String(artistName).slice(0, 120)));
+    { const t = new Set(); for (let i = events.length - 1; i >= 0; i--) { const k = events[i].kind + '|' + events[i].title.toLowerCase(); if (t.has(k)) events.splice(i, 1); else t.add(k); } }   /* Apple sometimes lists the same single twice */
     if (events.length) {
       const fol = (await env.CATALOG.prepare('SELECT uid FROM nm_follow WHERE amid = ?1').bind(a.amid).all()).results || [];
       for (const f of fol) for (const e of events.slice(0, 10))

@@ -3,7 +3,7 @@
    icons and the manifest are cache-first, and covers and artist photos are
    kept in their own capped cache so art shows offline. Sync requests to the Worker
    are cross-origin and pass straight through. */
-const CACHE = 'playback-2026.12.04-j';   // keep in step with BUILD in index.html
+const CACHE = 'playback-2026.12.04-k';   // keep in step with BUILD in index.html
 const IMG = 'playback-img';   // album covers and artist photos: kept across builds, capped
 const IMG_MAX = 3000;   // room for the whole library's art (Save art for offline)
 const IMG_HOST = /(^|\.)(scdn\.co|mzstatic\.com|tmdb\.org|coverartarchive\.org|archive\.org|discogs\.com)$/;
@@ -85,3 +85,22 @@ async function imgTrim() {
     for (let i = 0; i < keys.length - IMG_MAX; i++) await cache.delete(keys[i]);
   } finally { trimming = false; }
 }
+
+/* New music notifications (2026.12.04-k). The Worker sends a Declarative Web Push message (iOS 18.4+ can show it by
+   itself); this shows the same notification on every other browser, and sets the red number on the Home Screen icon. */
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { notification: { title: 'Playback', body: e.data ? e.data.text() : '' } }; }
+  const n = d.notification || {};
+  const jobs = [self.registration.showNotification(n.title || 'Playback', { body: n.body || '', tag: n.tag || undefined, icon: './icon-192.png', badge: './icon-192.png', data: { url: n.navigate || './' } })];
+  if (n.app_badge != null && self.navigator && self.navigator.setAppBadge) jobs.push(self.navigator.setAppBadge(+n.app_badge || 0).catch(() => {}));
+  e.waitUntil(Promise.all(jobs));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || './';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) if ('focus' in c) { c.postMessage({ nm: url }); return c.focus(); }
+    return self.clients.openWindow(url);
+  }));
+});

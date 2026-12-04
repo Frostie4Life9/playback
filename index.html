@@ -4679,6 +4679,18 @@ button.lc-i{cursor:pointer}
 .crn-a{position:relative;flex:none}
 .crn-d{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%) rotate(-4deg);white-space:nowrap;font-size:10px;font-weight:700;padding:3px 7px;border-radius:5px;background:#141414;color:#fff}
 .crn-d.up{background:#fff;color:#141414}
+/* 2026.12.04-k: new music. A New tag on the artist's wall tile, and under their name what's new (tap to open) and what's announced */
+.tnew{position:absolute;top:6px;left:6px;z-index:1;background:#E8483B;color:#fff;font:700 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border-radius:999px;box-shadow:0 1px 3px rgb(0 0 0 / .35);animation:nmPop .45s cubic-bezier(.3,1.5,.5,1) backwards}
+#lx .tnew{top:10px;left:10px;padding:4px 9px;font-size:11px}
+.nmrow{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.nmchip{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:6px 12px 6px 6px;border-radius:999px;border:0;background:rgb(255 255 255 / .16);color:#fff;font:inherit;font-size:14px;cursor:pointer;animation:nmPop .5s cubic-bezier(.3,1.4,.5,1) .15s backwards}
+.nmchip i{font:700 10px var(--mono);font-style:normal;letter-spacing:.05em;text-transform:uppercase;padding:3px 7px;border-radius:999px;background:#E8483B;color:#fff;white-space:nowrap}
+.nmchip b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nmchip.up{cursor:default}
+.nmchip.up i{background:#fff;color:#141414}
+button.nmchip:hover{background:rgb(255 255 255 / .26)}
+@keyframes nmPop{from{opacity:0;transform:scale(.6)}}
+@media (prefers-reduced-motion:reduce){.tnew,.nmchip{animation:none}}
 .crn-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .crn-t>b{font:800 17px Archivo,var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crn-b{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
@@ -5547,6 +5559,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.04-k', note:'New music from your artists. Playback now checks every artist you follow once a day, even when the app is closed (you need to be signed in with Google). New releases get a red New tag on the artist until you open them, and announced albums show their release date under the artist\'s name. You can also get a notification the moment something drops: Settings > Account & friends > New music notifications, then pick Albums & EPs, Singles, or both. On iPhone this works when Playback is opened from the Home Screen (added from Safari).'},
   {v:'2026.12.04-j', note:'Single marks fill in by themselves now: in the background, a little after Playback opens, each artist\'s singles are looked up once (a second or so each) and their albums get the marks. No need to refresh artists by hand.'},
   {v:'2026.12.04-i', note:'Single marks now show for singles whose only song is on the album (most of them). Playback folds those into the album, so they were missed before. Tap Check for new releases on an artist once to fill in their singles.'},
   {v:'2026.12.04-h', note:'Albums now mark the songs that came out as singles, right in the song list. A solid Single mark with a dot means it came out before the album (the first one says Lead single); a dashed one was released as a single later.'},
@@ -10304,8 +10317,8 @@ function lCover(x){let best=null,bs=-1;
   return best}
 function lTile(s,e){const x=s.x,cv=lCover(x),pic=artPlan(x).tile||x.simg||(cv&&cv.u)||'',col=(cv&&ACOL[cv.g.id])||acolFallback({title:x.name,id:x.id}),
   ini=([...lName(x)][0]||'#').toUpperCase(),cor=!!(cv&&cv.sc>0),rv=s.r?fmt(Math.round(s.r*10)/10):'',
-  lab=x.name+', '+(s.p>=100?'every song rated':s.p+'% of songs rated')+(rv?', average '+rv:'');
-  return `<button class="tile${s.p>=100?' done':''}" data-act="sel" data-id="${x.id}" aria-current="${!!(e&&e.id===x.id)}" aria-label="${esc(lab)}"><span class="tpack" style="--p:${s.p};--tl:${esc(col)}"><span class="tdisc" data-td="${esc(x.id)}" aria-hidden="true"><i></i></span><span class="tcov" style="--ac:${esc(col)}"><span class="tini" aria-hidden="true">${esc(ini)}</span>${pic?`<img src="${esc(pic)}" alt="" loading="lazy" decoding="async" onerror="coverErr(this)">`:''}${cor?`<span class="tcorner" title="${esc('Your best-rated album: '+(cv.g.title||''))}"><img src="${esc(cv.u)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.remove()"></span>`:''}${rv?`<span class="trate" title="Your average rating">${rv}</span>`:''}</span></span><span class="tn">${esc(x.name)}${x.example?'<span class="ex">Example</span>':''}</span><span class="tm"><span class="tmb" aria-hidden="true"><i style="width:${s.p}%"></i></span>${s.p>=100?'All rated':s.p+'% rated'}</span></button>`}
+  lab=x.name+(nmHas(x.id)?', new music':'')+', '+(s.p>=100?'every song rated':s.p+'% of songs rated')+(rv?', average '+rv:'');
+  return `<button class="tile${s.p>=100?' done':''}" data-act="sel" data-id="${x.id}" aria-current="${!!(e&&e.id===x.id)}" aria-label="${esc(lab)}"><span class="tpack" style="--p:${s.p};--tl:${esc(col)}"><span class="tdisc" data-td="${esc(x.id)}" aria-hidden="true"><i></i></span><span class="tcov" style="--ac:${esc(col)}"><span class="tini" aria-hidden="true">${esc(ini)}</span>${pic?`<img src="${esc(pic)}" alt="" loading="lazy" decoding="async" onerror="coverErr(this)">`:''}${cor?`<span class="tcorner" title="${esc('Your best-rated album: '+(cv.g.title||''))}"><img src="${esc(cv.u)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.remove()"></span>`:''}${rv?`<span class="trate" title="Your average rating">${rv}</span>`:''}${nmHas(x.id)?'<span class="tnew">New</span>':''}</span></span><span class="tn">${esc(x.name)}${x.example?'<span class="ex">Example</span>':''}</span><span class="tm"><span class="tmb" aria-hidden="true"><i style="width:${s.p}%"></i></span>${s.p>=100?'All rated':s.p+'% rated'}</span></button>`}
 const L_ADD='<button class="tile add" data-act="addart"><span class="tcov"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="tn">Add an artist</span></button>';
 /* the A-Z rail beside the wall: the letters that have artists, in the order the list shows them */
 let LRAIL=[],LRAZ=false;
@@ -11036,6 +11049,7 @@ function gfOpenQuick(gid){
   return true}
 /* render() is the one entry point. A change inside an open phone album (UI.gfQ) is patched by jkPatch and never reaches renderFull. */
 function render(){
+  if(NM.want&&!MBX.busy)setTimeout(nmAfterImport,0);
   if(UI.gfQ){UI.gfQ=false;let ok=false;try{ok=jkPatch()}catch(e){ok=false}if(ok){try{clrPlay();jkFxPlay()}catch(e){}return}}
   return renderFull()}
 function renderFull(){
@@ -12826,7 +12840,8 @@ function settingsView(){
       <div class="pvrt"><b class="pvh3">${esc(me.name)}</b><div class="pvsm">${[SY.via&&own?'Owner login':'Signed in with Google',nf+' friend'+(nf===1?'':'s'),me.share?'page shared with friends':'page not shared'].join(' · ')}</div></div>
       <div class="pvrc"><button class="pvb sm w" data-act="view" data-v="account">Open your page</button><button class="pvb sm" data-act="view" data-v="account" data-tab="c">Account settings</button></div></div>
       ${pvRow('friend code add friends','Friend code','Friends enter this to add you',`<span class="pvmono pvset-code">${esc(me.code)}</span><button class="pvb sm" data-act="acccopy">${ACX.copied?'Copied':'Copy'}</button>`)}
-      ${GCID?pvRow('friends list requests','Friends','Requests, activity and adding friends',`<button class="pvb sm" data-act="fropen">Open Friends</button>`):''}`
+      ${GCID?pvRow('friends list requests','Friends','Requests, activity and adding friends',`<button class="pvb sm" data-act="fropen">Open Friends</button>`):''}
+      ${nmSetRows()}`
     :pvRow('sign in google account','Sign in','Sign in with Google to get a page of your own, add friends and see their ratings',`<button class="pvb sm w" data-act="view" data-v="account">Sign in</button>`)}
     ${!own?pvRow('suggest idea feedback','Suggest something','Send an idea or a problem straight to Skyler',pvMoreBtn('sug','Write one'),pvPanel('sug',()=>sfe('sugCard',sugCard))):''}
   </section>`:'';
@@ -14165,7 +14180,7 @@ function heroX(a,all,done,rated,p,phUrl,more,addP){
     <div class="hxin">
       <button class="hxback" data-act="hback">${ico.back}All artists</button>
       <div class="meta"><h2>${esc(a.name)}</h2>${a.aka&&a.aka.length?`<span class="note">also ${esc(a.aka.slice(0,3).join(' · '))}</span>`:''}</div>
-      <p class="hxsub">${esc(sub)}</p>
+      <p class="hxsub">${esc(sub)}</p>${nmHeroHtml(a)}
       <div class="hxact">
         <a class="hpbtn" href="${esc(spOpenUrl(a))}" data-uri="${esc(spAppUri(a))}" onclick="return spApp(event,this)" target="_blank" rel="noopener noreferrer">${ico.play}Play</a>
         <button class="hcirc${pop==='filter'?' pop':''}" data-act="filter" data-v="${open?'all':'open'}" aria-pressed="${open}" aria-label="${open?'Showing songs still to hear. Show everything':'Show only songs still to hear'}" title="Still to hear">${ico.ear}</button>
@@ -15796,6 +15811,164 @@ async function nrScan(force){
 function nrGo(id){const x=nrList().find(y=>y.id===id);if(!x)return;
   const a=S.music.find(y=>y.id===x.aid)||rtArtist([x.a]);
   if(a){UI.view=null;UI.rel=null;UI.tab='music';UI.sel.music=a.id;UI.llOpen=false;UI.rOpen=null;UI.filter='all'}}
+/* ---------- New music from your artists, and its notifications (2026.12.04-k) ----------
+   Signed in, Playback hands the Worker your artists' Apple Music ids, and the Worker checks each of them every day, even
+   with the app closed. What came out lately joins Fresh pressings (singles too, if you chose them), each artist with
+   something new wears a New tag on the wall and on their page until you open it, and announced releases show their date
+   on the artist page. With notifications on (Settings > Account & friends), the Worker sends one the moment it finds
+   something, for the kinds you picked. Nothing here goes into your log except the Fresh pressings list itself. */
+const NM_KEY='pb_nm';
+const NM={syncing:false,busy:'',msg:'',ok:false,dev:'',at:0,want:null};
+const nmLoc=()=>{const d={fsig:'',at:0,up:[],seenN:-1,prefs:null,key:''};try{return Object.assign(d,JSON.parse(localStorage.getItem(NM_KEY)||'{}'))}catch(e){return d}};
+const nmSave=l=>{try{localStorage.setItem(NM_KEY,JSON.stringify(l))}catch(e){}};
+const nmPrefs=()=>Object.assign({alb:true,sgl:false},nmLoc().prefs||{});
+function nmAmid(a){if(!a)return '';if(a.amid)return String(a.amid);if(a.aamid)return String(a.aamid);const r=nrLoc().a[a.id];return r&&r.id?String(r.id):''}
+function nmFollows(){const L=[],seen=new Set();
+  for(const a of S.music){if(a.example||!a.name)continue;const m=nmAmid(a);if(!/^\d{1,12}$/.test(m)||seen.has(m))continue;seen.add(m);L.push({m,n:a.name.slice(0,120)})}
+  return L}
+/* the Worker's finds join Fresh pressings (S.nr), skipping anything already dismissed, added or in your log */
+function nmMerge(rel,prefs){
+  const st=S.nr||(S.nr={seen:{},list:[]});if(!st.seen)st.seen={};if(!Array.isArray(st.list))st.list=[];
+  const by=new Map();for(const a of S.music){if(a.example)continue;const m=nmAmid(a);if(m&&!by.has(m))by.set(m,a)}
+  const t0=todayISO(),old=new Date(Date.now()-NR_FRESH).toISOString().slice(0,10);let n=0;
+  for(const x of rel){
+    if(!x||!x.c||x.d>t0||x.d<old)continue;
+    if(x.k==='s'&&!prefs.sgl)continue;
+    const id='am:'+x.c;if(st.seen[x.c]||st.list.some(y=>y.id===id))continue;
+    const a=by.get(String(x.m));if(!a)continue;
+    if(st.list.some(y=>y.aid===a.id&&nTitle(y.t)===nTitle(x.t))){st.seen[x.c]=1;continue}   /* the same release listed twice */
+    st.seen[x.c]=1;
+    if(rtGroup(a,x.t))continue;   /* already in your log */
+    st.list.push({id,aid:a.id,a:a.name,t:x.t,d:x.d,ep:x.k==='e',k:x.k,img:x.i||'',u:x.u||''});n++;
+  }
+  if(n){st.list.sort((p,q)=>p.d<q.d?1:p.d>q.d?-1:0);if(st.list.length>40)st.list.length=40;NR.anim=true}
+  return n}
+async function nmSync(force){
+  if(!accOn()||NM.syncing||!navigator.onLine)return;
+  const l=nmLoc();if(!force&&Date.now()-(NM.at||0)<10*6e4)return;
+  NM.syncing=true;NM.at=Date.now();
+  try{
+    const F=nmFollows(),sig=accHash(JSON.stringify(F));
+    if(F.length&&(force||sig!==l.fsig)){const{status}=await accApi('PUT','/nm/follow',{list:F});if(status===200)l.fsig=sig}
+    const{status,j}=await accApi('GET','/nm');
+    if(status!==200)return;
+    l.up=(j.up||[]).slice(0,80);l.key=j.key||l.key;l.prefs=j.prefs||l.prefs;l.at=Date.now();l.follows=j.follows||0;l.checked=j.checked||0;l.devices=j.devices||0;nmSave(l);
+    if(nmMerge(j.rel||[],nmPrefs())){touch();briefPush()}
+    nmBadge();
+    renderSoon();
+  }catch(e){}finally{NM.syncing=false}
+}
+/* the red number on the Home Screen icon: how many new releases are still unopened (the Worker counts on from it) */
+function nmBadge(){
+  const n=nrList().length;
+  try{if(navigator.setAppBadge){n?navigator.setAppBadge(n).catch(()=>{}):navigator.clearAppBadge().catch(()=>{})}}catch(e){}
+  const l=nmLoc();if(accOn()&&l.seenN!==n){accApi('POST','/nm/seen',{n}).then(({status})=>{if(status===200){const m=nmLoc();m.seenN=n;nmSave(m)}}).catch(()=>{})}
+}
+let NMSET={L:null,n:-1,s:new Set()};
+function nmHas(aid){const L=nrList();if(NMSET.L!==L||NMSET.n!==L.length)NMSET={L,n:L.length,s:new Set(L.map(x=>x.aid))};return NMSET.s.has(aid)}
+const NM_KIND={a:'album',e:'EP',s:'single'};
+/* under the artist's name: what is new (tap to open it) and what is announced, with its day */
+function nmHeroHtml(a){
+  const m=nmAmid(a),t0=todayISO();
+  const nw=nrList().filter(x=>x.aid===a.id).slice(0,3),up=m?nmLoc().up.filter(x=>String(x.m)===m&&x.d>t0).sort((p,q)=>p.d<q.d?-1:1).slice(0,3):[];
+  if(!nw.length&&!up.length)return '';
+  const day=d=>{const x=hYmd(d);return x?x.toLocaleDateString([],{month:'short',day:'numeric'}):''};
+  return `<div class="nmrow">${nw.map(x=>`<button class="nmchip" data-act="nmgo" data-id="${esc(x.id)}"><i>New ${esc(x.k?NM_KIND[x.k]:x.ep?'EP':'album')}</i><b>${esc(x.t)}</b></button>`).join('')}${up.map(x=>`<span class="nmchip up"><i>Out ${esc(day(x.d))}</i><b>${esc(x.t)}</b></span>`).join('')}</div>`}
+/* opening an album that is on Fresh pressings counts as opening the new music: its New tag comes off */
+function nmOpened(a,g){
+  if(!a||!g||!nrList().some(x=>x.aid===a.id))return;
+  const k=nTitle(g.title);const L=nrList().filter(x=>!(x.aid===a.id&&nTitle(x.t)===k));
+  if(L.length===nrList().length)return;
+  setTimeout(()=>{S.nr.list=nrList().filter(x=>!(x.aid===a.id&&nTitle(x.t)===k));NMSET.n=-1;touch();briefPush();nmBadge()},1500)}   /* after the record is out, never in the tap */
+/* the New chip: open it if it is in the artist's list already, else bring the artist's list up to date first */
+function nmGo(id){
+  const x=nrList().find(y=>y.id===id);if(!x)return;
+  const a=S.music.find(y=>y.id===x.aid);if(!a)return;
+  const g=rtGroup(a,x.t);
+  if(g){const sl=document.querySelector('.hx .hxrow .hxsl[data-g="'+CSS.escape(String(g.id))+'"]');if(sl){sl.click();return}
+    UI.toAlb=String(g.id);render();return}
+  const mbid=a.mbid||(a.id===sid('artist','radiohead')?RH_MBID:null);
+  if(mbid&&!MBX.busy){NM.want={aid:a.id,t:x.t};MBX.versions=!!a.mbVersions;mbImport({id:mbid,name:a.name,composer:!!a.composer},'sheet');return}
+  if(x.u)window.open(x.u,'_blank','noopener')}
+/* after an import, the release asked for opens by itself once it is in the list */
+function nmAfterImport(){const w=NM.want;if(!w)return;const a=S.music.find(y=>y.id===w.aid);if(!a||UI.sel.music!==a.id){NM.want=null;return}
+  const g=rtGroup(a,w.t);if(!g)return;NM.want=null;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{const sl=document.querySelector('.hx .hxrow .hxsl[data-g="'+CSS.escape(String(g.id))+'"]');if(sl)sl.click()}))}
+/* ----- notifications on this device ----- */
+const nmIOS=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const nmStandalone=()=>!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
+const nmCan=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const nmKeyBytes=k=>{const s=atob(k.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(k.length/4)*4,'='));return Uint8Array.from(s,c=>c.charCodeAt(0))};
+/* this device's state: on, off, blocked, home (iPhone, not opened from the Home Screen) or none (no push here) */
+async function nmDevState(){
+  let st='none';
+  try{
+    if(nmCan()){
+      if(Notification.permission==='denied')st='blocked';
+      else{const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();st=sub&&Notification.permission==='granted'?'on':'off'}
+    }else if(nmIOS()&&!nmStandalone())st='home';
+  }catch(e){st='none'}
+  if(st!==NM.dev){NM.dev=st;if(UI.view==='settings')render()}}
+function nmTurnOn(){
+  if(!accOn()){NM.ok=false;NM.msg='Sign in with Google first.';render();return}
+  if(!nmCan()){NM.ok=false;NM.msg=nmIOS()&&!nmStandalone()?'Open Playback from your Home Screen (added from Safari) to turn these on.':'This browser can’t show notifications from Playback.';render();return}
+  /* the permission prompt has to come straight from the tap, before anything else waits */
+  const ask=Notification.permission==='granted'?Promise.resolve('granted'):Notification.requestPermission();
+  NM.busy='on';NM.msg='';render();
+  (async()=>{
+    try{
+      const p=await ask;
+      if(p!=='granted'){NM.ok=false;NM.msg=p==='denied'?'Notifications are blocked. Turn them on for Playback in Settings > Notifications, then try again.':'Notifications weren’t allowed.';return}
+      const reg=await navigator.serviceWorker.ready;
+      let key=nmLoc().key;if(!key){const{j}=await accApi('GET','/nm');key=j&&j.key}
+      if(!key)throw new Error('no key');
+      let sub=await reg.pushManager.getSubscription();
+      if(sub&&sub.options&&sub.options.applicationServerKey){const have=new Uint8Array(sub.options.applicationServerKey),want=nmKeyBytes(key);if(have.length!==want.length||have.some((v,i)=>v!==want[i])){await sub.unsubscribe();sub=null}}
+      if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:nmKeyBytes(key)});
+      const{status,j}=await accApi('POST','/nm/sub',sub.toJSON());
+      if(status!==200)throw new Error(j&&j.error||'status '+status);
+      await accApi('PUT','/nm/prefs',nmPrefs());
+      NM.ok=true;NM.msg='Notifications are on for this device.';NM.dev='on';nmSync(true);
+    }catch(e){NM.ok=false;NM.msg='Couldn’t turn notifications on'+(e&&e.message?' ('+e.message+')':'')+'. Try again in a moment.'}
+    finally{NM.busy='';render()}
+  })()}
+async function nmTurnOff(){
+  NM.busy='off';render();
+  try{const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();
+    if(sub){await accApi('DELETE','/nm/sub',{endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe()}
+    NM.ok=true;NM.msg='Notifications are off for this device.';NM.dev='off'}
+  catch(e){NM.ok=false;NM.msg='Couldn’t turn them off. Try again.'}
+  NM.busy='';render()}
+async function nmTest(){
+  NM.busy='test';render();
+  try{const{status,j}=await accApi('POST','/nm/test');NM.ok=status===200;NM.msg=status===200?'Sent. It should show up in a few seconds.':(j&&j.error)||'Couldn’t send a test.'}
+  catch(e){NM.ok=false;NM.msg='Couldn’t reach Playback’s server.'}
+  NM.busy='';render()}
+async function nmSetPrefs(v){
+  const l=nmLoc();l.prefs={alb:v!=='s',sgl:v!=='a'};nmSave(l);render();
+  try{await accApi('PUT','/nm/prefs',l.prefs)}catch(e){}
+  NM.at=0;nmSync(true)}
+/* the rows in Settings > Account & friends */
+function nmSetRows(){
+  if(NM.dev==='')setTimeout(nmDevState,0);
+  const p=nmPrefs(),cur=p.alb&&p.sgl?'b':p.sgl?'s':'a',l=nmLoc(),d=NM.dev;
+  const sub=d==='on'?'On for this device. You’ll hear the moment an artist you follow puts out something new':d==='blocked'?'Blocked for Playback. Turn them on in your phone’s Settings > Notifications > Playback':d==='home'?'On iPhone, add Playback to your Home Screen from Safari, then open it from there to turn these on':d==='none'?'This browser can’t show notifications from Playback':'Get a notification when an artist you follow releases something new';
+  const btn=d==='on'?`<button class="pvb sm" data-act="nmtest"${NM.busy?' disabled':''}>${NM.busy==='test'?'Sending…':'Send a test'}</button><button class="pvb sm dng" data-act="nmoff"${NM.busy?' disabled':''}>Turn off</button>`
+    :d==='off'||d==='blocked'?`<button class="pvb sm w" data-act="nmon"${NM.busy?' disabled':''}>${NM.busy==='on'?'Turning on…':'Turn on'}</button>`:'';
+  const watch=l.follows?`Watching ${l.follows} of your artists${l.checked<l.follows?' ('+l.checked+' checked so far)':''}`:'Your artists are checked every day';
+  return pvRow('new music notifications alerts releases push','New music notifications',sub,btn,NM.msg?`<div class="pvmore"><div class="pvold"><p class="msg ${NM.ok?'':'err'}" role="status">${esc(NM.msg)}</p></div></div>`:'')
+    +pvRow('new music singles albums eps notify','Notify me about',watch+'. New releases also get a New tag on the artist until you open them',pvSeg('nmpref',cur,[['a','Albums &amp; EPs'],['s','Singles'],['b','Both']],'Notify me about'))}
+/* a tapped notification opens the app at what it was about */
+function nmNav(u){
+  let q='';try{q=new URL(u,location.href).searchParams.get('nm')||''}catch(e){}
+  if(!q)return;
+  try{const url=new URL(location.href);if(url.searchParams.has('nm')){url.searchParams.delete('nm');history.replaceState(history.state,'',url.pathname+(url.search||'')+url.hash)}}catch(e){}
+  const go=()=>{const x=q!=='all'&&nrList().find(y=>y.id==='am:'+q);
+    if(x&&S.music.some(y=>y.id===x.aid)){nrGo(x.id)}else{UI.view=null;UI.tab='music';UI.llOpen=true;UI.llAnim=true}
+    render()};
+  NM.at=0;nmSync(true).then(go,go)}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',ev=>{if(ev.data&&ev.data.nm)nmNav(ev.data.nm)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){nmSync(false);if(UI.view==='settings')nmDevState()}});
 /* Similar artists and songs: Last.fm's listening-based matches through the sync Worker (route /similar, needs the LASTFM_KEY secret).
    Nothing loads until you open a section; the Worker saves each answer for 30 days, so looking again costs nothing. */
 const SIM={};
@@ -15986,7 +16159,7 @@ function listenSide(){
   const crx=CX.length?`<div class="crx${noMotion()?' still':''}" data-i="${ci}"><div class="crx-st" role="group" aria-roledescription="crate" aria-label="Next in the crate, ${CX.length} records">${CX.map((r,k)=>{const o=k-ci;return `<div class="crx-c${o<0?' gone':''}${o>5?' far':''}${o===0?' front':''}" style="--o:${o}" data-k="${k}" data-t="${esc(r.x.title)}" data-ar="${esc(r.x.artist||'')}" data-p="${r.n?r.d?r.d+' of '+r.n+' heard':r.n+' songs, none heard yet':!r.g?'Not in your log yet':''}" data-id="${esc(r.x.id)}"><button type="button" class="crx-b" ${r.a?`data-act="llgo" data-a="${r.a.id}"${r.g?` data-g="${r.g.id}"`:''}`:'disabled'} aria-label="${esc(r.x.title)} by ${esc(r.x.artist||'')}"${o?' tabindex="-1"':''}>${pvSleeve(0,r.art,llCol(r),r.x.title).replace('class="pvslv"','class="pvslv swr"')}</button></div>`}).join('')}</div>
     <div class="crx-i"><button type="button" class="pvb pvg ic" data-act="crxs" data-d="-1" aria-label="Flip back"${ci<=0?' disabled':''}>‹</button><span class="crx-t" aria-live="polite"><b>${esc(CX[ci].x.title)}</b><span class="pvsm">${esc(CX[ci].x.artist||'')}</span><span class="pvmono crx-n">${ci+1} OF ${CX.length}</span><button type="button" class="crx-x" data-act="lldel" data-id="${esc(CX[ci].x.id)}">Remove from the list</button></span><button type="button" class="pvb pvg ic" data-act="crxs" data-d="1" aria-label="Flip forward"${ci>=CX.length-1?' disabled':''}>›</button></div></div>`:'';
   const fresh=NRL.map((x,i)=>{const up=x.d>todayISO(),dd=hYmd(x.d);return `<div class="crn pvhov${an?' pvrise':''}" style="--d:${i}"><span class="crn-a">${pvSleeve(88,x.img,acolFallback({title:x.t,id:x.id}),x.t)}<span class="crn-d pvmono${up?' up':''}">${up?'OUT ':''}${dd?esc(dd.toLocaleDateString([],up?{weekday:'short',month:'short',day:'numeric'}:{month:'short',day:'numeric'}).toUpperCase()):''}</span></span>
-    <span class="crn-t"><b>${esc(x.t)}</b><span class="pvsm">${esc(x.a)} · ${x.ep?'EP':'Album'}</span><span class="crn-b"><button class="pvb xs w" data-act="nradd" data-id="${esc(x.id)}">+ Add</button>${S.music.some(y=>y.id===x.aid)?`<button class="pvb xs" data-act="nrgo" data-id="${esc(x.id)}">Artist</button>`:''}<button class="pvb xs ic" data-act="nrx" data-id="${esc(x.id)}" aria-label="Dismiss ${esc(x.t)}">${ICO.close}</button></span></span></div>`}).join('');
+    <span class="crn-t"><b>${esc(x.t)}</b><span class="pvsm">${esc(x.a)} · ${x.k==='s'?'Single':x.ep?'EP':'Album'}</span><span class="crn-b"><button class="pvb xs w" data-act="nradd" data-id="${esc(x.id)}">+ Add</button>${S.music.some(y=>y.id===x.aid)?`<button class="pvb xs" data-act="nrgo" data-id="${esc(x.id)}">Artist</button>`:''}<button class="pvb xs ic" data-act="nrx" data-id="${esc(x.id)}" aria-label="Dismiss ${esc(x.t)}">${ICO.close}</button></span></span></div>`}).join('');
   return `<div class="llsheet crate" id="listenpanel" role="dialog" aria-modal="true" aria-label="Listen list">${pvBg(f?[fc,f.g?acolFallback({title:f.x.artist}):fc,fc]:['#6a5a3a','#4a5a2a','#d9c9a3'])}<div class="cr-in">
     <span class="cr-grab" aria-hidden="true"></span>
     <div class="cr-h"><div class="cr-ht"><span class="pvk">The crate</span><h2 class="pvh">Listen list</h2><p class="pvsub">${todo.length} to hear${done.length?' · '+done.length+' heard':''}${left?' · '+left+' song'+(left===1?'':'s')+' left':''}</p></div>
@@ -16892,14 +17065,20 @@ document.addEventListener('click',ev=>{
   else if(act==='llopen'){UI.llOpen=true;UI.llAnim=true}
   else if(act==='nrcheck'){nrScan(true);return}
   else if(act==='nrauto'){const l=nrLoc();l.off=l.off?0:1;nrSave(l);NR.msg=l.off?'Daily checks are off. Check now still works.':'Daily checks are on.'}
-  else if(act==='nradd'){const x=nrList().find(y=>y.id===b.dataset.id);if(x){llAdd(x.a,x.t,x.d.slice(0,4),'new releases');S.nr.list=nrList().filter(y=>y.id!==x.id);touch();briefPush()}}
+  else if(act==='nradd'){const x=nrList().find(y=>y.id===b.dataset.id);if(x){llAdd(x.a,x.t,x.d.slice(0,4),'new releases');S.nr.list=nrList().filter(y=>y.id!==x.id);touch();briefPush();nmBadge()}}
   else if(act==='nrgo'){nrGo(b.dataset.id)}
-  else if(act==='nrx'){S.nr.list=nrList().filter(y=>y.id!==b.dataset.id);touch();briefPush()}
-  else if(act==='nrclear'){S.nr.list=[];touch();briefPush()}
+  else if(act==='nmgo'){nmGo(b.dataset.id);return}
+  else if(act==='nmon'){nmTurnOn();return}
+  else if(act==='nmoff'){nmTurnOff();return}
+  else if(act==='nmtest'){nmTest();return}
+  else if(act==='nmpref'){nmSetPrefs(b.dataset.v);return}
+  else if(act==='nrx'){S.nr.list=nrList().filter(y=>y.id!==b.dataset.id);touch();briefPush();nmBadge()}
+  else if(act==='nrclear'){S.nr.list=[];touch();briefPush();nmBadge()}
   else if(act==='llclose'){UI.llOpen=false}
   else if(act==='addart'){const inLx=!!lxEl();UI.libOpen=!!UI.sel[UI.tab]||UI.libOpen;UI.libAnim=UI.libOpen&&!inLx;UI.addOpen=true;UI.toAdd=true}   /* 2026.11.21-w: from inside the library it opens the Add sheet without replaying the library's entrance */   /* on an artist's page the Add an artist box sits in the artist menu, so open the menu (it used to stay shut, which looked like nothing happened) */
   else if(act==='hinfo'){if(UI.hinfo){hinfoClose();return}UI.hinfo=true;UI.hinfoIn=true;UI.hinfoOut=false;UI.hcPop='hinfo'}
   else if(act==='hjump'){if(UI.alb&&UI.alb.g===String(b.dataset.g)&&document.querySelector('.group.sleeve.gf')){gfClose();return}
+    {const na=S.music.find(y=>y.id===UI.sel.music);if(na&&nmHas(na.id))nmOpened(na,na.groups.find(g=>String(g.id)===String(b.dataset.g)))}
     if(UI.gfClosing){UI.gfNext=String(b.dataset.g);return}   /* 2026.11.27-s: a record tapped while another is still closing opens as soon as that one lands (before, the closing album's cleanup wiped it and nothing was open) */
     GFKB=(()=>{try{return b.matches(':focus-visible')}catch(e){return false}})();   /* opened from the keyboard: focus follows into the album */
     UI.rOpen=null;UI.toAlb=b.dataset.g;
@@ -17366,7 +17545,8 @@ document.addEventListener('submit',ev=>{
   touch();render();
 });
 
-function start(){accSyncBind();render();accBoot();pull().finally(()=>{spBoot();tmAutoRefresh()})}
+function start(){accSyncBind();render();accBoot();pull().finally(()=>{spBoot();tmAutoRefresh()});
+  if(/[?&]nm=/.test(location.search))setTimeout(()=>nmNav(location.href),600);else setTimeout(()=>{nmSync(false);nmBadge()},9000)}   /* new music: after the first draw and the pull */
 if(READY){start();save();try{sqWarm(4000)}catch(e){}}   /* 2026.12.01-a: the search index is built a few seconds after the start. save() also copies a localStorage-only log into IndexedDB */
 else{render();IDB.get(KEY).then(t=>{const o=t?JSON.parse(t):null;if(o&&o.v===1){S=o;SV.idb=true;SV.bytes=t.length}},()=>{}).finally(()=>{boot();start()})}
 /* 2026.12.03-g: the first date formatter of a page costs ~25 ms (the browser loads its calendar data); made in the first quiet moment
