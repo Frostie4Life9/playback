@@ -2672,6 +2672,13 @@ button.st-t:hover{color:var(--accent);text-decoration:underline}
 .hxrel .hxprog .hring{box-shadow:0 16px 34px rgb(0 0 0 / .32)}
 .hxpt{display:flex;flex-direction:column;gap:4px;min-width:0}
 /* 2026.12.01-g: the peak album's crown, a little gold sticker on the sleeve's top corner */
+/* 2026.12.04-d: the obi strip: a printed paper band down the cover's left edge (static; slides on once when new) */
+.hxobi{position:absolute;z-index:3;left:9%;top:0;bottom:0;width:17%;display:flex;flex-direction:column;align-items:center;gap:5px;padding:0 0 7px;box-sizing:border-box;overflow:hidden;
+  background:#f3ead8;color:#2b1a20;box-shadow:1px 0 2px rgb(0 0 0 / .3),-1px 0 2px rgb(0 0 0 / .18);font-style:normal;pointer-events:none}
+.hxobi b{writing-mode:vertical-rl;font:800 7.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#fff6e4;width:100%;display:flex;align-items:center;padding:7px 0 6px;flex:none;background:color-mix(in srgb,var(--c,#a33) 55%,#b0262b)}
+.hxobi em{writing-mode:vertical-rl;font:600 8.5px/1 var(--body);font-style:normal;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-height:0;margin-top:4px}
+@keyframes obiOn{from{transform:translateY(-104%)}to{transform:none}}
+@media (prefers-reduced-motion:no-preference){.hxobi.new{animation:obiOn .55s cubic-bezier(.2,.8,.2,1) .25s both}}
 .hxcrown{position:absolute;z-index:4;top:6px;left:6px;width:26px;height:20px;display:grid;place-items:center;border-radius:6px;background:#e8c45a;box-shadow:0 2px 5px rgb(0 0 0 / .35);rotate:-10deg;pointer-events:none}
 .hxcrown svg{width:17px;height:13px;fill:#3a2a08}
 /* 2026.12.01-zb: SEALED. Shrink-wrap over an unheard album's sleeve (the same film as the crates), the record tucked in */
@@ -5523,6 +5530,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.04-d', note:'Favorites wear an obi strip: in an album\'s More menu, tap Favorite and its sleeve on the shelf gets the paper band Japanese pressings wear down the left of the cover, printed with the title. Tap it again to take it off.'},
   {v:'2026.12.04-c', note:'Inner sleeve: once two or more songs on an album have a song note, the album\'s details side gets a printed insert card listing them in track order, like a lyric sheet. Tap a line to open that song.'},
   {v:'2026.12.04-b', note:'Run-out etching on singles: once you\'ve rated a 7-inch, the shiny ring between its grooves and the label is scratched with a matrix number and the day you first rated it, like the hand-etched dead wax on a real pressing.'},
   {v:'2026.12.04-a', note:'Hype sticker: once a song on an album is rated 8 or higher, the album\'s details side gets a round stamped sticker, "Featuring" your best song and its score, like the one you save off the shrink-wrap. It changes as soon as a new song tops it.'},
@@ -10962,6 +10970,10 @@ function gfClosePatch(el){
   {const a=hero.querySelector('.hxprog .hxpt .hxnxw'),b=th.querySelector('.hxprog .hxpt .hxnxw');if(a&&b){if(a.innerHTML!==b.innerHTML)a.replaceWith(b)}else if(a)a.remove();else if(b)hero.querySelector('.hxprog .hxpt').appendChild(b)}   /* Next record moves on once that album is heard */
   for(const x of live){const y=tl.get(x.dataset.g),f=x.querySelector('.hxc .hxsw');if(x.classList.contains('seal')&&!y.classList.contains('seal')){x.classList.remove('seal');if(f){f.classList.add('off');setTimeout(()=>f.remove(),noMotion()?0:700)}}else if(!x.classList.contains('seal')&&y.classList.contains('seal')&&!f){x.classList.add('seal');const c=x.querySelector('.hxc');if(c)c.insertAdjacentHTML('beforeend','<i class="hxsw"></i>')}}   /* heard it: the wrap comes off */
   for(const x of live){const y=tl.get(x.dataset.g),a=x.querySelector('.hxv.vgr'),b=y.querySelector('.hxv.vgr');if(a&&b&&a.innerHTML!==b.innerHTML)a.innerHTML=b.innerHTML}
+  /* 2026.12.04-d: the obi strip goes on (or comes off) a favorite's sleeve */
+  for(const x of live){const y=tl.get(x.dataset.g),a=x.querySelector('.hxc>.hxobi'),b=y.querySelector('.hxc>.hxobi'),c=x.querySelector('.hxc');
+    if(a&&!b)a.remove();else if(b&&c&&(!a||a.textContent!==b.textContent)){if(a)a.remove();const im=c.querySelector(':scope>img');if(im)im.after(b);else c.prepend(b)}
+    const l=y.getAttribute('aria-label');if(l&&x.getAttribute('aria-label')!==l)x.setAttribute('aria-label',l)}
   UI.gfM0=CHG;return gfCloseQuick(el)}
 function gfOpenQuick(gid){
   if(!gfPh()||UI.view||UI.tab!=='music'||(UI.libOpen&&lxEl())||document.querySelector('.group.sleeve.gf'))return false;
@@ -14096,7 +14108,7 @@ function heroX(a,all,done,rated,p,phUrl,more,addP){
        edition you have picked is the one in front: its cover, its color */
     const dxs=kind!=='Single'&&hasDx(g),dxo=dxs&&dxOn(g),dA=dxs?(g.dxImg||sA):'',dC=dxs?(g.dxImg&&g.dxImg!==sA?acolFor(g.id+'~dx',g.dxImg,{title:dxName(g),id:g.id}):cA):'';
     const sArt=dxo?dA:sA,col=dxo?dC:cA,bArt=dxo?sA:dA,bCol=dxo?cA:dC;
-    const on=String(g.id)===og,sc=scoreOf?scoreOf(g):'';return `<button class="hxsl${ni!=null?' hxin':''}${kind==='Single'?' sg':''}${dxs?' hasdx':''}${on?' on':''}${on&&HXSINK===String(g.id)?' sink':''}${hxSealed(g,dxo)?' seal':''}" data-act="hjump" data-g="${esc(g.id)}" style="--c:${esc(col)}${dxs?';--c2:'+esc(bCol):''}${ni!=null?';--i:'+ni:''}" aria-pressed="${on}" aria-label="${on?'Close':'Open'} ${esc(dxo?dxName(g):g.title)}${PK.has(String(g.id))?', your top album by '+esc(a.name):''}">${PK.has(String(g.id))?'<span class="hxcrown" aria-hidden="true"><svg viewBox="0 0 24 18"><path d="M2 15 L3.5 4 L8.5 9 L12 2 L15.5 9 L20.5 4 L22 15 Z"/><rect x="2" y="15" width="20" height="2.4" rx="1"/></svg></span>':''}${dxs?`<span class="hxdx" aria-hidden="true">${bArt?`<img src="${esc(bArt)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}<em>${dxo?'Standard':'Deluxe'}</em></span><span class="hxv hxvd" aria-hidden="true"></span>`:''}${(()=>{const r=RATEABLE.includes(g.kind)?rating(dxo?dxId(g):g.id):0,pd=r>=10&&sArt;return `<span class="hxv vgr${pd?' pd':r>=9?' cv':''}" aria-hidden="true"${pd?` style="--pa:url(&quot;${esc(sArt)}&quot;)"`:''}>${hxRings(g)}</span>`})()}<span class="hxc" aria-hidden="true">${sArt?`<img src="${esc(sArt)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}${(n=>n>=3?`<i class="hxw${n>=6?' w2':''}"></i>`:'')(lsList(g.id).length)}${hxSealed(g,dxo)?'<i class="hxsw"></i>':''}${esc((g.title||'?').trim().charAt(0).toUpperCase())}</span>${sc?`<b class="hxscore${/%$/.test(sc)?' pct':''}" aria-hidden="true">${esc(sc)}</b>`:''}<span class="hxt">${esc(g.title)}</span><span class="hxy">${esc([kind,dtShow(g)].filter(Boolean).join(' · '))}</span></button>`};
+    const on=String(g.id)===og,sc=scoreOf?scoreOf(g):'';return `<button class="hxsl${ni!=null?' hxin':''}${kind==='Single'?' sg':''}${dxs?' hasdx':''}${on?' on':''}${on&&HXSINK===String(g.id)?' sink':''}${hxSealed(g,dxo)?' seal':''}" data-act="hjump" data-g="${esc(g.id)}" style="--c:${esc(col)}${dxs?';--c2:'+esc(bCol):''}${ni!=null?';--i:'+ni:''}" aria-pressed="${on}" aria-label="${on?'Close':'Open'} ${esc(dxo?dxName(g):g.title)}${PK.has(String(g.id))?', your top album by '+esc(a.name):''}${favOf(g.id)?', a favorite':''}">${PK.has(String(g.id))?'<span class="hxcrown" aria-hidden="true"><svg viewBox="0 0 24 18"><path d="M2 15 L3.5 4 L8.5 9 L12 2 L15.5 9 L20.5 4 L22 15 Z"/><rect x="2" y="15" width="20" height="2.4" rx="1"/></svg></span>':''}${dxs?`<span class="hxdx" aria-hidden="true">${bArt?`<img src="${esc(bArt)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}<em>${dxo?'Standard':'Deluxe'}</em></span><span class="hxv hxvd" aria-hidden="true"></span>`:''}${(()=>{const r=RATEABLE.includes(g.kind)?rating(dxo?dxId(g):g.id):0,pd=r>=10&&sArt;return `<span class="hxv vgr${pd?' pd':r>=9?' cv':''}" aria-hidden="true"${pd?` style="--pa:url(&quot;${esc(sArt)}&quot;)"`:''}>${hxRings(g)}</span>`})()}<span class="hxc" aria-hidden="true">${sArt?`<img src="${esc(sArt)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}${obiHtml(g)}${(n=>n>=3?`<i class="hxw${n>=6?' w2':''}"></i>`:'')(lsList(g.id).length)}${hxSealed(g,dxo)?'<i class="hxsw"></i>':''}${esc((g.title||'?').trim().charAt(0).toUpperCase())}</span>${sc?`<b class="hxscore${/%$/.test(sc)?' pct':''}" aria-hidden="true">${esc(sc)}</b>`:''}<span class="hxt">${esc(g.title)}</span><span class="hxy">${esc([kind,dtShow(g)].filter(Boolean).join(' · '))}</span></button>`};
   const eras=hxErasOn(a,rl),grp=!eras&&(so==='rhi'||so==='rlo')&&relKind(a)==='all'&&new Set(rl.map(relKindOf)).size>1;
   let lastK=null;const rel=eras?hxEras(a,rl,sleeve,og,NEW):rl.map(g=>{const k=relKindOf(g),h=grp&&k!==lastK?`<div class="hxgrp${lastK?'':' first'}" role="heading" aria-level="4"><b>${esc(REL_KINDS[k])}</b><span>${rl.filter(x=>relKindOf(x)===k).length}</span></div>`:'';lastK=k;return h+sleeve(g)}).join('');
   const ico={back:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
@@ -14822,7 +14834,8 @@ function rateDots(id){const r=rating(id);
 function moreBtns(g,dx){
   const id=dx?dxId(g):g.id,sg=g.kind==='Single',rated=sg?sgDone(g):RATEABLE.includes(g.kind)&&rating(id);
   return `<button class="btn" data-act="wedit" data-g="${g.id}">${g.w&&g.w.length?'Edit collab credit':'Add collab credit'}</button><button class="btn" data-act="oedit" data-g="${g.id}">${g.ed?'Change original release date':'Set original release date'}</button>`
-    +(rated?`<button class="btn" data-act="dedit" data-g="${g.id}">${(sg?sgDate(g):ratedDate(id))?'Change date rated':'Add date rated'}</button>`:'')}
+    +(rated?`<button class="btn" data-act="dedit" data-g="${g.id}">${(sg?sgDate(g):ratedDate(id))?'Change date rated':'Add date rated'}</button>`:'')
+    +(RATEABLE.includes(g.kind)&&!sg?`<button class="btn" data-act="gfav" data-g="${g.id}" aria-pressed="${favOf(g.id)}">${favOf(g.id)?'Take off the favorite obi strip':'Favorite: wrap it in an obi strip'}</button>`:'')}
 function formUp(){setTimeout(()=>{const i=document.querySelector('.sl-wf input');if(i){i.scrollIntoView({block:'center',behavior:'smooth'});i.focus({preventScroll:true})}},60)}
 function delGBtn(g,a){const armed=UI.armed===g.id;return `<button class="btn danger ${armed?'armed':''}" data-act="delg" data-g="${g.id}" data-a="${a.id}">${armed?'Tap again to delete this album':'Delete album'}</button>`}
 function delBtn(id,label){const armed=UI.armed===id;return `<button class="btn danger ${armed?'armed':''}" data-act="del" data-id="${id}">${armed?'Tap again to delete':label}</button>`}
@@ -15537,6 +15550,12 @@ function rdLine(g,dx){
   const ln=!dx&&lsRaw(g.id).length>1?'Listen '+(lsIdx(g.id)+1)+' \u00b7 ':'Rated ';
   return d?`<button type="button" class="sl-wb sl-rd" data-act="dedit" data-g="${g.id}" aria-label="${esc(ln)}${esc(fmtRd(d))}. Change the date">${esc(ln)}${esc(fmtRd(d))}</button>${pressNo(id)}`
           :''}
+/* 2026.12.04-d: OBI STRIP (F34). Mark an album a favorite (More › Favorite) and its sleeve on the shelf is wrapped in an obi, the
+   paper band Japanese pressings wear down the left edge of the cover, printed with the album's title. It slides on when the shelf
+   first shows it after you mark it. */
+const favOf=id=>!!(S.marks[id]&&S.marks[id].fav);
+function obiHtml(g){if(!favOf(g.id))return '';const k=String(g.id),nw=UI.obiNew===k;if(nw)UI.obiNew=null;
+  return `<i class="hxobi${nw?' new':''}" aria-hidden="true"><b>Favorite</b><em>${esc(g.title||'')}</em></i>`}
 /* 2026.12.04-a: HYPE STICKER (F30). The round sticker a shop puts on the shrink-wrap, printed with the song you rated highest on
    the record (8 or up; ties go to the earlier song). Kept inside the jacket under the rated date, the way collectors save the one
    off the shrink-wrap; it is part of the details line, so the open album patches it like any other words there. */
@@ -16996,6 +17015,7 @@ document.addEventListener('click',ev=>{
   else if(act==='oedit'){UI.oEdit=UI.oEdit===b.dataset.g?null:b.dataset.g;formUp()}
   else if(act==='origall'){origAll()}
   else if(act==='dedit'){UI.dEdit=UI.dEdit===b.dataset.g?null:b.dataset.g;formUp()}
+  else if(act==='gfav'){const k=b.dataset.g,m={...(S.marks[k]||{})};if(m.fav)delete m.fav;else m.fav=1;S.marks[k]=m;if(gfPhOpen())UI.gfQ=true;UI.obiNew=m.fav?k:null;touch()}
   else if(act==='rvedit'){UI.rvEdit=b.dataset.id;UI.rvAnim=null;setTimeout(()=>{const t=document.querySelector('.rv-f textarea');if(t){t.scrollIntoView({block:'center',behavior:'smooth'});t.focus({preventScroll:true});t.setSelectionRange(t.value.length,t.value.length)}},60)}
   else if(act==='rvcancel'){UI.rvEdit=null}
   else if(act==='lnedit'){UI.lnEdit=b.dataset.id;UI.lnAnim=null;if(gfPhOpen())UI.gfQ=true;setTimeout(()=>{const t=document.querySelector('.gf-ln.ed input');if(t){t.focus({preventScroll:true});t.setSelectionRange(t.value.length,t.value.length)}},60)}

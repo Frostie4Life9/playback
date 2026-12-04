@@ -552,6 +552,15 @@ async function flows(browser, base) {
         S.marks[g.items[5].id] = { nt: 'outro' }; touch(); UI.gfQ = true; render(); await new Promise(q => setTimeout(q, 300)); const next = li(); window.renderFull = rf; return { first, next, full }; });
       need('inner sleeve: song notes listed in track order, patched when one is added', r.first.length === 2 && /cold open/.test(r.first[0]) && /the drop/.test(r.first[1]) && r.next.length === 3 && /outro/.test(r.next[2]) && r.full === 0, r); await close(); }
     await page.evaluate(() => { for (const [id, m] of window.__isc) { if (m) S.marks[id] = m; else delete S.marks[id]; } touch(); render(); }); }
+  // obi strip (2026.12.04-d): More › Favorite in an open album (patched, no full redraw) wraps its shelf sleeve in an obi after close
+  { if (await open('a0g5')) { const r = await page.evaluate(async () => { let full = 0; const rf = window.renderFull; window.renderFull = (...x) => { full++; return rf(...x); };
+        const b = document.querySelector('.group.sleeve.gf [data-act="gfav"]'); if (!b) { window.renderFull = rf; return { btn: false }; } b.click(); await new Promise(q => setTimeout(q, 300));
+        const b2 = document.querySelector('.group.sleeve.gf [data-act="gfav"]'); window.renderFull = rf; return { btn: true, fav: !!(S.marks.a0g5 || {}).fav, label: b2 ? b2.textContent : '', full }; });
+      await close(); await page.waitForTimeout(500);
+      const t = await page.evaluate(() => { const o = document.querySelector('.hxsl[data-g="a0g5"] .hxobi'); return o ? o.textContent : ''; });
+      need('obi strip: Favorite in More is patched in the album and the shelf sleeve wears an obi after close', r.btn && r.fav && /Take off/.test(r.label) && r.full === 0 && /Favorite/.test(t), { ...r, t }); }
+    if (process.env.SHOTS) { await page.evaluate(() => document.querySelector('.hxsl[data-g="a0g5"]').scrollIntoView({ block: 'center' })); await page.waitForTimeout(1200); await page.screenshot({ path: path.join(OUT, 'obi-shelf.png') }); }
+    await page.evaluate(() => { if (S.marks.a0g5) delete S.marks.a0g5.fav; touch(); render(); }); }
   // a long title and a 34-song album: the jacket's title, list and record stay inside the sleeve, nothing scrolls sideways
   { await page.evaluate(() => { const g = S.music[0].groups[1]; g.title = 'The Incredibly Long and Winding Title of an Album That Goes On (Expanded Anniversary Remaster)';
       for (let t = g.items.length; t < 34; t++) g.items.push({ id: g.id + 't' + t, title: 'A very long song title number ' + (t + 1) + ' (feat. Somebody, Somebody Else and the Orchestra)' }); render(); });
