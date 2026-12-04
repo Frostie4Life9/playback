@@ -5501,6 +5501,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.03-p', note:'Signed in with Google? Your log now saves to your account automatically and follows you to every device you sign in on. The "Keep my log on all my devices" checkbox is gone. If a device already has its own log when it first syncs, it still asks which one to keep, so nothing is overwritten.'},
   {v:'2026.12.03-o', note:'Took Side A / Side B back out: albums show their songs as one list again, the way the artist made them.'},
   {v:'2026.12.03-n', note:'Closing an album is smoother when the artist\'s big record is being repainted with lots of rated songs: that painting now stops every few milliseconds to let the screen move, instead of in long chunks.'},
   {v:'2026.12.03-m', note:'Pressing numbers: every album you\'ve rated is numbered in the order you first rated it, stamped under the rated date on the open album like a numbered pressing (No. 0147).'},
@@ -9495,7 +9496,14 @@ let pushTimer=null,inflight=false;
 const isOwnerUI=()=>{try{return !!(window.PB_OWNER||(ACC&&ACC.me&&ACC.me.owner))}catch(e){return !!window.PB_OWNER}};
 const ownSync=()=>{if(!SY.url)return false;if(SY.key)return true;try{return !!(SY.via&&ACC.token&&ACC.me)}catch(e){return false}};
 const syH=()=>SY.key?{'x-sync-key':SY.key}:{authorization:'Bearer '+(()=>{try{return ACC.token}catch(e){return ''}})()};   /* how a request to the owner routes proves it is you */
-const accSync=()=>{try{return !!(SY.acct&&accOn())}catch(e){return false}};   /* the log kept under a Google account on Playback's Worker (accOn is defined further down the page) */
+const accSync=()=>{try{return !!(accOn()&&GZ_OK)}catch(e){return false}};   /* the log kept under a Google account on Playback's Worker (accOn is defined further down the page). 2026.12.03-p: on for everyone signed in with Google (no checkbox); your own Worker still wins when you have one */
+/* which account this device's sync position (SY.last) belongs to. Signing in as someone else, or coming back from your own Worker,
+   starts over as a first sync, so a log is never pushed into the wrong account and a device that already has its own log is asked
+   which one to keep (the conflict banner) instead of being overwritten. Devices that ticked the old checkbox carry on where they were. */
+function accSyncBind(){
+  try{if(!accSync()||ownSync())return;const who=ACC.me.code||ACC.me.name||'?';if(SY.who===who)return;
+    if(!(SY.who===undefined&&SY.acct)){SY.last=0;SY.at=0}SY.who=who;saveSync()}catch(e){}
+}
 const syncOn=()=>ownSync()||accSync();
 function syncLabel(){
   if(!syncOn())return 'Sync off';
@@ -9561,7 +9569,7 @@ async function api(method,body,force){
 }
 function fail(status,j){
   SYS.status='error';
-  if(!ownSync()&&SY.acct){
+  if(!ownSync()&&accSync()){
     SYS.msg=status===401?'You were signed out. Sign in again to keep syncing.'
       :status===413?'Your log ('+mb(SV.bytes)+') is too big to keep under your account. Use Download backup file in Settings to move it between devices.'
       :status===429?'Too many saves just now. It will try again in a bit.'
@@ -11757,7 +11765,7 @@ async function bugCopy(id){try{const j=await bugCall('GET','?id='+encodeURICompo
 async function bugDel(qs){try{await bugCall('DELETE',qs)}catch(e){BUG.lmsg=e.message;render();return}bugLoad()}
 
 /* ---------- accounts: Google sign-in, friend codes, friends' ratings ----------
-   Optional. Your log never leaves this device just because you sign in (unless you turn on account sync, see accSyncHtml): signing in only publishes a short list of your
+   Optional. Signing in keeps your whole log under your Google account so it follows you to other devices (see accSyncHtml), and publishes a short list of your
    album and show ratings (title, artist, rating) to the Playback Worker, and only friends you have accepted can
    see it. The Worker (accounts section of worker/playback-sync.js) keeps a Google id and a display name, never
    an email address. GCID is Google's public OAuth client ID for this app (not a secret); while it is empty the
@@ -11889,7 +11897,7 @@ async function accGoogle(resp){
     const{status,j}=await accApi('POST','/google',{credential:resp&&resp.credential});
     if(status===200&&j.token){ACC.token=j.token;ACC.tokAt=Date.now();ACC.me=j.me;ACC.pubSig='';saveAcc();ACX.ok=true;ACX.msg='Signed in as '+j.me.name+'.';ACX.busy='';
       if(j.me.owner&&!ownSync()){ACX.msg='Welcome back. Loading your log…';render();setTimeout(()=>accOwnerUse(!SY.via),500);return}   /* the owner account: unlock the whole Worker on this device */
-      accFriends(true);accPublish(true);return}
+      accSyncBind();pull();accFriends(true);accPublish(true);return}
     ACX.ok=false;ACX.msg=status===409?'Accounts are not switched on yet.':status===429?'Too many tries. Wait a bit and try again.':'Google sign-in did not go through. Try again.';
   }catch(e){ACX.ok=false;ACX.msg='Could not reach Playback’s server. Check your connection.'}
   ACX.busy='';render();
@@ -12513,26 +12521,18 @@ async function accOwnerRelease(){
   }catch(e){ACX.ownOk=false;ACX.ownMsg='Could not reach Playback’s server. Check your connection.'}
   ACX.busy='';render();
 }
-/* keep the whole log under the account so it follows you to any device you sign in on */
+/* keep the whole log under the account so it follows you to any device you sign in on. 2026.12.03-p: automatic while signed in (the
+   old "Keep my log on all my devices" checkbox is gone); signing out stops it, Delete my account erases the saved copy. */
 function accSyncHtml(b){
-  const own=ownSync(),on=!!SY.acct&&!own,pop=ACX.syncPop?' pop':'';ACX.syncPop=false;
+  const own=ownSync(),on=accSync()&&!own,pop=ACX.syncPop?' pop':'';ACX.syncPop=false;
   const st=SYS.status==='busy'?'busy':SYS.status==='error'||SYS.status==='conflict'?'err':'ok';
-  return `<div class="acc-sync"><label class="acc-share"><input type="checkbox" id="acc-sync" ${on?'checked':''}${own||!GZ_OK?' disabled':''}${b}><span>Keep my log on all my devices</span></label>
-    <p class="note">${own?(SY.via&&!SY.key?'Your log already syncs through your owner login, so this is off.':'You already sync with your own Worker (Sync, in Settings), so this is off. Turn that off first to use your account instead.')
-      :!GZ_OK?'This browser cannot compress the log, so account sync is not available here.'
-      :'Saves a copy of your log under your Google account on Playback’s server, so it appears on any device you sign in on. It is not shared with friends (they only see the ratings you publish), and your photos are not included. Turning it off keeps your log on every device and leaves the saved copy where it is until you delete it.'}</p>
+  return `<div class="acc-sync"><b>Your log on all your devices</b>
+    <p class="note">${own?(SY.via&&!SY.key?'Your log syncs through your owner login.':'Your log syncs with your own Worker (Sync, in Settings), so it is not kept under your account.')
+      :!GZ_OK?'This browser cannot compress the log, so it cannot be kept under your account here. Use Download backup file in Settings to move it.'
+      :'Your log saves to your Google account automatically, so it shows up on any device you sign in on. Friends never see it (they only see the ratings you publish), and photos are not included. Sign out to stop syncing this device; Delete my account erases the saved copy.'}</p>
     ${on?`<div class="acc-sync-st ${st}${pop}" role="status"><i aria-hidden="true"></i><span>${esc(syncLabel())}${SYS.msg?' · '+esc(SYS.msg):''}</span></div>
-      <div class="tools"><button class="btn" data-act="pullnow"${b}>Check for newer</button><button class="btn" data-act="pushnow"${b}>Save now</button></div>`
-     :!own&&GZ_OK?`<div class="tools"><button class="btn danger" data-act="accsyncdel"${b}>${ACX.armSync?'Tap again to delete':'Delete my saved copy'}</button></div>${ACX.syncMsg?`<span class="msg ${ACX.syncOk?'ok':'err'}" role="status">${esc(ACX.syncMsg)}</span>`:''}`:''}
+      <div class="tools"><button class="btn" data-act="pullnow"${b}>Check for newer</button><button class="btn" data-act="pushnow"${b}>Save now</button></div>`:''}
   </div>`;
-}
-function accSyncSet(on){
-  if(on){
-    if(ownSync()||!accOn())return;
-    SY.acct=true;SY.last=0;SY.at=0;saveSync();SYS.status='idle';SYS.msg='';ACX.syncPop=true;ACX.syncMsg='';ACX.armSync=false;render();pull();
-  }else{
-    clearTimeout(pushTimer);SY.acct=false;saveSync();SYS.status='off';SYS.msg='';SYS.remote=null;render();
-  }
 }
 async function accSyncDel(){
   if(!ACX.armSync){ACX.armSync=true;ACX.syncOk=false;ACX.syncMsg='Tap Delete my saved copy again to erase it from Playback’s server. Your log on your devices is not touched.';render();return}
@@ -12678,7 +12678,7 @@ function setHero(){
   const lab=!on?'Sync off':err?(st==='conflict'?'Needs a choice':'Sync problem'):busy?'Syncing':'In sync';
   const big=on?(busy?'Syncing…':SY.at&&!err?'Synced '+new Date(SY.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):syncLabel()):'Only on this device';
   let host='';try{host=SY.url?new URL(SY.url).host:''}catch(e){}
-  const line=on?[window.PB_OWNER&&ACC.me&&SY.via?'Owner login':'',ownSync()?(host?'Your Worker · '+esc(host):'Your Worker'):'Under your Google account'].filter(Boolean).join(' · '):'Turn on sync to keep your log on every device';
+  const line=on?[window.PB_OWNER&&ACC.me&&SY.via?'Owner login':'',ownSync()?(host?'Your Worker · '+esc(host):'Your Worker'):'Under your Google account'].filter(Boolean).join(' · '):'Sign in with Google to keep your log on every device';
   return `<div class="pvset-sync pvrise" style="--d:2">
     <div class="pvset-tt">${pvRec(150,{lit:on?100:0,lc,label:`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#141414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9"/><path d="M18 3v4.5h-4.5M6 21v-4.5h4.5"/></svg>`,spin:on&&!err?'mid':''})}
       <i class="pvarm" style="left:150px;top:8px;width:5px;height:92px;transform:rotate(${on?26:4}deg)"></i><i class="pvknob" style="left:143px;top:2px;width:18px;height:18px"></i></div>
@@ -12768,7 +12768,7 @@ function settingsView(){
       </form>`;
   const sopen=pvOpen('sync')||UI.syncOpen;
   const sync=`<section id="pvs-sync" class="pvcard pvdg pvrise" data-sec="sync" style="--d:3"><div class="pvch"><h2 class="pvh2">Sync &amp; backup</h2><span class="pvmono pvmut">your log${SV.bytes?' is '+mb(SV.bytes):''}</span></div>
-    ${pvRow('sync worker devices',ownSync()?'Sync with your Worker':accSync()?'Kept under your account':'Sync',ownSync()?(host?esc(host)+' · deploys from GitHub on every push':'Your Worker'):accSync()?'Your log follows your Google sign-in to every device':'Connect your own playback-sync Worker so your phone and PC share one log',
+    ${pvRow('sync worker devices',ownSync()?'Sync with your Worker':accSync()?'Kept under your account':'Sync',ownSync()?(host?esc(host)+' · deploys from GitHub on every push':'Your Worker'):accSync()?'Your log follows your Google sign-in to every device':'Sign in with Google (Account) and your log follows you to every device, or connect your own playback-sync Worker',
       `<button type="button" class="pvb sm" data-act="pvmore" data-v="sync" aria-expanded="${!!sopen}">${sopen?'Close':SY.url?'Edit':'Set up'}</button>${SY.url?'<button class="pvb sm dng" data-act="unsync">Turn off</button>':''}`,
       sopen?`<div class="pvmore" id="syncpanel"><div class="pvold">${syncForm}</div></div>`:'')}
     ${pvRow('backup file download restore','Backup file',`${last?'Last downloaded '+esc(last)+' from this device.':'No backup downloaded on this device yet.'} ${syncOn()?'':bkEvery()?'A reminder shows every '+bkEvery()+' days.':'Reminders are off.'}`,
@@ -17024,7 +17024,7 @@ document.addEventListener('click',ev=>{
   else if(act==='pullnow'){pull();return}
   else if(act==='keeplocal'){if(!UI.keepArm&&logSum(SYS.remote).r>logSum(S).r){UI.keepArm=true;render();return}UI.keepArm=false;SYS.remote=null;push(true);return}
   else if(act==='keepremote'){UI.keepArm=false;const j=SYS.remote;SYS.remote=null;if(j)adopt(j);return}
-  else if(act==='unsync'){SY={url:'',key:'',last:0,at:0};saveSync();SYS.status='off';SYS.msg=''}
+  else if(act==='unsync'){SY={url:'',key:'',last:0,at:0};saveSync();SYS.status='off';SYS.msg='';if(accSync()){accSyncBind();SYS.status='idle';setTimeout(pull,0)}}
   else if(act==='offgo'){offGo();return}
   else if(act==='offstop'){OFF.stop=true;return}
   else if(act==='expalbums'){dlCSV('playback-albums.csv',csvAlbums());return}
@@ -17102,7 +17102,6 @@ document.addEventListener('change',ev=>{
   if(ev.target.id==='styr'){if(ev.target.value){UI.stR='y'+ev.target.value;UI.stN=25;UI.stAnim=true;render()}return}
   if(ev.target.id==='acc-pic'){accPicPick(ev.target);return}
   if(ev.target.id==='acc-hue'){accSetHue(+ev.target.value);return}
-  if(ev.target.id==='acc-sync'){accSyncSet(!!ev.target.checked);return}
   if(ev.target.id==='new-type'){UI.addType=ev.target.value;render();return}
   if(ev.target.id==='col-sort'){UI.colS=ev.target.value;render();return}
   if(ev.target.dataset&&ev.target.dataset.photo){photoPick(ev.target);return}
@@ -17190,12 +17189,12 @@ document.addEventListener('submit',ev=>{
   else if(kind==='sync'){
     const url=(d.url||'').trim(),key=(d.key||'').trim();
     if(!/^https:\/\//.test(url)||!key){SYS.status='error';SYS.msg='Enter your Worker URL (starting with https://) and the sync key.';render();return}
-    const changed=url!==SY.url||SY.acct;SY.url=url;SY.key=key;SY.acct=false;SY.via='';if(changed){SY.last=0;SY.at=0}saveSync();SYS.status='idle';SYS.msg='';render();pull();return}
+    const changed=url!==SY.url||accSync()||!!SY.acct;SY.url=url;SY.key=key;SY.acct=false;SY.who='';SY.via='';if(changed){SY.last=0;SY.at=0}saveSync();SYS.status='idle';SYS.msg='';render();pull();return}
   else if(kind==='season'){const s=S.screen.find(x=>x.id===f.dataset.s),n=+d.eps;if(!s||!(n>0))return;s.seasons.push({n:s.seasons.length+1,eps:n})}
   touch();render();
 });
 
-function start(){render();accBoot();pull().finally(()=>{spBoot();tmAutoRefresh()})}
+function start(){accSyncBind();render();accBoot();pull().finally(()=>{spBoot();tmAutoRefresh()})}
 if(READY){start();save();try{sqWarm(4000)}catch(e){}}   /* 2026.12.01-a: the search index is built a few seconds after the start. save() also copies a localStorage-only log into IndexedDB */
 else{render();IDB.get(KEY).then(t=>{const o=t?JSON.parse(t):null;if(o&&o.v===1){S=o;SV.idb=true;SV.bytes=t.length}},()=>{}).finally(()=>{boot();start()})}
 /* 2026.12.03-g: the first date formatter of a page costs ~25 ms (the browser loads its calendar data); made in the first quiet moment
