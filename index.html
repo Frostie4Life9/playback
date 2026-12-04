@@ -5543,6 +5543,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.04-f', note:'This week: Anniversaries. Albums you\'ve rated that turn 5, 10, 15, 20 (and so on) years old this week show as a shelf, each with its age and the day it turns. Tap one to open it.'},
   {v:'2026.12.04-e', note:'Needle drop: under Song of the day on This week, tap Drop the needle for another of your songs rated 8 or more, picked at random. A little tonearm swings onto the record as it spins up. Tap again for another.'},
   {v:'2026.12.04-d', note:'Favorites wear an obi strip: in an album\'s More menu, tap Favorite and its sleeve on the shelf gets the paper band Japanese pressings wear down the left of the cover, printed with the title. Tap it again to take it off.'},
   {v:'2026.12.04-c', note:'Inner sleeve: once two or more songs on an album have a song note, the album\'s details side gets a printed insert card listing them in track order, like a lyric sheet. Tap a line to open that song.'},
@@ -15170,6 +15171,17 @@ function wkRange(off){const t=new Date(),d=(t.getDay()+6)%7+7*(off||0),m=new Dat
 const SOTD={k:'',v:null};
 function sotdList(){const L=[],seen=new Set();for(const a of S.music||[])for(const g of a.groups||[])for(const i of stdItems(g)||[]){if(!i||!i.title)continue;const r=avgR(i.id);if(r<8)continue;
     const nk=nrm(a.name)+'|'+nrm(i.title);if(seen.has(nk))continue;seen.add(nk);L.push({a,g,i,r})}return L}
+/* 2026.12.04-f: ANNIVERSARY SHELF (F38). Records you've rated whose release date falls in the week shown, in a year that makes
+   a round number (5, 10, 15, 20…), each with how old it turns and the day. Uses the release's original date (g.dt), full dates only. */
+function wkAnniv(EV,ks){const L=[],seen=new Set();
+  for(const e of EV){if(e.dx)continue;const d=String(e.g.dt||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||seen.has(String(e.g.id)))continue;
+    for(const k of ks){if(k.slice(5)!==d.slice(5))continue;const n=+k.slice(0,4)-+d.slice(0,4);if(n>=5&&n%5===0){seen.add(String(e.g.id));L.push({e,n,k})}}}
+  if(!L.length)return '';L.sort((x,y)=>x.k<y.k?-1:x.k>y.k?1:y.n-x.n);
+  const day=k=>{const p=k.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]).toLocaleDateString([],{weekday:'short'})};
+  const items=L.slice(0,8).map(({e,n,k},i)=>{const c=pvECol(e);return `<button type="button" class="otd-i" style="--i:${i}" data-act="hgo" data-a="${esc(e.a.id)}" data-g="${esc(e.g.id)}" aria-label="${esc(e.title)} by ${esc(e.a.name)} turns ${n} on ${esc(day(k))}. You rated it ${fmt(e.r)}">
+      ${pvPack(118,e.art,c,e.title,null,true)}<b>${esc(e.title)}</b><span class="pvsm">${esc(e.a.name)}</span>
+      <span class="otd-y an" style="--c:${c};--ci:${pvInk(c)}"><i>${n}</i>${k===todayISO()?'today':esc(day(k))}</span></button>`}).join('');
+  return `<div class="pvdg pvcard otd wk-an pvrise" style="--d:3"><div class="otd-h"><h3 class="pvh3">Turning ${L.length===1?L[0].n:'a round number'} this week</h3><span class="pvmono pvmut">Anniversaries</span></div><div class="otd-r">${items}</div></div>`}
 /* 2026.12.04-e: NEEDLE DROP (F35). Under Song of the day, "Drop the needle" picks another of your 8+ songs at random: the tonearm
    swings in and lowers onto the little 7-inch as it spins up. Only that card is swapped, the page isn't redrawn. */
 function soCard(so,soC,nd,n){return `<div class="pvcard wk-c wk-so${nd?'':' pvrise'}" style="--d:3"><span class="pvlab">${nd?'Needle drop':'Song of the day'}</span><button type="button" class="wk-b" data-act="hgo" data-a="${esc(so.a.id)}" data-g="${esc(so.g.id)}" aria-label="${nd?'Needle drop':'Song of the day'}: ${esc(so.i.title)} by ${esc(so.a.name)}, rated ${fmt(so.r)}. Open ${esc(so.g.title)}"><span class="wk-7${nd?' nd':''}" style="--c:${soC};--ci:${pvInk(soC)}" aria-hidden="true"><i class="wk-arm"></i><span class="wk-7r"><i>${fmt(so.r)}</i></span><span class="wk-7s">${so.g.art||gArt(so.g)?`<img src="${esc(gArt(so.g))}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}</span></span><span><b>${esc(so.i.title)}</b><span class="pvsm">${esc(so.a.name)} · ${esc(so.g.title)}</span></span></button>${n>1?`<button type="button" class="link wk-ndb" data-act="ndrop">${nd?'Drop it again':'Drop the needle'}</button>`:''}</div>`}
@@ -15237,6 +15249,7 @@ function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
   return `<section class="pv pvweek${anim?'':' pvnoanim'}" aria-labelledby="wk-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><div class="wk-nav"><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="1" aria-label="Earlier week"${more?'':' disabled'}>‹</button><span class="pvk">${off===0?'This week':off===1?'Last week':off+' weeks ago'}</span><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="-1" aria-label="Later week"${off?'':' disabled'}>›</button></div><h2 id="wk-h" class="pvh">${esc(rng)}</h2><p class="pvsub">${esc(line)}</p></div>
       <div class="pvcard wk-wk pvrise" style="--d:2"><div class="wk-g">${days}</div>${list}</div>${strH}${off?'':hOnDay(EV)}
+      ${wkAnniv(EV,ks)}
       <div class="wk-cs">${glH}${soH}${bestH}${filmH}${dfH}${nxH}${nrH}${rrH}</div>
       <div class="pvset-sb pvrise" style="--d:6"><button class="pvb w" data-act="wkout">Open Playback</button><button class="pvb pvg" data-act="wkshare">↗ Share the week</button><button class="pvb pvg" data-act="mmgo" data-v="history">History</button></div>
       ${home?`<p class="pvsm wk-hint pvrise" style="--d:7">Keep this on your iPhone: in Safari tap Share, then Add to Home Screen. The icon opens straight to this week.</p>`:''}</div></section>`}

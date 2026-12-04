@@ -1118,6 +1118,12 @@ async function flows(browser, base) {
       return { btn: true, lab: c.querySelector('.pvlab').textContent, t0, t1: c.querySelector('.wk-b b').textContent, r: it && it.r, arm: !!c.querySelector('.wk-7.nd .wk-arm'), full }; });
     need('This week: Drop the needle picks another 8+ song with the tonearm down, swapping only the card', nd.btn && nd.lab === 'Needle drop' && nd.t1 !== nd.t0 && nd.r >= 8 && nd.arm && nd.full === 0, nd);
     await page.evaluate(() => render()); await page.waitForTimeout(300);
+    // Anniversaries (12.04-f): a rated album released 20 years ago today turns 20 on This week's anniversary shelf
+    const an = await page.evaluate(async () => { const g = S.music[0].groups[2], t = todayISO(); window.__an = [g.dt, S.marks[g.id] ? { ...S.marks[g.id] } : null];
+      g.dt = (+t.slice(0, 4) - 20) + t.slice(4); S.marks[g.id] = { ...(S.marks[g.id] || {}), r: 8 }; touch(); render(); await new Promise(r => setTimeout(r, 500));
+      const c = document.querySelector('.pvweek .wk-an'), it = c && [...c.querySelectorAll('.otd-i')].find(x => x.dataset.g === g.id);
+      const out = { card: !!c, it: it ? it.querySelector('.otd-y').textContent : '' }; g.dt = window.__an[0]; if (window.__an[1]) S.marks[g.id] = window.__an[1]; else delete S.marks[g.id]; touch(); render(); return out; });
+    need('This week: an album released 20 years ago this week is on the anniversary shelf, turning 20 today', an.card && /^20today$/.test(an.it), an);
     // Weekly goal (12.01-q): tapping 2 sets the goal; the ring shows albums logged this week out of 2
     await click('.pvweek .gl [data-act="goalset"][data-v="2"]', false); await page.waitForTimeout(700);
     const gl = await page.evaluate(() => { const c = document.querySelector('.pvweek .gl'); return { set: (S.goals || {}).wk, ring: c && (c.querySelector('.gl-ring text') || {}).textContent, pressed: !!(c && c.querySelector('[data-v="2"][aria-pressed="true"]')) }; });
