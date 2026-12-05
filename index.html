@@ -1526,6 +1526,10 @@ body:has(.head.hero.hx) .backlib{display:none}
 }
 body:has(.head.hero.hx) .top :is(.tact,.tbtn,.iconbtn){background:rgb(0 0 0 / .26);border-color:rgb(255 255 255 / .18);color:#fff;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 body:has(.head.hero.hx) .top .label{color:rgb(255 255 255 / .82)}
+/* 2026.12.05: a banner above the artist page (the sync "Needs a choice" card, the backup nudge) sat under the photo, which is pulled up
+   to the top of the screen: it couldn't be seen or tapped, and its height pushed All artists and the name halfway down the photo.
+   It now sits on top of the photo; All artists stays tucked just under it (or just under the top bar when there's no banner). */
+body:has(.head.hero.hx) #app>.banner{position:relative;z-index:3;box-shadow:0 10px 30px rgb(0 0 0 / .28)}
 @media (max-width:760px){
   .head.hero.hx{--hxpad:18px;--phh:clamp(330px,56vh,470px);min-height:0;align-items:center;text-align:center;
     padding:calc(var(--pull) + var(--phh) - 120px) var(--hxpad) 22px}
@@ -5606,6 +5610,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.05-h', note:'All artists sits back up under the top bar on an artist page. It was being pushed halfway down the photo by the sync "Needs a choice" card, which was hidden behind the artist photo where you couldn\'t see or tap it. That card now shows on top of the photo, with All artists tucked just under it.'},
   {v:'2026.12.05-g', note:'Announced albums and singles now show in the artist\'s collection before they come out. They sit in their own "Coming soon" stop on the timeline (at the top under Newest first, at the end otherwise) as see-through sleeves with a dashed edge, no record inside, and an "Out Dec 11" style stamp. They can\'t be opened or rated and don\'t count toward the release count or scores. On release day they drop off, and the new release gets added to the list the usual way. A release already in the list with a date still ahead wears the same stamp.'},
   {v:'2026.12.05-f', note:'New music gets added to the artist\'s page again while Spotify is limiting requests. When Spotify says no, Playback reads just the new releases from Apple Music and adds them, leaving the rest of the artist\'s list exactly as it was. This works for the quiet background add and for tapping a New chip. The next normal Spotify update of that artist replaces them with Spotify\'s versions.'},
   {v:'2026.12.05-e', note:'New music alerts now get single, EP and album right more often. Deezer sometimes files a release under the wrong kind (an extended single listed as an album), so Playback now works it out from the release itself, the way the stores define it: up to 3 songs under 30 minutes is a single, up to 6 under 30 minutes an EP, anything longer an album. Your Albums & EPs or Singles choice follows that.'},
