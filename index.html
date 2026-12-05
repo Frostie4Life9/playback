@@ -2887,13 +2887,13 @@ html.lite #lx .lxbg i{animation:none;filter:blur(70px)}
 #lx .lxadd:hover,#lx .lsort select:hover,#lx .lseg button:not([aria-pressed="true"]):hover{background-color:rgb(255 255 255 / .26)}
 #lx .lxadd svg,#lx .lxaddr svg{width:18px;height:18px}
 /* the groups run down a timeline, like the years on an artist's Releases */
-#lx .llist.wall .lsect{position:relative;display:grid;grid-template-columns:120px minmax(0,1fr)}
+#lx .llist.wall .lsect{position:relative;display:grid;grid-template-columns:128px minmax(0,1fr)}
 #lx .llist.wall .lsect::before{content:"";position:absolute;left:13px;top:30px;bottom:-4px;width:2px;background:rgb(255 255 255 / .3)}
 #lx .llist.wall .lsec{position:sticky;top:14px;align-self:start;display:flex;flex-direction:column;justify-content:flex-start;gap:6px;padding:4px 0 0 40px;background:none;color:#fff;text-transform:none;letter-spacing:0;z-index:2}
 #lx .llist.wall .lsec::before{content:"";position:absolute;left:5px;top:12px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px rgb(255 255 255 / .25)}
 #lx .llist.wall .lsec::after{display:none}
 #lx .llist.wall .lsec span:first-child{font:900 64px/.9 Archivo,var(--display);font-stretch:112%;letter-spacing:-.03em;text-shadow:0 2px 18px rgb(0 0 0 / .2)}
-#lx .llist.wall .lsec.lng span:first-child{font-size:26px;line-height:1.05;font-stretch:100%;letter-spacing:-.01em}
+#lx .llist.wall .lsec.lng span:first-child{font-size:22px;line-height:1.05;font-stretch:100%;letter-spacing:-.01em}   /* 2026.12.05: was 26px in a 120px column, and "progress" ran onto the first artist's tile on every desktop width */
 #lx .llist.wall .lsec span:last-child{font:500 12px var(--mono);color:rgb(255 255 255 / .82)}
 #lx .lgrid{grid-template-columns:repeat(auto-fill,minmax(clamp(170px,11vw,240px),1fr));gap:34px 28px;padding:6px 0 48px 24px}
 /* the artist tiles: no grey card, a tinted score, a ring on the record for how much you have heard */
@@ -5612,6 +5612,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.05-j', note:'Library on a computer: the "In progress" heading no longer runs onto the first artist\'s tile. Long section names are a touch smaller and the name column a little wider, at every window size.'},
   {v:'2026.12.05-i', note:'Deluxe sleeves on the artist page: an album whose Deluxe you rated but whose standard edition you didn\'t no longer hides the standard record. Both records now peek out, each from its own sleeve, instead of the Deluxe record sitting between the two.'},
   {v:'2026.12.05-h', note:'All artists sits back up under the top bar on an artist page. It was being pushed halfway down the photo by the sync "Needs a choice" card, which was hidden behind the artist photo where you couldn\'t see or tap it. That card now shows on top of the photo, with All artists tucked just under it.'},
   {v:'2026.12.05-g', note:'Announced albums and singles now show in the artist\'s collection before they come out. They sit in their own "Coming soon" stop on the timeline (at the top under Newest first, at the end otherwise) as see-through sleeves with a dashed edge, no record inside, and an "Out Dec 11" style stamp. They can\'t be opened or rated and don\'t count toward the release count or scores. On release day they drop off, and the new release gets added to the list the usual way. A release already in the list with a date still ahead wears the same stamp.'},
