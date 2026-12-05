@@ -1337,6 +1337,46 @@ async function flows(browser, base) {
     need('Settings: every switch takes the tap', flipped.length === SET.length, { want, before });
     need('Settings: every switch survives a reload', !lost.length, { lost, before, after });
     await page.evaluate(() => { UI.view = null; render(); }); await page.waitForTimeout(400); }
+  // 2026.12.05-d: Appears on. MusicBrainz is answered from a fixture: one row per song (an edition and a compilation copy fold in, a DJ mix
+  // and the artist's own song on a compilation drop out); tapping a tile opens its card without a page redraw, and the score lands on the tile
+  { const nm0 = await page.evaluate(() => ({ name: S.music[0].name, own: S.music[0].groups[0].items[0].title }));
+    const ac = (id, name, jp = '') => ({ name, joinphrase: jp, artist: { id, name } });
+    const rel = (id, title, date, sec, by, tracks) => ({ id, title, date, 'artist-credit': by, 'release-group': { id: 'rg-' + id, 'primary-type': 'Album', 'secondary-types': sec }, media: [{ tracks }] });
+    const tr = (rec, title, credit) => ({ title, recording: { id: rec, title }, 'artist-credit': credit });
+    await page.route('https://musicbrainz.org/**', r => { const u = new URL(r.request().url()), me = u.searchParams.get('track_artist') || 'gs-me', ME = ac(me, nm0.name), VA = [ac('va', 'Various Artists')];
+      if (u.pathname.endsWith('/artist')) return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ artists: [{ id: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', name: nm0.name, score: 100 }] }) });
+      const R = [rel('r1', 'HELP(2)', '2026-03-06', [], VA, [tr('rec-w', 'Warning', [ME])]), rel('r2', 'HELP(2)', '2026-03-06', [], [ac('wc', 'War Child Records')], [tr('rec-w', 'Warning', [ME])]),
+        rel('r3', 'The Other 2/5ths', '2025-06-17', [], [ac('gg', 'Ghais Guevara')], [tr('rec-n', 'Nina Narcissist', [ac('gg', 'Ghais Guevara', ' & '), ME])]),
+        rel('r4', 'Now 99', '2025-09-01', ['Compilation'], VA, [tr('rec-n', 'Nina Narcissist', [ac('gg', 'Ghais Guevara', ' & '), ME]), tr('rec-o', nm0.own, [ME])]),
+        rel('r5', 'Club Mix', '2025-10-01', ['Compilation', 'DJ-mix'], VA, [tr('rec-d', 'Night Drive', [ac('dj', 'DJ Someone', ' feat. '), ME])])];
+      return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ 'release-count': R.length, releases: R }) }); });
+    await page.evaluate(async () => { const a = S.music[0]; await gsLoadAll(); GS.err = {}; delete GS.m[a.id]; await gsLoad(a.id, true); });
+    await page.waitForTimeout(600);
+    const shelf = await page.evaluate(() => { const b = document.querySelector('.gsbox:not([hidden])'); return b ? [...b.querySelectorAll('.gst:not(.gsall) .simn')].map(n => n.textContent) : null; });
+    need('Appears on: one row per guest song, newest first, filler dropped', JSON.stringify(shelf) === JSON.stringify(['Warning', 'Nina Narcissist']), shelf);
+    const r0 = await page.evaluate(async () => { const rf = window.renderFull; let full = 0; window.renderFull = function () { full++; return rf.apply(this, arguments); };
+      const t = document.querySelector('.gst[data-id="gs:rec-w"]'); t.scrollIntoView({ block: 'center' }); t.click(); await new Promise(r => setTimeout(r, 300));
+      const el = document.querySelector('.gsd .rater .rt-s'); if (el) { el.value = '8'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
+      await new Promise(r => setTimeout(r, 200)); window.renderFull = rf;
+      const b = document.querySelector('.gst[data-id="gs:rec-w"] .gsr'); return { full, card: !!el, badge: b ? b.textContent : '', mark: S.marks['gs:rec-w'] || null }; });
+    if (process.env.SHOTS) { await page.waitForTimeout(700); await page.evaluate(() => document.querySelector('.gsbox').scrollIntoView({ block: 'start' })); await page.waitForTimeout(500); await page.screenshot({ path: path.join(OUT, 'appears-on.png') }); }
+    need('Appears on: a tile opens its rating card and the score lands on it (no page redraw)', r0.card && r0.full === 0 && r0.badge === '8' && r0.mark && r0.mark.r === 8, r0);
+    const btn = await page.evaluate(() => { const b = document.querySelector('.gsd [data-act="gsheard"]'); return b ? b.textContent : ''; });
+    await click('.gsd .rater [data-act="rclose"]'); await page.waitForTimeout(500);
+    const shut = await page.evaluate(() => !document.querySelector('.gsd') && (S.marks['gs:rec-w'] || {}).r === 8);
+    await click('.gst[data-id="gs:rec-n"]', false); await page.waitForTimeout(250); await click('.gsd [data-act="gsheard"]', false); await page.waitForTimeout(150);
+    const hd = await page.evaluate(() => ({ done: !!(S.marks['gs:rec-n'] || {}).done, tick: (document.querySelector('.gst[data-id="gs:rec-n"] .gsr') || {}).textContent || '' }));
+    need('Appears on: rating marks it heard, Done closes the card, Mark heard ticks the tile', /Heard/.test(btn) && shut && hd.done && hd.tick === '\u2713', { btn, shut, hd });
+    await page.evaluate(() => { delete S.marks['gs:rec-w']; delete S.marks['gs:rec-n']; UI.rOpen = null; UI.gsOpen = null; });
+    // 2026.12.05-d: a guest spot the Worker found gives the artist a Guest spot chip; tapping it opens that song's card on the shelf, and the chip comes off
+    await page.evaluate(() => { const a = S.music[0]; a.amid = '9123'; const l = nmLoc(); l.gs = [{ m: '9123', c: 'gs:rec-n', t: 'Nina Narcissist', o: 'The Other 2/5ths', w: 'Ghais Guevara', d: todayISO() }]; l.gsSeen = {}; nmSave(l); UI.rOpen = null; UI.gsOpen = null; render(); });
+    await page.waitForTimeout(400);
+    const chip = await page.evaluate(() => ({ chip: !!document.querySelector('.hx .nmchip.gs[data-id="gs:rec-n"]'), tag: !!document.querySelector('.gst[data-id="gs:rec-n"] .gsnew') }));
+    await click('.hx .nmchip.gs[data-id="gs:rec-n"]', false); await page.waitForTimeout(900);
+    const went = await page.evaluate(() => ({ card: !!document.querySelector('.gsd') && UI.gsOpen === 'gs:rec-n', chip: !!document.querySelector('.hx .nmchip.gs'), seen: !!(nmLoc().gsSeen || {})['gs:rec-n'] }));
+    need('Appears on: a Guest spot chip shows, opens that song on the shelf and comes off', chip.chip && chip.tag && went.card && !went.chip && went.seen, { chip, went });
+    await page.evaluate(() => { delete S.music[0].amid; const l = nmLoc(); l.gs = []; nmSave(l); UI.rOpen = null; UI.gsOpen = null; render(); });
+    await page.unroute('https://musicbrainz.org/**'); }
   // New music (2026.12.04-k): a release on Fresh pressings gives its artist a New chip; tapping it opens that album, and opening it takes the tag off
   { await load(); const g = await page.evaluate(() => { const a = S.music[0], g = a.groups[3]; S.nr = { seen: {}, list: [{ id: 'am:1', aid: a.id, a: a.name, t: g.title, d: todayISO(), ep: false, k: 'a' }] }; render(); return String(g.id); });
     await page.waitForTimeout(400);

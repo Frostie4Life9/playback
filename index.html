@@ -1824,6 +1824,37 @@ body:has(.head.hero.hx) .top .label{color:rgb(255 255 255 / .82)}
 .simrow.sim-in .simd{animation:simSpin .9s cubic-bezier(.2,.8,.2,1) calc(var(--i) * 45ms) backwards,simRot var(--rot) linear var(--rdl,0s) infinite}
 @keyframes simUp{from{opacity:0;transform:translateY(16px)}}
 @keyframes simSpin{from{transform:rotate(-120deg)}}
+/* 2026.12.05-d: Appears on. Songs the artist is on from other artists' releases: a row of their sleeves (square, unlike the
+   Fans also spin records) under the discography, each with its score on a little label once rated. Tap one for its card. */
+.gst{flex:none;width:128px;border:0;background:none;padding:0;color:#fff;font:inherit;text-align:left;cursor:pointer;scroll-snap-align:start}
+.gsc{position:relative;display:grid;place-items:center;width:128px;height:128px;border-radius:5px;overflow:hidden;background:linear-gradient(150deg,color-mix(in srgb,var(--sc) 82%,#fff),var(--sc));box-shadow:0 12px 24px rgb(0 0 0 / .3),inset 0 0 0 1px rgb(255 255 255 / .08);transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+.gsc>b{font:800 34px/1 var(--display);color:rgb(255 255 255 / .85)}
+.gsc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gsr{position:absolute;right:7px;bottom:7px;z-index:2;display:grid;place-items:center;min-width:30px;height:30px;padding:0 5px;border-radius:999px;background:#f3ece0;color:#1b1414;font:700 13px/1 Archivo,var(--body);font-style:normal;font-variant-numeric:tabular-nums;box-shadow:0 2px 8px rgb(0 0 0 / .4)}
+.gsr.h{background:#fff;color:#1b7a43;font-size:15px}
+.gsnew{position:absolute;top:6px;left:6px;z-index:2;background:#E8483B;color:#fff;font:700 10px var(--mono);font-style:normal;letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border-radius:999px;box-shadow:0 1px 3px rgb(0 0 0 / .35)}
+.gsnn{display:inline-block;vertical-align:middle;margin-left:6px;background:#E8483B;color:#fff;font:700 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:3px 7px;border-radius:999px}
+.gst .simn{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
+.gst .sims{overflow:hidden;text-overflow:ellipsis}
+.gst.on .gsc{box-shadow:0 0 0 3px #fff,0 14px 28px rgb(0 0 0 / .4)}
+.gst:hover .gsc,.gst:focus-visible .gsc{transform:translateY(-4px) rotate(-1.5deg);box-shadow:0 18px 30px rgb(0 0 0 / .38)}
+.gsall .gsc{background:rgb(0 0 0 / .2);box-shadow:inset 0 0 0 1.5px rgb(255 255 255 / .35)}
+.gsall .gsc>b{font-size:28px}
+.gsd{margin:10px 0 0;max-width:560px;color:#fff}
+.gsdh{margin:0 0 10px;display:flex;flex-direction:column;gap:2px}
+.gsdh b{font-size:17px}.gsdh span{font-size:13px;color:rgb(255 255 255 / .7)}.gsdh i{font-style:normal;color:#fff}
+.gsda{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 4px}
+a.simtg{text-decoration:none}
+.gsd .rater{color:var(--ink)}
+.gsload{color:rgb(255 255 255 / .7);margin:10px 0 0}
+.gsbox .sim-src{color:rgb(255 255 255 / .5);font-size:12px;margin:6px 0 0}
+.simrow.sim-in .gst{animation:simUp .5s cubic-bezier(.2,.8,.2,1) calc(var(--i) * 45ms) backwards}
+.simrow.sim-in .gsc{animation:gsDrop .6s cubic-bezier(.2,.8,.2,1) calc(var(--i) * 45ms) backwards}
+@keyframes gsDrop{from{transform:translateY(-14px) rotate(-6deg)}}
+.gsd.gs-in{animation:simGrow .45s cubic-bezier(.2,.8,.2,1) both}
+.gsr{animation:nmPop .4s cubic-bezier(.3,1.5,.5,1) backwards}
+@media (max-width:760px){.gst,.gsc{width:104px}.gsc{height:104px}}
+@media (prefers-reduced-motion:reduce){.simrow.sim-in .gst,.simrow.sim-in .gsc,.gsd.gs-in,.gsr{animation:none}.gsc{transition:none}}
 @media (max-width:760px){.simt,.simd{width:100px}.simd{height:100px}.simrow{gap:20px}.simnav{display:none}.simsub{font-size:12px}}
 @media (prefers-reduced-motion:reduce){.simlit,.simd img.simin,.simnav,.simrow.sim-in .simt,.simrow.sim-in .simd,.hxaddp.in,.hxaddp.out{animation:none}}
 @media (prefers-reduced-motion:no-preference){.sheet.swin .hxmore{animation:swUp .62s cubic-bezier(.2,.8,.2,1) .3s backwards}}
@@ -5562,6 +5593,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.05-d', note:'Artist pages have a new Appears on shelf under the discography: songs the artist is on from other people\'s releases, like a feature on someone else\'s album or a song on a charity compilation (Cameron Winter\'s "Warning" on HELP(2)). Each song shows once, on the record it first came out on, so reissues and hits compilations don\'t pile up. Tap one to rate it or mark it heard; if the other artist\'s album is already in your log, Open album takes you there. These songs don\'t count toward the artist\'s score. When an artist you follow turns up on someone\'s new song, a Guest spot chip appears under their name, and Settings › Account & friends has a new Guest spots switch (off to start) if you want a notification for those too.'},
   {v:'2026.12.05-c', note:'New singles and albums the new music check finds now match the releases on the artist\'s page even when the store adds extras to the name, like "(feat. Michael McDonald) [From GTAVI: Original Score]". So they get added on their own, tapping their New chip opens them, and opening one takes its New tag off. If a release can\'t be added yet (for example while Spotify is limiting requests), tapping its chip now scrolls to the reason instead of seeming to do nothing. Releases you already dealt with won\'t come back as new because the check switched stores.'},
   {v:'2026.12.05-b', note:'The new music check was stuck partway through your artists (29 of 86) because Spotify stopped answering it after too many requests. It now reads Deezer\'s public catalog instead, which needs no sign-in, so it gets through all your artists again and leaves your Spotify connection free for the rest of the app. Spotify is only a backup now, and it waits as long as Spotify asks before trying again. Your first look at each artist on the new source sets a starting point, so you won\'t get alerts for releases you already knew about.'},
   {v:'2026.12.05-a', note:'A new release that the artist isn\'t set to include (a live album, a remix, an instrumental or demo version) no longer gets stuck. Tapping its New chip now asks, for example "The Divine Feminine Live is a live album, and Mac Miller isn\'t set to include live releases. Would you still like it?" Yes adds that one release to the artist\'s discography with its songs and opens it. No thanks takes the New tag off and leaves it out. Playback also stops re-checking those artists in the background every few hours for a release it was never going to add.'},
@@ -15838,10 +15870,10 @@ const NM_KEY='pb_nm';
 const NM={syncing:false,busy:'',msg:'',ok:false,dev:'',at:0,want:null};
 const nmLoc=()=>{const d={fsig:'',at:0,up:[],seenN:-1,prefs:null,key:''};try{return Object.assign(d,JSON.parse(localStorage.getItem(NM_KEY)||'{}'))}catch(e){return d}};
 const nmSave=l=>{try{localStorage.setItem(NM_KEY,JSON.stringify(l))}catch(e){}};
-const nmPrefs=()=>Object.assign({alb:true,sgl:false},nmLoc().prefs||{});
+const nmPrefs=()=>Object.assign({alb:true,sgl:false,gs:false},nmLoc().prefs||{});
 function nmAmid(a){if(!a)return '';if(a.spid&&/^[A-Za-z0-9]{22}$/.test(a.spid))return 'sp:'+a.spid;if(a.amid)return String(a.amid);if(a.aamid)return String(a.aamid);const r=nrLoc().a[a.id];return r&&r.id?String(r.id):''}
 function nmFollows(){const L=[],seen=new Set();
-  for(const a of S.music){if(a.example||!a.name)continue;const m=nmAmid(a);if(!/^(\d{1,12}|sp:[A-Za-z0-9]{22})$/.test(m)||seen.has(m))continue;seen.add(m);L.push({m,n:a.name.slice(0,120)})}
+  for(const a of S.music){if(a.example||!a.name)continue;const m=nmAmid(a);if(!/^(\d{1,12}|sp:[A-Za-z0-9]{22})$/.test(m)||seen.has(m))continue;seen.add(m);L.push({m,n:a.name.slice(0,120),...(a.mbid&&GS_UUID.test(a.mbid)?{g:a.mbid}:(GS.m&&GS.m[a.id]&&GS.m[a.id].mb?{g:GS.m[a.id].mb}:{}))})}
   return L}
 /* the Worker's finds join Fresh pressings (S.nr), skipping anything already dismissed, added or in your log */
 function nmMerge(rel,prefs){
@@ -15870,7 +15902,7 @@ async function nmSync(force){
     if(F.length&&(force||sig!==l.fsig)){const{status}=await accApi('PUT','/nm/follow',{list:F});if(status===200)l.fsig=sig}
     const{status,j}=await accApi('GET','/nm');
     if(status!==200)return;
-    l.up=(j.up||[]).slice(0,80);l.key=j.key||l.key;l.prefs=j.prefs||l.prefs;l.at=Date.now();l.follows=j.follows||0;l.checked=j.checked||0;l.devices=j.devices||0;nmSave(l);
+    l.up=(j.up||[]).slice(0,80);l.gs=(j.gs||[]).slice(0,100);l.key=j.key||l.key;l.prefs=j.prefs||l.prefs;l.at=Date.now();l.follows=j.follows||0;l.checked=j.checked||0;l.devices=j.devices||0;nmSave(l);
     if(nmMerge(j.rel||[],nmPrefs())){touch();briefPush()}
     nmBadge();setTimeout(nmFill,3000);
     renderSoon();
@@ -15905,11 +15937,15 @@ function nmHeroHtml(a){
   const m=nmAmid(a),t0=todayISO();
   const nw=nrList().filter(x=>x.aid===a.id).slice(0,3),upAll=[...(m?nmLoc().up.filter(x=>String(x.m)===m):[]),...nmUpLoc().filter(x=>x.aid===a.id)].filter(x=>x.d>t0&&!nrGroup(a,x.t)),seenT=new Set(),
     up=upAll.sort((p,q)=>p.d<q.d?-1:1).filter(x=>{const k=nTitle(x.t);if(seenT.has(k))return false;seenT.add(k);return true}).slice(0,3);
-  if(!nw.length&&!up.length)return '';
+  const gsn=nmGsList(a).slice(0,3);
+  if(!nw.length&&!up.length&&!gsn.length)return '';
   const day=d=>{const x=hYmd(d);return x?x.toLocaleDateString([],{month:'short',day:'numeric'}):''};
   const ask=UI.nmAsk&&nw.find(x=>x.id===UI.nmAsk);
-  return `<div class="nmrow">${nw.map(x=>`<button class="nmchip" data-act="nmgo" data-id="${esc(x.id)}"><i>New ${esc(x.k?NM_KIND[x.k]:x.ep?'EP':'album')}</i><b>${esc(x.t)}</b></button>`).join('')}${up.map(x=>`<span class="nmchip up"><i>Out ${esc(day(x.d))}</i><b>${esc(x.t)}</b></span>`).join('')}</div>${ask?nmAskHtml(a,ask):''}`}
+  return `<div class="nmrow">${nw.map(x=>`<button class="nmchip" data-act="nmgo" data-id="${esc(x.id)}"><i>New ${esc(x.k?NM_KIND[x.k]:x.ep?'EP':'album')}</i><b>${esc(x.t)}</b></button>`).join('')}${gsn.map(x=>`<button class="nmchip gs" data-act="gsgo" data-a="${esc(a.id)}" data-id="${esc(x.c)}"><i>Guest spot</i><b>${esc(x.t)}</b></button>`).join('')}${up.map(x=>`<span class="nmchip up"><i>Out ${esc(day(x.d))}</i><b>${esc(x.t)}</b></span>`).join('')}</div>${ask?nmAskHtml(a,ask):''}`}
 /* announced releases the in-app Apple Music check finds (Apple answers phones, not servers), kept on this device */
+/* 2026.12.05-d: guest spots the Worker found lately (last 30 days) that you haven't looked at yet: a chip under the artist's name */
+function nmGsList(a){const m=nmAmid(a);if(!m)return [];const l=nmLoc(),seen=l.gsSeen||{};return (l.gs||[]).filter(x=>x&&x.c&&String(x.m)===m&&!seen[x.c])}
+function nmGsSeen(cid){const l=nmLoc();if(l.gsSeen&&l.gsSeen[cid])return false;l.gsSeen={...(l.gsSeen||{}),[cid]:1};const k=Object.keys(l.gsSeen);if(k.length>400)k.slice(0,k.length-400).forEach(x=>delete l.gsSeen[x]);nmSave(l);return true}
 const NMUP_KEY='pb_nrup';
 function nmUpLoc(){try{return JSON.parse(localStorage.getItem(NMUP_KEY)||'[]')||[]}catch(e){return[]}}
 function nmUpAdd(a,t,d){const L=nmUpLoc().filter(x=>x.d>=todayISO()&&!(x.aid===a.id&&nTitle(x.t)===nTitle(t)));L.push({aid:a.id,t:String(t).slice(0,200),d});try{localStorage.setItem(NMUP_KEY,JSON.stringify(L.slice(-80)))}catch(e){}}
@@ -16014,7 +16050,8 @@ async function nmTest(){
   catch(e){NM.ok=false;NM.msg='Couldn’t reach Playback’s server.'}
   NM.busy='';render()}
 async function nmSetPrefs(v){
-  const l=nmLoc();l.prefs={alb:v!=='s',sgl:v!=='a'};nmSave(l);render();
+  const l=nmLoc(),gs=v==='gson'?true:v==='gsoff'?false:nmPrefs().gs;
+  l.prefs=v==='gson'||v==='gsoff'?{...nmPrefs(),gs}:{alb:v!=='s',sgl:v!=='a',gs};nmSave(l);render();
   try{await accApi('PUT','/nm/prefs',l.prefs)}catch(e){}
   NM.at=0;nmSync(true)}
 /* the rows in Settings > Account & friends */
@@ -16026,13 +16063,17 @@ function nmSetRows(){
     :d==='off'||d==='blocked'?`<button class="pvb sm w" data-act="nmon"${NM.busy?' disabled':''}>${NM.busy==='on'?'Turning on…':'Turn on'}</button>`:'';
   const watch=l.follows?`Watching ${l.follows} of your artists${l.checked<l.follows?' ('+l.checked+' checked so far)':''}`:'Your artists are checked every day';
   return pvRow('new music notifications alerts releases push','New music notifications',sub,btn,NM.msg?`<div class="pvmore"><div class="pvold"><p class="msg ${NM.ok?'':'err'}" role="status">${esc(NM.msg)}</p></div></div>`:'')
-    +pvRow('new music singles albums eps notify','Notify me about',watch+'. New releases also get a New tag on the artist until you open them',pvSeg('nmpref',cur,[['a','Albums &amp; EPs'],['s','Singles'],['b','Both']],'Notify me about'))}
+    +pvRow('new music singles albums eps notify','Notify me about',watch+'. New releases also get a New tag on the artist until you open them',pvSeg('nmpref',cur,[['a','Albums &amp; EPs'],['s','Singles'],['b','Both']],'Notify me about'))
+    +pvRow('guest spots features appears on notify','Guest spots','A notification when an artist you follow is on someone else\u2019s new song. Either way, new ones get a chip on the artist\u2019s page',pvSeg('nmpref',p.gs?'gson':'gsoff',[['gsoff','Off'],['gson','On']],'Guest spot notifications'))}
 /* a tapped notification opens the app at what it was about */
 function nmNav(u){
   let q='';try{q=new URL(u,location.href).searchParams.get('nm')||''}catch(e){}
   if(!q)return;
   try{const url=new URL(location.href);if(url.searchParams.has('nm')){url.searchParams.delete('nm');history.replaceState(history.state,'',url.pathname+(url.search||'')+url.hash)}}catch(e){}
-  const go=()=>{const x=q!=='all'&&nrList().find(y=>y.id==='am:'+q);
+  const go=()=>{
+    if(/^gs:/.test(q)){const g=(nmLoc().gs||[]).find(y=>y.c===q),a=g&&S.music.find(y=>!y.example&&nmAmid(y)===String(g.m));
+      if(a){UI.view=null;UI.rel=null;UI.tab='music';UI.sel.music=a.id;UI.llOpen=false;UI.rOpen=null;UI.filter='all';render();gsGo(a.id,q);return}}
+    const x=q!=='all'&&nrList().find(y=>y.id==='am:'+q);
     if(x&&S.music.some(y=>y.id===x.aid)){nrGo(x.id)}else{UI.view=null;UI.tab='music';UI.llOpen=true;UI.llAnim=true}
     render()};
   NM.at=0;nmSync(true).then(go,go)}
@@ -16180,6 +16221,174 @@ async function simArtLoad(names){
 function simSong(a,i,t){
   const open=UI.simSong===i.id,ao=open&&UI.simAnim?' sim-opening':'';if(open)UI.simAnim=false;
   return `<div class="simsong"><button class="link" data-act="simsong" data-id="${i.id}" data-art="${esc(a.name)}" data-ttl="${esc(t)}" aria-expanded="${open}">${open?'Hide similar songs':'Similar songs'}</button>${open?`<div class="simbody${ao}">${simBody(SIM[simKey('t',a.name,t)],'t',{artist:a.name,title:t})}</div>`:''}</div>`}
+/* ---------- Appears on (2026.12.05-d) ----------
+   Songs an artist is on that live on someone else's release: a feature, a guest verse, a song on a charity compilation.
+   They never join the artist's discography, its numbers or its score. Read from MusicBrainz (releases that credit the
+   artist on a track but aren't the artist's own), one row per song, on the release it first came out on: reissues,
+   "hits" compilations and DJ mixes of a song that came out elsewhere drop out, and so do the artist's own songs turning
+   up on someone's compilation. Spotify's Appears On only stands in for an artist MusicBrainz doesn't know (it misses
+   features and is padded with playlist filler). Loaded when the artist page opens, kept on this device (IndexedDB),
+   read again after a week. A guest song's rating and heard mark live in S.marks under gs:<id>, so they sync; when the
+   other artist's album is already in your log, the song is that album's song and the tile opens it. */
+const GS={m:null,p:null,busy:{},err:{},anim:{}};
+const GS_TTL=7*864e5,GS_SHOW=12;
+const GS_UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const GS_XTRA=/\b(live|remix(es|ed)?|instrumentals?|karaoke|demos?|a ?cappella|acapella)\b/i;
+const GS_SEC=/^(Live|Remix|DJ-mix|Karaoke|Interview|Spokenword|Audiobook|Audio drama|Field recording)$/;
+function gsLoadAll(){return GS.m?Promise.resolve(GS.m):(GS.p||(GS.p=IDB.get('gs_v1').then(v=>{GS.m=v&&typeof v==='object'?v:{}},()=>{GS.m={}}).then(()=>GS.m)))}
+function gsSave(){if(GS.m)IDB.put('gs_v1',GS.m).catch(()=>{})}
+/* one MusicBrainz request, paced with the imports (about one a second, shared) */
+async function gsMb(path,params){
+  for(let tries=0;;tries++){
+    const wait=mbLast+1100-Date.now();if(wait>0)await mbSleep(wait);
+    mbLast=Date.now();let r;
+    try{r=await fetch(MB_API+path+'?'+new URLSearchParams(Object.assign({},params,{fmt:'json'})))}catch(e){throw new Error('network')}
+    if((r.status===503||r.status===429)&&tries<3){await mbSleep((2+tries*3)*1000);continue}
+    if(!r.ok)throw new Error('http '+r.status);
+    return r.json()}}
+const gsCredit=ac=>(ac||[]).map(x=>(x.name||(x.artist&&x.artist.name)||'')+(x.joinphrase||'')).join('').trim();
+async function gsMbid(a,e){
+  if(a.mbid&&GS_UUID.test(a.mbid))return a.mbid;
+  if(e&&e.mb!==undefined)return e.mb;
+  const j=await gsMb('artist',{query:'artist:"'+String(a.name).replace(/["\\]/g,' ')+'"',limit:'5'});
+  const k=nArtist(a.name),hit=(j.artists||[]).find(x=>x&&x.id&&(x.score||0)>=90&&nArtist(x.name)===k);
+  return hit?hit.id:''}
+async function gsFetchMb(a,mbid){
+  const rels=[];let off=0;
+  for(let p=0;p<15;p++){
+    const j=await gsMb('release',{track_artist:mbid,inc:'recordings+artist-credits+release-groups',limit:'100',offset:String(off)});
+    const got=j.releases||[],total=j['release-count']||0;rels.push(...got);off+=got.length;
+    if(!got.length||off>=total)break}
+  return gsBuild(a,mbid,rels)}
+function gsBuild(a,mbid,rels){
+  const keepX=!!a.mbVersions,mine=new Set(artistItems(a).map(i=>nTitle(songShow(i).t)));
+  const best=new Map(),better=(x,y)=>x.c!==y.c?x.c<y.c:(x.d||'9999')<(y.d||'9999');
+  for(const r of rels){
+    const rg=r['release-group']||{},sec=rg['secondary-types']||[];
+    if(!keepX&&sec.some(s=>GS_SEC.test(s)))continue;
+    const by=(r['artist-credit']||[]).map(x=>x.name||(x.artist&&x.artist.name)||'').filter(n=>n&&!/^various artists$/i.test(n));
+    for(const m of r.media||[])for(const t of m.tracks||[]){
+      const ac=t['artist-credit']||[];if(!ac.some(x=>x.artist&&x.artist.id===mbid))continue;
+      const rec=t.recording||{};if(rec.video||!rec.id)continue;
+      const title=String(t.title||rec.title||'').trim();if(!title||(!keepX&&GS_XTRA.test(title)))continue;
+      const lead=ac[0]&&ac[0].artist&&ac[0].artist.id===mbid;
+      if(lead&&mine.has(nTitle(title)))continue;   /* his own song, turning up on someone's compilation */
+      const w=ac.filter(x=>!(x.artist&&x.artist.id===mbid)).map(x=>x.name||(x.artist&&x.artist.name)||'').filter(Boolean);
+      const row={id:'gs:'+rec.id,t:title,w,by,on:String(r.title||''),d:String(r.date||rg['first-release-date']||''),rg:rg.id||'',c:sec.includes('Compilation')?1:0};
+      const o=best.get(rec.id);if(!o||better(row,o))best.set(rec.id,row)}}
+  /* the same song as two recordings (a clean and an explicit take, the single and the album): keep one */
+  const byT=new Map();
+  for(const x of best.values()){const k=nTitle(x.t)+'|'+nrm(x.w.concat(x.c?[]:x.by).slice(0,1).join(''));const o=byT.get(k);if(!o||better(x,o))byT.set(k,x)}
+  const plain=new Set([...byT.values()].filter(x=>!x.c).map(x=>nTitle(x.t)));
+  return [...byT.values()].filter(x=>!x.c||!plain.has(nTitle(x.t))).sort((x,y)=>(y.d||'').localeCompare(x.d||''))}
+/* Spotify stands in only when MusicBrainz has no such artist: its Appears On, minus anything it calls a compilation */
+async function gsFetchSp(a){
+  let j;try{j=await spApi('artists/'+a.spid+'/albums?'+new URLSearchParams({include_groups:'appears_on',market:'from_token',limit:'50'}))}
+  catch(e){if(e&&e.code==='http'&&e.status===400)j=await spApi('artists/'+a.spid+'/albums?'+new URLSearchParams({include_groups:'appears_on',market:'from_token',limit:'10'}));else throw e}
+  const rows=[];
+  for(const al of (j.items||[]).filter(x=>x&&x.id&&x.album_type!=='compilation').slice(0,15)){
+    const k=await spApi('albums/'+al.id+'?market=from_token'),img=spPickImg(k.images||al.images);
+    for(const t of (k.tracks&&k.tracks.items)||[]){const ar=t.artists||[];if(!ar.some(x=>x&&x.id===a.spid))continue;
+      rows.push({id:'gs:sp:'+t.id,t:String(t.name||''),w:ar.filter(x=>x.id!==a.spid).map(x=>x.name),by:(al.artists||[]).map(x=>x.name).filter(n=>!/^various artists$/i.test(n)),on:String(al.name||''),d:String(al.release_date||''),img,c:0})}}
+  return rows.sort((x,y)=>(y.d||'').localeCompare(x.d||''))}
+async function gsLoad(aid,force){
+  await gsLoadAll();
+  const a=S.music.find(x=>x.id===aid);if(!a||GS.busy[aid])return;
+  const e0=GS.m[aid];if(!force&&e0&&Date.now()-e0.t<GS_TTL)return;
+  if(MBX.busy){setTimeout(()=>{if(current()===a)gsLoad(aid,force)},15000);return}   /* an import is using MusicBrainz: wait for it */
+  GS.busy[aid]=true;delete GS.err[aid];
+  try{
+    const mb=await gsMbid(a,e0);let rows,src='mb';
+    if(mb)rows=await gsFetchMb(a,mb);
+    else if(a.spid&&spCanImport()){rows=await gsFetchSp(a);src='sp'}
+    else rows=[];
+    const nw={...((e0&&e0.nw)||{})};
+    if(e0&&e0.rows){const had=new Set(e0.rows.map(x=>x.id)),cut=new Date(Date.now()-60*864e5).toISOString().slice(0,10);
+      for(const x of rows)if(!had.has(x.id)&&(!x.d||x.d>=cut))nw[x.id]=Date.now()}
+    for(const k in nw)if(!rows.some(x=>x.id===k))delete nw[k];
+    GS.m[aid]={t:Date.now(),mb,src,rows,nw};GS.anim[aid]=true;gsSave();
+  }catch(er){GS.err[aid]=Date.now()}
+  GS.busy[aid]=false;gsPatch(aid)}
+/* swaps just the shelf in (no page redraw); with an album open over the page it waits for the close like any background update */
+function gsPatch(aid){
+  const a=current();if(!a||a.id!==aid)return;
+  const box=document.querySelector('.gsbox[data-a="'+CSS.escape(String(aid))+'"]');
+  if(!UI.alb&&box){try{const h=gsBox(a);if(h)box.outerHTML=h;else box.remove();simNavSync();return}catch(x){}}
+  if(!box&&!gsBox(a))return;
+  renderSoon()}
+/* the other artist's album, when it's in your log: the tile opens it and the song keeps its rating there */
+function gsHost(a,x){
+  const names=x.w.concat(x.by);if(!names.length)return null;
+  const ks=new Set(names.map(nArtist));
+  for(const h of S.music){if(h===a||!ks.has(nArtist(h.name)))continue;
+    const g=h.groups.find(g=>nTitle(g.title)===nTitle(x.on)),it=g&&g.items.find(i=>nTitle(songShow(i).t)===nTitle(x.t));
+    if(it)return{h,g,it}}
+  return null}
+const gsImg=x=>x.img||(x.rg&&GS_UUID.test(x.rg)?'https://coverartarchive.org/release-group/'+x.rg+'/front-250':'');
+const gsYear=d=>String(d||'').slice(0,4);
+const gsWith=x=>x.w.length?'with '+x.w.join(', '):x.by.length?x.by.join(', '):'';
+function gsTile(a,x,i,nw){
+  const H=gsHost(a,x),rid=H?H.it.id:x.id,r=rating(rid),hd=isDone(rid),on=UI.gsOpen===x.id&&UI.rOpen===rid,img=gsImg(x);
+  const lbl=x.t+', on '+x.on+(gsYear(x.d)?', '+gsYear(x.d):'')+(r?', rated '+fmt(r):hd?', heard':'')+(nw?', new':'');
+  return `<button class="gst${on?' on':''}" style="--i:${Math.min(i,12)};--sc:hsl(${colHash(x.on)%360} 42% 46%)" data-act="gsopen" data-a="${esc(a.id)}" data-id="${esc(x.id)}" data-rid="${esc(rid)}" aria-expanded="${on}" aria-label="${esc(lbl)}">
+    <span class="gsc" aria-hidden="true"><b>${esc((x.on||x.t).trim().charAt(0).toUpperCase())}</b>${img?`<img src="${esc(img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}${r?`<em class="gsr">${esc(fmt(r))}</em>`:hd?'<em class="gsr h">\u2713</em>':''}${nw?'<i class="gsnew">New</i>':''}</span>
+    <span class="simn">${esc(x.t)}</span><span class="sims">${esc(gsWith(x))}</span><span class="sims">on ${esc(x.on)}</span></button>`}
+function gsDetail(a,x){
+  const H=gsHost(a,x),rid=H?H.it.id:x.id,hd=isDone(rid),an=GS.panel?' gs-in':'';GS.panel=false;
+  const find='https://open.spotify.com/search/'+encodeURIComponent(x.t+' '+(x.w[0]||x.by[0]||a.name));
+  return `<div class="gsd${an}" role="region" aria-label="${esc(x.t)}">
+    <p class="gsdh"><b>${esc(x.t)}</b><span>${esc(gsWith(x))}${gsWith(x)?' \u00b7 ':''}on <i>${esc(x.on)}</i>${x.d?' \u00b7 '+esc(fmtRd(x.d)||gsYear(x.d)):''}</span></p>
+    <div class="gsda"><button class="simtg" data-act="gsheard" data-a="${esc(a.id)}" data-rid="${esc(rid)}" aria-pressed="${hd}">${hd?'Heard \u2713':'Mark heard'}</button>${H?`<button class="simtg" data-act="llgo" data-a="${esc(H.h.id)}" data-g="${esc(H.g.id)}">Open album</button>`:`<a class="simtg" href="${esc(find)}" target="_blank" rel="noopener noreferrer">Find on Spotify</a>`}</div>
+    ${rateMeter(rid,x.t)}</div>`}
+function gsBox(a){
+  if(!GS.m){gsLoadAll().then(()=>gsPatch(a.id));return `<section class="gsbox simbox crate open" data-a="${esc(a.id)}" aria-busy="true"></section>`}
+  const e=GS.m[a.id];
+  if((!e||Date.now()-e.t>GS_TTL)&&!GS.busy[a.id]&&!(GS.err[a.id]>Date.now()-6e5))setTimeout(()=>gsLoad(a.id),0);
+  if(!e||!e.rows.length){
+    if(!e&&GS.busy[a.id])return `<section class="gsbox simbox crate open" data-a="${esc(a.id)}"><div class="simh"><h3 class="hxlbl">Appears on</h3></div><p class="note sim-load gsload" role="status">Finding songs ${esc(a.name)} is on<i></i><i></i><i></i></p></section>`;
+    return `<section class="gsbox" data-a="${esc(a.id)}" hidden></section>`}
+  const srv=new Set(nmGsList(a).map(x=>x.c)),nw0=e.nw||{},isNew=id=>!!(nw0[id]||srv.has(id));
+  const all=UI.gsAll===a.id,L=all?e.rows:e.rows.slice(0,GS_SHOW),an=GS.anim[a.id]?' sim-in':'';GS.anim[a.id]=false;
+  const op=L.find(x=>x.id===UI.gsOpen),opH=op&&gsHost(a,op),showD=op&&UI.rOpen===(opH?opH.it.id:op.id);
+  const nn=e.rows.filter(x=>isNew(x.id)).length;
+  const more=e.rows.length>GS_SHOW?`<button class="gst gsall" data-act="gsall" data-a="${esc(a.id)}" aria-label="${all?'Show fewer':'Show all '+e.rows.length+' songs'}"><span class="gsc" aria-hidden="true"><b>${all?'\u2212':e.rows.length}</b></span><span class="simn">${all?'Show fewer':'Show all'}</span><span class="sims">${all?'Newest '+GS_SHOW:e.rows.length+' songs'}</span></button>`:'';
+  const arr=`<span class="simnav"><button class="simar" data-simscroll="-1" aria-label="Scroll left" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button class="simar" data-simscroll="1" aria-label="Scroll right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></span>`;
+  return `<section class="gsbox simbox crate open" data-a="${esc(a.id)}"><div class="simh"><h3 class="hxlbl">Appears on${nn?` <span class="gsnn">${nn} new</span>`:''}</h3>${arr}</div>
+    <small class="simsub">Songs ${esc(a.name)} is on from other artists\u2019 releases. Not counted in ${esc(a.name)}\u2019s score.</small>
+    <div class="simbody"><div class="simrow gsrow${an}">${L.map((x,i)=>gsTile(a,x,i,isNew(x.id))).join('')}${more}</div>${showD?gsDetail(a,op):''}
+    ${e.src==='sp'?'<p class="note sim-src">From Spotify\u2019s Appears On.</p>':'<p class="note sim-src">Credits from MusicBrainz.</p>'}</div></section>`}
+/* a tile's score and heard check follow a rating or heard change without a redraw */
+function gsTileSync(){document.querySelectorAll('.gst[data-rid]').forEach(t=>{const rid=t.dataset.rid,r=rating(rid),hd=isDone(rid),c=t.querySelector('.gsc');if(!c)return;
+  let m=c.querySelector('.gsr');const want=r?fmt(r):hd?'\u2713':'';
+  if(!want){if(m)m.remove();return}
+  if(!m){m=document.createElement('em');m.className='gsr';c.appendChild(m)}
+  m.classList.toggle('h',!r);if(m.textContent!==want)m.textContent=want})
+  document.querySelectorAll('.gsd [data-act="gsheard"]').forEach(b=>{const hd=isDone(b.dataset.rid);b.setAttribute('aria-pressed',String(hd));b.textContent=hd?'Heard \u2713':'Mark heard'})}
+document.addEventListener('change',ev=>{if(ev.target&&ev.target.dataset&&ev.target.dataset.rate&&document.querySelector('.gst'))setTimeout(gsTileSync,0)});
+function gsAct(act,b){
+  const aid=b.dataset.a;
+  if(act==='gsopen'){const id=b.dataset.id,rid=b.dataset.rid;
+    if(UI.gsOpen===id&&UI.rOpen===rid){UI.gsOpen=null;UI.rOpen=null}
+    else{UI.gsOpen=id;UI.rOpen=rid;UI.rAnim=rid;GS.panel=true;const e=GS.m&&GS.m[aid];if(e&&e.nw&&e.nw[id]){delete e.nw[id];gsSave()}if(nmGsSeen(id)){const c=document.querySelector('.nmchip.gs[data-id="'+CSS.escape(id)+'"]');if(c)c.remove()}}}
+  else if(act==='gsall'){UI.gsAll=UI.gsAll===aid?null:aid;if(UI.gsAll)GS.anim[aid]=true}
+  else if(act==='gsheard'){const rid=b.dataset.rid;S.marks[rid]={...(S.marks[rid]||{}),done:!isDone(rid)};touch()}
+  const box=document.querySelector('.gsbox[data-a="'+CSS.escape(String(aid))+'"]'),a=S.music.find(x=>x.id===aid);
+  if(box&&a){const sc=box.querySelector('.simrow'),x=sc?sc.scrollLeft:0;box.outerHTML=gsBox(a);
+    const n=document.querySelector('.gsbox[data-a="'+CSS.escape(String(aid))+'"] .simrow');if(n&&x&&act!=='gsall')n.scrollLeft=x;simNavSync();
+    if(act==='gsopen'&&UI.gsOpen){const d=document.querySelector('.gsd');if(d)requestAnimationFrame(()=>{const r=d.getBoundingClientRect();if(r.bottom>innerHeight)d.scrollIntoView({block:'nearest',behavior:noMotion()?'auto':'smooth'})})}}
+  else render()}
+/* a Guest spot chip (or its notification): the shelf brings that song in if it hasn't got it yet, opens its card and scrolls to it */
+async function gsGo(aid,cid){
+  nmGsSeen(cid);const a=S.music.find(x=>x.id===aid);if(!a)return;
+  await gsLoadAll();let e=GS.m[aid];
+  if(!e||!e.rows.some(x=>x.id===cid)){render();await gsLoad(aid,true);e=GS.m[aid]}
+  const x=e&&e.rows.find(y=>y.id===cid);
+  if(x){const H=gsHost(a,x),rid=H?H.it.id:x.id;UI.gsOpen=cid;UI.rOpen=rid;UI.rAnim=rid;GS.panel=true;if(e.rows.indexOf(x)>=GS_SHOW)UI.gsAll=aid;if(e.nw&&e.nw[cid]){delete e.nw[cid];gsSave()}}
+  if(current()!==a)return;
+  render();
+  requestAnimationFrame(()=>{const box=document.querySelector('.gsbox:not([hidden])'),t=document.querySelector('.gst[data-id="'+CSS.escape(cid)+'"]');
+    if(t){const r=t.closest('.simrow');if(r)r.scrollLeft=Math.max(0,t.offsetLeft-r.offsetLeft-24)}
+    if(box)box.scrollIntoView({block:'start',behavior:noMotion()?'auto':'smooth'});simNavSync()})}
 function nrHtml(){
   const L=nrList(),loc=nrLoc(),an=NR.anim?' nr-in':'';NR.anim=false;
   const row=(x,i)=>`<li class="nr${an}" style="--i:${Math.min(i,8)}"><span class="wl-art" ${x.img?`style="background:var(--sunk) url('${esc(x.img)}') center/cover"`:''} aria-hidden="true"></span>
@@ -16636,6 +16845,7 @@ function artistView(a){heroLook(a.id);
         <button class="btn primary">Add release</button>
       </form></details></div>`:'';
   const more=`${gf}
+    ${gsBox(a)}
     ${simBox(a)}`;
   return heroX(a,all,done,rated,p,phUrl,more,addP);
 }
@@ -17321,6 +17531,8 @@ document.addEventListener('click',ev=>{
     if(on&&pn&&!noMotion()){if(pn.classList.contains('out'))return;pn.classList.add('out');document.querySelectorAll('.hxadd,.hxaddb').forEach(x=>x.setAttribute('aria-expanded','false'));setTimeout(()=>{UI.relAdd=null;render()},220);return}
     UI.relAdd=on?null:aid;UI.relAddAnim=!on;
     if(!on){if(UI.alb)UI.alb=null;setTimeout(()=>{const p=document.querySelector('.hxaddp');if(!p)return;const r=p.getBoundingClientRect();if(r.top<70||r.bottom>innerHeight)p.scrollIntoView({behavior:noMotion()?'auto':'smooth',block:'center'});const t=p.querySelector('input');if(t)t.focus({preventScroll:true})},80)}}
+  else if(act==='gsopen'||act==='gsall'||act==='gsheard'){gsAct(act,b);return}
+  else if(act==='gsgo'){gsGo(b.dataset.a,b.dataset.id);return}
   else if(act==='simtog'){const o=!simShown();try{localStorage.setItem(KEY+'_simhide',o?'0':'1')}catch(e){}UI.simAnim=o;if(o){const ar=S.music.find(x=>x.id===b.dataset.a);if(ar)simLoad('a',ar.name)}}
   else if(act==='simsong'){UI.simSong=UI.simSong===id?null:id;UI.simAnim=!!UI.simSong;if(UI.simSong)simLoad('t',b.dataset.art,b.dataset.ttl)}
   else if(act==='simretry'){const t=b.dataset.type;SIM[simKey(t,b.dataset.art,b.dataset.ttl)]=null;simLoad(t,b.dataset.art,b.dataset.ttl)}

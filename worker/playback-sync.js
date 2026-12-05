@@ -1,5 +1,5 @@
 /* =========================================================
-   Playback — sync  (worker version 27, 2026.12.05)
+   Playback — sync  (worker version 28, 2026.12.05)
    Cloudflare Worker + KV. Same setup pattern as protocol-sync
    and gamelog-sync.
 
@@ -1096,7 +1096,12 @@ async function nmInit(env) {
     env.CATALOG.prepare('CREATE TABLE IF NOT EXISTS nm_q (uid TEXT NOT NULL, amid TEXT NOT NULL, cid TEXT NOT NULL, artist TEXT, title TEXT, kind TEXT, day TEXT, soon INTEGER, t INTEGER NOT NULL, PRIMARY KEY (uid, cid))')
   ]);
   try { await env.CATALOG.prepare('ALTER TABLE nm_artist ADD COLUMN sp TEXT').run(); } catch (e) { /* already there */ }
-  try { await env.CATALOG.prepare('ALTER TABLE nm_artist ADD COLUMN dz TEXT').run(); } catch (e) { /* already there */ }   /* the artist's Deezer id, or '-' when there is none (version 27) */   /* the artist's Spotify id, or '-' when there is none (2026.12.04-m) */
+  try { await env.CATALOG.prepare('ALTER TABLE nm_artist ADD COLUMN dz TEXT').run(); } catch (e) { /* already there */ }
+  /* version 28: guest spots. The artist's MusicBrainz id (from the app), when its guest songs were last read, and whether that first read is done */
+  for (const c of ['mb TEXT', 'gchk INTEGER NOT NULL DEFAULT 0', 'gbase INTEGER NOT NULL DEFAULT 0']) { try { await env.CATALOG.prepare('ALTER TABLE nm_artist ADD COLUMN ' + c).run(); } catch (e) { /* already there */ } }
+  try { await env.CATALOG.prepare('ALTER TABLE nm_pref ADD COLUMN gs INTEGER NOT NULL DEFAULT 0').run(); } catch (e) { /* already there */ }   /* push for guest spots: off unless chosen */
+  try { await env.CATALOG.prepare('ALTER TABLE nm_q ADD COLUMN sub TEXT').run(); } catch (e) { /* already there */ }
+  await env.CATALOG.prepare('CREATE TABLE IF NOT EXISTS nm_gs (amid TEXT NOT NULL, cid TEXT NOT NULL, title TEXT NOT NULL, rel TEXT, w TEXT, day TEXT NOT NULL, seen INTEGER NOT NULL, PRIMARY KEY (amid, cid))').run();   /* the artist's Deezer id, or '-' when there is none (version 27) */   /* the artist's Spotify id, or '-' when there is none (2026.12.04-m) */
   nmReady = true;
 }
 const nmToday = () => new Date(Date.now() + 14 * 3600 * 1000).toISOString().slice(0, 10);   /* the newest day anywhere: a release Spotify lists for that day is out somewhere, so it counts as out */
@@ -1169,10 +1174,11 @@ function nmMsg(items, badge) {
   const one = items[0];
   if (items.length === 1) {
     title = one.artist || 'New music';
-    body = (one.soon ? 'Out today: ' : 'New ' + KIND_NAME[one.kind] + ': ') + one.title;
+    body = one.kind === 'g' ? 'Guest spot: ' + one.title + (one.sub ? ' (' + one.sub + ')' : '') : (one.soon ? 'Out today: ' : 'New ' + KIND_NAME[one.kind] + ': ') + one.title;
   } else {
     const arts = [...new Set(items.map(x => x.artist).filter(Boolean))];
-    title = arts.length === 1 ? arts[0] + ': ' + items.length + ' new releases' : items.length + ' new releases from your artists';
+    const word = items.every(x => x.kind === 'g') ? ' new guest spots' : ' new releases';
+    title = arts.length === 1 ? arts[0] + ': ' + items.length + word : items.length + word + ' from your artists';
     body = items.slice(0, 4).map(x => (arts.length === 1 ? '' : x.artist + ' – ') + x.title).join('\n') + (items.length > 4 ? '\n+' + (items.length - 4) + ' more' : '');
   }
   const navigate = APP_URL + '?nm=' + encodeURIComponent(items.length === 1 ? one.cid : 'all');
@@ -1185,8 +1191,8 @@ async function nmSendQueue(env, budget) {
   const v = await vapid(env);
   for (const { uid } of uids) {
     const items = (await env.CATALOG.prepare('SELECT * FROM nm_q WHERE uid = ?1 ORDER BY t').bind(uid).all()).results || [];
-    const pref = (await env.CATALOG.prepare('SELECT alb, sgl, unseen FROM nm_pref WHERE uid = ?1').bind(uid).first()) || { alb: 1, sgl: 0, unseen: 0 };
-    const want = items.filter(x => x.kind === 's' ? pref.sgl : pref.alb);
+    const pref = (await env.CATALOG.prepare('SELECT alb, sgl, gs, unseen FROM nm_pref WHERE uid = ?1').bind(uid).first()) || { alb: 1, sgl: 0, gs: 0, unseen: 0 };
+    const want = items.filter(x => x.kind === 'g' ? pref.gs : x.kind === 's' ? pref.sgl : pref.alb);
     const subs = want.length ? ((await env.CATALOG.prepare('SELECT * FROM nm_sub WHERE uid = ?1 LIMIT 6').bind(uid).all()).results || []) : [];
     if (subs.length > budget) break;   /* the rest go next time */
     if (want.length) {
@@ -1295,6 +1301,57 @@ async function nmDeezer(env, a) {
   return { calls, rels: rels.slice(0, 24), src: 'dz' };
 }
 /* one cron step: look at a few artists, queue what is new, send what is queued */
+/* GUEST SPOTS (version 28). For artists the app has a MusicBrainz id for, a few per run (each about once a day): MusicBrainz's
+   recording search for songs credited to them that first came out in the last 30 days, kept only when every release they're on
+   belongs to someone else (a feature, a song on a various-artists record) and isn't a live, remix or DJ-mix release. The first
+   read of an artist is a baseline (no alerts); after that a new guest song queues a 'g' alert, sent only to people who chose
+   Guest spots. One request each, about a second apart, as MusicBrainz asks. */
+const NM_GS_BATCH = 3, NM_GS_SEC = /^(Live|Remix|DJ-mix|Karaoke|Interview|Spokenword|Audiobook)$/;
+async function nmGuests(env, now) {
+  const arts = (await env.CATALOG.prepare("SELECT a.amid, a.name, a.mb, a.gbase FROM nm_artist a WHERE a.mb IS NOT NULL AND a.mb != '' AND a.gchk < ?1 AND EXISTS (SELECT 1 FROM nm_follow f WHERE f.amid = a.amid) ORDER BY a.gchk LIMIT ?2").bind(now - NM_EVERY, NM_GS_BATCH).all()).results || [];
+  let calls = 0;
+  const cut = new Date(now - 30 * 86400 * 1000).toISOString().slice(0, 10), fresh = new Date(now - NM_NEW).toISOString().slice(0, 10);
+  for (const a of arts) {
+    if (calls) await new Promise(r => setTimeout(r, 1100));
+    const q = 'arid:' + a.mb + ' AND firstreleasedate:[' + cut + ' TO *]';
+    let r; calls++;
+    try { r = await fetch('https://musicbrainz.org/ws/2/recording?' + new URLSearchParams({ query: q, limit: '50', fmt: 'json' }), { headers: { 'user-agent': 'PlaybackApp/1.0 (+https://frostie4life9.github.io/playback/)', accept: 'application/json' } }); }
+    catch (e) { console.log('nm guests: MusicBrainz unreachable'); break; }
+    if (r.status === 503 || r.status === 429) { console.log('nm guests: MusicBrainz busy (' + r.status + ')'); break; }
+    if (!r.ok) { await env.CATALOG.prepare('UPDATE nm_artist SET gchk = ?2 WHERE amid = ?1').bind(a.amid, now).run(); continue; }
+    let j; try { j = await r.json(); } catch (e) { j = {}; }
+    const rows = [];
+    for (const rec of j.recordings || []) {
+      const day = String(rec['first-release-date'] || ''), title = String(rec.title || '').trim();
+      if (!rec.id || !title || day < cut || NM_SKIP.test(title) || rec.video) continue;
+      const credit = rec['artist-credit'] || []; if (!credit.some(x => x.artist && x.artist.id === a.mb)) continue;
+      const rels = (rec.releases || []).filter(x => !((x['release-group'] || {})['secondary-types'] || []).some(t => NM_GS_SEC.test(t)));
+      if (!rels.length) continue;
+      /* a release lists its own credit only when it differs from the song's; none means the release is the song's artists' own */
+      const guest = rels.every(x => Array.isArray(x['artist-credit']) && x['artist-credit'].length && !x['artist-credit'].some(c => c.artist && c.artist.id === a.mb));
+      if (!guest) continue;
+      const first = rels.slice().sort((p, q) => String(p.date || '9').localeCompare(String(q.date || '9')))[0];
+      const w = credit.filter(x => !(x.artist && x.artist.id === a.mb)).map(x => x.name || (x.artist && x.artist.name) || '').filter(Boolean).join(', ');
+      rows.push({ cid: 'gs:' + rec.id, title: title.slice(0, 200), rel: String(first.title || '').slice(0, 200), w: w.slice(0, 200), day });
+    }
+    const have = new Set(((await env.CATALOG.prepare('SELECT cid FROM nm_gs WHERE amid = ?1').bind(a.amid).all()).results || []).map(x => x.cid));
+    const st = [], events = [], titles = new Set();
+    for (const x of rows) {
+      if (have.has(x.cid)) continue; have.add(x.cid);
+      st.push(env.CATALOG.prepare('INSERT OR IGNORE INTO nm_gs (amid, cid, title, rel, w, day, seen) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)').bind(a.amid, x.cid, x.title, x.rel, x.w, x.day, now));
+      const k = x.title.toLowerCase(); if (a.gbase && x.day >= fresh && !titles.has(k)) { titles.add(k); events.push(x); }
+    }
+    st.push(env.CATALOG.prepare('UPDATE nm_artist SET gchk = ?2, gbase = 1 WHERE amid = ?1').bind(a.amid, now));
+    if (events.length) {
+      const fol = (await env.CATALOG.prepare('SELECT uid FROM nm_follow WHERE amid = ?1').bind(a.amid).all()).results || [];
+      for (const f of fol) for (const e of events.slice(0, 5))
+        st.push(env.CATALOG.prepare('INSERT OR IGNORE INTO nm_q (uid, amid, cid, artist, title, kind, day, soon, t, sub) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, ?8, ?9)').bind(f.uid, a.amid, e.cid, String(a.name || '').slice(0, 120), e.title, 'g', e.day, now, (e.w ? 'with ' + e.w + ', ' : '') + 'on ' + e.rel));
+      console.log('guest spots ' + a.amid + ': ' + events.map(e => e.title).join(' | '));
+    }
+    for (let i = 0; i < st.length; i += 50) await env.CATALOG.batch(st.slice(i, i + 50));
+  }
+  return calls;
+}
 async function nmRun(env) {
   if (!env.CATALOG) return;
   await acctInit(env); await nmInit(env);
@@ -1355,11 +1412,13 @@ async function nmRun(env) {
     }
     for (let i = 0; i < st.length; i += 50) await env.CATALOG.batch(st.slice(i, i + 50));
   }
+  if (calls <= 40) { try { calls += await nmGuests(env, now); } catch (e) { console.log('nm guests ' + (e && e.message)); } }
   await nmSendQueue(env, Math.min(NM_PUSH_MAX, 46 - calls));
   /* releases nobody follows any more and old ones are dropped once a day */
   if (new Date().getUTCHours() === 10 && new Date().getUTCMinutes() < 15) {
     await env.CATALOG.prepare('DELETE FROM nm_artist WHERE NOT EXISTS (SELECT 1 FROM nm_follow f WHERE f.amid = nm_artist.amid)').run();
     await env.CATALOG.prepare('DELETE FROM nm_rel WHERE NOT EXISTS (SELECT 1 FROM nm_artist a WHERE a.amid = nm_rel.amid)').run();
+    await env.CATALOG.prepare('DELETE FROM nm_gs WHERE day < ?1 OR NOT EXISTS (SELECT 1 FROM nm_artist a WHERE a.amid = nm_gs.amid)').bind(new Date(now - 120 * 86400 * 1000).toISOString().slice(0, 10)).run();
     await env.CATALOG.prepare('DELETE FROM nm_q WHERE t < ?1').bind(now - 3 * 86400 * 1000).run();
   }
 }
@@ -1369,12 +1428,14 @@ async function nmRoute(request, env, url, me) {
   const path = url.pathname.slice(8), M = request.method, now = Date.now();
   if (path === '' && M === 'GET') {
     const v = await vapid(env);
-    const pref = (await env.CATALOG.prepare('SELECT alb, sgl, unseen FROM nm_pref WHERE uid = ?1').bind(me.uid).first()) || { alb: 1, sgl: 0, unseen: 0 };
+    const pref = (await env.CATALOG.prepare('SELECT alb, sgl, gs, unseen FROM nm_pref WHERE uid = ?1').bind(me.uid).first()) || { alb: 1, sgl: 0, gs: 0, unseen: 0 };
     const since = new Date(now - NM_KEEP).toISOString().slice(0, 10), today = nmToday();
     const rows = (await env.CATALOG.prepare('SELECT r.amid AS m, r.cid AS c, r.title AS t, r.kind AS k, r.day AS d, r.img AS i, r.url AS u, r.out AS o, r.seen AS s FROM nm_rel r JOIN nm_follow f ON f.amid = r.amid AND f.uid = ?1 WHERE r.day >= ?2 ORDER BY r.day DESC LIMIT 300').bind(me.uid, since).all()).results || [];
     const follows = await env.CATALOG.prepare('SELECT COUNT(*) AS n, SUM(CASE WHEN a.base = 1 THEN 1 ELSE 0 END) AS done FROM nm_follow f LEFT JOIN nm_artist a ON a.amid = f.amid WHERE f.uid = ?1').bind(me.uid).first();
     const subs = await env.CATALOG.prepare('SELECT COUNT(*) AS n FROM nm_sub WHERE uid = ?1').bind(me.uid).first('n');
-    return reply({ key: v.pub, today, prefs: { alb: !!pref.alb, sgl: !!pref.sgl }, unseen: pref.unseen || 0, devices: subs || 0, follows: follows ? follows.n || 0 : 0, checked: follows ? follows.done || 0 : 0,
+    const gsSince = new Date(now - 30 * 86400 * 1000).toISOString().slice(0, 10);
+    const gs = (await env.CATALOG.prepare('SELECT g.amid AS m, g.cid AS c, g.title AS t, g.rel AS o, g.w AS w, g.day AS d FROM nm_gs g JOIN nm_follow f ON f.amid = g.amid AND f.uid = ?1 WHERE g.day >= ?2 ORDER BY g.day DESC LIMIT 100').bind(me.uid, gsSince).all()).results || [];
+    return reply({ key: v.pub, today, prefs: { alb: !!pref.alb, sgl: !!pref.sgl, gs: !!pref.gs }, gs, unseen: pref.unseen || 0, devices: subs || 0, follows: follows ? follows.n || 0 : 0, checked: follows ? follows.done || 0 : 0,
       rel: rows.filter(x => x.d <= today), up: rows.filter(x => x.d > today) });
   }
   if (path === '/follow' && M === 'PUT') {
@@ -1383,20 +1444,22 @@ async function nmRoute(request, env, url, me) {
     const seen = new Set(), list = [];
     for (const x of (Array.isArray(j.list) ? j.list : [])) {
       const m = String(x && x.m || ''); if (!/^(\d{1,12}|sp:[A-Za-z0-9]{22})$/.test(m) || seen.has(m)) continue;
-      seen.add(m); list.push({ m, n: cleanName(String(x.n || '')).slice(0, 120) });
+      const g = String(x && x.g || '').toLowerCase();
+      seen.add(m); list.push({ m, n: cleanName(String(x.n || '')).slice(0, 120), g: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(g) ? g : '' });
       if (list.length >= NM_FOLLOW_MAX) break;
     }
     const st = [env.CATALOG.prepare('DELETE FROM nm_follow WHERE uid = ?1').bind(me.uid)];
     for (const x of list) {
       st.push(env.CATALOG.prepare('INSERT OR IGNORE INTO nm_follow (uid, amid) VALUES (?1, ?2)').bind(me.uid, x.m));
       st.push(env.CATALOG.prepare('INSERT OR IGNORE INTO nm_artist (amid, name, checked, base) VALUES (?1, ?2, 0, 0)').bind(x.m, x.n));
+      if (x.g) st.push(env.CATALOG.prepare('UPDATE nm_artist SET mb = ?2, gbase = CASE WHEN mb IS ?2 THEN gbase ELSE 0 END WHERE amid = ?1').bind(x.m, x.g));
     }
     await env.CATALOG.batch(st);
     return reply({ ok: true, follows: list.length });
   }
   if (path === '/prefs' && M === 'PUT') {
     const { j, err } = await readBody(request); if (err) return err;
-    await env.CATALOG.prepare('INSERT INTO nm_pref (uid, alb, sgl) VALUES (?1, ?2, ?3) ON CONFLICT(uid) DO UPDATE SET alb = ?2, sgl = ?3').bind(me.uid, j.alb ? 1 : 0, j.sgl ? 1 : 0).run();
+    await env.CATALOG.prepare('INSERT INTO nm_pref (uid, alb, sgl, gs) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(uid) DO UPDATE SET alb = ?2, sgl = ?3, gs = ?4').bind(me.uid, j.alb ? 1 : 0, j.sgl ? 1 : 0, j.gs ? 1 : 0).run();
     return reply({ ok: true });
   }
   if (path === '/seen' && M === 'POST') {
