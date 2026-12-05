@@ -5562,6 +5562,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.05-c', note:'New singles and albums the new music check finds now match the releases on the artist\'s page even when the store adds extras to the name, like "(feat. Michael McDonald) [From GTAVI: Original Score]". So they get added on their own, tapping their New chip opens them, and opening one takes its New tag off. If a release can\'t be added yet (for example while Spotify is limiting requests), tapping its chip now scrolls to the reason instead of seeming to do nothing. Releases you already dealt with won\'t come back as new because the check switched stores.'},
   {v:'2026.12.05-b', note:'The new music check was stuck partway through your artists (29 of 86) because Spotify stopped answering it after too many requests. It now reads Deezer\'s public catalog instead, which needs no sign-in, so it gets through all your artists again and leaves your Spotify connection free for the rest of the app. Spotify is only a backup now, and it waits as long as Spotify asks before trying again. Your first look at each artist on the new source sets a starting point, so you won\'t get alerts for releases you already knew about.'},
   {v:'2026.12.05-a', note:'A new release that the artist isn\'t set to include (a live album, a remix, an instrumental or demo version) no longer gets stuck. Tapping its New chip now asks, for example "The Divine Feminine Live is a live album, and Mac Miller isn\'t set to include live releases. Would you still like it?" Yes adds that one release to the artist\'s discography with its songs and opens it. No thanks takes the New tag off and leaves it out. Playback also stops re-checking those artists in the background every few hours for a release it was never going to add.'},
   {v:'2026.12.04-m', note:'New releases now go straight into the artist\'s discography: when Playback finds new music from an artist you follow, it updates that artist\'s list by itself in the background, so the album is already there when you open the artist or tap its New tag. If the music service hasn\'t listed it yet, Playback tries again a few hours later. Also fixed: the daily check had only reached one of your artists, because Apple Music turns away Playback\'s server. It now reads Spotify instead, so all your artists get checked every day. Announced albums still come from Apple, found by the app itself.'},
@@ -15729,6 +15730,10 @@ function llOn(artist,title){const id=llId(artist,title);return listenAll().some(
    Once a day, when Playback is open, it asks Apple Music (no key, no Spotify quota) for the albums and EPs of up to 25 of your artists, the ones checked longest ago first,
    and keeps anything that is out (or announced) in the last 60 days and is not in your log in S.nr. They show at the top of the Listen list and ride along to your morning brief.
    The check only runs while the app is open, and it sends Apple nothing but artist names. When to look next is kept on this device, so it never causes a sync. */
+/* 2026.12.05-c: stores name new songs with extras the artist's own list leaves off, such as "Starting From Zero (feat. Michael McDonald) [From GTAVI: Original Score]"
+   for MusicBrainz's "Starting From Zero". New music matches on the title without anything in brackets or after "feat." when the exact title isn't there. */
+const nrKey=t=>nrm(String(t).replace(/\s*[\(\[][^)\]]*[\)\]]/g,' ').replace(/\s+(feat|ft|featuring|with)\.?\s.*$/i,'').replace(/\s+-\s+from\s.*$/i,''))||nTitle(t);
+function nrGroup(a,t){const g=rtGroup(a,t);if(g)return g;const k=nrKey(t);if(!k)return null;const hits=a.groups.filter(x=>nrKey(x.title)===k);return hits.find(x=>RATEABLE.includes(x.kind))||hits[0]||null}
 const NR_KEY='playback_nr_scan',NR_EVERY=20*3600e3,NR_BATCH=25,NR_GAP=3500,NR_FRESH=60*86400e3;
 const NR={busy:false,msg:'',anim:false};
 const nrLoc=()=>{try{return Object.assign({at:0,off:0,a:{}},JSON.parse(localStorage.getItem(NR_KEY)||'{}'))}catch(e){return{at:0,off:0,a:{}}}};
@@ -15775,7 +15780,7 @@ async function nrAdd(a,res,id){
     if(st.seen[cid])continue;
     if(!when||Date.now()-when>NR_FRESH)continue;
     if(st.list.some(y=>y.aid===a.id&&nTitle(y.t)===nTitle(name.replace(/\s-\s(EP)$/i,'').trim()))){st.seen[cid]=1;continue}   /* the daily server check found it already */
-    if(rtGroup(a,name)||await nrIsEdition(a,cid)){st.seen[cid]=1;continue}   /* already in your log, by title or by tracklist */
+    if(nrGroup(a,name)||await nrIsEdition(a,cid)){st.seen[cid]=1;continue}   /* already in your log, by title or by tracklist */
     st.seen[cid]=1;
     st.list.unshift({id:'am:'+cid,aid:a.id,a:a.name,t:name.replace(/\s-\s(EP)$/i,'').trim(),d:new Date(when).toISOString().slice(0,10),ep:/\s-\sEP$/i.test(name),img:String(c.artworkUrl100||'').replace(/\/\d+x\d+bb\.(jpg|png)$/,'/300x300bb.$1'),u:/^https:\/\//.test(c.collectionViewUrl||'')?c.collectionViewUrl:''});n++;
   }
@@ -15848,9 +15853,10 @@ function nmMerge(rel,prefs){
     if(x.k==='s'&&!prefs.sgl)continue;
     const id='am:'+x.c;if(st.seen[x.c]||st.list.some(y=>y.id===id))continue;
     const a=by.get(String(x.m));if(!a)continue;
-    if(st.list.some(y=>y.aid===a.id&&nTitle(y.t)===nTitle(x.t))){st.seen[x.c]=1;continue}   /* the same release listed twice */
-    st.seen[x.c]=1;
-    if(rtGroup(a,x.t))continue;   /* already in your log */
+    const tk='t:'+a.id+'|'+nrKey(x.t)+'|'+x.d;if(st.seen[tk]){st.seen[x.c]=1;continue}   /* the same release under another store's id (the check moved to Deezer in 2026.12.05-b) */
+    if(st.list.some(y=>y.aid===a.id&&nrKey(y.t)===nrKey(x.t))){st.seen[x.c]=1;st.seen[tk]=1;continue}   /* the same release listed twice */
+    st.seen[x.c]=1;st.seen[tk]=1;
+    if(nrGroup(a,x.t))continue;   /* already in your log */
     st.list.push({id,aid:a.id,a:a.name,t:x.t,d:x.d,ep:x.k==='e',k:x.k,img:x.i||'',u:x.u||''});n++;
   }
   if(n){st.list.sort((p,q)=>p.d<q.d?1:p.d>q.d?-1:0);if(st.list.length>40)st.list.length=40;NR.anim=true}
@@ -15897,7 +15903,7 @@ function nmNo(id){UI.nmAsk=null;S.nr.list=nrList().filter(y=>y.id!==id);NMSET.n=
 /* under the artist's name: what is new (tap to open it) and what is announced, with its day */
 function nmHeroHtml(a){
   const m=nmAmid(a),t0=todayISO();
-  const nw=nrList().filter(x=>x.aid===a.id).slice(0,3),upAll=[...(m?nmLoc().up.filter(x=>String(x.m)===m):[]),...nmUpLoc().filter(x=>x.aid===a.id)].filter(x=>x.d>t0&&!rtGroup(a,x.t)),seenT=new Set(),
+  const nw=nrList().filter(x=>x.aid===a.id).slice(0,3),upAll=[...(m?nmLoc().up.filter(x=>String(x.m)===m):[]),...nmUpLoc().filter(x=>x.aid===a.id)].filter(x=>x.d>t0&&!nrGroup(a,x.t)),seenT=new Set(),
     up=upAll.sort((p,q)=>p.d<q.d?-1:1).filter(x=>{const k=nTitle(x.t);if(seenT.has(k))return false;seenT.add(k);return true}).slice(0,3);
   if(!nw.length&&!up.length)return '';
   const day=d=>{const x=hYmd(d);return x?x.toLocaleDateString([],{month:'short',day:'numeric'}):''};
@@ -15910,25 +15916,27 @@ function nmUpAdd(a,t,d){const L=nmUpLoc().filter(x=>x.d>=todayISO()&&!(x.aid===a
 /* opening an album that is on Fresh pressings counts as opening the new music: its New tag comes off */
 function nmOpened(a,g){
   if(!a||!g||!nrList().some(x=>x.aid===a.id))return;
-  const k=nTitle(g.title);const L=nrList().filter(x=>!(x.aid===a.id&&nTitle(x.t)===k));
+  const k=nrKey(g.title);const L=nrList().filter(x=>!(x.aid===a.id&&nrKey(x.t)===k));
   if(L.length===nrList().length)return;
-  setTimeout(()=>{S.nr.list=nrList().filter(x=>!(x.aid===a.id&&nTitle(x.t)===k));NMSET.n=-1;touch();briefPush();nmBadge()},1500)}   /* after the record is out, never in the tap */
+  setTimeout(()=>{S.nr.list=nrList().filter(x=>!(x.aid===a.id&&nrKey(x.t)===k));NMSET.n=-1;touch();briefPush();nmBadge()},1500)}   /* after the record is out, never in the tap */
 /* the New chip: open it if it is in the artist's list already, else bring the artist's list up to date first */
 function nmGo(id){
   const x=nrList().find(y=>y.id===id);if(!x)return;
   const a=S.music.find(y=>y.id===x.aid);if(!a)return;
-  const g=rtGroup(a,x.t);
+  const g=nrGroup(a,x.t);
   if(g){const sl=document.querySelector('.hx .hxrow .hxsl[data-g="'+CSS.escape(String(g.id))+'"]');if(sl){sl.click();return}
     UI.toAlb=String(g.id);render();return}
   if(nmXtra(a,x.t)&&!mbKeeps(a,x.t)){UI.nmAsk=UI.nmAsk===x.id?null:x.id;render();return}
   nmFetch(a,x)}
 function nmFetch(a,x){
   const mbid=a.mbid||(a.id===sid('artist','radiohead')?RH_MBID:null);
-  if(mbid&&!MBX.busy){NM.want={aid:a.id,t:x.t};MBX.versions=!!a.mbVersions;mbImport({id:mbid,name:a.name,composer:!!a.composer},'sheet');return}
+  if(mbid&&!MBX.busy){NM.want={aid:a.id,t:x.t};MBX.versions=!!a.mbVersions;
+    /* 2026.12.05-c: when the import can't bring it in (Spotify resting, or the store doesn't list it yet), the reason shows lower on the page: bring it into view */
+    mbImport({id:mbid,name:a.name,composer:!!a.composer},'sheet').then(()=>{const b=S.music.find(z=>z.id===a.id);if(b&&nrGroup(b,x.t))return;NM.want=null;requestAnimationFrame(()=>{const el=document.querySelector('.mberr,.mbok');if(el)el.scrollIntoView({behavior:noMotion()?'auto':'smooth',block:'center'})})});return}
   if(x.u)window.open(x.u,'_blank','noopener')}
 /* after an import, the release asked for opens by itself once it is in the list */
 function nmAfterImport(){const w=NM.want;if(!w)return;const a=S.music.find(y=>y.id===w.aid);if(!a||UI.sel.music!==a.id){NM.want=null;return}
-  const g=rtGroup(a,w.t);if(!g)return;NM.want=null;
+  const g=nrGroup(a,w.t);if(!g)return;NM.want=null;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{const sl=document.querySelector('.hx .hxrow .hxsl[data-g="'+CSS.escape(String(g.id))+'"]');if(sl)sl.click()}))}
 /* New music goes straight into the artist's list (2026.12.04-m): for each release on Fresh pressings that the artist's page
    doesn't have yet, Playback re-imports that artist quietly in the background, one at a time, a little after it finds it.
@@ -15940,7 +15948,7 @@ async function nmFill(){
     let tries={};try{tries=JSON.parse(localStorage.getItem(NMF_KEY)||'{}')||{}}catch(e){}
     const now=Date.now(),done=new Set();
     for(let n=0;n<4;n++){
-      const x=nrList().find(y=>{const a=S.music.find(z=>z.id===y.aid);return a&&!done.has(a.id)&&a.mbid&&!rtGroup(a,y.t)&&!(nmXtra(a,y.t)&&!mbKeeps(a,y.t))&&!(now-(tries[a.id]||0)<6*3600e3)});
+      const x=nrList().find(y=>{const a=S.music.find(z=>z.id===y.aid);return a&&!done.has(a.id)&&a.mbid&&!nrGroup(a,y.t)&&!(nmXtra(a,y.t)&&!mbKeeps(a,y.t))&&!(now-(tries[a.id]||0)<6*3600e3)});
       if(!x)break;
       const a=S.music.find(z=>z.id===x.aid);done.add(a.id);
       for(let w=0;w<120&&(MBX.busy||document.documentElement.classList.contains('gfsh')||document.querySelector('.group.sleeve.gf'));w++)await mbSleep(5000);   /* never while you are importing or have an album open */
