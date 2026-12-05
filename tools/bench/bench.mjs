@@ -688,6 +688,17 @@ async function flows(browser, base) {
         const off = await page.evaluate(g => { const el = document.querySelector('.hxsl[data-g="' + g + '"]'); return { cls: !!(el && el.classList.contains('seal')), film: !!(el && el.querySelector('.hxsw')) }; }, sw.g);
         await page.evaluate(id => { if (S.marks[id]) { delete S.marks[id].done; if (!Object.keys(S.marks[id]).length) delete S.marks[id]; } touch(); render(); }, sw.first);
         need('Sealed: after hearing a song, the wrap comes off when the album closes', !off.cls && !off.film, off); } } }
+  // Deluxe sleeve (12.05-i): an album whose Deluxe is rated but whose standard edition isn't still shows both records, each peeking out of its own sleeve
+  { const dq = async () => page.evaluate(async () => { UI.view = null; render(); await new Promise(r => setTimeout(r, 700)); const el = document.querySelector('.hxsl.hasdx[data-g="a0g7"]'); if (!el) return { none: true };
+      el.scrollIntoView({ block: 'center', inline: 'center' }); await new Promise(r => setTimeout(r, 500)); const R = s => { const e = el.querySelector(s); if (!e || getComputedStyle(e).visibility === 'hidden') return null; const b = e.getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top) }; };
+      const c = R('.hxc'), v = R('.hxv:not(.hxvd)'), d = R('.hxdx'), vd = R('.hxvd');
+      return { seal: el.classList.contains('seal'), front: v && c ? v.r - c.r : null, back: vd && c ? vd.r - c.r : null, out: vd && v ? vd.r - v.r : null, up: vd && v ? v.t - vd.t : null }; });
+    const keep = await page.evaluate(() => { const g = S.music[0].groups[7], k = [g.id, dxId(g)].map(id => [id, S.marks[id] ? { ...S.marks[id] } : null]); S.marks[dxId(g)] = { ...(S.marks[dxId(g)] || {}), r: 8, rd: '2026-12-01' }; delete UI.dxOpen[g.id]; touch(); return k; });
+    const dr = await dq();
+    if (process.env.SHOTS && !dr.none) { await page.waitForTimeout(800); await page.screenshot({ path: path.join(OUT, 'deluxe-rated-std-unrated.png') }); }
+    await page.evaluate(k => { for (const [id, m] of k) { if (m) S.marks[id] = m; else delete S.marks[id]; } touch(); render(); }, keep);
+    if (dr.none) console.log('  (deluxe sleeve check skipped: no deluxe on the shelf)');
+    else need('Deluxe rated, standard unrated: not sealed, the standard record peeks out of its sleeve and the deluxe record sits further out and up behind it', !dr.seal && dr.front > 20 && dr.back > dr.front && dr.out > 0 && dr.up > 0, dr); }
   // Year in records (-l): History presses the year into a record (10 grooves, the year on its label) with top albums that open, top songs and the artist of the year
   { const y = await page.evaluate(async () => { UI.view = 'history'; UI.hp = 'year'; UI.hAnim = true; render(); await new Promise(r => setTimeout(r, 1600)); const c = document.querySelector('.yr');
       if (!c) return { card: false }; const top = c.querySelector('.yr-a'), H = c.getBoundingClientRect(); return { card: true, grooves: c.querySelectorAll('.yr-g').length, year: (c.querySelector('.yr-y') || {}).textContent, albums: c.querySelectorAll('.yr-a').length,

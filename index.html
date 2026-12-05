@@ -2741,7 +2741,9 @@ button.st-t:hover{color:var(--accent);text-decoration:underline}
     linear-gradient(160deg,rgb(255 255 255 / .11),rgb(255 255 255 / .03) 32%,transparent 52%,rgb(255 255 255 / .04) 78%,rgb(255 255 255 / .1)),rgb(255 255 255 / .03);
   box-shadow:inset 0 0 0 1px rgb(255 255 255 / .22),inset 0 0 0 3px rgb(255 255 255 / .035);transition:opacity .6s ease,transform .6s cubic-bezier(.3,.7,.2,1)}
 .hxsw.off{opacity:0;transform:translate(14%,-10%) rotate(6deg)}
-.hxsl.seal .hxv{left:16px}.hxsl.seal:hover .hxv,.hxsl.seal:focus-visible .hxv{left:26px}
+.hxsl.seal .hxv:not(.hxvd){left:16px}.hxsl.seal:hover .hxv:not(.hxvd),.hxsl.seal:focus-visible .hxv:not(.hxvd){left:26px}
+/* 2026.12.05-i: a sealed album's Deluxe record stays inside its own (sealed) sleeve instead of being dragged in under the front one */
+.hx .hxsl.hasdx.seal>.hxv.hxvd{visibility:hidden}
 /* 2026.12.01-p: RING WEAR. A sleeve played 3+ times shows the faint circle of the record worn into the cover (stronger from 6) */
 .hxw{position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 41%,rgb(255 255 255 / .1) 42.5%,rgb(255 255 255 / .17) 44%,rgb(255 255 255 / .06) 46%,transparent 47.5%,transparent 100%);opacity:.85}
 .hxw.w2{background:radial-gradient(circle at 51% 49%,transparent 40.5%,rgb(255 255 255 / .14) 42%,rgb(255 255 255 / .26) 44%,rgb(255 255 255 / .1) 46.5%,transparent 48%,transparent 100%),radial-gradient(circle at 50% 50%,transparent 8%,rgb(255 255 255 / .08) 9.5%,transparent 11.5%)}
@@ -5610,6 +5612,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.05-i', note:'Deluxe sleeves on the artist page: an album whose Deluxe you rated but whose standard edition you didn\'t no longer hides the standard record. Both records now peek out, each from its own sleeve, instead of the Deluxe record sitting between the two.'},
   {v:'2026.12.05-h', note:'All artists sits back up under the top bar on an artist page. It was being pushed halfway down the photo by the sync "Needs a choice" card, which was hidden behind the artist photo where you couldn\'t see or tap it. That card now shows on top of the photo, with All artists tucked just under it.'},
   {v:'2026.12.05-g', note:'Announced albums and singles now show in the artist\'s collection before they come out. They sit in their own "Coming soon" stop on the timeline (at the top under Newest first, at the end otherwise) as see-through sleeves with a dashed edge, no record inside, and an "Out Dec 11" style stamp. They can\'t be opened or rated and don\'t count toward the release count or scores. On release day they drop off, and the new release gets added to the list the usual way. A release already in the list with a date still ahead wears the same stamp.'},
   {v:'2026.12.05-f', note:'New music gets added to the artist\'s page again while Spotify is limiting requests. When Spotify says no, Playback reads just the new releases from Apple Music and adds them, leaving the rest of the artist\'s list exactly as it was. This works for the quiet background add and for tapping a New chip. The next normal Spotify update of that artist replaces them with Spotify\'s versions.'},
@@ -11082,7 +11085,9 @@ function nxWeek(){let best=null,bt='';for(const a of S.music||[]){const x=nxNext
   if(!best||t>bt){best={a,...x};bt=t}}return best}
 /* 2026.12.01-zb: UNHEARD DISCOGRAPHY. An album or EP on the shelf you haven't heard a song of (and haven't rated) is still sealed:
    shrink-wrap over the sleeve and the record tucked inside. Hearing it takes the wrap off when the album closes. */
-function hxSealed(g,dxo){if(!g||g.kind==='Single'||!RATEABLE.includes(g.kind))return false;if(rating(dxo?dxId(g):g.id))return false;const ids=(stdItems(g)||[]).map(i=>i.id);return ids.length>0&&!ids.some(isDone)}
+/* 2026.12.05-i: sealed means you haven't touched the release at all, either edition: a rated Deluxe (or a heard deluxe song) unseals the album
+   too. Before, an unrated standard edition stayed sealed under a rated Deluxe, so its record vanished and the Deluxe record was pulled in under the front sleeve. */
+function hxSealed(g,dxo){if(!g||g.kind==='Single'||!RATEABLE.includes(g.kind))return false;if(rating(g.id)||(hasDx(g)&&rating(dxId(g))))return false;const ids=(g.items||[]).map(i=>i.id);return ids.length>0&&!ids.some(isDone)}
 function hxComplete(a){const st=a.groups.filter(g=>g.kind==='Studio album');if(st.length<2||!st.every(g=>rating(g.id)))return '';
   const fresh=!HXDONE.has(a.id);HXDONE.add(a.id);const av=st.reduce((t,g)=>t+rating(g.id),0)/st.length;
   return `<span class="hxdone${fresh?' new':''}" role="img" aria-label="Discography complete: all ${st.length} studio albums rated, average ${fmt(av)}"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27"/><circle cx="30" cy="30" r="22" class="i"/><text x="30" y="27">★</text><text x="30" y="40" class="s">${st.length}/${st.length}</text></svg><span><b>Discography complete</b><small>${st.length} studio albums · avg ${fmt(av)}</small></span></span>`}
