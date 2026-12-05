@@ -1347,6 +1347,26 @@ async function flows(browser, base) {
     const left = await page.evaluate(() => (S.nr && S.nr.list || []).length);
     need('New chip opens the new album and comes off', chip && opened && left === 0, { chip, opened, left });
     if (await page.$('.group.sleeve.gf')) await close(); await page.waitForTimeout(400); }
+  // 2026.12.05-a: a new live album for an artist not set to include live releases asks first; No lets it go, Yes remembers it and the import brings it in with its live songs
+  { await load(); const r0 = await page.evaluate(() => { const a = S.music[0]; a.mbVersions = false; delete a.mbKeep; S.nr = { seen: {}, list: [{ id: 'sp:L1', aid: a.id, a: a.name, t: 'Night Sessions Live', d: todayISO(), k: 'a' }, { id: 'sp:L2', aid: a.id, a: a.name, t: 'Night Sessions (Remixes)', d: todayISO(), k: 'e' }] }; UI.nmAsk = null; render(); return a.id; });
+    await page.waitForTimeout(400);
+    await click('.hx .nmchip[data-act="nmgo"][data-id="sp:L1"]'); await page.waitForTimeout(400);
+    const ask = await page.evaluate(() => { const q = document.querySelector('.hx .nmask'); return q ? q.textContent : ''; });
+    const noImp = await page.evaluate(() => !MBX.busy);
+    await page.evaluate(() => { MBX.busy = true; }); await click('.hx .nmask [data-act="nmyes"]'); await page.waitForTimeout(300);   // busy: the import itself needs the network
+    const kept = await page.evaluate(() => { MBX.busy = false; return mbKeeps(S.music[0], 'Night Sessions Live'); });
+    await click('.hx .nmchip[data-act="nmgo"][data-id="sp:L2"]'); await page.waitForTimeout(400);
+    const ask2 = await page.evaluate(() => { const q = document.querySelector('.hx .nmask'); return q ? q.textContent : ''; });
+    await click('.hx .nmask [data-act="nmno"]'); await page.waitForTimeout(400);
+    const after = await page.evaluate(() => ({ left: (S.nr.list || []).map(x => x.id), asking: !!document.querySelector('.hx .nmask') }));
+    const built = await page.evaluate(() => { const tr = n => ({ name: n, is_playable: true, artists: [{ id: 'A' }] }); const al = (id, name, t) => ({ id, name, album_type: 'album', release_date: '2024-01-01', artists: [{ id: 'A' }], tracks: t.map(tr) });
+      const cat = [al('s1', 'Night Sessions', ['One', 'Two', 'Three']), al('l1', 'Night Sessions Live', ['One - Live', 'Two - Live', 'Three - Live'])];
+      MBX.keep = new Set(); const without = spBuild(cat, 'A', false).map(g => g.title);
+      MBX.keep = new Set([nTitle('Night Sessions Live')]); const g = spBuild(cat, 'A', false).find(g => g.title === 'Night Sessions Live'); MBX.keep = new Set();
+      return { without, liveSongs: g ? g.items.length : 0 }; });
+    need('New live album asks first, Yes remembers it, No lets it go', /is a live album/.test(ask) && /Would you still like it/.test(ask) && noImp && kept && /remix EP/.test(ask2) && after.left.join() === 'sp:L1' && !after.asking, { ask, ask2, noImp, kept, after });
+    need('A live album you said yes to comes in with its live songs (and stays out otherwise)', !built.without.includes('Night Sessions Live') && built.liveSongs === 3, built);
+    await page.evaluate(() => { S.nr = { seen: {}, list: [] }; render(); }); await page.waitForTimeout(300); }
   } catch (e) { if (e && e.smoke && !crashed) return { kind: 'flows', sleeve: '-', steps: {}, errors, fails, ok }; fails.push(crashed ? crashed + ' (last step after: ' + (ok[ok.length - 1] || 'start') + ')' : 'stopped: ' + String(e.message).split('\n')[0].slice(0, 160)); }
   if (process.env.RM) { const M = await page.evaluate(() => window.__rm).catch(() => null); console.log('  RM: animations that still move with reduced motion on (name on element [properties]: samples)');
     for (const [k, v] of Object.entries(M || {}).sort((a, b) => b[1] - a[1])) console.log('   ', k + ':', v); }

@@ -4687,10 +4687,13 @@ button.lc-i{cursor:pointer}
 .nmchip i{font:700 10px var(--mono);font-style:normal;letter-spacing:.05em;text-transform:uppercase;padding:3px 7px;border-radius:999px;background:#E8483B;color:#fff;white-space:nowrap}
 .nmchip b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nmchip.up{cursor:default}
+.nmask{margin:10px 0 0;max-width:460px;padding:12px 14px;border-radius:16px;background:rgb(0 0 0 / .32);color:#fff;font-size:15px;line-height:1.4;animation:nmAsk .35s cubic-bezier(.2,.9,.3,1) backwards}
+.nmask p{margin:0 0 10px}.nmask div{display:flex;flex-wrap:wrap;gap:8px}
+@keyframes nmAsk{from{opacity:0;transform:translateY(-6px)}}
 .nmchip.up i{background:#fff;color:#141414}
 button.nmchip:hover{background:rgb(255 255 255 / .26)}
 @keyframes nmPop{from{opacity:0;transform:scale(.6)}}
-@media (prefers-reduced-motion:reduce){.tnew,.nmchip{animation:none}}
+@media (prefers-reduced-motion:reduce){.tnew,.nmchip,.nmask{animation:none}}
 .crn-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .crn-t>b{font:800 17px Archivo,var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crn-b{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
@@ -5559,6 +5562,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.05-a', note:'A new release that the artist isn\'t set to include (a live album, a remix, an instrumental or demo version) no longer gets stuck. Tapping its New chip now asks, for example "The Divine Feminine Live is a live album, and Mac Miller isn\'t set to include live releases. Would you still like it?" Yes adds that one release to the artist\'s discography with its songs and opens it. No thanks takes the New tag off and leaves it out. Playback also stops re-checking those artists in the background every few hours for a release it was never going to add.'},
   {v:'2026.12.04-m', note:'New releases now go straight into the artist\'s discography: when Playback finds new music from an artist you follow, it updates that artist\'s list by itself in the background, so the album is already there when you open the artist or tap its New tag. If the music service hasn\'t listed it yet, Playback tries again a few hours later. Also fixed: the daily check had only reached one of your artists, because Apple Music turns away Playback\'s server. It now reads Spotify instead, so all your artists get checked every day. Announced albums still come from Apple, found by the app itself.'},
   {v:'2026.12.04-l', note:'If turning on new music notifications fails in Brave on a computer, Playback now tells you the one Brave setting to switch on (Brave blocks the push service by default).'},
   {v:'2026.12.04-k', note:'New music from your artists. Playback now checks every artist you follow once a day, even when the app is closed (you need to be signed in with Google). New releases get a red New tag on the artist until you open them, and announced albums show their release date under the artist\'s name. You can also get a notification the moment something drops: Settings > Account & friends > New music notifications, then pick Albums & EPs, Singles, or both. On iPhone this works when Playback is opened from the Home Screen (added from Safari).'},
@@ -7568,7 +7572,8 @@ function mbBuild(rels,versions){
     const sec=(rg['secondary-types']||[]).map(s=>String(s).toLowerCase()),pt=rg['primary-type']||'Other';
     if(sec.some(s=>['interview','spokenword','audiobook','audio drama','field recording'].includes(s)))continue;
     const isLive=sec.includes('live')||pt==='Broadcast',isAlt=sec.some(s=>['remix','dj-mix','demo','mixtape/street'].includes(s));
-    if((isLive||isAlt)&&!versions)continue;
+    const keep=(isLive||isAlt)&&!versions&&!!(MBX.keep&&MBX.keep.has(nTitle(rg.title||'')));
+    if((isLive||isAlt)&&!versions&&!keep)continue;
     const kind=isLive?'Live':sec.includes('compilation')?'Compilation':isAlt||sec.includes('soundtrack')?'Other':pt==='Album'?'Studio album':pt==='EP'?'EP':pt==='Single'?'Single':'Other';
     /* the edition most pressings share is the "real" tracklist; ties go to the oldest */
     const sigCount=new Map(),sig=r=>tracksOf(r).map(t=>mbKeyOf((t.recording&&t.recording.title)||t.title)).join('|');
@@ -7584,7 +7589,7 @@ function mbBuild(rels,versions){
     /* albums: the standard edition first, bonus editions later. Singles and EPs
        often came as CD1/CD2, so every edition counts as the release itself. */
     const whole=kind!=='Studio album',restR=usable.filter(r=>r!==rep);
-    entries.push({rgid:rg.id,title:rg.title||rep.title,year:date.slice(0,4)||'—',kind,date:mbDateKey(date),...(rep.w&&rep.w.length?{w:rep.w}:{}),
+    entries.push({rgid:rg.id,...(keep?{keep:1}:{}),title:rg.title||rep.title,year:date.slice(0,4)||'—',kind,date:mbDateKey(date),...(rep.w&&rep.w.length?{w:rep.w}:{}),
       rep:(whole?[rep,...restR]:[rep]).flatMap(tracksOf),others:whole||!versions?[]:restR.flatMap(tracksOf),eds:whole||!versions?[]:restR.map(tracksOf),...mbDeluxeLook(whole||!versions?null:restR.map(r=>({n:tracksOf(r).length,title:r.title,id:r.id})),rg.title||rep.title),items:[]});
   }
   return mbClaim(edFold(entries,versions),versions);
@@ -7637,7 +7642,7 @@ function mbClaim(entries,versions){
   for(const {E,x,o} of alts){                                             /* pass 5: other versions */
     const dx=o&&E.kind==='Studio album';
     if(!claimed.has(x.key)&&x.take)add(E,x.key,x.title,false,x.f,dx);     /* a song only ever released live or as a demo IS the song */
-    else if(versions)add(E,x.altKey,x.title,false,x.f,dx);
+    else if(versions||E.keep)add(E,x.altKey,x.title,false,x.f,dx);   /* a live album you said yes to keeps its live songs */
   }
   order.forEach(mbDeluxeOrder);
   return order.filter(E=>E.items.length)
@@ -7838,7 +7843,7 @@ async function mbImport(art,where,forceMb,forceSrc){
   if(MBX.busy)return;
   const findExisting=()=>S.music.find(x=>x.mbid===art.id)||S.music.find(x=>x.id===sid('artist',art.name)&&!x.mbid)||S.music.find(x=>!x.mbid&&nArtist(x.name)===nArtist(art.name));
   let existing=findExisting();
-  Object.assign(MBX,{busy:true,cancel:false,err:'',report:'',spFallback:null,where,errWhere:where,aid:existing?existing.id:null,name:art.name,step:'Asking MusicBrainz',n:0,of:0,note:'',
+  Object.assign(MBX,{busy:true,cancel:false,err:'',report:'',spFallback:null,where,errWhere:where,aid:existing?existing.id:null,keep:new Set((existing&&existing.mbKeep)||[]),name:art.name,step:'Asking MusicBrainz',n:0,of:0,note:'',
     composer:!!(art.composer||(existing&&existing.composer)||/\bcomposer\b/i.test(art.dis||''))});
   const bg=where==='bg';if(bg)MBX.errWhere='bg';else render();   /* 2026.12.04-m: 'bg' brings an artist's list up to date quietly (new music found by the daily check): no progress sheet, no page change, no report */
   const want=importSource(),pick=forceMb?'mb':(forceSrc||want);
@@ -8844,11 +8849,12 @@ function spBuild(albums,artistId,versions){
     if(!tr.length)continue;
     const live=SP_LIVE.test(nm)||(tr.length>2&&tr.filter(t=>SP_LIVE.test(t.name)).length>tr.length/2);
     const alt=/\b(remix(es|ed)?|instrumentals|karaoke|demos)\b/i.test(nm);
-    if((live||alt)&&!versions)continue;
+    const keep=(live||alt)&&!versions&&!!(MBX.keep&&MBX.keep.has(nTitle(nm)));   /* 2026.12.05-a: one you said yes to anyway */
+    if((live||alt)&&!versions&&!keep)continue;
     const kind=live?'Live':type==='compilation'?'Compilation':alt?'Other':type==='album'?'Studio album':(/\bEP\b/.test(nm)||al.ep||tr.length>=4)?'EP':'Single';
     const ek=kind+'|'+spEd(nm);
     if(!byEd.has(ek))byEd.set(ek,[]);
-    byEd.get(ek).push({al,tr,kind,date:mbDateKey(al.release_date)});
+    byEd.get(ek).push({al,tr,kind,date:mbDateKey(al.release_date),...(keep?{keep:1}:{})});
   }
   const T=t=>({title:t.name,recording:{title:t.name},feat:(t.artists||[]).filter(x=>x&&x.name&&x.id!==artistId).map(x=>x.name)});   /* the other artists on a track are its features */
   const entries=[];
@@ -8858,7 +8864,7 @@ function spBuild(albums,artistId,versions){
     const rep=eds[0],first=eds.map(e=>e.date).sort()[0];
     const w=[];for(const x of rep.al.artists||[])if(x&&x.name&&x.id!==artistId&&!/^various artists$/i.test(x.name)&&!w.includes(x.name))w.push(x.name);
     entries.push({rgid:'sp:'+rep.al.id,title:rep.al.name,...(w.length?{w}:{}),year:first.startsWith('9999')?'—':first.slice(0,4),kind:rep.kind,date:first,img:rep.al.img||'',
-      rep:rep.tr.map(T),others:eds.slice(1).flatMap(e=>e.tr.map(T)),eds:eds.slice(1).map(e=>e.tr.map(T)),...spDeluxeLook(eds.slice(1),rep.al.name),items:[]});
+      ...(eds.some(e=>e.keep)?{keep:1}:{}),rep:rep.tr.map(T),others:eds.slice(1).flatMap(e=>e.tr.map(T)),eds:eds.slice(1).map(e=>e.tr.map(T)),...spDeluxeLook(eds.slice(1),rep.al.name),items:[]});
   }
   return mbClaim(edFold(entries,true),versions);
 }
@@ -15872,6 +15878,21 @@ function nmBadge(){
 let NMSET={L:null,n:-1,s:new Set()};
 function nmHas(aid){const L=nrList();if(NMSET.L!==L||NMSET.n!==L.length)NMSET={L,n:L.length,s:new Set(L.map(x=>x.aid))};return NMSET.s.has(aid)}
 const NM_KIND={a:'album',e:'EP',s:'single'};
+/* 2026.12.05-a: a new release of a kind the artist isn't set to include (live, remixes, …) would never come in by itself,
+   so tapping it asks first. Yes remembers that one release on the artist (mbKeep) and brings it in; No lets it go. */
+const NM_XTRA=[[/\b(live|unplugged)\b/,'live','live releases'],[/\b(remix(es|ed)?|dj mix)\b/,'remix','remixes'],[/\binstrumentals?\b/,'instrumental','instrumental versions'],[/\bkaraoke\b/,'karaoke','karaoke versions'],[/\bdemos?\b/,'demo','demos']];
+function nmXtra(a,t){if(!a||a.mbVersions)return null;const n=nrm(t);return NM_XTRA.find(r=>r[0].test(n))||null}
+const mbKeeps=(a,t)=>!!(a&&(a.mbKeep||[]).includes(nTitle(t)));
+function nmAskHtml(a,x){
+  const r=nmXtra(a,x.t);if(!r)return '';const kd=x.k?NM_KIND[x.k]:x.ep?'EP':'album',w=r[1]+' '+kd;
+  return `<div class="nmask" role="group" aria-label="Add ${esc(x.t)}?"><p><b>${esc(x.t)}</b> is ${/^[aeiou]/.test(w)?'an':'a'} ${esc(w)}, and ${esc(a.name)} isn’t set to include ${esc(r[2])}. Would you still like it?</p><div><button class="btn primary" data-act="nmyes" data-id="${esc(x.id)}">Yes, add it</button><button class="btn" data-act="nmno" data-id="${esc(x.id)}">No thanks</button></div></div>`}
+function nmYes(id){
+  const x=nrList().find(y=>y.id===id);UI.nmAsk=null;if(!x){render();return}
+  const a=S.music.find(y=>y.id===x.aid);if(!a){render();return}
+  const k=nTitle(x.t);if(!(a.mbKeep||[]).includes(k))a.mbKeep=[...(a.mbKeep||[]),k].slice(-60);
+  const f=JSON.parse(localStorage.getItem(NMF_KEY)||'{}')||{};delete f[a.id];try{localStorage.setItem(NMF_KEY,JSON.stringify(f))}catch(e){}
+  touch();nmFetch(a,x)}
+function nmNo(id){UI.nmAsk=null;S.nr.list=nrList().filter(y=>y.id!==id);NMSET.n=-1;touch();briefPush();nmBadge();render()}
 /* under the artist's name: what is new (tap to open it) and what is announced, with its day */
 function nmHeroHtml(a){
   const m=nmAmid(a),t0=todayISO();
@@ -15879,7 +15900,8 @@ function nmHeroHtml(a){
     up=upAll.sort((p,q)=>p.d<q.d?-1:1).filter(x=>{const k=nTitle(x.t);if(seenT.has(k))return false;seenT.add(k);return true}).slice(0,3);
   if(!nw.length&&!up.length)return '';
   const day=d=>{const x=hYmd(d);return x?x.toLocaleDateString([],{month:'short',day:'numeric'}):''};
-  return `<div class="nmrow">${nw.map(x=>`<button class="nmchip" data-act="nmgo" data-id="${esc(x.id)}"><i>New ${esc(x.k?NM_KIND[x.k]:x.ep?'EP':'album')}</i><b>${esc(x.t)}</b></button>`).join('')}${up.map(x=>`<span class="nmchip up"><i>Out ${esc(day(x.d))}</i><b>${esc(x.t)}</b></span>`).join('')}</div>`}
+  const ask=UI.nmAsk&&nw.find(x=>x.id===UI.nmAsk);
+  return `<div class="nmrow">${nw.map(x=>`<button class="nmchip" data-act="nmgo" data-id="${esc(x.id)}"><i>New ${esc(x.k?NM_KIND[x.k]:x.ep?'EP':'album')}</i><b>${esc(x.t)}</b></button>`).join('')}${up.map(x=>`<span class="nmchip up"><i>Out ${esc(day(x.d))}</i><b>${esc(x.t)}</b></span>`).join('')}</div>${ask?nmAskHtml(a,ask):''}`}
 /* announced releases the in-app Apple Music check finds (Apple answers phones, not servers), kept on this device */
 const NMUP_KEY='pb_nrup';
 function nmUpLoc(){try{return JSON.parse(localStorage.getItem(NMUP_KEY)||'[]')||[]}catch(e){return[]}}
@@ -15897,6 +15919,9 @@ function nmGo(id){
   const g=rtGroup(a,x.t);
   if(g){const sl=document.querySelector('.hx .hxrow .hxsl[data-g="'+CSS.escape(String(g.id))+'"]');if(sl){sl.click();return}
     UI.toAlb=String(g.id);render();return}
+  if(nmXtra(a,x.t)&&!mbKeeps(a,x.t)){UI.nmAsk=UI.nmAsk===x.id?null:x.id;render();return}
+  nmFetch(a,x)}
+function nmFetch(a,x){
   const mbid=a.mbid||(a.id===sid('artist','radiohead')?RH_MBID:null);
   if(mbid&&!MBX.busy){NM.want={aid:a.id,t:x.t};MBX.versions=!!a.mbVersions;mbImport({id:mbid,name:a.name,composer:!!a.composer},'sheet');return}
   if(x.u)window.open(x.u,'_blank','noopener')}
@@ -15914,7 +15939,7 @@ async function nmFill(){
     let tries={};try{tries=JSON.parse(localStorage.getItem(NMF_KEY)||'{}')||{}}catch(e){}
     const now=Date.now(),done=new Set();
     for(let n=0;n<4;n++){
-      const x=nrList().find(y=>{const a=S.music.find(z=>z.id===y.aid);return a&&!done.has(a.id)&&a.mbid&&!rtGroup(a,y.t)&&!(now-(tries[a.id]||0)<6*3600e3)});
+      const x=nrList().find(y=>{const a=S.music.find(z=>z.id===y.aid);return a&&!done.has(a.id)&&a.mbid&&!rtGroup(a,y.t)&&!(nmXtra(a,y.t)&&!mbKeeps(a,y.t))&&!(now-(tries[a.id]||0)<6*3600e3)});
       if(!x)break;
       const a=S.music.find(z=>z.id===x.aid);done.add(a.id);
       for(let w=0;w<120&&(MBX.busy||document.documentElement.classList.contains('gfsh')||document.querySelector('.group.sleeve.gf'));w++)await mbSleep(5000);   /* never while you are importing or have an album open */
@@ -17103,6 +17128,8 @@ document.addEventListener('click',ev=>{
   else if(act==='nradd'){const x=nrList().find(y=>y.id===b.dataset.id);if(x){llAdd(x.a,x.t,x.d.slice(0,4),'new releases');S.nr.list=nrList().filter(y=>y.id!==x.id);touch();briefPush();nmBadge()}}
   else if(act==='nrgo'){nrGo(b.dataset.id)}
   else if(act==='nmgo'){nmGo(b.dataset.id);return}
+  else if(act==='nmyes'){nmYes(b.dataset.id);return}
+  else if(act==='nmno'){nmNo(b.dataset.id);return}
   else if(act==='nmon'){nmTurnOn();return}
   else if(act==='nmoff'){nmTurnOff();return}
   else if(act==='nmtest'){nmTest();return}
