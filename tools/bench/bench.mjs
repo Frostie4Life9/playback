@@ -4,6 +4,7 @@
 // and estimates graphics-layer memory while the album opens. Exits 1 if any budget in BUDGET is over.
 //
 // Options (env): OFFLINE=0 (skip the offline flow)  NORERUN=1 (no automatic second run of a sleeve kind whose only misses are timings)  SMOKE=1 (npm run smoke: the first album flows only, ~1 min)  SCROLL=1 (flows: frames while scrolling the artist page down/up and an era row sideways)  RM=1 (flows with reduced motion on: lists every animation that still moves something anywhere, and what's running with an album open; the checks for motion itself, pool carry-over, color glide and the desktop spark, fail by design there)  DXLOG=1 (flows: what the open album shows before/after each Deluxe switch, and a frame log of the switch)  BOOT=1 (pages: the loader's first frame, lift, frame gaps and main-thread blocks while it's up, and whether its spin is on the compositor in Chrome; BOOTTRACE=file saves the trace)  STARTS=n (restart n times)  WARM=1 (each restart only once all cover colors and library records are done)  TDSTAT=1 (library records kept after each restart)  CHROME=/path/to/chrome   ONLY=album|single   RUNS=2 (best of N per step)   JSON=1 (machine output)
+//                ONLY=desk (laptop sizes, info only; see README: DESKS, DESKCPU, DESKLITE, DESKANIM, DESKCSS)
 //                ENGINE=webkit (Playwright WebKit, needs PLAYWRIGHT_BROWSERS_PATH; no CPU throttle there, so timings are info only)
 import { chromium, webkit } from 'playwright-core';
 import http from 'node:http';
@@ -189,6 +190,7 @@ async function scenario(browser, base, kind) {
   if (kind === 'pages') return pages(browser, base);
   if (kind === 'flows') return flows(browser, base);
   if (kind === 'stress') return stress(browser, base);
+  if (kind === 'desk') return desk(browser, base);
   const ctx = await browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 3, isMobile: !IS_WK, hasTouch: true, serviceWorkers: 'block',
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.7 Mobile/15E148 Safari/604.1', reducedMotion: 'no-preference' });
   const lib = library(base);
@@ -1434,6 +1436,89 @@ async function flows(browser, base) {
   return { kind: 'flows', sleeve: '-', steps: {}, errors, fails, ok };
 }
 
+// ONLY=desk: a modest laptop. For each common laptop size (1366x768 @1x, 1440x900 @2x MacBook Air, 1536x864 @1.25x = 1920x1080 at 125%,
+// 1920x1080 @1x): start time, what keeps moving on the artist page at rest (endless animations, frames, layer memory), a trackpad
+// scroll down the artist page and back, hovering across the record tiles, each main page, and a desktop album open and close.
+// Layout: sideways scroll, anything fixed that pokes out of the window. Info only (no budget yet); DESKCPU=n (default 4), DESKS='1366x768@1,…', SHOTS=1.
+async function desk(browser, base) {
+  const sizes = (process.env.DESKS || '1366x768@1,1440x900@2,1536x864@1.25,1920x1080@1').split(',').map(s => { const [wh, d] = s.split('@'); const [w, h] = wh.split('x').map(Number); return { w, h, d: +d || 1 }; });
+  const out = { kind: 'desk', sleeve: '-', steps: {}, errors: [], sizes: [] };
+  for (const { w, h, d } of sizes) {
+    const tag = `${w}x${h}@${d}`;
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: d, isMobile: false, hasTouch: false, serviceWorkers: 'block', reducedMotion: 'no-preference' });
+    const lib = library(base);
+    await ctx.addInitScript(([st, sel]) => { if (sessionStorage.getItem('__seeded')) return; sessionStorage.setItem('__seeded', '1'); localStorage.clear();
+      localStorage.setItem('playback_v1', st); localStorage.setItem('playback_v1_tab', 'music'); localStorage.setItem('playback_v1_sel_music', sel); localStorage.setItem('playback_v1_tour', '1'); }, [JSON.stringify(lib), lib.music[0].id]);
+    await ctx.addInitScript(PROBE);
+    if (process.env.DESKCSS) await ctx.addInitScript(css => addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }), process.env.DESKCSS);   // DESKCSS='…': try a CSS change before editing the app
+    await ctx.route('**/*', r => { const u = r.request().url(); return u.startsWith(base) || u.startsWith('data:') || u.startsWith('blob:') ? r.continue() : r.abort(); });
+    const page = await ctx.newPage(); page.on('pageerror', e => out.errors.push(tag + ': ' + String(e.message).slice(0, 160)));
+    const cdp = IS_WK ? null : await ctx.newCDPSession(page);
+    if (cdp) { await cdp.send('Emulation.setCPUThrottlingRate', { rate: +(process.env.DESKCPU || 4) }); }
+    const S = { tag };
+    await page.goto(base + '/index.html' + (process.env.DESKLITE ? '' : '?lite=0'), { waitUntil: 'commit' }); await page.waitForSelector('.hxsl[data-g]', { timeout: 30000 });
+    S.start = await page.evaluate(() => new Promise(r => requestAnimationFrame(() => setTimeout(() => r(Math.round(performance.now())), 0))));
+    await page.waitForTimeout(5000); if (cdp) await cdp.send('LayerTree.enable');
+    const shot = async n => { if (process.env.SHOTS) await page.screenshot({ path: path.join(OUT, `desk-${w}-${n}.png`) }); };
+    await shot('artist');
+    // at rest: what is still moving, frames over 3 s, layer memory
+    const rest = await page.evaluate(async () => {
+      const live = document.getAnimations().filter(a => a.playState === 'running' && a.effect && !isFinite(a.effect.getComputedTiming().endTime));
+      const names = live.map(a => { const t = a.effect.target; return (a.animationName || a.id || 'js') + '@' + (t ? (t.tagName + '.' + [...t.classList].slice(0, 2).join('.')) : '?'); });
+      __B.frames = []; __B.long = []; __B.rec = true; await new Promise(r => setTimeout(r, 3000)); __B.rec = false;
+      const f = __B.frames.map(x => x[1]);
+      return { lite: document.documentElement.classList.contains('lite'), hoff: !!document.querySelector('.hero.hoff'), y: scrollY, endless: live.length, which: [...new Set(names)].slice(0, 14), frames: f.length, worst: +Math.max(0, ...f).toFixed(0), long: __B.long.length };
+    });
+    S.rest = rest; if (cdp) { const p = layersMB(cdp, d); await page.evaluate(() => { const n = document.createElement('i'); n.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;will-change:transform'; document.body.appendChild(n); requestAnimationFrame(() => requestAnimationFrame(() => n.remove())); }); S.restMB = await p; }
+    // layout: sideways scroll and fixed things outside the window
+    S.layout = await page.evaluate(() => { const W = innerWidth, H = innerHeight, out = [];
+      for (const e of document.querySelectorAll('body *')) { const cs = getComputedStyle(e); if (cs.position !== 'fixed' && cs.position !== 'sticky') continue; if (e.closest('.hxbg')) continue;   /* the artist color field is a quarter-screen taller on purpose */ if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue;
+        const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue; if (r.right > W + 2 || r.left < -2 || r.bottom > H + 2) out.push((e.id ? '#' + e.id : e.tagName + '.' + [...e.classList].slice(0, 2).join('.')) + ` [${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}]`); }
+      return { sideScroll: document.scrollingElement.scrollWidth - W, outside: out.slice(0, 8) }; });
+    // trackpad scroll down the artist page and back
+    const scroll = async () => { await page.mouse.move(w / 2, h / 2);
+      await page.evaluate(() => { __B.frames = []; __B.long = []; __B.rec = true; window.__S0 = performance.now(); });
+      const H2 = await page.evaluate(() => document.scrollingElement.scrollHeight);
+      for (let y = 0; y < Math.min(H2, 9000); y += 120) { await page.mouse.wheel(0, 120); await page.waitForTimeout(16); }
+      for (let y = 0; y < Math.min(H2, 9000); y += 240) { await page.mouse.wheel(0, -240); await page.waitForTimeout(16); }
+      await page.waitForTimeout(500);
+      return page.evaluate(() => { __B.rec = false; const f = __B.frames.map(x => x[1]); f.sort((a, b) => a - b);
+        return { frames: f.length, over50: f.filter(x => x > 50).length, p95: +(f[Math.floor(f.length * .95)] || 0).toFixed(0), worst: +(f[f.length - 1] || 0).toFixed(0), long: __B.long.length, longMs: Math.round(__B.long.reduce((s, x) => s + x[1], 0)) }; }); };
+    S.scroll = await prof(cdp, 'desk:scroll', scroll);
+    await shot('scrolled');
+    // hover across the tiles
+    await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(400);
+    const tiles = await page.evaluate(() => [...document.querySelectorAll('.hxsl[data-g]')].slice(0, 16).map(e => { e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }).filter(([x, y]) => y > 0 && y < innerHeight));
+    await page.evaluate(() => { __B.frames = []; __B.long = []; __B.rec = true; });
+    await prof(cdp, 'desk:hover', async () => { for (const [x, y] of tiles) { await page.mouse.move(x, y, { steps: 4 }); await page.waitForTimeout(120); } return {}; });
+    S.hover = await page.evaluate(() => { __B.rec = false; const f = __B.frames.map(x => x[1]); return { tiles: 0, worst: +Math.max(0, ...f).toFixed(0), over50: f.filter(x => x > 50).length, long: __B.long.length }; }); S.hover.tiles = tiles.length;
+    await page.mouse.move(2, h - 2);
+    // pages
+    S.pages = {};
+    for (const [name, sel] of [['stats', '[data-act="mmgo"][data-v="stats"]'], ['history', '[data-act="mmgo"][data-v="history"]'], ['settings', '[data-act="view"][data-v="settings"]'], ['artist', '[data-act="mmgo"][data-v="artists"]'], ['library', '[data-act="lib"]'], ['library shut', '[data-act="lib"]']]) {
+      const r = await prof(cdp, 'desk:' + name, () => step(page, sel)); S.pages[name] = r.err ? 'missing' : { block: r.block, worst: r.worstFrame };
+      if (!r.err) S.pages[name].fps = await page.evaluate(async () => { __B.frames = []; __B.rec = true; await new Promise(r => setTimeout(r, 2000)); __B.rec = false; const live = [...new Set(document.getAnimations().filter(a => a.playState === 'running' && !isFinite(a.effect.getComputedTiming().endTime)).map(a => { const t = a.effect.target; return (a.animationName || 'js') + '@' + (t ? t.tagName + '.' + [...t.classList].slice(0, 2).join('.') : '?'); }))]; return [Math.round(__B.frames.length / 2), live.join(',')]; }).then(([f, l]) => process.env.DESKANIM ? f + ' ' + l : f);   // frames a second at rest on that page
+      if (!r.err && name === 'library') { const ov = await page.evaluate(() => [...document.querySelectorAll('#lx .llist.wall .lsect')].map(sc => { const t = sc.querySelector('.lsec span'), g = sc.querySelector('.lgrid > *'); if (!t || !g) return null; const r = document.createRange(); r.selectNodeContents(t); const tr = r.getBoundingClientRect(); return tr.right > g.getBoundingClientRect().left + 1 ? t.textContent + ' +' + Math.round(tr.right - g.getBoundingClientRect().left) + 'px' : null; }).filter(Boolean)); if (ov.length) S.layout.labelOverTiles = ov; }
+      if (!r.err) { await shot(name.replace(/\W+/g, '-')); const lay = await page.evaluate(() => document.scrollingElement.scrollWidth - innerWidth); if (lay > 1) (S.layout.pageSide ||= {})[name] = lay; }
+      if (cdp && name !== 'library shut') { const p = layersMB(cdp, d); await page.evaluate(() => { const n = document.createElement('i'); n.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;will-change:transform'; document.body.appendChild(n); requestAnimationFrame(() => requestAnimationFrame(() => n.remove())); }); (S.pageMB ||= {})[name] = await p; }
+    }
+    // a desktop album open and close
+    const tile = '.hxsl[data-g="a0g5"]';
+    if (await page.$(tile)) { await page.evaluate(t => document.querySelector(t).scrollIntoView({ block: 'center' }), tile); await page.waitForTimeout(500);
+      let lmax = 0; const openP = prof(cdp, 'desk:open', () => step(page, tile));
+      if (cdp) for (let i = 0; i < 8; i++) { await page.waitForTimeout(250); const lp = layersMB(cdp, d); await page.evaluate(() => { const n = document.createElement('i'); n.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;will-change:transform'; document.body.appendChild(n); requestAnimationFrame(() => requestAnimationFrame(() => n.remove())); }); const m = await lp; if (m) lmax = Math.max(lmax, m); }
+      const o = await openP; S.open = { block: o.block, worst: o.worstFrame, longN: o.longN, MB: lmax };
+      await page.waitForTimeout(800); await shot('album');
+      S.openFit = await page.evaluate(() => { const g = document.querySelector('.group.sleeve.gf'); if (!g) return 'not open'; const r = g.getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(innerWidth - r.right), b: Math.round(innerHeight - r.bottom), side: document.scrollingElement.scrollWidth - innerWidth }; });
+      if (cdp) { const p = layersMB(cdp, d); await page.evaluate(() => { const n = document.createElement('i'); n.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;will-change:transform'; document.body.appendChild(n); requestAnimationFrame(() => requestAnimationFrame(() => n.remove())); }); S.openMB = await p; }
+      const c = await prof(cdp, 'desk:close', () => step(page, '.group.sleeve.gf [data-act="gfclose"]', { tail: 1200 })); S.close = { block: c.block, worst: c.worstFrame, longN: c.longN };
+    }
+    console.log('  DESK ' + JSON.stringify(S));
+    out.sizes.push(S); await ctx.close();
+  }
+  return out;
+}
+
 async function stress(browser, base) {
   const ctx = await browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 3, isMobile: !IS_WK, hasTouch: true, serviceWorkers: 'block' });
   const lib = library(base);
@@ -1462,6 +1547,7 @@ function check(res) {
     if (r.err) fails.push(`${r.kind}: ${r.err}`);
     if (r.kind === 'stress') { for (const f of r.fails) fails.push('stress: ' + f); if (r.errors.length) fails.push(`stress: page errors: ${r.errors.join(' | ')}`); continue; }
     if (r.kind === 'flows') { for (const f of r.fails) fails.push('flows: ' + f); if (r.errors.length) fails.push(`flows: page errors: ${r.errors.join(' | ')}`); continue; }
+    if (r.kind === 'desk') { if (r.errors.length) fails.push(`desk: page errors: ${r.errors.join(' | ')}`); continue; }
     if (r.kind === 'pages') { if (r.errors.length) fails.push(`pages: page errors: ${r.errors.join(' | ')}`); continue; }
     for (const k of ['rate:card', 'rate:set', 'rate:done']) { const s = r.steps[k]; if (!s) continue;
       if (s.err) fails.push(`${r.kind} ${k}: ${s.err}`);
@@ -1505,6 +1591,7 @@ try {
   else {
     console.log(`Playback bench · build ${build} · ${IS_WK ? 'WebKit (no CPU throttle)' : 'Chrome 4x CPU'} · 430x932 @3x · best of ${RUNS}`);
     for (const r of res) {
+      if (r.kind === 'desk') { console.log('\nDESK (laptop sizes, info only; the DESK lines above have the detail)'); for (const z of r.sizes) console.log(`  ${z.tag.padEnd(16)} start ${z.start} ms · at rest ${z.rest.endless} endless anims, worst frame ${z.rest.worst} ms, ~${z.restMB} MB · scroll p95 ${z.scroll.p95} ms worst ${z.scroll.worst} ms (${z.scroll.over50} over 50) · hover worst ${z.hover.worst} ms · open ${z.open?.block} ms ~${z.open?.MB} MB · close ${z.close?.block} ms · side ${z.layout.sideScroll}`); continue; }
       if (r.kind === 'stress') { console.log(`\nSTRESS  ${r.ok.length} steps (Deluxe and features albums opened, switched and closed 4 times)${r.fails.length ? ', FAILED' : ''}`); for (const f of r.fails) console.log('  x ' + f); continue; }
     if (r.kind === 'flows') { console.log(`\nFLOWS  ${r.ok.length} passed${r.fails.length ? ', ' + r.fails.length + ' FAILED' : ''}`); for (const f of r.fails) console.log('  x ' + f); if (process.env.OKS) for (const f of r.ok) console.log('  ok ' + f.slice(0, 110)); continue; }
       console.log(`\n${r.kind.toUpperCase()}  (sleeve patchers: ${r.sleeve})`);

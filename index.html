@@ -4928,17 +4928,20 @@ html.pbstill *,html.pbstill *::before,html.pbstill *::after{animation-duration:.
 .pvbg .b3{--bc:color-mix(in srgb,var(--x3) 84%,#000)}
 :is(#lx .lxbg,.pvbg) .b4{--bc:color-mix(in srgb,var(--x1) 80%,#000)}
 .pvdg :is(.pvb,.pvseg,.pvin,.hund-b),.pvcard :is(.pvb,.pvseg,.pvin){-webkit-backdrop-filter:none;backdrop-filter:none}
+/* 2026.12.05 LAPTOPS TOO: these two used to be phone-only. On a laptop screen (1080p, 1.25x scaling) the page backgrounds'
+   110px-blurred blobs and the artist page's nine separately moving color layers held Stats, History, Settings and the artist
+   page to ~12-18 fps in the bench's laptop check (ONLY=desk), scrolling included. Same look, far cheaper, on every device now. */
+html #lx .lxbg i,html .pvbg i{filter:none;box-sizing:content-box;padding:130px;margin:-130px;background-color:transparent!important;   /* !important: the per-pool .b1–.b4 color rules are more specific and left a hard-edged solid circle under the gradient */
+  
+  background-image:radial-gradient(closest-side,var(--bc) 0,var(--bc) 30%,color-mix(in srgb,var(--bc) 86%,transparent) 44%,color-mix(in srgb,var(--bc) 58%,transparent) 58%,color-mix(in srgb,var(--bc) 28%,transparent) 72%,color-mix(in srgb,var(--bc) 9%,transparent) 86%,transparent 100%);
+  transition:--bc 1.4s cubic-bezier(.2,.8,.2,1)}
+html .pvbg.calm i,html.lite .pvbg.calm i{filter:none;opacity:.62}
+html.lite #lx .lxbg i,html.lite .pvbg i{filter:none}
+.fl>.fb{animation:none;will-change:auto}
+.fl{animation:flSpin var(--du) linear infinite var(--dir),flWobP calc(var(--du) * .37) ease-in-out infinite alternate}
+.fl0{animation-delay:-3s,-2s}.fl1{animation-delay:-10s,-6s}.fl2{animation-delay:-17s,-9s}
+html.lite .fl{animation:none}
 @media (hover:none) and (pointer:coarse){
-  html #lx .lxbg i,html .pvbg i{filter:none;box-sizing:content-box;padding:130px;margin:-130px;background-color:transparent!important;   /* !important: the per-pool .b1–.b4 color rules are more specific and left a hard-edged solid circle under the gradient */
-    
-    background-image:radial-gradient(closest-side,var(--bc) 0,var(--bc) 30%,color-mix(in srgb,var(--bc) 86%,transparent) 44%,color-mix(in srgb,var(--bc) 58%,transparent) 58%,color-mix(in srgb,var(--bc) 28%,transparent) 72%,color-mix(in srgb,var(--bc) 9%,transparent) 86%,transparent 100%);
-    transition:--bc 1.4s cubic-bezier(.2,.8,.2,1)}
-  html .pvbg.calm i,html.lite .pvbg.calm i{filter:none;opacity:.62}
-  html.lite #lx .lxbg i,html.lite .pvbg i{filter:none}
-  .fl>.fb{animation:none;will-change:auto}
-  .fl{animation:flSpin var(--du) linear infinite var(--dir),flWobP calc(var(--du) * .37) ease-in-out infinite alternate}
-  .fl0{animation-delay:-3s,-2s}.fl1{animation-delay:-10s,-6s}.fl2{animation-delay:-17s,-9s}
-  html.lite .fl{animation:none}
   body:has(.group.sleeve.gf) .hero .fl,body:has(#lx.libopen) .hero .fl{animation-play-state:paused}
   /* 2026.11.27-x: under an open album the hero's three drifting color layers (each bigger than the screen, ~35 MB of graphics memory
      apiece at 3x) fade out and are let go, leaving the artist's calm color field under the wash. Both -w crashes were album opens. */
@@ -5612,6 +5615,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.05-k', note:'Smoother on laptops. The artist page\'s moving colors and the soft color backgrounds on Stats, History, Settings and the library now use the same lighter drawing your phone already uses: the same look, with far less work for the computer\'s graphics chip. On a typical laptop screen the page went from about 25 to about 32 frames a second at rest, and scrolling the artist page hitches half as often.'},
   {v:'2026.12.05-j', note:'Library on a computer: the "In progress" heading no longer runs onto the first artist\'s tile. Long section names are a touch smaller and the name column a little wider, at every window size.'},
   {v:'2026.12.05-i', note:'Deluxe sleeves on the artist page: an album whose Deluxe you rated but whose standard edition you didn\'t no longer hides the standard record. Both records now peek out, each from its own sleeve, instead of the Deluxe record sitting between the two.'},
   {v:'2026.12.05-h', note:'All artists sits back up under the top bar on an artist page. It was being pushed halfway down the photo by the sync "Needs a choice" card, which was hidden behind the artist photo where you couldn\'t see or tap it. That card now shows on top of the photo, with All artists tucked just under it.'},
