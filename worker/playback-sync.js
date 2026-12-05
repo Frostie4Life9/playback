@@ -1,5 +1,5 @@
 /* =========================================================
-   Playback — sync  (worker version 26, 2026.12.04)
+   Playback — sync  (worker version 27, 2026.12.05)
    Cloudflare Worker + KV. Same setup pattern as protocol-sync
    and gamelog-sync.
 
@@ -1077,7 +1077,7 @@ async function acct(request, env, url) {
    POST   /acct/nm/seen     {n}                                     -> how many new releases are still unopened (the icon badge)
    POST   /acct/nm/test                                             -> a test notification to your devices */
 const NM_CALLS = 30, NM_BATCH = 12, NM_EVERY = 20 * 3600 * 1000, NM_NEW = 14 * 86400 * 1000, NM_KEEP = 45 * 86400 * 1000, NM_GAP = 1200;
-const NM_FOLLOW_MAX = 1500, NM_PUSH_MAX = 30;
+const NM_FOLLOW_MAX = 1500, NM_PUSH_MAX = 30, NM_DZ_GAP = 250;
 const APP_URL = 'https://frostie4life9.github.io/playback/';
 const PUSH_HOSTS = /^(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)$/;
 const NM_SKIP = /\b(remix(es|ed)?|instrumentals?|karaoke|acapellas?|a cappella)\b|[\(\[]\s*live\b|\s[-–—]\s*live\b|\blive (at|in|from|on)\b|\bremaster(ed)?\b/i;
@@ -1095,7 +1095,8 @@ async function nmInit(env) {
     env.CATALOG.prepare('CREATE INDEX IF NOT EXISTS nm_sub_u ON nm_sub (uid)'),
     env.CATALOG.prepare('CREATE TABLE IF NOT EXISTS nm_q (uid TEXT NOT NULL, amid TEXT NOT NULL, cid TEXT NOT NULL, artist TEXT, title TEXT, kind TEXT, day TEXT, soon INTEGER, t INTEGER NOT NULL, PRIMARY KEY (uid, cid))')
   ]);
-  try { await env.CATALOG.prepare('ALTER TABLE nm_artist ADD COLUMN sp TEXT').run(); } catch (e) { /* already there */ }   /* the artist's Spotify id, or '-' when there is none (2026.12.04-m) */
+  try { await env.CATALOG.prepare('ALTER TABLE nm_artist ADD COLUMN sp TEXT').run(); } catch (e) { /* already there */ }
+  try { await env.CATALOG.prepare('ALTER TABLE nm_artist ADD COLUMN dz TEXT').run(); } catch (e) { /* already there */ }   /* the artist's Deezer id, or '-' when there is none (version 27) */   /* the artist's Spotify id, or '-' when there is none (2026.12.04-m) */
   nmReady = true;
 }
 const nmToday = () => new Date(Date.now() + 14 * 3600 * 1000).toISOString().slice(0, 10);   /* the newest day anywhere: a release Spotify lists for that day is out somewhere, so it counts as out */
@@ -1225,12 +1226,12 @@ async function nmSpToken(env) {
 const spDay = x => x.release_date_precision === 'day' ? String(x.release_date) : x.release_date_precision === 'month' ? x.release_date + '-01' : String(x.release_date || '').slice(0, 4) + '-01-01';
 async function nmSpotify(env, at, a) {
   let calls = 0, sp = /^sp:/.test(a.amid) ? a.amid.slice(3) : a.sp || '';
-  const get = async p => { calls++; const r = await fetch('https://api.spotify.com/v1/' + p, { headers: { authorization: 'Bearer ' + at } }); if (r.status === 429 || r.status === 401 || r.status === 403) return { stop: 'http ' + r.status }; if (!r.ok) return { bad: r.status }; return { j: await r.json() }; };
+  const get = async p => { calls++; const r = await fetch('https://api.spotify.com/v1/' + p, { headers: { authorization: 'Bearer ' + at } }); if (r.status === 429 || r.status === 401 || r.status === 403) return { stop: 'http ' + r.status, wait: r.status === 429 ? +(r.headers.get('retry-after') || 0) : 0, why: r.status === 429 ? (await r.text().catch(() => '')).slice(0, 120) : '' }; if (!r.ok) return { bad: r.status }; return { j: await r.json() }; };
   if (sp === '-') return { calls };
   if (!sp) {
     if (!a.name) return { calls };
     const s = await get('search?' + new URLSearchParams({ type: 'artist', q: a.name, limit: '5', market: 'US' }));
-    if (s.stop) return { calls, stop: s.stop };
+    if (s.stop) return { calls, stop: s.stop, wait: s.wait, why: s.why };
     const norm = x => String(x || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '');
     const hit = s.j && ((s.j.artists || {}).items || []).find(x => x && norm(x.name) === norm(a.name));
     sp = hit ? hit.id : '-';
@@ -1240,7 +1241,7 @@ async function nmSpotify(env, at, a) {
   const rels = [];
   for (const g of ['album', 'single']) {
     const r = await get('artists/' + sp + '/albums?' + new URLSearchParams({ include_groups: g, market: 'US', limit: '10' }));
-    if (r.stop) return { calls, stop: r.stop };
+    if (r.stop) return { calls, stop: r.stop, wait: r.wait, why: r.why };
     if (!r.j) return { calls };
     for (const x of r.j.items || []) {
       if (!x || !x.id || !x.name || NM_SKIP.test(x.name)) continue;
@@ -1249,28 +1250,89 @@ async function nmSpotify(env, at, a) {
       rels.push({ cid: x.id, title: String(x.name).slice(0, 200), kind, day: spDay(x), img: String(img).slice(0, 300), url: (x.external_urls && x.external_urls.spotify || '').slice(0, 300) });
     }
   }
-  return { calls, rels };
+  return { calls, rels, src: 'sp' };
+}
+/* Version 27: Spotify's catalog calls hit the developer account's quota (429 on the first call of every run from Dec 5 01:30 UTC,
+   so the count sat at 29), and that quota is shared with the app's own Spotify features. Deezer's public catalog needs no sign-in
+   and no key, so the server reads it instead: one search per artist (kept in nm_artist.dz), then one call for its releases.
+   Spotify stays as the fallback when Deezer can't answer, and a Spotify 429 now waits out its Retry-After (KV nm-sp-wait). */
+async function nmDeezer(env, a) {
+  let calls = 0, dz = a.dz || '';
+  const get = async p => {
+    calls++;
+    const r = await fetch('https://api.deezer.com/' + p, { headers: { accept: 'application/json' } });
+    if (r.status === 429 || r.status >= 500 || r.status === 403) return { stop: 'deezer http ' + r.status };
+    if (!r.ok) return { bad: r.status };
+    const j = await r.json().catch(() => null);
+    if (!j) return { stop: 'deezer not json' };
+    if (j.error) return j.error.code === 4 || j.error.code === 700 ? { stop: 'deezer ' + j.error.code + ' ' + j.error.message } : { bad: j.error.code };
+    return { j };
+  };
+  if (dz === '-') return { calls, none: true };
+  if (!dz) {
+    if (!a.name) return { calls };
+    const s = await get('search/artist?' + new URLSearchParams({ q: a.name, limit: '10' }));
+    if (s.stop) return { calls, stop: s.stop };
+    if (!s.j) return { calls };
+    const norm = x => String(x || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '');
+    const hits = (s.j.data || []).filter(x => x && x.id && norm(x.name) === norm(a.name)).sort((p, q) => (q.nb_fan || 0) - (p.nb_fan || 0));
+    dz = hits.length ? String(hits[0].id) : '-';
+    await env.CATALOG.prepare('UPDATE nm_artist SET dz = ?2 WHERE amid = ?1').bind(a.amid, dz).run();
+    if (dz === '-') { console.log('nm: no Deezer match for ' + a.name); return { calls, none: true }; }
+    await new Promise(r => setTimeout(r, NM_DZ_GAP));
+  }
+  const r = await get('artist/' + dz + '/albums?limit=100');
+  if (r.stop) return { calls, stop: r.stop };
+  if (!r.j) return { calls };
+  const rels = [];
+  for (const x of r.j.data || []) {
+    if (!x || !x.id || !x.title || !/^\d{4}-\d\d-\d\d$/.test(x.release_date || '') || NM_SKIP.test(x.title)) continue;
+    const kind = x.record_type === 'album' ? 'a' : x.record_type === 'ep' ? 'e' : x.record_type === 'single' ? 's' : '';
+    if (!kind) continue;   /* compilations */
+    rels.push({ cid: 'dz:' + x.id, title: String(x.title).slice(0, 200), kind, day: x.release_date, img: String(x.cover_medium || '').slice(0, 300), url: /^https:\/\//.test(x.link || '') ? String(x.link).slice(0, 300) : '' });
+  }
+  rels.sort((p, q) => p.day < q.day ? 1 : p.day > q.day ? -1 : 0);
+  return { calls, rels: rels.slice(0, 24), src: 'dz' };
 }
 /* one cron step: look at a few artists, queue what is new, send what is queued */
 async function nmRun(env) {
   if (!env.CATALOG) return;
   await acctInit(env); await nmInit(env);
   const now = Date.now(), today = nmToday(), fresh = new Date(now - NM_NEW - 7 * 3600 * 1000).toISOString().slice(0, 10);
-  const arts = (await env.CATALOG.prepare('SELECT a.amid, a.name, a.base, a.sp FROM nm_artist a WHERE a.checked < ?1 AND EXISTS (SELECT 1 FROM nm_follow f WHERE f.amid = a.amid) ORDER BY a.checked LIMIT ?2').bind(now - NM_EVERY, NM_BATCH).all()).results || [];
-  let calls = 0;
-  const at = arts.length ? await nmSpToken(env) : null;
-  if (arts.length && !at) console.log('nm: no Spotify token this run');
-  for (const a of at ? arts : []) {
-    if (calls) await new Promise(r => setTimeout(r, NM_GAP));
+  const arts = (await env.CATALOG.prepare('SELECT a.amid, a.name, a.base, a.sp, a.dz FROM nm_artist a WHERE a.checked < ?1 AND EXISTS (SELECT 1 FROM nm_follow f WHERE f.amid = a.amid) ORDER BY a.checked LIMIT ?2').bind(now - NM_EVERY, NM_BATCH).all()).results || [];
+  let calls = 0, spCalls = 0, dzOff = false, at;
+  let spWait = arts.length ? +((await env.STATE.get('nm-sp-wait')) || 0) : 0;
+  const spOK = async () => { if (Date.now() < spWait) return null; if (at === undefined) { at = await nmSpToken(env); if (!at) console.log('nm: no Spotify token this run'); } return at; };
+  for (const a of arts) {
+    if (calls) await new Promise(r => setTimeout(r, dzOff ? NM_GAP : NM_DZ_GAP));
     if (calls > NM_CALLS) break;
-    let rels, artistName = a.name || '';
+    let rels, artistName = a.name || '', src = 'dz', wasDz = !!a.dz;
     try {
-      const got = await nmSpotify(env, at, a);
+      let got = dzOff ? { calls: 0, stop: 'off' } : await nmDeezer(env, a);
       calls += got.calls;
-      if (got.stop) { console.log('spotify ' + got.stop + ' after ' + calls); break; }
-      if (!got.rels) { await env.CATALOG.prepare('UPDATE nm_artist SET checked = ?2 WHERE amid = ?1').bind(a.amid, now).run(); continue; }
-      rels = got.rels; artistName = got.name || artistName;
+      if (got.stop && !dzOff) { console.log('nm: ' + got.stop + ', trying Spotify'); dzOff = true; }
+      if (got.stop && wasDz && a.dz !== '-') break;   /* its releases are kept under Deezer ids; Spotify ones would all look new */
+      if (got.stop || got.none) {
+        const tok = await spOK();
+        if (!tok && got.none) { await env.CATALOG.prepare('UPDATE nm_artist SET checked = ?2, base = 1 WHERE amid = ?1').bind(a.amid, now).run(); continue; }   /* not on Deezer, Spotify resting: try again tomorrow, never block the queue */
+        if (!tok) { console.log('nm: Spotify waiting until ' + new Date(spWait).toISOString()); break; }
+        const none = got.none;
+        got = await nmSpotify(env, tok, a); calls += got.calls; spCalls += got.calls; src = 'sp';
+        if (got.stop) {
+          console.log('spotify ' + got.stop + ' after ' + spCalls + (got.wait ? ', retry after ' + got.wait + ' s' : '') + (got.why ? ' ' + got.why : ''));
+          if (/429/.test(got.stop)) { spWait = Date.now() + Math.min(got.wait || 3600, 86400) * 1000; await env.STATE.put('nm-sp-wait', String(spWait)); }
+          else spWait = Date.now() + 3600 * 1000;   /* this run only */
+          if (none) { await env.CATALOG.prepare('UPDATE nm_artist SET checked = ?2, base = 1 WHERE amid = ?1').bind(a.amid, now).run(); continue; }
+          break;
+        }
+      }
+      if (!got.rels) { await env.CATALOG.prepare('UPDATE nm_artist SET checked = ?2, base = 1 WHERE amid = ?1').bind(a.amid, now).run(); continue; }
+      rels = got.rels; artistName = got.name || artistName; src = got.src || src;
     } catch (e) { console.log('nm ' + a.amid + ' ' + (e && e.message)); break; }
+    /* the first Deezer look at an artist Spotify had already read is a new baseline: its releases carry new ids, so none of them alert */
+    const fromSp = src === 'dz' && !wasDz && a.base;
+    if (fromSp) await env.CATALOG.prepare("DELETE FROM nm_rel WHERE amid = ?1 AND cid NOT LIKE 'dz:%'").bind(a.amid).run();
+    if (fromSp) a.base = 0;
     const have = new Map(((await env.CATALOG.prepare('SELECT cid, day, out FROM nm_rel WHERE amid = ?1').bind(a.amid).all()).results || []).map(x => [x.cid, x]));
     const st = [], events = [];
     for (const x of rels) {
