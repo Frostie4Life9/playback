@@ -1,5 +1,5 @@
 /* =========================================================
-   Playback — sync  (worker version 28, 2026.12.05)
+   Playback — sync  (worker version 29, 2026.12.05)
    Cloudflare Worker + KV. Same setup pattern as protocol-sync
    and gamelog-sync.
 
@@ -1077,7 +1077,7 @@ async function acct(request, env, url) {
    POST   /acct/nm/seen     {n}                                     -> how many new releases are still unopened (the icon badge)
    POST   /acct/nm/test                                             -> a test notification to your devices */
 const NM_CALLS = 30, NM_BATCH = 12, NM_EVERY = 20 * 3600 * 1000, NM_NEW = 14 * 86400 * 1000, NM_KEEP = 45 * 86400 * 1000, NM_GAP = 1200;
-const NM_FOLLOW_MAX = 1500, NM_PUSH_MAX = 30, NM_DZ_GAP = 250;
+const NM_FOLLOW_MAX = 1500, NM_PUSH_MAX = 30, NM_DZ_GAP = 250, NM_KC = 4;
 const APP_URL = 'https://frostie4life9.github.io/playback/';
 const PUSH_HOSTS = /^(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)$/;
 const NM_SKIP = /\b(remix(es|ed)?|instrumentals?|karaoke|acapellas?|a cappella)\b|[\(\[]\s*live\b|\s[-–—]\s*live\b|\blive (at|in|from|on)\b|\bremaster(ed)?\b/i;
@@ -1097,6 +1097,7 @@ async function nmInit(env) {
   ]);
   try { await env.CATALOG.prepare('ALTER TABLE nm_artist ADD COLUMN sp TEXT').run(); } catch (e) { /* already there */ }
   try { await env.CATALOG.prepare('ALTER TABLE nm_artist ADD COLUMN dz TEXT').run(); } catch (e) { /* already there */ }
+  try { await env.CATALOG.prepare('ALTER TABLE nm_rel ADD COLUMN kc INTEGER NOT NULL DEFAULT 0').run(); } catch (e) { /* already there */ }   /* 1 once the kind was worked out from the tracklist (version 29) */
   /* version 28: guest spots. The artist's MusicBrainz id (from the app), when its guest songs were last read, and whether that first read is done */
   for (const c of ['mb TEXT', 'gchk INTEGER NOT NULL DEFAULT 0', 'gbase INTEGER NOT NULL DEFAULT 0']) { try { await env.CATALOG.prepare('ALTER TABLE nm_artist ADD COLUMN ' + c).run(); } catch (e) { /* already there */ } }
   try { await env.CATALOG.prepare('ALTER TABLE nm_pref ADD COLUMN gs INTEGER NOT NULL DEFAULT 0').run(); } catch (e) { /* already there */ }   /* push for guest spots: off unless chosen */
@@ -1298,7 +1299,25 @@ async function nmDeezer(env, a) {
     rels.push({ cid: 'dz:' + x.id, title: String(x.title).slice(0, 200), kind, day: x.release_date, img: String(x.cover_medium || '').slice(0, 300), url: /^https:\/\//.test(x.link || '') ? String(x.link).slice(0, 300) : '' });
   }
   rels.sort((p, q) => p.day < q.day ? 1 : p.day > q.day ? -1 : 0);
-  return { calls, rels: rels.slice(0, 24), src: 'dz' };
+  const out = rels.slice(0, 24);
+  /* Version 29: Deezer's own single/EP/album label is sometimes wrong (an extended single filed as an album), so a recent or announced
+     release gets its kind from its tracklist the way the stores define it: up to 3 songs under 30 minutes is a single, up to 6 under
+     30 minutes an EP, anything longer an album. Each release is looked at once (nm_rel.kc), at most NM_KC a run per artist. */
+  const recent = new Date(Date.now() - 45 * 86400 * 1000).toISOString().slice(0, 10);
+  const done = new Set(((await env.CATALOG.prepare('SELECT cid FROM nm_rel WHERE amid = ?1 AND kc = 1').bind(a.amid).all()).results || []).map(x => x.cid));
+  let looked = 0;
+  for (const x of out) {
+    if (x.day < recent || done.has(x.cid) || looked >= NM_KC) continue;
+    looked++;
+    await new Promise(r => setTimeout(r, NM_DZ_GAP));
+    const d = await get('album/' + x.cid.slice(3));
+    if (d.stop) break;
+    if (!d.j || !d.j.nb_tracks) continue;
+    const n = +d.j.nb_tracks, len = +(d.j.duration || 0);
+    x.kind = n <= 3 && len < 1800 ? 's' : n <= 6 && len < 1800 ? 'e' : 'a';
+    x.kc = 1;
+  }
+  return { calls, rels: out, src: 'dz' };
 }
 /* one cron step: look at a few artists, queue what is new, send what is queued */
 /* GUEST SPOTS (version 28). For artists the app has a MusicBrainz id for, a few per run (each about once a day): MusicBrainz's
@@ -1390,12 +1409,13 @@ async function nmRun(env) {
     const fromSp = src === 'dz' && !wasDz && a.base;
     if (fromSp) await env.CATALOG.prepare("DELETE FROM nm_rel WHERE amid = ?1 AND cid NOT LIKE 'dz:%'").bind(a.amid).run();
     if (fromSp) a.base = 0;
-    const have = new Map(((await env.CATALOG.prepare('SELECT cid, day, out FROM nm_rel WHERE amid = ?1').bind(a.amid).all()).results || []).map(x => [x.cid, x]));
+    const have = new Map(((await env.CATALOG.prepare('SELECT cid, day, out, kind FROM nm_rel WHERE amid = ?1').bind(a.amid).all()).results || []).map(x => [x.cid, x]));
     const st = [], events = [];
     for (const x of rels) {
       const h = have.get(x.cid), isOut = x.day <= today;
+      if (h && x.kc) st.push(env.CATALOG.prepare('UPDATE nm_rel SET kind = ?3, kc = 1 WHERE amid = ?1 AND cid = ?2').bind(a.amid, x.cid, x.kind));   /* its kind, worked out from the tracklist */
       if (!h) {
-        st.push(env.CATALOG.prepare('INSERT OR IGNORE INTO nm_rel (amid, cid, title, kind, day, img, url, seen, out) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)').bind(a.amid, x.cid, x.title, x.kind, x.day, x.img, x.url, now, isOut ? 1 : 0));
+        st.push(env.CATALOG.prepare('INSERT OR IGNORE INTO nm_rel (amid, cid, title, kind, day, img, url, seen, out, kc) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)').bind(a.amid, x.cid, x.title, x.kind, x.day, x.img, x.url, now, isOut ? 1 : 0, x.kc ? 1 : 0));
         if (a.base && isOut && x.day >= fresh) events.push(Object.assign({ soon: 0 }, x));
       } else if (!h.out && isOut) {
         st.push(env.CATALOG.prepare('UPDATE nm_rel SET out = 1, day = ?3, title = ?4, img = ?5, url = ?6 WHERE amid = ?1 AND cid = ?2').bind(a.amid, x.cid, x.day, x.title, x.img, x.url));
