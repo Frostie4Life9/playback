@@ -1,5 +1,5 @@
 /* =========================================================
-   Playback — sync  (worker version 25, 2026.12.04)
+   Playback — sync  (worker version 26, 2026.12.04)
    Cloudflare Worker + KV. Same setup pattern as protocol-sync
    and gamelog-sync.
 
@@ -50,7 +50,7 @@
    Every response carries x-pb-worker: 5 so the app knows what this Worker
    can do (2 = compressed sync, 3 = Spotify plays, 4 = Spotify catalog too,
    5 = the morning-brief list, 6 = Discogs pressing search, 7 = Discogs pressing photos, 8 = your own record photos,
-   11 = Google accounts, friends and friends' ratings, 12 = a capped copy of a friend's log under their Google account, 13 = the owner can sign in with Google instead of pasting the sync key, 14 = profile picture and account color, 15 = the owner can list every account: GET /users, see the accounts section above the export, 16 = Apple Music artist photos: GET /apple/art, 20 = those photos saved for everyone and open to signed-in friends: GET /acct/apple/art, 21 = &fresh=1 skips the saved copy, 22 = POST /spotify/play starts an album on your Spotify, 25 = new music from followed artists and push notifications: /acct/nm).
+   11 = Google accounts, friends and friends' ratings, 12 = a capped copy of a friend's log under their Google account, 13 = the owner can sign in with Google instead of pasting the sync key, 14 = profile picture and account color, 15 = the owner can list every account: GET /users, see the accounts section above the export, 16 = Apple Music artist photos: GET /apple/art, 20 = those photos saved for everyone and open to signed-in friends: GET /acct/apple/art, 21 = &fresh=1 skips the saved copy, 22 = POST /spotify/play starts an album on your Spotify, 25 = new music from followed artists and push notifications: /acct/nm, 26 = that check reads Spotify).
 
    MORNING BRIEF (version 5)
    The app keeps a tiny list of the next episode of each show you follow
@@ -123,7 +123,7 @@ const CORS = {
   'Access-Control-Allow-Headers': 'content-type, x-sync-key, authorization',
   'Access-Control-Expose-Headers': 'x-pb-worker, retry-after, x-pb-cache',
   'Access-Control-Max-Age': '86400',
-  'x-pb-worker': '25'
+  'x-pb-worker': '26'
 };
 const JSON_H = Object.assign({ 'content-type': 'application/json', 'cache-control': 'no-store' }, CORS);
 const GZ_H = Object.assign({ 'content-type': 'application/gzip', 'cache-control': 'no-store' }, CORS);
@@ -1076,7 +1076,7 @@ async function acct(request, env, url) {
    DELETE /acct/nm/sub      {endpoint}                              -> forget it
    POST   /acct/nm/seen     {n}                                     -> how many new releases are still unopened (the icon badge)
    POST   /acct/nm/test                                             -> a test notification to your devices */
-const NM_BATCH = 8, NM_EVERY = 20 * 3600 * 1000, NM_NEW = 14 * 86400 * 1000, NM_KEEP = 45 * 86400 * 1000, NM_GAP = 1200;
+const NM_CALLS = 30, NM_BATCH = 12, NM_EVERY = 20 * 3600 * 1000, NM_NEW = 14 * 86400 * 1000, NM_KEEP = 45 * 86400 * 1000, NM_GAP = 1200;
 const NM_FOLLOW_MAX = 1500, NM_PUSH_MAX = 30;
 const APP_URL = 'https://frostie4life9.github.io/playback/';
 const PUSH_HOSTS = /^(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)$/;
@@ -1095,9 +1095,10 @@ async function nmInit(env) {
     env.CATALOG.prepare('CREATE INDEX IF NOT EXISTS nm_sub_u ON nm_sub (uid)'),
     env.CATALOG.prepare('CREATE TABLE IF NOT EXISTS nm_q (uid TEXT NOT NULL, amid TEXT NOT NULL, cid TEXT NOT NULL, artist TEXT, title TEXT, kind TEXT, day TEXT, soon INTEGER, t INTEGER NOT NULL, PRIMARY KEY (uid, cid))')
   ]);
+  try { await env.CATALOG.prepare('ALTER TABLE nm_artist ADD COLUMN sp TEXT').run(); } catch (e) { /* already there */ }   /* the artist's Spotify id, or '-' when there is none (2026.12.04-m) */
   nmReady = true;
 }
-const nmToday = () => new Date(Date.now() - 7 * 3600 * 1000).toISOString().slice(0, 10);   /* the day in Provo (close enough for release days) */
+const nmToday = () => new Date(Date.now() + 14 * 3600 * 1000).toISOString().slice(0, 10);   /* the newest day anywhere: a release Spotify lists for that day is out somewhere, so it counts as out */
 const b64uEnc = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
 const utf8 = s => new TextEncoder().encode(s);
@@ -1209,25 +1210,67 @@ function nmParse(res, amid) {
   }
   return out;
 }
+/* Apple's keyless lookup refuses Cloudflare's servers (403), so the server reads Spotify with the owner's sign-in instead (2026.12.04-m).
+   An artist is followed by 'sp:<Spotify id>' when the app knows it, else by Apple id + name, found on Spotify by name once and kept. */
+async function nmSpToken(env) {
+  const auth = await getJSON(env, SP_AUTH);
+  if (!auth) return null;
+  if (auth.at && Date.now() < (auth.exp || 0) - 60000) return auth.at;
+  const meta = (await getJSON(env, SP_META)) || {};
+  if (meta.err === 'reconnect') return null;
+  if (meta.cronAt && Date.now() - meta.cronAt < 3 * 3600 * 1000) return null;   /* the hourly check renews it; never two refreshes at once */
+  const t = await spRefresh(env, auth);
+  return t.err ? null : t.at;
+}
+const spDay = x => x.release_date_precision === 'day' ? String(x.release_date) : x.release_date_precision === 'month' ? x.release_date + '-01' : String(x.release_date || '').slice(0, 4) + '-01-01';
+async function nmSpotify(env, at, a) {
+  let calls = 0, sp = /^sp:/.test(a.amid) ? a.amid.slice(3) : a.sp || '';
+  const get = async p => { calls++; const r = await fetch('https://api.spotify.com/v1/' + p, { headers: { authorization: 'Bearer ' + at } }); if (r.status === 429 || r.status === 401 || r.status === 403) return { stop: 'http ' + r.status }; if (!r.ok) return { bad: r.status }; return { j: await r.json() }; };
+  if (sp === '-') return { calls };
+  if (!sp) {
+    if (!a.name) return { calls };
+    const s = await get('search?' + new URLSearchParams({ type: 'artist', q: a.name, limit: '5', market: 'US' }));
+    if (s.stop) return { calls, stop: s.stop };
+    const norm = x => String(x || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '');
+    const hit = s.j && ((s.j.artists || {}).items || []).find(x => x && norm(x.name) === norm(a.name));
+    sp = hit ? hit.id : '-';
+    await env.CATALOG.prepare('UPDATE nm_artist SET sp = ?2 WHERE amid = ?1').bind(a.amid, sp).run();
+    if (sp === '-') return { calls };
+  }
+  const rels = [];
+  for (const g of ['album', 'single']) {
+    const r = await get('artists/' + sp + '/albums?' + new URLSearchParams({ include_groups: g, market: 'US', limit: '10' }));
+    if (r.stop) return { calls, stop: r.stop };
+    if (!r.j) return { calls };
+    for (const x of r.j.items || []) {
+      if (!x || !x.id || !x.name || NM_SKIP.test(x.name)) continue;
+      const kind = x.album_type === 'album' ? 'a' : (x.total_tracks || 0) >= 4 ? 'e' : 's';
+      const img = ((x.images || []).find(i => i.width && i.width <= 320) || (x.images || [])[0] || {}).url || '';
+      rels.push({ cid: x.id, title: String(x.name).slice(0, 200), kind, day: spDay(x), img: String(img).slice(0, 300), url: (x.external_urls && x.external_urls.spotify || '').slice(0, 300) });
+    }
+  }
+  return { calls, rels };
+}
 /* one cron step: look at a few artists, queue what is new, send what is queued */
 async function nmRun(env) {
   if (!env.CATALOG) return;
   await acctInit(env); await nmInit(env);
   const now = Date.now(), today = nmToday(), fresh = new Date(now - NM_NEW - 7 * 3600 * 1000).toISOString().slice(0, 10);
-  const arts = (await env.CATALOG.prepare('SELECT a.amid, a.name, a.base FROM nm_artist a WHERE a.checked < ?1 AND EXISTS (SELECT 1 FROM nm_follow f WHERE f.amid = a.amid) ORDER BY a.checked LIMIT ?2').bind(now - NM_EVERY, NM_BATCH).all()).results || [];
+  const arts = (await env.CATALOG.prepare('SELECT a.amid, a.name, a.base, a.sp FROM nm_artist a WHERE a.checked < ?1 AND EXISTS (SELECT 1 FROM nm_follow f WHERE f.amid = a.amid) ORDER BY a.checked LIMIT ?2').bind(now - NM_EVERY, NM_BATCH).all()).results || [];
   let calls = 0;
-  for (const a of arts) {
+  const at = arts.length ? await nmSpToken(env) : null;
+  if (arts.length && !at) console.log('nm: no Spotify token this run');
+  for (const a of at ? arts : []) {
     if (calls) await new Promise(r => setTimeout(r, NM_GAP));
-    calls++;
-    let res;
+    if (calls > NM_CALLS) break;
+    let rels, artistName = a.name || '';
     try {
-      const r = await fetch('https://itunes.apple.com/lookup?' + new URLSearchParams({ id: a.amid, entity: 'album', limit: '200', country: 'us' }), { headers: { 'user-agent': 'Playback/1.0' } });
-      if (r.status === 403 || r.status === 429 || r.status === 503) { console.log('apple ' + r.status + ' after ' + calls); break; }
-      if (!r.ok) { await env.CATALOG.prepare('UPDATE nm_artist SET checked = ?2 WHERE amid = ?1').bind(a.amid, now).run(); continue; }
-      res = (await r.json()).results || [];
-    } catch (e) { break; }
-    const rels = nmParse(res, a.amid);
-    const artistName = (res.find(x => x && x.wrapperType === 'artist') || {}).artistName || a.name || '';
+      const got = await nmSpotify(env, at, a);
+      calls += got.calls;
+      if (got.stop) { console.log('spotify ' + got.stop + ' after ' + calls); break; }
+      if (!got.rels) { await env.CATALOG.prepare('UPDATE nm_artist SET checked = ?2 WHERE amid = ?1').bind(a.amid, now).run(); continue; }
+      rels = got.rels; artistName = got.name || artistName;
+    } catch (e) { console.log('nm ' + a.amid + ' ' + (e && e.message)); break; }
     const have = new Map(((await env.CATALOG.prepare('SELECT cid, day, out FROM nm_rel WHERE amid = ?1').bind(a.amid).all()).results || []).map(x => [x.cid, x]));
     const st = [], events = [];
     for (const x of rels) {
@@ -1250,7 +1293,7 @@ async function nmRun(env) {
     }
     for (let i = 0; i < st.length; i += 50) await env.CATALOG.batch(st.slice(i, i + 50));
   }
-  await nmSendQueue(env, NM_PUSH_MAX + NM_BATCH - calls);
+  await nmSendQueue(env, Math.min(NM_PUSH_MAX, 46 - calls));
   /* releases nobody follows any more and old ones are dropped once a day */
   if (new Date().getUTCHours() === 10 && new Date().getUTCMinutes() < 15) {
     await env.CATALOG.prepare('DELETE FROM nm_artist WHERE NOT EXISTS (SELECT 1 FROM nm_follow f WHERE f.amid = nm_artist.amid)').run();
@@ -1277,7 +1320,7 @@ async function nmRoute(request, env, url, me) {
     const { j, err } = await readBody(request, 256 * 1024); if (err) return err;
     const seen = new Set(), list = [];
     for (const x of (Array.isArray(j.list) ? j.list : [])) {
-      const m = String(x && x.m || ''); if (!/^\d{1,12}$/.test(m) || seen.has(m)) continue;
+      const m = String(x && x.m || ''); if (!/^(\d{1,12}|sp:[A-Za-z0-9]{22})$/.test(m) || seen.has(m)) continue;
       seen.add(m); list.push({ m, n: cleanName(String(x.n || '')).slice(0, 120) });
       if (list.length >= NM_FOLLOW_MAX) break;
     }
@@ -1329,9 +1372,10 @@ export default {
   async scheduled(event, env, ctx) {
     /* the cron runs every 15 minutes (version 25): Spotify on the hour as before, new music every time */
     const at = new Date(event.scheduledTime);
-    if (env.CATALOG) ctx.waitUntil(nmRun(env).catch(e => console.log('nm ' + (e && e.message))));
-    if (at.getUTCMinutes() >= 15) return;
-    if (env.STATE) ctx.waitUntil(spCheck(env, true, true));
+    const nm = () => env.CATALOG ? nmRun(env).catch(e => console.log('nm ' + (e && e.message))) : null;
+    if (at.getUTCMinutes() >= 15) { ctx.waitUntil(nm()); return; }
+    /* on the hour the Spotify check renews the sign-in first, so the new-music step never refreshes it at the same time */
+    if (env.STATE) ctx.waitUntil(spCheck(env, true, true).catch(() => {}).then(nm)); else ctx.waitUntil(nm());
     /* once a day (the 10:00 UTC check), drop saved catalog copies that have expired */
     if (env.CATALOG && new Date(event.scheduledTime).getUTCHours() === 10) ctx.waitUntil(env.CATALOG.prepare('DELETE FROM catalog WHERE exp < ?1').bind(Date.now()).run().catch(() => {}));
     if (env.CATALOG && new Date(event.scheduledTime).getUTCHours() === 10) ctx.waitUntil(env.CATALOG.prepare('DELETE FROM acct_rl WHERE exp < ?1').bind(Date.now()).run().catch(() => {}));

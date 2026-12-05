@@ -5559,6 +5559,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.04-m', note:'New releases now go straight into the artist\'s discography: when Playback finds new music from an artist you follow, it updates that artist\'s list by itself in the background, so the album is already there when you open the artist or tap its New tag. If the music service hasn\'t listed it yet, Playback tries again a few hours later. Also fixed: the daily check had only reached one of your artists, because Apple Music turns away Playback\'s server. It now reads Spotify instead, so all your artists get checked every day. Announced albums still come from Apple, found by the app itself.'},
   {v:'2026.12.04-l', note:'If turning on new music notifications fails in Brave on a computer, Playback now tells you the one Brave setting to switch on (Brave blocks the push service by default).'},
   {v:'2026.12.04-k', note:'New music from your artists. Playback now checks every artist you follow once a day, even when the app is closed (you need to be signed in with Google). New releases get a red New tag on the artist until you open them, and announced albums show their release date under the artist\'s name. You can also get a notification the moment something drops: Settings > Account & friends > New music notifications, then pick Albums & EPs, Singles, or both. On iPhone this works when Playback is opened from the Home Screen (added from Safari).'},
   {v:'2026.12.04-j', note:'Single marks fill in by themselves now: in the background, a little after Playback opens, each artist\'s singles are looked up once (a second or so each) and their albums get the marks. No need to refresh artists by hand.'},
@@ -7838,7 +7839,8 @@ async function mbImport(art,where,forceMb,forceSrc){
   const findExisting=()=>S.music.find(x=>x.mbid===art.id)||S.music.find(x=>x.id===sid('artist',art.name)&&!x.mbid)||S.music.find(x=>!x.mbid&&nArtist(x.name)===nArtist(art.name));
   let existing=findExisting();
   Object.assign(MBX,{busy:true,cancel:false,err:'',report:'',spFallback:null,where,errWhere:where,aid:existing?existing.id:null,name:art.name,step:'Asking MusicBrainz',n:0,of:0,note:'',
-    composer:!!(art.composer||(existing&&existing.composer)||/\bcomposer\b/i.test(art.dis||''))});render();
+    composer:!!(art.composer||(existing&&existing.composer)||/\bcomposer\b/i.test(art.dis||''))});
+  const bg=where==='bg';if(bg)MBX.errWhere='bg';else render();   /* 2026.12.04-m: 'bg' brings an artist's list up to date quietly (new music found by the daily check): no progress sheet, no page change, no report */
   const want=importSource(),pick=forceMb?'mb':(forceSrc||want);
   let phase='mb',hint=forceMb?' This one came from MusicBrainz because '+SRC_NAME[want==='mb'?'sp':want]+' was not available. Tap Rebuild from '+SRC_NAME[want==='mb'?'sp':want]+' later for its covers and exact tracklists.':forceSrc==='am'?' This one came from Apple Music because Spotify was not available. Tap Rebuild from Spotify later for Spotify\u2019s own tracklists and covers.':'';
   try{
@@ -7881,12 +7883,13 @@ async function mbImport(art,where,forceMb,forceSrc){
     if(ex&&r.added>0){const ar=S.music.find(x=>x.id===r.aid);if(ar&&ar.aimg)ar.aimgNew=Date.now()}   /* new releases came in: look at their Apple photo again when their page opens */
     mergeSameArtists();
     touch();
-    UI.tab='music';UI.sel.music=r.aid;UI.filter='all';
+    if(bg){MBX.aid=r.aid;MBX.bgAdded=r.added||0}
+    else{UI.tab='music';UI.sel.music=r.aid;UI.filter='all';
     try{localStorage.setItem(KEY+'_tab','music')}catch(e){}
-    Object.assign(MBX,{report:mbReportText(r)+hint,results:null,pick:null,q:'',errWhere:'sheet',aid:r.aid});
-  }catch(e){MBX.err=phase==='sp'&&e.code!=='cancel'?spImportMessage(e):phase==='am'&&e.code!=='cancel'?amImportMessage(e):mbMessage(e,art.name);
+    Object.assign(MBX,{report:mbReportText(r)+hint,results:null,pick:null,q:'',errWhere:'sheet',aid:r.aid})}
+  }catch(e){if(bg){MBX.bgAdded=-1;return}MBX.err=phase==='sp'&&e.code!=='cancel'?spImportMessage(e):phase==='am'&&e.code!=='cancel'?amImportMessage(e):mbMessage(e,art.name);
     MBX.fbFrom=phase;MBX.spFallback=(phase==='sp'||phase==='am')&&['quota','limited','busy','network'].includes(e.code)?art:null}   /* offer the other source */
-  finally{MBX.busy=false;MBX.cancel=false;render()}
+  finally{MBX.busy=false;MBX.cancel=false;if(bg)renderSoon();else render()}
   /* on a phone the sheet sits below the sidebar: bring the result into view */
   if(MBX.errWhere==='sheet'&&window.innerWidth<=760){const el=document.querySelector('.mbok,.sheet .mberr');if(el)el.scrollIntoView({behavior:'smooth',block:'center'})}
 }
@@ -15761,9 +15764,10 @@ async function nrAdd(a,res,id){
     const name=String(c.collectionName||'');if(!name||/\s-\s(single)$/i.test(name)||/\b(remix(es|ed)?|instrumentals?|karaoke|demos)\b/i.test(name)||SP_LIVE.test(name))continue;
     const cid=String(c.collectionId),when=Date.parse(c.releaseDate||'');
     /* announced but not out yet is not "new": it is left off (and taken back off if Apple's date has moved later) and shows up once its day arrives */
-    if(when&&when>Date.now()){const k=st.list.findIndex(x=>x.id==='am:'+cid);if(k>=0)st.list.splice(k,1);delete st.seen[cid];continue}
+    if(when&&when>Date.now()){const k=st.list.findIndex(x=>x.id==='am:'+cid);if(k>=0)st.list.splice(k,1);delete st.seen[cid];nmUpAdd(a,name.replace(/\s-\s(EP)$/i,'').trim(),new Date(when).toISOString().slice(0,10));continue}
     if(st.seen[cid])continue;
     if(!when||Date.now()-when>NR_FRESH)continue;
+    if(st.list.some(y=>y.aid===a.id&&nTitle(y.t)===nTitle(name.replace(/\s-\s(EP)$/i,'').trim()))){st.seen[cid]=1;continue}   /* the daily server check found it already */
     if(rtGroup(a,name)||await nrIsEdition(a,cid)){st.seen[cid]=1;continue}   /* already in your log, by title or by tracklist */
     st.seen[cid]=1;
     st.list.unshift({id:'am:'+cid,aid:a.id,a:a.name,t:name.replace(/\s-\s(EP)$/i,'').trim(),d:new Date(when).toISOString().slice(0,10),ep:/\s-\sEP$/i.test(name),img:String(c.artworkUrl100||'').replace(/\/\d+x\d+bb\.(jpg|png)$/,'/300x300bb.$1'),u:/^https:\/\//.test(c.collectionViewUrl||'')?c.collectionViewUrl:''});n++;
@@ -15805,7 +15809,7 @@ async function nrScan(force){
   }finally{
     loc.at=limited?Date.now()-NR_EVERY+3600e3:Date.now();nrSave(loc);
     NR.busy=false;NR.msg=limited?'Apple Music asked for a pause. Playback will try again in about an hour.':(force?(found?found+' new release'+(found===1?'':'s')+' found.':'Nothing new from '+arts.length+' artists.'):'');
-    if(found){NR.anim=true;touch();briefPush()}
+    if(found){NR.anim=true;touch();briefPush();setTimeout(nmFill,3000)}
     if(found||!document.querySelector('[data-act="nrcheck"]'))renderSoon();else nrPaint();   /* release dates it filled in show on the next draw */
   }
 }
@@ -15823,9 +15827,9 @@ const NM={syncing:false,busy:'',msg:'',ok:false,dev:'',at:0,want:null};
 const nmLoc=()=>{const d={fsig:'',at:0,up:[],seenN:-1,prefs:null,key:''};try{return Object.assign(d,JSON.parse(localStorage.getItem(NM_KEY)||'{}'))}catch(e){return d}};
 const nmSave=l=>{try{localStorage.setItem(NM_KEY,JSON.stringify(l))}catch(e){}};
 const nmPrefs=()=>Object.assign({alb:true,sgl:false},nmLoc().prefs||{});
-function nmAmid(a){if(!a)return '';if(a.amid)return String(a.amid);if(a.aamid)return String(a.aamid);const r=nrLoc().a[a.id];return r&&r.id?String(r.id):''}
+function nmAmid(a){if(!a)return '';if(a.spid&&/^[A-Za-z0-9]{22}$/.test(a.spid))return 'sp:'+a.spid;if(a.amid)return String(a.amid);if(a.aamid)return String(a.aamid);const r=nrLoc().a[a.id];return r&&r.id?String(r.id):''}
 function nmFollows(){const L=[],seen=new Set();
-  for(const a of S.music){if(a.example||!a.name)continue;const m=nmAmid(a);if(!/^\d{1,12}$/.test(m)||seen.has(m))continue;seen.add(m);L.push({m,n:a.name.slice(0,120)})}
+  for(const a of S.music){if(a.example||!a.name)continue;const m=nmAmid(a);if(!/^(\d{1,12}|sp:[A-Za-z0-9]{22})$/.test(m)||seen.has(m))continue;seen.add(m);L.push({m,n:a.name.slice(0,120)})}
   return L}
 /* the Worker's finds join Fresh pressings (S.nr), skipping anything already dismissed, added or in your log */
 function nmMerge(rel,prefs){
@@ -15833,7 +15837,7 @@ function nmMerge(rel,prefs){
   const by=new Map();for(const a of S.music){if(a.example)continue;const m=nmAmid(a);if(m&&!by.has(m))by.set(m,a)}
   const t0=todayISO(),old=new Date(Date.now()-NR_FRESH).toISOString().slice(0,10);let n=0;
   for(const x of rel){
-    if(!x||!x.c||x.d>t0||x.d<old)continue;
+    if(!x||!x.c||(x.d>t0&&!x.o)||x.d<old)continue;   /* o: out already (the Worker counts a release out once it's out anywhere) */
     if(x.k==='s'&&!prefs.sgl)continue;
     const id='am:'+x.c;if(st.seen[x.c]||st.list.some(y=>y.id===id))continue;
     const a=by.get(String(x.m));if(!a)continue;
@@ -15855,7 +15859,7 @@ async function nmSync(force){
     if(status!==200)return;
     l.up=(j.up||[]).slice(0,80);l.key=j.key||l.key;l.prefs=j.prefs||l.prefs;l.at=Date.now();l.follows=j.follows||0;l.checked=j.checked||0;l.devices=j.devices||0;nmSave(l);
     if(nmMerge(j.rel||[],nmPrefs())){touch();briefPush()}
-    nmBadge();
+    nmBadge();setTimeout(nmFill,3000);
     renderSoon();
   }catch(e){}finally{NM.syncing=false}
 }
@@ -15871,10 +15875,15 @@ const NM_KIND={a:'album',e:'EP',s:'single'};
 /* under the artist's name: what is new (tap to open it) and what is announced, with its day */
 function nmHeroHtml(a){
   const m=nmAmid(a),t0=todayISO();
-  const nw=nrList().filter(x=>x.aid===a.id).slice(0,3),up=m?nmLoc().up.filter(x=>String(x.m)===m&&x.d>t0).sort((p,q)=>p.d<q.d?-1:1).slice(0,3):[];
+  const nw=nrList().filter(x=>x.aid===a.id).slice(0,3),upAll=[...(m?nmLoc().up.filter(x=>String(x.m)===m):[]),...nmUpLoc().filter(x=>x.aid===a.id)].filter(x=>x.d>t0&&!rtGroup(a,x.t)),seenT=new Set(),
+    up=upAll.sort((p,q)=>p.d<q.d?-1:1).filter(x=>{const k=nTitle(x.t);if(seenT.has(k))return false;seenT.add(k);return true}).slice(0,3);
   if(!nw.length&&!up.length)return '';
   const day=d=>{const x=hYmd(d);return x?x.toLocaleDateString([],{month:'short',day:'numeric'}):''};
   return `<div class="nmrow">${nw.map(x=>`<button class="nmchip" data-act="nmgo" data-id="${esc(x.id)}"><i>New ${esc(x.k?NM_KIND[x.k]:x.ep?'EP':'album')}</i><b>${esc(x.t)}</b></button>`).join('')}${up.map(x=>`<span class="nmchip up"><i>Out ${esc(day(x.d))}</i><b>${esc(x.t)}</b></span>`).join('')}</div>`}
+/* announced releases the in-app Apple Music check finds (Apple answers phones, not servers), kept on this device */
+const NMUP_KEY='pb_nrup';
+function nmUpLoc(){try{return JSON.parse(localStorage.getItem(NMUP_KEY)||'[]')||[]}catch(e){return[]}}
+function nmUpAdd(a,t,d){const L=nmUpLoc().filter(x=>x.d>=todayISO()&&!(x.aid===a.id&&nTitle(x.t)===nTitle(t)));L.push({aid:a.id,t:String(t).slice(0,200),d});try{localStorage.setItem(NMUP_KEY,JSON.stringify(L.slice(-80)))}catch(e){}}
 /* opening an album that is on Fresh pressings counts as opening the new music: its New tag comes off */
 function nmOpened(a,g){
   if(!a||!g||!nrList().some(x=>x.aid===a.id))return;
@@ -15895,6 +15904,28 @@ function nmGo(id){
 function nmAfterImport(){const w=NM.want;if(!w)return;const a=S.music.find(y=>y.id===w.aid);if(!a||UI.sel.music!==a.id){NM.want=null;return}
   const g=rtGroup(a,w.t);if(!g)return;NM.want=null;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{const sl=document.querySelector('.hx .hxrow .hxsl[data-g="'+CSS.escape(String(g.id))+'"]');if(sl)sl.click()}))}
+/* New music goes straight into the artist's list (2026.12.04-m): for each release on Fresh pressings that the artist's page
+   doesn't have yet, Playback re-imports that artist quietly in the background, one at a time, a little after it finds it.
+   An artist whose source hasn't caught up yet is tried again after 6 hours. Its New tag stays until you open the album. */
+const NMF_KEY='pb_nmfill';let NMF_RUN=false;
+async function nmFill(){
+  if(NMF_RUN||!READY||!navigator.onLine)return;NMF_RUN=true;
+  try{
+    let tries={};try{tries=JSON.parse(localStorage.getItem(NMF_KEY)||'{}')||{}}catch(e){}
+    const now=Date.now(),done=new Set();
+    for(let n=0;n<4;n++){
+      const x=nrList().find(y=>{const a=S.music.find(z=>z.id===y.aid);return a&&!done.has(a.id)&&a.mbid&&!rtGroup(a,y.t)&&!(now-(tries[a.id]||0)<6*3600e3)});
+      if(!x)break;
+      const a=S.music.find(z=>z.id===x.aid);done.add(a.id);
+      for(let w=0;w<120&&(MBX.busy||document.documentElement.classList.contains('gfsh')||document.querySelector('.group.sleeve.gf'));w++)await mbSleep(5000);   /* never while you are importing or have an album open */
+      if(MBX.busy)break;
+      tries[a.id]=Date.now();try{localStorage.setItem(NMF_KEY,JSON.stringify(tries))}catch(e){}
+      const mbid=a.mbid||(a.id===sid('artist','radiohead')?RH_MBID:null);
+      MBX.versions=!!a.mbVersions;await mbImport({id:mbid,name:a.name,composer:!!a.composer},'bg');
+      await mbSleep(4000);
+    }
+  }catch(e){}finally{NMF_RUN=false}
+}
 /* ----- notifications on this device ----- */
 const nmIOS=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const nmStandalone=()=>!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
