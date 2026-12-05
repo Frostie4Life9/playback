@@ -5559,6 +5559,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.04-l', note:'If turning on new music notifications fails in Brave on a computer, Playback now tells you the one Brave setting to switch on (Brave blocks the push service by default).'},
   {v:'2026.12.04-k', note:'New music from your artists. Playback now checks every artist you follow once a day, even when the app is closed (you need to be signed in with Google). New releases get a red New tag on the artist until you open them, and announced albums show their release date under the artist\'s name. You can also get a notification the moment something drops: Settings > Account & friends > New music notifications, then pick Albums & EPs, Singles, or both. On iPhone this works when Playback is opened from the Home Screen (added from Safari).'},
   {v:'2026.12.04-j', note:'Single marks fill in by themselves now: in the background, a little after Playback opens, each artist\'s singles are looked up once (a second or so each) and their albums get the marks. No need to refresh artists by hand.'},
   {v:'2026.12.04-i', note:'Single marks now show for singles whose only song is on the album (most of them). Playback folds those into the album, so they were missed before. Tap Check for new releases on an artist once to fill in their singles.'},
@@ -15929,7 +15930,10 @@ function nmTurnOn(){
       if(status!==200)throw new Error(j&&j.error||'status '+status);
       await accApi('PUT','/nm/prefs',nmPrefs());
       NM.ok=true;NM.msg='Notifications are on for this device.';NM.dev='on';nmSync(true);
-    }catch(e){NM.ok=false;NM.msg='Couldn’t turn notifications on'+(e&&e.message?' ('+e.message+')':'')+'. Try again in a moment.'}
+    }catch(e){NM.ok=false;const m=String(e&&e.message||'');
+      NM.msg=/push service/i.test(m)&&navigator.brave?'Brave blocks the push service notifications need. Turn on “Use Google services for push messaging” in brave://settings/privacy, restart Brave, then try again. Chrome, Edge and Safari work as they are.'
+        :/push service/i.test(m)?'This browser’s push service refused the sign-up. Try again later, or use Chrome, Edge or Safari (on iPhone, from the Home Screen).'
+        :'Couldn’t turn notifications on'+(m?' ('+m+')':'')+'. Try again in a moment.'}
     finally{NM.busy='';render()}
   })()}
 async function nmTurnOff(){
