@@ -818,6 +818,15 @@ async function flows(browser, base) {
       UI.view = null; render(); await new Promise(r => setTimeout(r, 400)); const w = id => { const e = document.querySelector(`.hxsl[data-g="${id}"] .hxc .hxw`); return e ? e.className : ''; };
       const out = { three: w(g3.id), six: w(g6.id), none: w(a.groups[0].id) }; for (const [id, m] of k) { if (m) S.marks[id] = m; else delete S.marks[id]; } touch(); render(); return out; });
     need('Ring wear: 3 listens wears a ring into the shelf sleeve, 6 a deeper one', rw.three === 'hxw' && rw.six === 'hxw w2' && rw.none === '', rw); }
+  // Coming soon (12.05-g): an announced release stands on the artist's shelf as a stamped, untappable sleeve, not counted as a release
+  { const prev = await page.evaluate(async () => { UI.view = null; const a = S.music.find(x => x.id === UI.sel.music) || S.music[0], prev = localStorage.getItem('pb_nrup');
+      const d = new Date(Date.now() + 9 * 864e5).toISOString().slice(0, 10); localStorage.setItem('pb_nrup', JSON.stringify([{ aid: a.id, t: 'Bench Upcoming Record', d }]));
+      render(); await new Promise(r => setTimeout(r, 300)); return prev; });
+    const cs = await page.evaluate(() => { const a = S.music.find(x => x.id === UI.sel.music) || S.music[0], t = document.querySelector('.hx .hxsoon'), sub = (document.querySelector('.hx .hxsub') || {}).textContent || '';
+      return { tile: !!t, stamp: !!(t && /^Out /.test((t.querySelector('.hxstamp') || {}).textContent || '')), tappable: !!(t && (t.dataset.g || t.dataset.act)), counted: sub.includes((a.groups.length + 1) + ' release'), era: !!(t && t.closest('.hxera-soon')) || !document.querySelector('.hx .hxrow.eras') }; });
+    if (process.env.SHOTS && cs.tile) { await page.evaluate(() => document.querySelector('.hx .hxsoon').scrollIntoView({ block: 'center' })); await page.waitForTimeout(900); await page.screenshot({ path: path.join(OUT, 'coming-soon.png') }); }
+    cs.gone = await page.evaluate(async prev => { if (prev == null) localStorage.removeItem('pb_nrup'); else localStorage.setItem('pb_nrup', prev); render(); await new Promise(r => setTimeout(r, 200)); return !document.querySelector('.hx .hxsoon'); }, prev);
+    need('Coming soon: an announced release shows on the shelf, stamped with its day, not tappable or counted', cs.tile && cs.stamp && !cs.tappable && !cs.counted && cs.era && cs.gone, cs); }
   // Peak album (12.01-g): the artist's top-rated album wears the crown sticker on its shelf sleeve, and only that one
   { const pk = await page.evaluate(async () => { UI.view = null; const a = S.music.find(x => x.id === UI.sel.music) || S.music[0], L = a.groups.filter(g => RATEABLE.includes(g.kind) && rating(g.id));
       const mx = Math.max(...L.map(g => rating(g.id))), want = L.filter(g => rating(g.id) === mx).map(g => String(g.id)); render(); await new Promise(r => setTimeout(r, 300));

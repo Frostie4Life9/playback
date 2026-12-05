@@ -1626,6 +1626,19 @@ body:has(.head.hero.hx) .top .label{color:rgb(255 255 255 / .82)}
 .hxera::after{content:"";position:absolute;left:calc(var(--gut) - 36px);top:5px;width:14px;height:14px;box-sizing:border-box;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgb(255 255 255 / .18)}
 .hxera.loose::after,.hxera-box::after{background:transparent;border:2px solid #fff}
 .hxera-add::before,.hxera-add::after{display:none}
+.hxera-soon::after{background:transparent;border:2px dashed #fff;box-shadow:none}
+.hxera-soon .hxyr{font-size:14px;font-weight:600;color:rgb(255 255 255 / .82);padding-top:5px}
+.hxera-soon .hxeh{font-weight:500;color:rgb(255 255 255 / .74)}
+.hxera-soon .hxeh span{margin-left:8px;font-size:13px;opacity:.75}
+/* 2026.12.05-g: an announced release (see hxSoonTiles): a sealed sleeve you can see through, no record inside, an "Out" date stamped on */
+.hxsl.hxsoon{cursor:default}
+.hxsoon .hxc{background:rgb(255 255 255 / .06);border:2px dashed rgb(255 255 255 / .42);box-sizing:border-box;box-shadow:none;color:rgb(255 255 255 / .4)}
+.hxsoon .hxc img{opacity:.42;filter:grayscale(.55)}
+.hxstamp{position:absolute;z-index:2;left:50%;top:50%;translate:-50% -50%;rotate:-8deg;padding:4px 9px;border:2px solid #fff;border-radius:4px;background:rgb(10 12 14 / .55);color:#fff;font:800 12px/1.1 var(--body);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;font-style:normal}
+.hxsl.soonin .hxc img{opacity:.6}
+.hxsoon.sg .hxstamp,.hxsl.sg.soonin .hxstamp{font-size:10px;padding:3px 6px}
+.hxsoon .hxt{opacity:.85}
+.hxsoon .hxy{color:rgb(255 255 255 / .6)}
 .hxyr{font:700 20px/1 var(--body);letter-spacing:-.01em;color:#fff;padding-top:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .hxera.loose .hxyr,.hxera-box .hxyr{font-size:14px;font-weight:600;color:rgb(255 255 255 / .82);padding-top:5px;white-space:normal;max-width:calc(var(--gut) - 44px);line-height:1.2}
 .hxeb{min-width:0}
@@ -5593,6 +5606,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.05-g', note:'Announced albums and singles now show in the artist\'s collection before they come out. They sit in their own "Coming soon" stop on the timeline (at the top under Newest first, at the end otherwise) as see-through sleeves with a dashed edge, no record inside, and an "Out Dec 11" style stamp. They can\'t be opened or rated and don\'t count toward the release count or scores. On release day they drop off, and the new release gets added to the list the usual way. A release already in the list with a date still ahead wears the same stamp.'},
   {v:'2026.12.05-f', note:'New music gets added to the artist\'s page again while Spotify is limiting requests. When Spotify says no, Playback reads just the new releases from Apple Music and adds them, leaving the rest of the artist\'s list exactly as it was. This works for the quiet background add and for tapping a New chip. The next normal Spotify update of that artist replaces them with Spotify\'s versions.'},
   {v:'2026.12.05-e', note:'New music alerts now get single, EP and album right more often. Deezer sometimes files a release under the wrong kind (an extended single listed as an album), so Playback now works it out from the release itself, the way the stores define it: up to 3 songs under 30 minutes is a single, up to 6 under 30 minutes an EP, anything longer an album. Your Albums & EPs or Singles choice follows that.'},
   {v:'2026.12.05-d', note:'Artist pages have a new Appears on shelf under the discography: songs the artist is on from other people\'s releases, like a feature on someone else\'s album or a song on a charity compilation (Cameron Winter\'s "Warning" on HELP(2)). Each song shows once, on the record it first came out on, so reissues and hits compilations don\'t pile up. Tap one to rate it or mark it heard; if the other artist\'s album is already in your log, Open album takes you there. These songs don\'t count toward the artist\'s score. When an artist you follow turns up on someone\'s new song, a Guest spot chip appears under their name, and Settings › Account & friends has a new Guest spots switch (off to start) if you want a notification for those too.'},
@@ -14226,14 +14240,18 @@ function heroX(a,all,done,rated,p,phUrl,more,addP){
   const so=relSort(),scoreOf=so==='rhi'||so==='rlo'?g=>{const v=relScore(g);return v?(Math.round(v*10)/10).toString():''}:so==='heard'||so==='left'?g=>g.items.length?Math.round(100*g.items.filter(i=>isDone(i.id)).length/g.items.length)+'%':'':null;
   /* 2026.12.01-g: PEAK ALBUM. The artist's top-rated album (2+ rated; a tie crowns both, up to 2) wears a small gold crown sticker on its sleeve */
   const PK=(()=>{const L=a.groups.filter(g=>RATEABLE.includes(g.kind)&&rating(g.id));if(L.length<2)return new Set();const mx=Math.max(...L.map(g=>rating(g.id))),T=L.filter(g=>rating(g.id)===mx);return new Set(T.length<=2?T.map(g=>String(g.id)):[])})();
+  const T0=todayISO();   /* 2026.12.05-g: a release already in the list with a date still ahead wears the same "Out" stamp */
   const sleeve=(g,ni)=>{const {sArt:sA,col:cA,kind}=hxArt(g);
     /* 2026.11.21-d: an album with a deluxe edition has the deluxe sleeve stacked behind it (peeking out above), and the
        edition you have picked is the one in front: its cover, its color */
     const dxs=kind!=='Single'&&hasDx(g),dxo=dxs&&dxOn(g),dA=dxs?(g.dxImg||sA):'',dC=dxs?(g.dxImg&&g.dxImg!==sA?acolFor(g.id+'~dx',g.dxImg,{title:dxName(g),id:g.id}):cA):'';
     const sArt=dxo?dA:sA,col=dxo?dC:cA,bArt=dxo?sA:dA,bCol=dxo?cA:dC;
-    const on=String(g.id)===og,sc=scoreOf?scoreOf(g):'';return `<button class="hxsl${ni!=null?' hxin':''}${kind==='Single'?' sg':''}${dxs?' hasdx':''}${on?' on':''}${on&&HXSINK===String(g.id)?' sink':''}${hxSealed(g,dxo)?' seal':''}" data-act="hjump" data-g="${esc(g.id)}" style="--c:${esc(col)}${dxs?';--c2:'+esc(bCol):''}${ni!=null?';--i:'+ni:''}" aria-pressed="${on}" aria-label="${on?'Close':'Open'} ${esc(dxo?dxName(g):g.title)}${PK.has(String(g.id))?', your top album by '+esc(a.name):''}${favOf(g.id)?', a favorite':''}">${PK.has(String(g.id))?'<span class="hxcrown" aria-hidden="true"><svg viewBox="0 0 24 18"><path d="M2 15 L3.5 4 L8.5 9 L12 2 L15.5 9 L20.5 4 L22 15 Z"/><rect x="2" y="15" width="20" height="2.4" rx="1"/></svg></span>':''}${dxs?`<span class="hxdx" aria-hidden="true">${bArt?`<img src="${esc(bArt)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}<em>${dxo?'Standard':'Deluxe'}</em></span><span class="hxv hxvd" aria-hidden="true"></span>`:''}${(()=>{const r=RATEABLE.includes(g.kind)?rating(dxo?dxId(g):g.id):0,pd=r>=10&&sArt;return `<span class="hxv vgr${pd?' pd':r>=9?' cv':''}" aria-hidden="true"${pd?` style="--pa:url(&quot;${esc(sArt)}&quot;)"`:''}>${hxRings(g)}</span>`})()}<span class="hxc" aria-hidden="true">${sArt?`<img src="${esc(sArt)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}${obiHtml(g)}${(n=>n>=3?`<i class="hxw${n>=6?' w2':''}"></i>`:'')(lsList(g.id).length)}${hxSealed(g,dxo)?'<i class="hxsw"></i>':''}${esc((g.title||'?').trim().charAt(0).toUpperCase())}</span>${sc?`<b class="hxscore${/%$/.test(sc)?' pct':''}" aria-hidden="true">${esc(sc)}</b>`:''}<span class="hxt">${esc(g.title)}</span><span class="hxy">${esc([kind,dtShow(g)].filter(Boolean).join(' · '))}</span></button>`};
+    const on=String(g.id)===og,sc=scoreOf?scoreOf(g):'',fut=!!(g.dt&&g.dt.length>=10&&g.dt>T0);return `<button class="hxsl${fut?' soonin':''}${ni!=null?' hxin':''}${kind==='Single'?' sg':''}${dxs?' hasdx':''}${on?' on':''}${on&&HXSINK===String(g.id)?' sink':''}${hxSealed(g,dxo)?' seal':''}" data-act="hjump" data-g="${esc(g.id)}" style="--c:${esc(col)}${dxs?';--c2:'+esc(bCol):''}${ni!=null?';--i:'+ni:''}" aria-pressed="${on}" aria-label="${on?'Close':'Open'} ${esc(dxo?dxName(g):g.title)}${PK.has(String(g.id))?', your top album by '+esc(a.name):''}${favOf(g.id)?', a favorite':''}">${PK.has(String(g.id))?'<span class="hxcrown" aria-hidden="true"><svg viewBox="0 0 24 18"><path d="M2 15 L3.5 4 L8.5 9 L12 2 L15.5 9 L20.5 4 L22 15 Z"/><rect x="2" y="15" width="20" height="2.4" rx="1"/></svg></span>':''}${dxs?`<span class="hxdx" aria-hidden="true">${bArt?`<img src="${esc(bArt)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}<em>${dxo?'Standard':'Deluxe'}</em></span><span class="hxv hxvd" aria-hidden="true"></span>`:''}${(()=>{const r=RATEABLE.includes(g.kind)?rating(dxo?dxId(g):g.id):0,pd=r>=10&&sArt;return `<span class="hxv vgr${pd?' pd':r>=9?' cv':''}" aria-hidden="true"${pd?` style="--pa:url(&quot;${esc(sArt)}&quot;)"`:''}>${hxRings(g)}</span>`})()}<span class="hxc" aria-hidden="true">${sArt?`<img src="${esc(sArt)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}${obiHtml(g)}${(n=>n>=3?`<i class="hxw${n>=6?' w2':''}"></i>`:'')(lsList(g.id).length)}${hxSealed(g,dxo)?'<i class="hxsw"></i>':''}${esc((g.title||'?').trim().charAt(0).toUpperCase())}${fut?`<i class="hxstamp">Out ${esc(nmDay(g.dt))}</i>`:''}</span>${sc?`<b class="hxscore${/%$/.test(sc)?' pct':''}" aria-hidden="true">${esc(sc)}</b>`:''}<span class="hxt">${esc(g.title)}</span><span class="hxy">${esc(fut?kind+' · Upcoming':[kind,dtShow(g)].filter(Boolean).join(' · '))}</span></button>`};
   const eras=hxErasOn(a,rl),grp=!eras&&(so==='rhi'||so==='rlo')&&relKind(a)==='all'&&new Set(rl.map(relKindOf)).size>1;
   let lastK=null;const rel=eras?hxEras(a,rl,sleeve,og,NEW):rl.map(g=>{const k=relKindOf(g),h=grp&&k!==lastK?`<div class="hxgrp${lastK?'':' first'}" role="heading" aria-level="4"><b>${esc(REL_KINDS[k])}</b><span>${rl.filter(x=>relKindOf(x)===k).length}</span></div>`:'';lastK=k;return h+sleeve(g)}).join('');
+  /* announced releases: their own "Coming soon" stop on the timeline (first under Newest first, last otherwise), or at the end of a plain grid */
+  const soonT=hxSoonTiles(a),soon=!soonT?'':eras?`<div class="hxera hxera-soon"><div class="hxyr" aria-hidden="true">Soon</div><div class="hxeb"><div class="hxeh"><b>Coming soon</b><span>Announced</span></div><div class="hxer">${soonT}</div></div></div>`:soonT,
+    relS=!soon?rel:eras&&so==='new'?soon+rel:rel+soon;
   const ico={back:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
     play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.8v14.4L19 12z"/></svg>',
     ear:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.6"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.6"/></svg>',
@@ -14258,7 +14276,7 @@ function heroX(a,all,done,rated,p,phUrl,more,addP){
       </div>
     </div>
     <div class="hxrel"><div class="hxprog"><div class="hrec"><div class="hring" style="--p:${p}"><div class="hdisc"><div class="hspin"></div><div class="hlab"><b${p>=100?' class="s"':''}>${p}%</b><span>heard</span></div></div></div>${HARM}</div><div class="hxpt"><span class="hxt">Your progress</span><span class="hxy">${done} of ${all.length} songs heard${p>=100?' \u00b7 finished':''}</span>${hxComplete(a)}${hxScoreLine(a)}${hxNext(a)}</div></div><div class="hxrh"><h3 class="hxlbl">Releases${open?' <button class="hxopen" data-act="filter" data-v="all" aria-label="Showing only what is still to hear. Show everything">Still to hear<span aria-hidden="true">\u00d7</span></button>':''}</h3><div class="hxtools">${relBar(a)}<button type="button" class="hxaddb" data-act="reladd" data-a="${esc(a.id)}" aria-expanded="${UI.relAdd===a.id}" aria-label="Add a release by hand" title="Add a release by hand"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Add release</span></button></div></div>${addP||''}<div class="hxrow${eras?' eras'+hxYq(a):rel?' flat':''}">
-      ${rel||(UI.filter==='open'?`<div class="hxnone"><p>You have heard everything here.</p><button class="hxshowall" data-act="filter" data-v="all">Show all releases</button></div>`:`<div class="hxnone"><p>No releases of that kind here.</p></div>`)}
+      ${relS&&rel?relS:(UI.filter==='open'?`<div class="hxnone"><p>You have heard everything here.</p><button class="hxshowall" data-act="filter" data-v="all">Show all releases</button></div>`:`<div class="hxnone"><p>No releases of that kind here.</p></div>`)+(rel?'':soon)}
     </div>${rel?`<p class="hxhint${og?' off':''}${hintSeen?' seen':''}"${og?' aria-hidden="true"':''}>Tap a record to open it</p>`:''}</div>
     </div>
     <div class="hxmore">${more||''}</div>
@@ -15957,16 +15975,28 @@ function nmYes(id){
   const f=JSON.parse(localStorage.getItem(NMF_KEY)||'{}')||{};delete f[a.id];try{localStorage.setItem(NMF_KEY,JSON.stringify(f))}catch(e){}
   touch();nmFetch(a,x)}
 function nmNo(id){UI.nmAsk=null;S.nr.list=nrList().filter(y=>y.id!==id);NMSET.n=-1;touch();briefPush();nmBadge();render()}
+/* an artist's announced releases, soonest first: the server's check (Deezer) and this phone's Apple check, one per title,
+   leaving out anything already in the artist's list */
+function nmUpList(a){
+  const m=nmAmid(a),t0=todayISO(),seenT=new Set();
+  return [...(m?nmLoc().up.filter(x=>String(x.m)===m):[]),...nmUpLoc().filter(x=>x.aid===a.id)].filter(x=>x&&x.t&&x.d>t0&&!nrGroup(a,x.t))
+    .sort((p,q)=>p.d<q.d?-1:1).filter(x=>{const k=nTitle(x.t);if(!k||seenT.has(k))return false;seenT.add(k);return true})}
+const nmDay=d=>{const x=hYmd(d);return x?x.toLocaleDateString([],{month:'short',day:'numeric'}):''};
+/* 2026.12.05-g: COMING SOON on the shelf. Announced releases stand in the artist's collection as sealed, see-through sleeves
+   with an "Out Dec 11" stamp: no record inside, nothing to tap, never counted in scores or the release count. On release day
+   they drop off here and the normal new-music fill brings the real release in. */
+function hxSoonTiles(a){
+  const rk=relKind(a);
+  const L=nmUpList(a).filter(x=>{const k=x.k==='s'?'sin':x.k==='e'?'ep':'alb';return rk==='all'||rk===k});
+  return L.map(x=>{const kd=x.k==='s'?'Single':x.k==='e'?'EP':'Album',day=nmDay(x.d),img=/^https:\/\//.test(x.i||'')?x.i:'';
+    return `<div class="hxsl hxsoon${kd==='Single'?' sg':''}" role="group" aria-label="${esc(x.t)}, ${esc(kd.toLowerCase())} coming out ${esc(day)}"><span class="hxc" aria-hidden="true">${img?`<img src="${esc(img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}${esc(String(x.t).trim().charAt(0).toUpperCase())}<i class="hxstamp">Out ${esc(day)}</i></span><span class="hxt">${esc(x.t)}</span><span class="hxy">${esc(kd)} · Upcoming</span></div>`}).join('')}
 /* under the artist's name: what is new (tap to open it) and what is announced, with its day */
 function nmHeroHtml(a){
-  const m=nmAmid(a),t0=todayISO();
-  const nw=nrList().filter(x=>x.aid===a.id).slice(0,3),upAll=[...(m?nmLoc().up.filter(x=>String(x.m)===m):[]),...nmUpLoc().filter(x=>x.aid===a.id)].filter(x=>x.d>t0&&!nrGroup(a,x.t)),seenT=new Set(),
-    up=upAll.sort((p,q)=>p.d<q.d?-1:1).filter(x=>{const k=nTitle(x.t);if(seenT.has(k))return false;seenT.add(k);return true}).slice(0,3);
+  const nw=nrList().filter(x=>x.aid===a.id).slice(0,3),up=nmUpList(a).slice(0,3);
   const gsn=nmGsList(a).slice(0,3);
   if(!nw.length&&!up.length&&!gsn.length)return '';
-  const day=d=>{const x=hYmd(d);return x?x.toLocaleDateString([],{month:'short',day:'numeric'}):''};
   const ask=UI.nmAsk&&nw.find(x=>x.id===UI.nmAsk);
-  return `<div class="nmrow">${nw.map(x=>`<button class="nmchip" data-act="nmgo" data-id="${esc(x.id)}"><i>New ${esc(x.k?NM_KIND[x.k]:x.ep?'EP':'album')}</i><b>${esc(x.t)}</b></button>`).join('')}${gsn.map(x=>`<button class="nmchip gs" data-act="gsgo" data-a="${esc(a.id)}" data-id="${esc(x.c)}"><i>Guest spot</i><b>${esc(x.t)}</b></button>`).join('')}${up.map(x=>`<span class="nmchip up"><i>Out ${esc(day(x.d))}</i><b>${esc(x.t)}</b></span>`).join('')}</div>${ask?nmAskHtml(a,ask):''}`}
+  return `<div class="nmrow">${nw.map(x=>`<button class="nmchip" data-act="nmgo" data-id="${esc(x.id)}"><i>New ${esc(x.k?NM_KIND[x.k]:x.ep?'EP':'album')}</i><b>${esc(x.t)}</b></button>`).join('')}${gsn.map(x=>`<button class="nmchip gs" data-act="gsgo" data-a="${esc(a.id)}" data-id="${esc(x.c)}"><i>Guest spot</i><b>${esc(x.t)}</b></button>`).join('')}${up.map(x=>`<span class="nmchip up"><i>Out ${esc(nmDay(x.d))}</i><b>${esc(x.t)}</b></span>`).join('')}</div>${ask?nmAskHtml(a,ask):''}`}
 /* announced releases the in-app Apple Music check finds (Apple answers phones, not servers), kept on this device */
 /* 2026.12.05-d: guest spots the Worker found lately (last 30 days) that you haven't looked at yet: a chip under the artist's name */
 function nmGsList(a){const m=nmAmid(a);if(!m)return [];const l=nmLoc(),seen=l.gsSeen||{};return (l.gs||[]).filter(x=>x&&x.c&&String(x.m)===m&&!seen[x.c])}
