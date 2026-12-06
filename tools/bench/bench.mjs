@@ -1429,6 +1429,17 @@ async function flows(browser, base) {
     need('New live album asks first, Yes remembers it, No lets it go', /is a live album/.test(ask) && /Would you still like it/.test(ask) && noImp && kept && /remix EP/.test(ask2) && after.left.join() === 'sp:L1' && !after.asking, { ask, ask2, noImp, kept, after });
     need('A live album you said yes to comes in with its live songs (and stays out otherwise)', !built.without.includes('Night Sessions Live') && built.liveSongs === 3, built);
     await page.evaluate(() => { S.nr = { seen: {}, list: [] }; render(); }); await page.waitForTimeout(300); }
+  // 2026.12.06-a: a New chip tapped while another import runs never opens the store link (Deezer); it says Adding…, waits, then opens the release once it's in
+  { await load(); await page.evaluate(() => { window.__opened = 0; window.open = () => { window.__opened++; return null; }; const a = S.music[0]; S.nr = { seen: {}, list: [{ id: 'am:dz:9', aid: a.id, a: a.name, t: 'Brand New Single', d: todayISO(), k: 's', u: 'https://www.deezer.com/album/9' }] }; MBX.busy = true; render(); });
+    await page.waitForTimeout(400);
+    await click('.hx .nmchip[data-act="nmgo"]', false); await page.waitForTimeout(500);
+    const wait = await page.evaluate(() => ({ busy: !!document.querySelector('.hx .nmchip.busy'), label: (document.querySelector('.hx .nmchip i') || {}).textContent, opened: window.__opened }));
+    await page.evaluate(() => { const a = S.music[0]; a.groups.push({ id: 'rg-bns', src: 'mb', title: 'Brand New Single', year: new Date().getFullYear(), kind: 'Single', items: [{ id: 'song-bns', title: 'Brand New Single', k: 'brand new single' }] }); MBX.busy = false; });
+    await page.waitForTimeout(1800);
+    const got = await page.evaluate(() => ({ opened: window.__opened, album: !!document.querySelector('.group.sleeve.gf') && UI.alb && UI.alb.g === 'rg-bns', wait: NM.wait }));
+    need('New chip while an import runs: says Adding…, never opens Deezer, opens the release once it is in', wait.busy && /Adding/.test(wait.label || '') && wait.opened === 0 && got.opened === 0 && got.album && !got.wait, { wait, got });
+    if (await page.$('.group.sleeve.gf')) await close();
+    await page.evaluate(() => { const a = S.music[0]; a.groups = a.groups.filter(g => g.id !== 'rg-bns'); S.nr = { seen: {}, list: [] }; render(); }); await page.waitForTimeout(300); }
   } catch (e) { if (e && e.smoke && !crashed) return { kind: 'flows', sleeve: '-', steps: {}, errors, fails, ok }; fails.push(crashed ? crashed + ' (last step after: ' + (ok[ok.length - 1] || 'start') + ')' : 'stopped: ' + String(e.message).split('\n')[0].slice(0, 160)); }
   if (process.env.RM) { const M = await page.evaluate(() => window.__rm).catch(() => null); console.log('  RM: animations that still move with reduced motion on (name on element [properties]: samples)');
     for (const [k, v] of Object.entries(M || {}).sort((a, b) => b[1] - a[1])) console.log('   ', k + ':', v); }
