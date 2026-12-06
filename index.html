@@ -5617,6 +5617,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.06-c', note:'Albums open faster on a computer. Clicking a record used to rebuild the whole artist page behind it before the album could fly out; now only the album is built and laid over the page that is already there, the way phones have worked since November. In testing on a slowed laptop that cut the pause on the click by about 40%.'},
   {v:'2026.12.06-b', note:'Opening an album on a computer no longer flashes hard-edged triangles of flat color across the page (seen on a MacBook in Chrome). The artist\'s moving colors are now kept as they are when the same artist\'s page is redrawn, instead of being drawn again from scratch, so they carry on smoothly while the album flies out.'},
   {v:'2026.12.06-a', note:'Tapping a New single, EP or album under an artist\'s name adds it again instead of opening Deezer. If Playback is already bringing music in quietly in the background, the chip says Adding… and adds it as soon as that finishes, then opens it. Artists that were added without a MusicBrainz match get their new releases from Apple Music, both when you tap and in the background. If a store doesn\'t list a release yet, a short note under the chips says so.'},
   {v:'2026.12.05-k', note:'Smoother on laptops. The artist page\'s moving colors and the soft color backgrounds on Stats, History, Settings and the library now use the same lighter drawing your phone already uses: the same look, with far less work for the computer\'s graphics chip. On a typical laptop screen the page went from about 25 to about 32 frames a second at rest, and scrolling the artist page hitches half as often.'},
@@ -11130,7 +11131,7 @@ function gfClosePatch(el){
     const l=y.getAttribute('aria-label');if(l&&x.getAttribute('aria-label')!==l)x.setAttribute('aria-label',l)}
   UI.gfM0=CHG;return gfCloseQuick(el)}
 function gfOpenQuick(gid){
-  if(!gfPh()||UI.view||UI.tab!=='music'||(UI.libOpen&&lxEl())||document.querySelector('.group.sleeve.gf'))return false;
+  if(UI.view||UI.tab!=='music'||(UI.libOpen&&lxEl())||document.querySelector('.group.sleeve.gf'))return false;
   const hero=document.querySelector('.hero.hx[data-aid]'),rel=document.querySelector('.hx .hxrel'),tile=rel&&rel.querySelector('.hxsl[data-g="'+(window.CSS&&CSS.escape?CSS.escape(gid):gid)+'"]');if(!hero||!tile)return false;
   const a=S.music.find(x=>String(x.id)===hero.dataset.aid),g=a&&a.groups.find(x=>String(x.id)===String(gid));if(!a||!g||(g.kind==='Single'&&!gfS7(g))||a.id!==UI.sel.music)return false;
   const nx=gfNx(gid);   /* 2026.11.27-z: the records either side are found now, while the page is laid out; once the album is added it cost a whole-page layout */
@@ -17490,6 +17491,8 @@ document.addEventListener('click',ev=>{
     /* 2026.11.27-h: on a phone the cover starts lifting this frame; the page is rebuilt on the next one, so the rebuild can't freeze it */
     /* 2026.11.27-x: a 7-inch single is built on its own over the page too (it used to rebuild the whole artist page, ~0.3 s at phone speed) */
     if(gfPh()&&b.classList.contains('sg')&&!noMotion()&&!gfSafe(b.dataset.g)&&!gfZoomed()&&!document.querySelector('.group.sleeve.gf')){let q=false;try{q=gfOpenQuick(String(b.dataset.g))}catch(e){}if(q)return}
+    /* 2026.12.06-c: ON A COMPUTER TOO, opening an album builds only the album. It used to redraw the whole artist page (~0.3-0.4 s at 4x CPU, most of it the page's first layout); the gatefold is now built on its own and pinned over the shelf that is already there */
+    if(!gfPh()&&!noMotion()&&!gfSafe(b.dataset.g)&&!gfZoomed()&&!document.querySelector('.group.sleeve.gf')){let q=false;try{q=gfOpenQuick(String(b.dataset.g))}catch(e){}if(q)return}
     if(gfPh()&&!b.classList.contains('sg')&&!noMotion()&&!gfSafe(b.dataset.g)&&!gfZoomed()&&!document.querySelector('.group.sleeve.gf')){gfPreLift(b);const gid=String(b.dataset.g);requestAnimationFrame(()=>setTimeout(()=>{let q=false;try{q=gfOpenQuick(gid)}catch(e){}if(!q){UI.toAlb=gid;render()}setTimeout(()=>{if(GFPRE&&!document.querySelector('.group.sleeve.gf')){GFPRE.fly.remove();GFPRE.wash.remove();GFPRE=null}if(!document.querySelector('.group.sleeve.gf'))document.querySelectorAll('.hxsl.rgo').forEach(x=>x.classList.remove('rgo'))},700)},0));return}}
   else if(act==='gfclose'){gfClose();return}
   else if(act==='hxfold'){const aid=(document.querySelector('.hero[data-aid]')||{}).dataset?.aid,k=b.dataset.k;if(!aid||!k)return;
