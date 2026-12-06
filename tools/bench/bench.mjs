@@ -3,7 +3,7 @@
 // library and real JPEG covers, then times the album and the 7-inch single: open, rating taps, close after rating,
 // and estimates graphics-layer memory while the album opens. Exits 1 if any budget in BUDGET is over.
 //
-// Options (env): OFFLINE=0 (skip the offline flow)  NORERUN=1 (no automatic second run of a sleeve kind whose only misses are timings)  SMOKE=1 (npm run smoke: the first album flows only, ~1 min)  SCROLL=1 (flows: frames while scrolling the artist page down/up and an era row sideways)  RM=1 (flows with reduced motion on: lists every animation that still moves something anywhere, and what's running with an album open; the checks for motion itself, pool carry-over, color glide and the desktop spark, fail by design there)  DXLOG=1 (flows: what the open album shows before/after each Deluxe switch, and a frame log of the switch)  BOOT=1 (pages: the loader's first frame, lift, frame gaps and main-thread blocks while it's up, and whether its spin is on the compositor in Chrome; BOOTTRACE=file saves the trace)  STARTS=n (restart n times)  WARM=1 (each restart only once all cover colors and library records are done)  TDSTAT=1 (library records kept after each restart)  CHROME=/path/to/chrome   ONLY=album|single   RUNS=2 (best of N per step)   JSON=1 (machine output)
+// Options (env): OFFLINE=0 (skip the offline flow)  NORERUN=1 (no automatic second run of a sleeve kind whose only misses are timings)  SMOKE=1 (npm run smoke: the first album flows only, ~1 min)  DXSHELF=1 (just the deluxe shelf stack check, ~25 s; DXLOG=1 prints its measurements)  SCROLL=1 (flows: frames while scrolling the artist page down/up and an era row sideways)  RM=1 (flows with reduced motion on: lists every animation that still moves something anywhere, and what's running with an album open; the checks for motion itself, pool carry-over, color glide and the desktop spark, fail by design there)  DXLOG=1 (flows: what the open album shows before/after each Deluxe switch, and a frame log of the switch)  BOOT=1 (pages: the loader's first frame, lift, frame gaps and main-thread blocks while it's up, and whether its spin is on the compositor in Chrome; BOOTTRACE=file saves the trace)  STARTS=n (restart n times)  WARM=1 (each restart only once all cover colors and library records are done)  TDSTAT=1 (library records kept after each restart)  CHROME=/path/to/chrome   ONLY=album|single   RUNS=2 (best of N per step)   JSON=1 (machine output)
 //                ONLY=desk (laptop sizes, info only; see README: DESKS, DESKCPU, DESKLITE, DESKANIM, DESKCSS)
 //                ENGINE=webkit (Playwright WebKit, needs PLAYWRIGHT_BROWSERS_PATH; no CPU throttle there, so timings are info only)
 import { chromium, webkit } from 'playwright-core';
@@ -417,8 +417,43 @@ async function flows(browser, base) {
       if (s.mt != null && w0.mt != null) dm = Math.max(dm, Math.abs(s.mt - w0.mt)); if (s.mo != null) mo = Math.min(mo, s.mo); }
     return { got, shut, frames: after.length, ys: process.env.SHY ? [w0.y + '/' + w0.mt, ...S.map(s => (s.gf ? 'o' : '') + s.y + '/' + s.mt)].join(' ') : undefined, scroll: dy, rows: dr, field: dm, fieldMinOpacity: Math.round(mo * 100) / 100 }; };
   const still = (name, r, w0) => need(name, r.shut && r.frames > 0 && r.scroll <= 1 && r.rows <= 1 && r.field <= 1 && (w0.mo == null || r.fieldMinOpacity >= w0.mo - 0.1), r);
+  // DELUXE SHELF (12.05-i, 12.06-b): a deluxe album on the artist page is two sleeves, each with its own record. The edition at the back
+  // is stacked behind and up; its record lives inside ITS sleeve (painted behind it, peeking out of its right edge), never between the two
+  // sleeves, and both records show in every state (only a sealed album tucks them away). DXSHELF=1 runs just this check (SHOTS=1: a picture per state).
+  const dxShelf = async () => {   // DXLOG=1 prints each state's measurements
+    const st = (name, set) => page.evaluate(async ({ set }) => { const g = S.music[0].groups[7], ids = [g.id, dxId(g)], keep = ids.map(id => [id, S.marks[id] ? { ...S.marks[id] } : null]), items = g.items.map(i => [i.id, S.marks[i.id] ? { ...S.marks[i.id] } : null]), dx0 = !!UI.dxOpen[g.id];
+      for (const id of ids) delete S.marks[id]; for (const i of g.items) if (S.marks[i.id]) { delete S.marks[i.id].done; delete S.marks[i.id].r; }
+      if (set.std) S.marks[g.id] = { r: 7, rd: '2026-12-01' }; if (set.dlx) S.marks[dxId(g)] = { r: 8, rd: '2026-12-01' }; if (set.heard) S.marks[g.items[0].id] = { ...(S.marks[g.items[0].id] || {}), done: 1 };
+      if (set.front) UI.dxOpen[g.id] = true; else delete UI.dxOpen[g.id]; touch(); UI.view = null; render(); await new Promise(r => setTimeout(r, 700));
+      window.__dxKeep = { keep, items, dx0, gid: g.id }; const el = document.querySelector('.hxsl.hasdx[data-g="' + g.id + '"]'); if (!el) return { none: true };
+      el.scrollIntoView({ block: 'center', inline: 'center' }); await new Promise(r => setTimeout(r, 500));
+      const R = s => { const e = el.querySelector(s); if (!e || getComputedStyle(e).visibility === 'hidden' || getComputedStyle(e).display === 'none') return null; const b = e.getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom) }; };
+      const c = R('.hxc'), v = R('.hxv:not(.hxvd)'), d = R('.hxdx'), vd = R('.hxvd');
+      /* paint order among the stack's four layers: z-index first, then document order (none of them makes a stacking context of its own) */
+      const order = ['.hxvd', '.hxdx', '.hxv:not(.hxvd)', '.hxc'].map(s => el.querySelector(s)).filter(Boolean).map((e, k) => ({ e, z: parseInt(getComputedStyle(e).zIndex, 10) || 0, k: [...el.children].indexOf(e), s: e.className.split(' ')[0] + (e.classList.contains('hxvd') ? 'd' : '') }))
+        .sort((x, y) => x.z - y.z || x.k - y.k).map(x => x.s).join('<');
+      return { seal: el.classList.contains('seal'), order, front: v && c ? v.r - c.r : null, back: vd && c ? vd.r - c.r : null, out: vd && v ? vd.r - v.r : null, up: vd && v ? v.t - vd.t : null, dOut: vd && d ? vd.r - d.r : null, dUp: vd && d ? d.t - vd.t : null }; }, { set });
+    const undo = () => page.evaluate(() => { const k = window.__dxKeep; if (!k) return; const g = S.music[0].groups[7];
+      for (const [id, m] of [...k.keep, ...k.items]) { if (m) S.marks[id] = m; else delete S.marks[id]; } if (k.dx0) UI.dxOpen[g.id] = true; else delete UI.dxOpen[g.id]; touch(); render(); });
+    const behind = o => /^hxvd<hxdx</.test(o);
+    const cases = [['deluxe rated, standard unrated', { dlx: 1 }], ['standard rated', { std: 1 }], ['both rated', { std: 1, dlx: 1 }], ['heard, unrated', { heard: 1 }], ['Deluxe in front', { dlx: 1, front: 1 }], ['sealed', {}]];
+    const vp0 = page.viewportSize();
+    for (const w of [0, 1440]) for (const [name0, set] of cases) {
+      if (w && name0 !== cases[0][0] && name0 !== 'sealed') continue;   // on a computer: one open stack and the sealed one
+      if (w) await page.setViewportSize({ width: w, height: 900 }); const name = name0 + (w ? ' at ' + w : '');
+      const r = await st(name, set);
+      if (process.env.SHOTS && !r.none) { await page.waitForTimeout(800); await page.screenshot({ path: path.join(OUT, 'deluxe-' + name.replace(/\W+/g, '-') + '.png') }); }
+      if (w) await page.setViewportSize(vp0);
+      await undo();
+      if (process.env.DXLOG) console.log('  ' + name, JSON.stringify(r));
+      if (r.none) { console.log('  (deluxe sleeve check skipped: no deluxe on the shelf)'); return; }
+      if (name0 === 'sealed') need(`Deluxe shelf, ${name}: both records stay tucked inside their own sleeves (the back one too, not gone)`, r.seal && behind(r.order) && r.back != null && r.dOut <= 8 && r.front <= 8, r);
+      else need(`Deluxe shelf, ${name}: two records, the back one inside the back sleeve (painted behind it, peeking out of its right edge and up with it), the front one out of the front sleeve`,
+        !r.seal && behind(r.order) && r.front > 20 && r.back > r.front && r.out > 0 && r.up > 0 && r.dOut > 20, r);
+    } };
   try {
   await load();
+  if (process.env.DXSHELF) { await dxShelf(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (!process.env.SKIPALB) {
   const A = 'a0g2', t0 = A + 't0', t1 = A + 't11';
   const meshAt = () => page.evaluate(() => { const m = document.querySelector('.hx .hxbg>.hmesh'); if (!m) return null; const r = m.getBoundingClientRect(), c = getComputedStyle(m);
@@ -690,17 +725,7 @@ async function flows(browser, base) {
         const off = await page.evaluate(g => { const el = document.querySelector('.hxsl[data-g="' + g + '"]'); return { cls: !!(el && el.classList.contains('seal')), film: !!(el && el.querySelector('.hxsw')) }; }, sw.g);
         await page.evaluate(id => { if (S.marks[id]) { delete S.marks[id].done; if (!Object.keys(S.marks[id]).length) delete S.marks[id]; } touch(); render(); }, sw.first);
         need('Sealed: after hearing a song, the wrap comes off when the album closes', !off.cls && !off.film, off); } } }
-  // Deluxe sleeve (12.05-i): an album whose Deluxe is rated but whose standard edition isn't still shows both records, each peeking out of its own sleeve
-  { const dq = async () => page.evaluate(async () => { UI.view = null; render(); await new Promise(r => setTimeout(r, 700)); const el = document.querySelector('.hxsl.hasdx[data-g="a0g7"]'); if (!el) return { none: true };
-      el.scrollIntoView({ block: 'center', inline: 'center' }); await new Promise(r => setTimeout(r, 500)); const R = s => { const e = el.querySelector(s); if (!e || getComputedStyle(e).visibility === 'hidden') return null; const b = e.getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top) }; };
-      const c = R('.hxc'), v = R('.hxv:not(.hxvd)'), d = R('.hxdx'), vd = R('.hxvd');
-      return { seal: el.classList.contains('seal'), front: v && c ? v.r - c.r : null, back: vd && c ? vd.r - c.r : null, out: vd && v ? vd.r - v.r : null, up: vd && v ? v.t - vd.t : null }; });
-    const keep = await page.evaluate(() => { const g = S.music[0].groups[7], k = [g.id, dxId(g)].map(id => [id, S.marks[id] ? { ...S.marks[id] } : null]); S.marks[dxId(g)] = { ...(S.marks[dxId(g)] || {}), r: 8, rd: '2026-12-01' }; delete UI.dxOpen[g.id]; touch(); return k; });
-    const dr = await dq();
-    if (process.env.SHOTS && !dr.none) { await page.waitForTimeout(800); await page.screenshot({ path: path.join(OUT, 'deluxe-rated-std-unrated.png') }); }
-    await page.evaluate(k => { for (const [id, m] of k) { if (m) S.marks[id] = m; else delete S.marks[id]; } touch(); render(); }, keep);
-    if (dr.none) console.log('  (deluxe sleeve check skipped: no deluxe on the shelf)');
-    else need('Deluxe rated, standard unrated: not sealed, the standard record peeks out of its sleeve and the deluxe record sits further out and up behind it', !dr.seal && dr.front > 20 && dr.back > dr.front && dr.out > 0 && dr.up > 0, dr); }
+  await dxShelf();
   // Year in records (-l): History presses the year into a record (10 grooves, the year on its label) with top albums that open, top songs and the artist of the year
   { const y = await page.evaluate(async () => { UI.view = 'history'; UI.hp = 'year'; UI.hAnim = true; render(); await new Promise(r => setTimeout(r, 1600)); const c = document.querySelector('.yr');
       if (!c) return { card: false }; const top = c.querySelector('.yr-a'), H = c.getBoundingClientRect(); return { card: true, grooves: c.querySelectorAll('.yr-g').length, year: (c.querySelector('.yr-y') || {}).textContent, albums: c.querySelectorAll('.yr-a').length,
