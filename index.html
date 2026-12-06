@@ -5617,6 +5617,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.06-b', note:'Opening an album on a computer no longer flashes hard-edged triangles of flat color across the page (seen on a MacBook in Chrome). The artist\'s moving colors are now kept as they are when the same artist\'s page is redrawn, instead of being drawn again from scratch, so they carry on smoothly while the album flies out.'},
   {v:'2026.12.06-a', note:'Tapping a New single, EP or album under an artist\'s name adds it again instead of opening Deezer. If Playback is already bringing music in quietly in the background, the chip says Adding… and adds it as soon as that finishes, then opens it. Artists that were added without a MusicBrainz match get their new releases from Apple Music, both when you tap and in the background. If a store doesn\'t list a release yet, a short note under the chips says so.'},
   {v:'2026.12.05-k', note:'Smoother on laptops. The artist page\'s moving colors and the soft color backgrounds on Stats, History, Settings and the library now use the same lighter drawing your phone already uses: the same look, with far less work for the computer\'s graphics chip. On a typical laptop screen the page went from about 25 to about 32 frames a second at rest, and scrolling the artist page hitches half as often.'},
   {v:'2026.12.05-j', note:'Library on a computer: the "In progress" heading no longer runs onto the first artist\'s tile. Long section names are a touch smaller and the name column a little wider, at every window size.'},
@@ -11192,8 +11193,9 @@ function renderFull(){
   libGhostRun();   /* the top bar is built once per draw: building it clears the one-shot animation flags of the sheets in it */
   if(gfS){const g=document.querySelector('.group.sleeve.gf[data-acol="'+(window.CSS&&CSS.escape?CSS.escape(gfS.id):gfS.id)+'"]');if(g){const r=g.querySelector('.gf-rs'),l=g.querySelector('.gf-ls');if(r)r.scrollTop=gfS.r;if(l)l.scrollTop=gfS.l;if(gfS.s)g.scrollTop=gfS.s}}
   if(mT){const nh=document.querySelector('.hero[data-aid]'),nm=nh&&nh.dataset.aid===mT.aid&&nh.querySelector('.hmesh:not(.hghost)');
-    if(nm){const ns=nm.querySelectorAll('.fl,.fb');if(ns.length===mT.d.length)ns.forEach((n,i)=>{if(mT.d[i]!=null)n.style.animationDelay=mT.d[i].map(v=>v.toFixed(0)+'ms').join(',')})}
+    if(nm&&!HXKEPT){const ns=nm.querySelectorAll('.fl,.fb');if(ns.length===mT.d.length)ns.forEach((n,i)=>{if(mT.d[i]!=null)n.style.animationDelay=mT.d[i].map(v=>v.toFixed(0)+'ms').join(',')})}
     if(nh&&nh.dataset.aid===mT.aid)nh.querySelectorAll('.hsrc').forEach(e=>e.style.animation='none')}   /* the photo toggle fades in once per artist, not on every redraw */
+  HXKEPT=false;
   slObserve();slPulseNow();UI.rAnim=null;accAfter();pfFit();hxerEdges(keepEr);placeRestore();
   if(vlT!=null&&vPrev===vk){const el=document.querySelector('.vl-spin'),an=el&&el.getAnimations&&el.getAnimations()[0];if(an)an.currentTime=vlT}
   if(vPrev&&vPrev!==vk&&!noMotion())pageIn(Math.sign((VORD[vk]??0)-(VORD[vPrev]??0)));
@@ -13156,8 +13158,31 @@ function paneSwap(top){
   ll.querySelectorAll('[data-act="sel"]').forEach(n=>{if(n.dataset.id===e.id)n.setAttribute('aria-current','true')});
   const lb=side.querySelector(':scope>.libbtn'),m=a.match(/<button class="libbtn"[\s\S]*?<\/button>/);
   if(lb&&m&&lb.outerHTML!==m[0])lb.outerHTML=m[0];
-  const t=document.createElement('template');t.innerHTML=mainSheet(e);old.replaceWith(t.content.firstElementChild);PAINT.sheet=SHEET_LAST;
+  const t=document.createElement('template');t.innerHTML=mainSheet(e);{const n=t.content.firstElementChild;if(!hxKeep(old,n))old.replaceWith(n)}PAINT.sheet=SHEET_LAST;
   heroStart();return true}
+/* 2026.12.06-b: THE SAME ARTIST REDRAWN KEEPS ITS COLOR FIELD. Opening or closing an album on a computer, a rating, a reply from the
+   server: the whole sheet used to be rebuilt, color field included, so its three screen-sized moving layers were drawn again from
+   scratch. On a MacBook (Chrome, Retina) that showed for a frame as hard-edged triangles of flat color across the page while the
+   album flew out (Skyler's friend's video, Dec 5), and redrawing them was most of the lag. Now the new sheet is grafted around the
+   old field: everything else is the new markup, the field's own elements (and their running animations) stay. */
+let HXKEPT=false;
+function hxKeep(old,n){
+  const oh=old.querySelector('.hero.hx[data-aid]'),nh=n&&n.querySelector('.hero.hx[data-aid]');
+  if(!oh||!nh||oh.dataset.aid!==nh.dataset.aid)return false;
+  const ob=oh.querySelector(':scope>.hxbg'),nb=nh.querySelector(':scope>.hxbg');
+  if(!ob||!nb||ob.querySelector('.hghost')||ob.querySelectorAll('.fl').length!==nb.querySelectorAll('.fl').length)return false;
+  const oc=[],nc=[];for(let x=oh;x!==old;x=x.parentElement)oc.unshift(x);for(let x=nh;x!==n;x=x.parentElement)nc.unshift(x);
+  if(oc.length!==nc.length||oc.some((x,i)=>x.tagName!==nc[i].tagName))return false;
+  oc.push(ob);nc.push(nb);
+  let o=old,m=n;
+  for(let i=0;i<oc.length;i++){const ok=oc[i],mk=nc[i],off=o===oh&&o.classList.contains('hoff');
+    for(const a of [...o.attributes])if(!m.hasAttribute(a.name))o.removeAttribute(a.name);
+    for(const a of [...m.attributes])if(o.getAttribute(a.name)!==a.value)o.setAttribute(a.name,a.value);
+    if(off)o.classList.add('hoff');   /* the scrolled-away pause is set by an observer that won't fire again for the same element */
+    [...o.childNodes].forEach(c=>{if(c!==ok)c.remove()});
+    const kids=[...m.childNodes],j=kids.indexOf(mk);kids.slice(0,j).forEach(c=>o.insertBefore(c,ok));kids.slice(j+1).forEach(c=>o.appendChild(c));
+    o=ok;m=mk}
+  return HXKEPT=true}
 
 const HARM='<svg class="harm" viewBox="0 0 120 120" aria-hidden="true"><circle cx="104" cy="20" r="10" class="hp"/><path d="M104 20 L42 68" class="ha"/><rect x="30" y="64" width="16" height="9" rx="2" transform="rotate(-38 38 68)" class="hh"/></svg>';
 function heroColor(a){let best=null,r0=-1;

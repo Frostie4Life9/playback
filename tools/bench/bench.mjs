@@ -1291,7 +1291,9 @@ async function flows(browser, base) {
     const t1 = Date.now(); await page.evaluate(() => { const b = document.querySelector('.group.sleeve.gf [data-act="gfclose"]'); if (b) b.click(); });
     for (let i = 0; i < 16; i++) { await shot('close', Date.now() - t1); await page.waitForTimeout(60); } if (ac) await ac.send('Animation.setPlaybackRate', { playbackRate: 1 }); await page.waitForTimeout(1500); }
   { const D = process.env.DKA || 'a0g3';
-    const dOpen = await open(D); const dInfo = dOpen ? null : await page.evaluate(t => ({ tile: !!document.querySelector(t), tiles: document.querySelectorAll('.hxsl[data-g]').length, any: [...document.querySelectorAll('.hxsl[data-g]')].slice(0, 4).map(e => e.dataset.g), alb: UI.alb, gf: document.querySelectorAll('.gf').length }), tile(D));
+    await page.evaluate(() => { window.__mesh = document.querySelector('.hx .hmesh:not(.hghost)'); });   // 12.06-b: the color field is kept, not rebuilt, when an album opens on a computer (a rebuilt one flashed hard-edged triangles on a MacBook)
+    const dOpen = await open(D); if (dOpen) need(`desktop ${W}: opening an album keeps the artist's color field (same layers, not drawn again)`, await page.evaluate(() => !!window.__mesh && window.__mesh.isConnected && window.__mesh === document.querySelector('.hx .hmesh:not(.hghost)')));
+    const dInfo = dOpen ? null : await page.evaluate(t => ({ tile: !!document.querySelector(t), tiles: document.querySelectorAll('.hxsl[data-g]').length, any: [...document.querySelectorAll('.hxsl[data-g]')].slice(0, 4).map(e => e.dataset.g), alb: UI.alb, gf: document.querySelectorAll('.gf').length }), tile(D));
     const on0 = await page.evaluate(() => document.querySelectorAll('.group.sleeve.gf .gf-pk.l .sl-disc i.on:not(.fade)').length);
     const n0 = await page.evaluate(() => UI.sparkN || 0);
     const dt = dOpen ? await page.evaluate(() => { const t = document.querySelector('.group.sleeve.gf .track.sl-t:not(.rated):not(.done)'); return t ? t.dataset.id : ''; }) : '';
@@ -1516,9 +1518,10 @@ async function desk(browser, base) {
     // a desktop album open and close
     const tile = '.hxsl[data-g="a0g5"]';
     if (await page.$(tile)) { await page.evaluate(t => document.querySelector(t).scrollIntoView({ block: 'center' }), tile); await page.waitForTimeout(500);
+      await page.evaluate(() => { window.__dmesh = document.querySelector('.hx .hmesh:not(.hghost)'); });
       let lmax = 0; const openP = prof(cdp, 'desk:open', () => step(page, tile));
       if (cdp) for (let i = 0; i < 8; i++) { await page.waitForTimeout(250); const lp = layersMB(cdp, d); await page.evaluate(() => { const n = document.createElement('i'); n.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;will-change:transform'; document.body.appendChild(n); requestAnimationFrame(() => requestAnimationFrame(() => n.remove())); }); const m = await lp; if (m) lmax = Math.max(lmax, m); }
-      const o = await openP; S.open = { block: o.block, worst: o.worstFrame, longN: o.longN, MB: lmax };
+      const o = await openP; S.open = { block: o.block, worst: o.worstFrame, longN: o.longN, MB: lmax }; S.open.meshKept = await page.evaluate(() => !!window.__dmesh && window.__dmesh === document.querySelector('.hx .hmesh:not(.hghost)'));
       await page.waitForTimeout(800); await shot('album');
       S.openFit = await page.evaluate(() => { const g = document.querySelector('.group.sleeve.gf'); if (!g) return 'not open'; const r = g.getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(innerWidth - r.right), b: Math.round(innerHeight - r.bottom), side: document.scrollingElement.scrollWidth - innerWidth }; });
       if (cdp) { const p = layersMB(cdp, d); await page.evaluate(() => { const n = document.createElement('i'); n.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;will-change:transform'; document.body.appendChild(n); requestAnimationFrame(() => requestAnimationFrame(() => n.remove())); }); S.openMB = await p; }
