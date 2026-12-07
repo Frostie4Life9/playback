@@ -5620,6 +5620,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.07-a', note:'The album list on an account page can now be sorted by Artist (A to Z, then by album title) or by Title (A to Z). The old "A–Z" button was already ordering by artist, so it is now named that, and Title is new. The big record has both too.'},
   {v:'2026.12.06-d', note:'Deluxe albums on the artist page: the record at the back now sits inside its own sleeve, peeking out of its edge, instead of lying between the two sleeves. It also sticks out a little further so you can see both records, and a sealed deluxe keeps both records tucked in their sleeves instead of losing one.'},
   {v:'2026.12.06-c', note:'Albums open faster on a computer. Clicking a record used to rebuild the whole artist page behind it before the album could fly out; now only the album is built and laid over the page that is already there, the way phones have worked since November. In testing on a slowed laptop that cut the pause on the click by about 40%.'},
   {v:'2026.12.06-b', note:'Opening an album on a computer no longer flashes hard-edged triangles of flat color across the page (seen on a MacBook in Chrome). The artist\'s moving colors are now kept as they are when the same artist\'s page is redrawn, instead of being drawn again from scratch, so they carry on smoothly while the album flies out.'},
@@ -12300,7 +12301,7 @@ const pfHintIn=k=>UI.pHintIn===k?' pf-hfade':'';   /* the hint fades in once, on
 const pfAn=()=>UI.pAnim||UI.pAnimL?' pf-in':'';
 const pMonthName=(k,short)=>{const[y,m]=k.split('-');return new Date(+y,+m-1,1).toLocaleDateString([],short?{month:'short'}:{month:'long',year:'numeric'})};
 const accAvg=l=>l.length?l.reduce((t,x)=>t+x.r,0)/l.length:0;
-const ACC_SORTS=[['hi','Highest'],['lo','Lowest'],['new','Newest rated'],['old','Oldest rated'],['az','A–Z']];
+const ACC_SORTS=[['hi','Highest'],['lo','Lowest'],['new','Newest rated'],['old','Oldest rated'],['az','Artist'],['ti','Title']];
 const ACC_MINS=[[0,'All'],[10,'10'],[9,'9+'],[8,'8+'],[7,'7+'],[-7,'Under 7']];
 const accPassMin=(r,m)=>!m||(m===10?r>=10:m<0?r<-m:r>=m);
 function accSortFn(sort,self){
@@ -12310,6 +12311,7 @@ function accSortFn(sort,self){
     case 'new':return(x,y)=>(!x.d)-(!y.d)||String(y.d||'').localeCompare(String(x.d||''))||y.r-x.r;
     case 'old':return(x,y)=>(!x.d)-(!y.d)||String(x.d||'').localeCompare(String(y.d||''))||y.r-x.r;
     case 'az':return(x,y)=>ar(x).localeCompare(ar(y))||nm(x).localeCompare(nm(y));
+    case 'ti':return(x,y)=>nm(x).localeCompare(nm(y))||ar(x).localeCompare(ar(y));
     default:return(x,y)=>rkCmp(K(x),K(y))||nm(x).localeCompare(nm(y));
   }
 }
@@ -12426,7 +12428,7 @@ function vlLayout(n){
   return{d:9,pts:[]};
 }
 /* how each order reads: [short, caption] */
-const VLS={hi:['best at the outer edge','best at the outer edge spiralling in to the lowest'],lo:['lowest at the outer edge','lowest at the outer edge spiralling in to the best'],new:['most recently rated at the outer edge','most recently rated at the outer edge spiralling in to the oldest (albums with no rated-on date go last)'],old:['oldest rated at the outer edge','oldest rated at the outer edge spiralling in to the newest (albums with no rated-on date go last)'],az:['A to Z by artist from the outer edge','A to Z by artist from the outer edge in']};
+const VLS={hi:['best at the outer edge','best at the outer edge spiralling in to the lowest'],lo:['lowest at the outer edge','lowest at the outer edge spiralling in to the best'],new:['most recently rated at the outer edge','most recently rated at the outer edge spiralling in to the oldest (albums with no rated-on date go last)'],old:['oldest rated at the outer edge','oldest rated at the outer edge spiralling in to the newest (albums with no rated-on date go last)'],az:['A to Z by artist from the outer edge','A to Z by artist from the outer edge in'],ti:['A to Z by album title from the outer edge','A to Z by album title from the outer edge in']};
 function accVinylHtml(P){
   const all=accBest(P.self,accBase(P.items).filter(x=>x.kind==='a'));
   if(!all.length){VL.items=[];return ''}
