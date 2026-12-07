@@ -918,6 +918,7 @@ body:has(.wrap>section.pv) .topr .tlab::after{color:rgb(255 255 255 / .92);text-
 .pf-mh:first-child{border-top:0;padding-top:0}
 .pf-mh b{font:800 17px Archivo,var(--display)}
 .pf-mh span{font:500 11px var(--mono);color:var(--muted)}
+.pf-ma b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pf-ma span{flex:none}
 .pf-cv{position:relative;aspect-ratio:1;border-radius:11px;overflow:hidden;background:hsl(var(--c,180) 40% 30%);color:#fff}
 .pf-cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .pf-cv .ltr{position:absolute;inset:0;display:grid;place-items:center;font:800 34px Archivo,var(--display);opacity:.55}
@@ -5620,6 +5621,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.07-b', note:'Sorting albums by Artist on an account page now puts a heading over each artist, with how many of their albums are rated and the average, so the list reads like a shelf by artist (Ben\'s idea). Shows and films no longer offer Artist, since they have none.'},
   {v:'2026.12.07-a', note:'The album list on an account page can now be sorted by Artist (A to Z, then by album title) or by Title (A to Z). The old "A–Z" button was already ordering by artist, so it is now named that, and Title is new. The big record has both too.'},
   {v:'2026.12.06-d', note:'Deluxe albums on the artist page: the record at the back now sits inside its own sleeve, peeking out of its edge, instead of lying between the two sleeves. It also sticks out a little further so you can see both records, and a sealed deluxe keeps both records tucked in their sleeves instead of losing one.'},
   {v:'2026.12.06-c', note:'Albums open faster on a computer. Clicking a record used to rebuild the whole artist page behind it before the album could fly out; now only the album is built and laid over the page that is already there, the way phones have worked since November. In testing on a slowed laptop that cut the pause on the click by about 40%.'},
@@ -12363,12 +12365,12 @@ function accListHtml(P,match){
   const base=all.filter(x=>fl==='all'||(fl==='shared'?mine(x)!=null:mine(x)==null));
   const years=[...new Set(base.filter(x=>x.d).map(x=>x.d.slice(0,4)))].sort().reverse();
   const yr=years.includes(UI.pYear)?UI.pYear:'',mon=yr&&UI.pMon>=1&&UI.pMon<=12?UI.pMon:0,mn=UI.pMin|0,bk=UI.pBucket>=1&&UI.pBucket<=10?UI.pBucket|0:0;
-  const sort=ACC_SORTS.some(x=>x[0]===UI.pSort)?UI.pSort:'hi',grid=kind==='a'&&UI.pView!=='l';
+  const sorts=ACC_SORTS.filter(x=>kind==='a'||x[0]!=='az'),sort=sorts.some(x=>x[0]===UI.pSort)?UI.pSort:UI.pSort==='az'?'ti':'hi',grid=kind==='a'&&UI.pView!=='l';   /* shows and films have no artist: Artist falls back to Title */
   const inYear=base.filter(x=>!yr||(x.d&&x.d.slice(0,4)===yr));
   const inMon=inYear.filter(x=>!mon||(x.d&&+x.d.slice(5,7)===mon));
   const list=inMon.filter(x=>accPassMin(x.r,mn)&&(!bk||accBucket(x.r)===bk)).sort(accSortFn(sort,self));
   const noun=kind==='a'?['album','albums']:['title','titles'];
-  const byR=(sort==='hi'||sort==='lo'),grp=byR||((sort==='new'||sort==='old')&&list.some(x=>x.d));const gk=x=>byR?String(x.r):(x.d?x.d.slice(0,7):'');
+  const byR=(sort==='hi'||sort==='lo'),byA=sort==='az',grp=byR||byA||((sort==='new'||sort==='old')&&list.some(x=>x.d));const gk=x=>byR?String(x.r):byA?(accArtText(x)||'Unknown artist'):(x.d?x.d.slice(0,7):'');
   const gs={};if(grp)for(const x of list){const k=gk(x);const g=gs[k]||(gs[k]={n:0,s:0});g.n++;g.s+=x.r}
   const rows=list,step=Math.min(24,1100/Math.max(1,list.length)),nAct=(mn?1:0)+(bk?1:0)+(yr?1:0)+(mon?1:0),fopen=!!UI.pFOpen;
   const an=(UI.pAnim||UI.pAnimL)?' pf-an':'';
@@ -12385,14 +12387,14 @@ function accListHtml(P,match){
   const sum=`<div class="pf-sum"><span>${list.length} ${noun[list.length===1?0:1]}${list.length?' · avg '+avg.toFixed(1):''}</span><span class="tg"><button class="btn pf-fb" data-act="pfopen" aria-expanded="${fopen}">Filters${nAct?`<span class="c">${nAct}</span>`:''}</button>${kind==='a'?`<span class="pf-vt" role="group" aria-label="View"><button data-act="pview" data-v="g" aria-pressed="${grid}" aria-label="Cover grid">${icoG}</button><button data-act="pview" data-v="l" aria-pressed="${!grid}" aria-label="List">${icoL}</button></span>`:''}</span></div>`;
   let last=null,body='';
   rows.forEach((x,i)=>{
-    if(grp){const k=gk(x);if(k!==last){last=k;const g=gs[k];body+=byR?`<div class="pf-mh pf-mr"><b>${fmt(x.r)}</b><span>${g.n} ${noun[g.n===1?0:1]}</span></div>`:`<div class="pf-mh"><b>${k?esc(pMonthName(k)):'No date'}</b><span>${g.n} ${noun[g.n===1?0:1]} · avg ${(g.s/g.n).toFixed(1)}</span></div>`}}
+    if(grp){const k=gk(x);if(k!==last){last=k;const g=gs[k];body+=byR?`<div class="pf-mh pf-mr"><b>${fmt(x.r)}</b><span>${g.n} ${noun[g.n===1?0:1]}</span></div>`:byA?`<div class="pf-mh pf-ma"><b>${esc(k)}</b><span>${g.n} ${noun[g.n===1?0:1]} · avg ${(g.s/g.n).toFixed(1)}</span></div>`:`<div class="pf-mh"><b>${k?esc(pMonthName(k)):'No date'}</b><span>${g.n} ${noun[g.n===1?0:1]} · avg ${(g.s/g.n).toFixed(1)}</span></div>`}}
     const m=self?null:mine(x),u=accCover(x),when=x.d&&fmtRd(x.d)?'Rated '+fmtRd(x.d):'';
     if(grid)body+=`<button class="pf-cv" data-act="palb" data-key="${esc(accPk(x))}" style="--d:${Math.round(i*step)}ms;--c:${accHue(x.n)}" title="${esc([x.n||'Untitled',accArtText(x),when].filter(Boolean).join(' · '))}"><b class="ltr" aria-hidden="true">${accIni(x.n)}</b>${u?`<img src="${esc(u)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}<span class="sc">${fmt(x.r)}</span>${m!=null?`<span class="me" title="Your rating">you ${fmt(m)}</span>`:''}<span class="tt"><b>${esc(x.n||'Untitled')}</b><small>${esc(accArtText(x))}</small></span></button>`;
     else body+=`<button class="pf-row" data-act="palb" data-key="${esc(accPk(x))}" style="--d:${Math.round(i*step)}ms"><span class="pcv"><b aria-hidden="true">${accIni(x.n)}</b>${u?`<img src="${esc(u)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}</span><span class="pt"><b>${esc(x.n||'Untitled')}</b><small>${esc([accArtText(x),when].filter(Boolean).join(' · '))}</small></span><span class="pr">${m!=null?`<span class="pme" title="Your rating">you ${fmt(m)}</span>`:''}<b class="pn">${fmt(x.r)}</b></span></button>`;
   });
   return `<div class="pf-list${an}">
     ${self?'':`<div class="pf-tabs sm" role="group" aria-label="Filter"><button data-act="pfilter" data-v="all" aria-pressed="${fl==='all'}">All<span class="c">${all.length}</span></button><button data-act="pfilter" data-v="shared" aria-pressed="${fl==='shared'}">You both rated<span class="c">${sh}</span></button><button data-act="pfilter" data-v="only" aria-pressed="${fl==='only'}">Not rated by you<span class="c">${only}</span></button></div>`}
-    <div class="pf-ctl"><span class="pf-lab" id="pf-sl">Sort</span><div class="pf-tabs sm" role="group" aria-labelledby="pf-sl">${ACC_SORTS.map(([v,l])=>chip('psort',v,l,null,sort===v)).join('')}</div></div>
+    <div class="pf-ctl"><span class="pf-lab" id="pf-sl">Sort</span><div class="pf-tabs sm" role="group" aria-labelledby="pf-sl">${sorts.map(([v,l])=>chip('psort',v,l,null,sort===v)).join('')}</div></div>
     ${sum}${panel}
     ${rows.length?`<div class="${grid?'pf-grid':'pf-rows'}">${body}</div>`:`<p class="note">${all.length?'Nothing here with those filters.':'Nothing rated here yet.'}</p>`}
     </div>`;

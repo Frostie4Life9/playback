@@ -606,6 +606,14 @@ async function flows(browser, base) {
       const t0 = UI.tab; UI.tab = 'screen'; const scr = lSorts().map(x => x[0]); UI.tab = t0; return { dec, col, scr }; });
     const okCol = r.col.length >= 1 && r.col.every(k => ['Reds', 'Oranges', 'Yellows', 'Greens', 'Blues', 'Purples', 'Pinks', 'Greys'].includes(k));
     need('library: Decade sorts artists into ascending decades, Color into color groups, music only', r.dec.join(',') === '1970s,1980s,1990s' && okCol && !r.scr.includes('color') && !r.scr.includes('decade'), r); }
+  // account page Artist sort (2026.12.07-a/-b, Ben's idea): Albums sorted by Artist get one heading per artist, titles A–Z under it; Title sorts by album title; Shows & films don't offer Artist
+  { const r = await page.evaluate(() => { const s0 = { t: UI.pTab, s: UI.pSort, v: UI.pView }, it = (n, a, r, i) => ({ kind: 'a', n, a, r, d: '2026-11-0' + i, t: 'x' + i });
+      const P = { self: false, items: [it('Zebra', 'Beck', 7, 1), it('Apple', 'Adele', 6, 2), it('Mango', 'Beck', 9, 3), it('Kiwi', 'Adele', 8, 4), { kind: 's', n: 'A show', r: 8, d: '2026-11-05', t: 's1' }] };
+      const run = (tab, sort) => { UI.pTab = tab; UI.pSort = sort; UI.pView = 'l'; const d = document.createElement('div'); d.innerHTML = accListHtml(P, null);
+        return { h: [...d.querySelectorAll('.pf-ma b')].map(x => x.textContent), rows: [...d.querySelectorAll('.pf-row .pt b')].map(x => x.textContent.trim()), chips: [...d.querySelectorAll('[data-act="psort"]')].map(x => x.dataset.v) }; };
+      const art = run('a', 'az'), az = run('a', 'ti'), scr = run('s', 'az'); UI.pTab = s0.t; UI.pSort = s0.s; UI.pView = s0.v; return { art, az, scr }; });
+    need('account: Artist sort groups albums under each artist, Title sorts by title, shows have no Artist sort',
+      r.art.h.join() === 'Adele,Beck' && /^Apple/.test(r.art.rows[0]) && /^Kiwi/.test(r.art.rows[1]) && /^Mango/.test(r.art.rows[2]) && /^Apple/.test(r.az.rows[0]) && /^Zebra/.test(r.az.rows[3]) && !r.scr.chips.includes('az') && r.art.chips.includes('az'), r); }
   // singles on the album (2026.12.04-h): a song released as a single before the album is marked Lead single, one released after is marked Single
   { await page.evaluate(() => { const A = S.music[0], g = A.groups[5]; window.__sg = g.dt;
       g.dt = '2015-06-01'; A.groups.push({ id: 'sgT1', title: 'Song 3 of album 6', kind: 'Single', dt: '2015-03-02', items: [{ id: 'sgT1t', title: 'A B-side' }] },
