@@ -1453,6 +1453,14 @@ async function flows(browser, base) {
     const left = await page.evaluate(() => (S.nr && S.nr.list || []).length);
     need('New chip opens the new album and comes off', chip && opened && left === 0, { chip, opened, left });
     if (await page.$('.group.sleeve.gf')) await close(); await page.waitForTimeout(400); }
+  // 2026.12.09-d: Fresh pressings' Artist button, with the library open behind the listen list, lands on that artist's page (library and list shut)
+  { await load(); await page.evaluate(() => { const a = S.music[1]; S.nr = { seen: {}, list: [{ id: 'am:9', aid: a.id, a: a.name, t: 'Fresh One', d: todayISO(), ep: false, k: 'a' }] }; UI.sel.music = S.music[0].id; UI.libOpen = true; UI.llOpen = true; render(); });
+    await page.waitForTimeout(600);
+    const had = await page.evaluate(() => !!document.querySelector('[data-act="nrgo"][data-id="am:9"]'));
+    await page.evaluate(() => document.querySelector('[data-act="nrgo"][data-id="am:9"]').click()); await page.waitForTimeout(700);
+    const st = await page.evaluate(() => ({ sel: UI.sel.music === S.music[1].id, lib: !!UI.libOpen, ll: !!UI.llOpen }));
+    need('Fresh pressings: Artist takes you to that artist, closing the list and the library', had && st.sel && !st.lib && !st.ll, { had, st });
+    await page.evaluate(() => { S.nr = { seen: {}, list: [] }; UI.sel.music = S.music[0].id; UI.libOpen = false; render(); window.scrollTo(0, 0); }); await page.waitForTimeout(1200); }
   // 2026.12.05-a: a new live album for an artist not set to include live releases asks first; No lets it go, Yes remembers it and the import brings it in with its live songs
   { await load(); const r0 = await page.evaluate(() => { const a = S.music[0]; a.mbVersions = false; delete a.mbKeep; S.nr = { seen: {}, list: [{ id: 'sp:L1', aid: a.id, a: a.name, t: 'Night Sessions Live', d: todayISO(), k: 'a' }, { id: 'sp:L2', aid: a.id, a: a.name, t: 'Night Sessions (Remixes)', d: todayISO(), k: 'e' }] }; UI.nmAsk = null; render(); return a.id; });
     await page.waitForTimeout(400);
@@ -1472,7 +1480,7 @@ async function flows(browser, base) {
       return { without, liveSongs: g ? g.items.length : 0 }; });
     need('New live album asks first, Yes remembers it, No lets it go', /is a live album/.test(ask) && /Would you still like it/.test(ask) && noImp && kept && /remix EP/.test(ask2) && after.left.join() === 'sp:L1' && !after.asking, { ask, ask2, noImp, kept, after });
     need('A live album you said yes to comes in with its live songs (and stays out otherwise)', !built.without.includes('Night Sessions Live') && built.liveSongs === 3, built);
-    await page.evaluate(() => { S.nr = { seen: {}, list: [] }; render(); }); await page.waitForTimeout(300); }
+    await page.evaluate(() => { S.nr = { seen: {}, list: [] }; UI.sel.music = S.music[0].id; UI.libOpen = false; render(); window.scrollTo(0, 0); }); await page.waitForTimeout(1200); }
   // 2026.12.06-a: a New chip tapped while another import runs never opens the store link (Deezer); it says Adding…, waits, then opens the release once it's in
   { await load(); await page.evaluate(() => { window.__opened = 0; window.open = () => { window.__opened++; return null; }; const a = S.music[0]; S.nr = { seen: {}, list: [{ id: 'am:dz:9', aid: a.id, a: a.name, t: 'Brand New Single', d: todayISO(), k: 's', u: 'https://www.deezer.com/album/9' }] }; MBX.busy = true; render(); });
     await page.waitForTimeout(400);

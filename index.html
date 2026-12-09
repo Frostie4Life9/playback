@@ -5623,6 +5623,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.09-d', note:'The Artist button on a Fresh pressings record in the Listen list takes you to that artist again. When the library panel was open behind the list (or you were already on that artist, scrolled down), it closed the list and left you where you were. Now it closes the library too and brings the artist\u2019s page up from the top.'},
   {v:'2026.12.09-c', note:'The Guest spot chip under an artist\u2019s name works now and says what it is. It reads "Featured on" with the song and who it\u2019s with, and tapping it scrolls down to Appears on and opens that song so you can rate it. Before, it often just vanished: if the Appears on shelf had that song under a different version, or didn\u2019t have it yet, nothing opened. Now it finds the song by name, or adds it to the shelf from the chip, and the chip only goes away once the song is open.'},
   {v:'2026.12.09-b', note:'Appears on no longer lists unofficial releases: bootlegs and never-released projects (like "Jesus Is King II (The Dr. Dre Version)" on Anderson .Paak\'s page) are skipped, and only official and promo releases count.'},
   {v:'2026.12.09-a', note:'Fans also spin works again for artists Last.fm can\u2019t answer (Maggie Lindemann kept showing an error). Playback now asks Last.fm a second time, and if it still has nothing, shows related artists from Deezer instead, labeled as such and without match percentages.'},
@@ -15959,7 +15960,7 @@ async function nrScan(force){
 }
 function nrGo(id){const x=nrList().find(y=>y.id===id);if(!x)return;
   const a=S.music.find(y=>y.id===x.aid)||rtArtist([x.a]);
-  if(a){UI.view=null;UI.rel=null;UI.tab='music';UI.sel.music=a.id;UI.llOpen=false;UI.rOpen=null;UI.filter='all'}}
+  if(a){UI.view=null;UI.rel=null;UI.tab='music';UI.sel.music=a.id;UI.llOpen=false;UI.libOpen=false;UI.addOpen=false;UI.rOpen=null;UI.filter='all';UI.toSheet=true;window.scrollTo({top:0,behavior:noMotion()?'auto':'smooth'})}}
 /* ---------- New music from your artists, and its notifications (2026.12.04-k) ----------
    Signed in, Playback hands the Worker your artists' Apple Music ids, and the Worker checks each of them every day, even
    with the app closed. What came out lately joins Fresh pressings (singles too, if you chose them), each artist with
