@@ -5621,6 +5621,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.09-a', note:'Fans also spin works again for artists Last.fm can\u2019t answer (Maggie Lindemann kept showing an error). Playback now asks Last.fm a second time, and if it still has nothing, shows related artists from Deezer instead, labeled as such and without match percentages.'},
   {v:'2026.12.07-b', note:'Sorting albums by Artist on an account page now puts a heading over each artist, with how many of their albums are rated and the average, so the list reads like a shelf by artist (Ben\'s idea). Shows and films no longer offer Artist, since they have none.'},
   {v:'2026.12.07-a', note:'The album list on an account page can now be sorted by Artist (A to Z, then by album title) or by Title (A to Z). The old "A–Z" button was already ordering by artist, so it is now named that, and Title is new. The big record has both too.'},
   {v:'2026.12.06-d', note:'Deluxe albums on the artist page: the record at the back now sits inside its own sleeve, peeking out of its edge, instead of lying between the two sleeves. It also sticks out a little further so you can see both records, and a sealed deluxe keeps both records tucked in their sleeves instead of losing one.'},
@@ -16227,7 +16228,7 @@ async function simLoad(type,artist,title,quiet){
     else if(SY.key){const r=await fetch(SUG_URL+'/similar?'+q,{cache:'no-store',headers:{'x-sync-key':SY.key}});status=r.status;j=await r.json().catch(()=>({}))}
     else e.err='Sign in to Playback (the account icon, top right) to find similar music.';
     if(!e.err){
-      if(status===200&&Array.isArray(j.rows)){e.rows=j.rows;e.anim=true}
+      if(status===200&&Array.isArray(j.rows)){e.rows=j.rows;e.src=j.src||'';e.anim=true}
       else e.err=status===409?'Similar music is not switched on for this server yet.':status===429?(j.error==='daily limit'?'You have used today\u2019s fresh lookups. Anything you looked up before still opens; try again tomorrow.':'Last.fm is busy. Try again in a minute.'):status===404?'The sync Worker needs its latest update before this works.':'Could not find similar music right now.'}
   }catch(er){e.err='Could not reach Playback\u2019s server. Check your connection.'}
   e.busy=false;
@@ -16236,7 +16237,7 @@ async function simLoad(type,artist,title,quiet){
     const box=bx&&bx.closest('.simbox');if(box&&!UI.alb){try{box.outerHTML=simBox(a);simNavSync();return}catch(x){}}}
   renderSoon();
 }
-function simRow(x,i,type){
+function simRow(x,i,type,dz){
   const nm=type==='t'?x.a:x.n,a=rtArtist([nm]),pc=Math.round((x.m||0)*100);
   let name,sub,st;
   if(type==='t'){
@@ -16245,14 +16246,14 @@ function simRow(x,i,type){
     st=it?(rating(it.id)?'Rated '+fmt(rating(it.id)):isDone(it.id)?'Heard':'In your log \u00b7 not heard'):a?'Not in your log':'New artist';
   }else{name=x.n;sub='';st=a?pct(artistItems(a).map(y=>y.id))+'% heard':'Not in your log'}
   const btn=a?`<button class="link" data-act="llgo" data-a="${a.id}" aria-label="Open ${esc(nm)}">Open</button>`:`<button class="link" data-act="simadd" data-n="${esc(nm)}" aria-label="Add ${esc(nm)}">Add</button>`;
-  return `<li style="--i:${Math.min(i,10)}"><span class="sim-t"><b>${esc(name)}</b><span>${esc(sub?sub+' \u00b7 '+st:st)}</span></span><span class="sim-m" role="img" aria-label="${pc}% match"><i style="width:${pc}%"></i></span><span class="sim-a">${btn}</span></li>`}
+  return `<li style="--i:${Math.min(i,10)}"><span class="sim-t"><b>${esc(name)}</b><span>${esc(sub?sub+' \u00b7 '+st:st)}</span></span>${dz?'':`<span class="sim-m" role="img" aria-label="${pc}% match"><i style="width:${pc}%"></i></span>`}<span class="sim-a">${btn}</span></li>`}
 function simBody(e,type,ctx){
   const what=type==='t'?'songs':'artists';
   if(!e||e.busy)return `<p class="note sim-load" role="status">Finding similar ${what}<i></i><i></i><i></i></p>`;
   if(e.err)return `<p class="note" role="alert">${esc(e.err)}</p><button class="link" data-act="simretry" data-type="${type}" data-art="${esc(ctx.artist)}" data-ttl="${esc(ctx.title||'')}">Try again</button>`;
   if(!e.rows||!e.rows.length)return `<p class="note">Nothing found. Last.fm may not know this ${type==='t'?'song':'artist'} well enough yet.</p>`;
   const an=e.anim?' sim-in':'';e.anim=false;
-  return `<ul class="sim-l${an}">${e.rows.slice(0,type==='t'?15:20).map((x,i)=>simRow(x,i,type)).join('')}</ul><p class="note sim-src">Matches from Last.fm listening data.</p>`}
+  return `<ul class="sim-l${an}">${e.rows.slice(0,type==='t'?15:20).map((x,i)=>simRow(x,i,type,e.src==='deezer')).join('')}</ul><p class="note sim-src">${e.src==='deezer'?'Related artists from Deezer (Last.fm had no answer for this one).':'Matches from Last.fm listening data.'}</p>`}
 /* Fans also spin scrolling on a PC: the row's scrollbar is hidden, so the arrow buttons page it, a normal (vertical) mouse
    wheel over the row moves it sideways while there is more to see (at either end the wheel goes back to scrolling the
    page), and the arrows dim at the ends. */
@@ -16300,21 +16301,21 @@ function simBox(a){
   if(open&&!SIM[simKey('a',a.name)])setTimeout(()=>simLoad('a',a.name,'',true),0);
   const e=SIM[simKey('a',a.name)],ok=e&&!e.busy&&!e.err&&e.rows&&e.rows.length,body=open?(ok?simCrate(e,ao):simBody(e,'a',{artist:a.name})):'';
   const arr=open&&ok?`<span class="simnav${ao?' in':''}"><button class="simar" data-simscroll="-1" aria-label="Scroll left" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button class="simar" data-simscroll="1" aria-label="Scroll right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></span>`:'';
-  return `<section class="simbox crate${open?' open':''}"><div class="simh"><h3 class="hxlbl">Fans also spin</h3><button class="simtg" data-act="simtog" data-a="${a.id}" aria-expanded="${open}">${open?'Hide':'Show'}<i aria-hidden="true"></i></button>${arr}</div><small class="simsub">${open?'Similar artists, from Last.fm':'Similar artists'}</small>${open?`<div class="simbody${ao}">${body}</div>`:''}</section>`}
+  return `<section class="simbox crate${open?' open':''}"><div class="simh"><h3 class="hxlbl">Fans also spin</h3><button class="simtg" data-act="simtog" data-a="${a.id}" aria-expanded="${open}">${open?'Hide':'Show'}<i aria-hidden="true"></i></button>${arr}</div><small class="simsub">${open?(e&&e.src==='deezer'?'Similar artists, from Deezer':'Similar artists, from Last.fm'):'Similar artists'}</small>${open?`<div class="simbody${ao}">${body}</div>`:''}</section>`}
 function simCol(k,ph,n){const key='sim:'+k,c=ACOL[key];if(c)return c;
   if(ph&&c!==''&&!ACOL_TRY[key])acolRead(key,ph,()=>{const v=ACOL[key];if(v)document.querySelectorAll('.simt[data-k="'+CSS.escape(k)+'"]').forEach(t=>t.style.setProperty('--sc',v))});
   return `hsl(${colHash(n)%360} 46% 52%)`}
-function simCrate(e,ao){const an=e.anim||ao?' sim-in':'';e.anim=false;
+function simCrate(e,ao){const an=e.anim||ao?' sim-in':'';e.anim=false;const dz=e.src==='deezer';
   const rows=e.rows.slice(0,20),C=simArtCache(),need=[];
   const html=rows.map((x,i)=>{const a=rtArtist([x.n]),k=nArtist(x.n),m=Math.max(0,Math.min(1,x.m||0)),pc=Math.round(m*100);
     let ph=a?(a.aimg?a.aimg+'/300x300bb.jpg':spPhoto(a)):'';
     let wait=false;
     if(!ph){const c=C[k];if(c&&c[0])ph=c[0]+'/300x300bb.jpg';else if(!c||(!c[0]&&c[1]<Date.now()-12096e5)){need.push(x.n);wait=simArtCan()}}
-    const st=a?pct(artistItems(a).map(y=>y.id))+'% heard':pc+'% match';
+    const st=a?pct(artistItems(a).map(y=>y.id))+'% heard':dz?'Related':pc+'% match';
     /* 2026.11.21-d: each record takes its color from the artist's photo (read once, kept with the album colors), and its spin
        is set by the clock, so a redraw (any tap on the page) picks the spin up where it was instead of starting it over */
     const rot=+(9+(1-m)*14).toFixed(1),rdl=-((Date.now()/1000)%rot),sc=simCol(k,ph,x.n);
-    return `<button class="simt${wait?' wait':''}" data-k="${esc(k)}" style="--i:${Math.min(i,12)};--m:${m.toFixed(3)};--rot:${rot}s;--rdl:${rdl.toFixed(2)}s;--sc:${sc}" data-act="${a?'llgo':'simadd'}" ${a?`data-a="${esc(a.id)}"`:`data-n="${esc(x.n)}"`} aria-label="${a?'Open':'Add'} ${esc(x.n)}, ${pc}% match"><span class="simd" aria-hidden="true"><i class="simlit"></i><span class="simlab">${ph?`<img src="${esc(ph)}" alt="" loading="${i<8?'eager':'lazy'}" decoding="async" onload="this.classList.add('simin')" onerror="this.remove()">`:''}<b>${esc(String(x.n).trim().charAt(0).toUpperCase())}</b></span></span><span class="simn">${esc(x.n)}</span><span class="sims">${a?'':'<em>Add</em> \u00b7 '}${esc(st)}</span></button>`}).join('');
+    return `<button class="simt${wait?' wait':''}" data-k="${esc(k)}" style="--i:${Math.min(i,12)};--m:${m.toFixed(3)};--rot:${rot}s;--rdl:${rdl.toFixed(2)}s;--sc:${sc}" data-act="${a?'llgo':'simadd'}" ${a?`data-a="${esc(a.id)}"`:`data-n="${esc(x.n)}"`} aria-label="${a?'Open':'Add'} ${esc(x.n)}${dz?'':`, ${pc}% match`}"><span class="simd" aria-hidden="true"><i class="simlit"></i><span class="simlab">${ph?`<img src="${esc(ph)}" alt="" loading="${i<8?'eager':'lazy'}" decoding="async" onload="this.classList.add('simin')" onerror="this.remove()">`:''}<b>${esc(String(x.n).trim().charAt(0).toUpperCase())}</b></span></span><span class="simn">${esc(x.n)}</span><span class="sims">${a?'':'<em>Add</em> \u00b7 '}${esc(st)}</span></button>`}).join('');
   if(need.length)setTimeout(()=>simArtLoad(need),400);
   return `<div class="simrow${an}">${html}</div>`}
 /* Apple Music photos for the Fans also spin artists who are not in your log (owner only, like the artist header photo).

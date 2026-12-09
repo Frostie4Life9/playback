@@ -1,5 +1,5 @@
 /* =========================================================
-   Playback — sync  (worker version 29, 2026.12.05)
+   Playback — sync  (worker version 30, 2026.12.09)
    Cloudflare Worker + KV. Same setup pattern as protocol-sync
    and gamelog-sync.
 
@@ -319,7 +319,21 @@ async function spCatalog(env, url) {
 /* Similar artists and songs (version 19). Last.fm's listening-based matches, read-only, with the key kept in the
    LASTFM_KEY secret. Answers are saved in the same D1 catalog table for 30 days (an empty answer for 1 day), so a
    repeat lookup by anyone costs no Last.fm call and no daily-cap count. Only a fresh lookup counts toward the cap. */
-const SIM_TTL = 30 * 86400, SIM_EMPTY_TTL = 86400, SIM_CAP = 150;
+const SIM_TTL = 30 * 86400, SIM_EMPTY_TTL = 86400, SIM_DZ_TTL = 3 * 86400, SIM_CAP = 150;
+/* Deezer's related artists for a name: its best name match (exact name first), then that artist's related list, in
+   Deezer's own order. Deezer gives no match score, so m only steps down with the order (the app shows no percent for these). */
+async function deezerRelated(name) {
+  const H = { 'user-agent': 'PlaybackApp/1.0 (+https://frostie4life9.github.io/playback/)' };
+  try {
+    const s = await (await fetch('https://api.deezer.com/search/artist?limit=5&q=' + encodeURIComponent(name), { headers: H })).json();
+    const list = (s && s.data) || [], low = name.toLowerCase();
+    const hit = list.find(x => String(x.name || '').toLowerCase() === low) || list[0];
+    if (!hit || !hit.id) return null;
+    const r = await (await fetch('https://api.deezer.com/artist/' + encodeURIComponent(hit.id) + '/related?limit=30', { headers: H })).json();
+    const rows = ((r && r.data) || []).map(x => String(x.name || '').slice(0, 120)).filter(Boolean);
+    return rows.map((n, i) => ({ n, m: Math.round((0.9 - 0.6 * i / Math.max(1, rows.length - 1)) * 1000) / 1000 }));
+  } catch (e) { console.log('similar: deezer "' + name + '" failed: ' + e); return null; }
+}
 async function similarGet(env, url, who) {
   if (!env.LASTFM_KEY) return reply({ error: 'no lastfm key' }, 409);
   if (!env.CATALOG) return reply({ error: 'similar needs the CATALOG database' }, 409);
@@ -332,24 +346,33 @@ async function similarGet(env, url, who) {
   if (hit) return new Response(hit, { status: 200, headers: Object.assign({ 'x-pb-cache': 'hit' }, JSON_H) });
   await acctInit(env);
   if (!(await rlHit(env, 'sim:' + who, SIM_CAP, 86400))) return reply({ error: 'daily limit' }, 429);
-  const q = new URLSearchParams({ method: type + '.getsimilar', artist, api_key: String(env.LASTFM_KEY).trim(), format: 'json', autocorrect: '1', limit: type === 'track' ? '40' : '30' });
-  if (type === 'track') q.set('track', track);
-  let r;
-  try { r = await fetch('https://ws.audioscrobbler.com/2.0/?' + q, { headers: { 'user-agent': 'PlaybackApp/1.0 (+https://frostie4life9.github.io/playback/)' } }); } catch (e) { return reply({ error: 'lastfm unreachable' }, 502); }
-  const j = await r.json().catch(() => null);
-  if (!j) return reply({ error: 'lastfm sent something unreadable' }, 502);
-  let rows = [];
-  if (j.error) {
-    if (j.error === 29) return reply({ error: 'lastfm rate limit' }, 429);
-    if (j.error !== 6) return reply({ error: 'lastfm error ' + j.error }, 502);   /* 6 = no such artist or song: saved as an empty answer */
-  } else if (type === 'artist') {
-    rows = ((j.similarartists || {}).artist || []).map(x => ({ n: String(x.name || '').slice(0, 120), m: Math.round(Number(x.match) * 1000) / 1000 || 0 })).filter(x => x.n);
-  } else {
-    rows = ((j.similartracks || {}).track || []).map(x => ({ t: String(x.name || '').slice(0, 120), a: String((x.artist || {}).name || '').slice(0, 120), m: Math.round(Number(x.match) * 1000) / 1000 || 0 })).filter(x => x.t && x.a);
+  /* 2026.12.09: Last.fm's artist.getsimilar fails outright for some artists (every lookup for Maggie Lindemann came back as
+     an error while her Last.fm page lists similar artists). So: ask once more without autocorrect, and if Last.fm still
+     can't answer an artist, use Deezer's related artists (public, no key). Failures are logged so the next one is readable. */
+  const lfm = async auto => {
+    const q = new URLSearchParams({ method: type + '.getsimilar', artist, api_key: String(env.LASTFM_KEY).trim(), format: 'json', autocorrect: auto, limit: type === 'track' ? '40' : '30' });
+    if (type === 'track') q.set('track', track);
+    let r;
+    try { r = await fetch('https://ws.audioscrobbler.com/2.0/?' + q, { headers: { 'user-agent': 'PlaybackApp/1.0 (+https://frostie4life9.github.io/playback/)' } }); } catch (e) { return { fail: 'unreachable' }; }
+    const j = await r.json().catch(() => null);
+    if (!j) return { fail: 'http ' + r.status + ', unreadable' };
+    if (j.error) return j.error === 6 ? { rows: [] } : { fail: 'error ' + j.error + ' ' + String(j.message || '').slice(0, 80), code: j.error };
+    if (type === 'artist') return { rows: ((j.similarartists || {}).artist || []).map(x => ({ n: String(x.name || '').slice(0, 120), m: Math.round(Number(x.match) * 1000) / 1000 || 0 })).filter(x => x.n) };
+    return { rows: ((j.similartracks || {}).track || []).map(x => ({ t: String(x.name || '').slice(0, 120), a: String((x.artist || {}).name || '').slice(0, 120), m: Math.round(Number(x.match) * 1000) / 1000 || 0 })).filter(x => x.t && x.a) };
+  };
+  let got = await lfm('1');
+  if (got.fail && got.code !== 29) { console.log('similar: lastfm ' + type + ' "' + artist + '" ' + got.fail + '; asking again without autocorrect'); got = await lfm('0'); }
+  let rows = got.rows || [], src = 'lastfm';
+  if (got.fail) {
+    console.log('similar: lastfm ' + type + ' "' + artist + '" failed: ' + got.fail);
+    const dz = type === 'artist' ? await deezerRelated(artist) : null;
+    if (dz && dz.length) { rows = dz; src = 'deezer'; }
+    else if (got.code === 29) return reply({ error: 'lastfm rate limit' }, 429);
+    else return reply({ error: 'lastfm ' + got.fail }, 502);
   }
-  const body = JSON.stringify({ rows });
-  /* a failed save only means the next lookup asks Last.fm again */
-  try { await env.CATALOG.prepare('INSERT OR REPLACE INTO catalog (k, v, exp) VALUES (?1, ?2, ?3)').bind(ckey, body, Date.now() + (rows.length ? SIM_TTL : SIM_EMPTY_TTL) * 1000).run(); } catch (e) { /* skip saving */ }
+  const body = JSON.stringify(src === 'lastfm' ? { rows } : { rows, src });
+  /* a failed save only means the next lookup asks Last.fm again; a Deezer stand-in is kept 3 days so Last.fm gets another try */
+  try { await env.CATALOG.prepare('INSERT OR REPLACE INTO catalog (k, v, exp) VALUES (?1, ?2, ?3)').bind(ckey, body, Date.now() + (src === 'deezer' ? SIM_DZ_TTL : rows.length ? SIM_TTL : SIM_EMPTY_TTL) * 1000).run(); } catch (e) { /* skip saving */ }
   return new Response(body, { status: 200, headers: JSON_H });
 }
 
