@@ -5621,6 +5621,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.09-b', note:'Appears on no longer lists unofficial releases: bootlegs and never-released projects (like "Jesus Is King II (The Dr. Dre Version)" on Anderson .Paak\'s page) are skipped, and only official and promo releases count.'},
   {v:'2026.12.09-a', note:'Fans also spin works again for artists Last.fm can\u2019t answer (Maggie Lindemann kept showing an error). Playback now asks Last.fm a second time, and if it still has nothing, shows related artists from Deezer instead, labeled as such and without match percentages.'},
   {v:'2026.12.07-b', note:'Sorting albums by Artist on an account page now puts a heading over each artist, with how many of their albums are rated and the average, so the list reads like a shelf by artist (Ben\'s idea). Shows and films no longer offer Artist, since they have none.'},
   {v:'2026.12.07-a', note:'The album list on an account page can now be sorted by Artist (A to Z, then by album title) or by Title (A to Z). The old "A–Z" button was already ordering by artist, so it is now named that, and Title is new. The big record has both too.'},
@@ -16368,6 +16369,7 @@ const GS={m:null,p:null,busy:{},err:{},anim:{}};
 const GS_TTL=7*864e5,GS_SHOW=12;
 const GS_UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const GS_XTRA=/\b(live|remix(es|ed)?|instrumentals?|karaoke|demos?|a ?cappella|acapella)\b/i;
+const GS_OKSTATUS=/^(Official|Promotion)$/i;   /* Bootleg, Pseudo-Release, Cancelled, Withdrawn: not real releases */
 const GS_SEC=/^(Live|Remix|DJ-mix|Karaoke|Interview|Spokenword|Audiobook|Audio drama|Field recording)$/;
 function gsLoadAll(){return GS.m?Promise.resolve(GS.m):(GS.p||(GS.p=IDB.get('gs_v1').then(v=>{GS.m=v&&typeof v==='object'?v:{}},()=>{GS.m={}}).then(()=>GS.m)))}
 function gsSave(){if(GS.m)IDB.put('gs_v1',GS.m).catch(()=>{})}
@@ -16398,6 +16400,7 @@ function gsBuild(a,mbid,rels){
   const keepX=!!a.mbVersions,mine=new Set(artistItems(a).map(i=>nTitle(songShow(i).t)));
   const best=new Map(),better=(x,y)=>x.c!==y.c?x.c<y.c:(x.d||'9999')<(y.d||'9999');
   for(const r of rels){
+    if(r.status&&!GS_OKSTATUS.test(r.status))continue;
     const rg=r['release-group']||{},sec=rg['secondary-types']||[];
     if(!keepX&&sec.some(s=>GS_SEC.test(s)))continue;
     const by=(r['artist-credit']||[]).map(x=>x.name||(x.artist&&x.artist.name)||'').filter(n=>n&&!/^various artists$/i.test(n));

@@ -1367,7 +1367,7 @@ async function nmGuests(env, now) {
       const day = String(rec['first-release-date'] || ''), title = String(rec.title || '').trim();
       if (!rec.id || !title || day < cut || NM_SKIP.test(title) || rec.video) continue;
       const credit = rec['artist-credit'] || []; if (!credit.some(x => x.artist && x.artist.id === a.mb)) continue;
-      const rels = (rec.releases || []).filter(x => !((x['release-group'] || {})['secondary-types'] || []).some(t => NM_GS_SEC.test(t)));
+      const rels = (rec.releases || []).filter(x => (!x.status || /^(Official|Promotion)$/i.test(x.status)) && !((x['release-group'] || {})['secondary-types'] || []).some(t => NM_GS_SEC.test(t)));
       if (!rels.length) continue;
       /* a release lists its own credit only when it differs from the song's; none means the release is the song's artists' own */
       const guest = rels.every(x => Array.isArray(x['artist-credit']) && x['artist-credit'].length && !x['artist-credit'].some(c => c.artist && c.artist.id === a.mb));
