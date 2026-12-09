@@ -1432,6 +1432,15 @@ async function flows(browser, base) {
     await click('.hx .nmchip.gs[data-id="gs:rec-n"]', false); await page.waitForTimeout(900);
     const went = await page.evaluate(() => ({ card: !!document.querySelector('.gsd') && UI.gsOpen === 'gs:rec-n', chip: !!document.querySelector('.hx .nmchip.gs'), seen: !!(nmLoc().gsSeen || {})['gs:rec-n'] }));
     need('Appears on: a Guest spot chip shows, opens that song on the shelf and comes off', chip.chip && chip.tag && went.card && !went.chip && went.seen, { chip, went });
+    // 2026.12.09-b: the chip's song under another recording id (a different take) still opens by title; a song the shelf hasn't got
+    // (left out, or not loaded) is added to the shelf from the chip and opened; either way the shelf scrolls into view
+    const go2 = async (c, t) => { await page.evaluate(([c, t]) => { const l = nmLoc(); l.gs = [{ m: '9123', c, t, o: 'Someone Else\u2019s Album', w: 'Other Artist', d: todayISO() }]; l.gsSeen = {}; nmSave(l); UI.rOpen = null; UI.gsOpen = null; window.scrollTo(0, 0); render(); }, [c, t]);
+      await page.waitForTimeout(400); const shown = await page.evaluate(() => { const b = document.querySelector('.hx .nmchip.gs'); return b ? b.textContent : ''; });
+      await click('.hx .nmchip.gs', false); await page.waitForTimeout(1200);
+      return page.evaluate(([shown]) => { const b = document.querySelector('.gsbox:not([hidden])'), r = b && b.getBoundingClientRect(), d = document.querySelector('.gsd');
+        return { shown, open: UI.gsOpen, card: d ? d.querySelector('.gsdh b').textContent : '', chip: !!document.querySelector('.hx .nmchip.gs'), inView: !!r && r.top < innerHeight && r.bottom > 0 }; }, [shown]); };
+    const alt = await go2('gs:rec-other', 'Warning'), add = await go2('gs:rec-new', 'Brand New Feature');
+    need('Appears on: a Guest spot chip says what it is and opens its song even under another id, or adds it to the shelf', /Featured on/.test(alt.shown) && /with Other Artist/.test(alt.shown) && alt.open === 'gs:rec-w' && alt.card === 'Warning' && !alt.chip && alt.inView && add.open === 'gs:rec-new' && add.card === 'Brand New Feature' && !add.chip && add.inView, { alt, add });
     await page.evaluate(() => { delete S.music[0].amid; const l = nmLoc(); l.gs = []; nmSave(l); UI.rOpen = null; UI.gsOpen = null; render(); });
     await page.unroute('https://musicbrainz.org/**'); }
   // New music (2026.12.04-k): a release on Fresh pressings gives its artist a New chip; tapping it opens that album, and opening it takes the tag off

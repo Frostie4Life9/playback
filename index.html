@@ -4747,6 +4747,8 @@ button.lc-i{cursor:pointer}
 .nmask p{margin:0 0 10px}.nmask div{display:flex;flex-wrap:wrap;gap:8px}
 @keyframes nmAsk{from{opacity:0;transform:translateY(-6px)}}
 .nmchip.up i{background:#fff;color:#141414}
+.nmchip small{font-size:13px;color:rgb(255 255 255 / .72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.nmchip.gs i{background:#5B6CF0}.nmchip .gsgo{font-size:12px;font-weight:600;color:rgb(255 255 255 / .9);white-space:nowrap;padding-left:2px}
 button.nmchip:hover{background:rgb(255 255 255 / .26)}
 @keyframes nmPop{from{opacity:0;transform:scale(.6)}}
 @media (prefers-reduced-motion:reduce){.tnew,.nmchip,.nmask,.nmnote,.nmchip.busy i{animation:none}}
@@ -5621,6 +5623,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.09-c', note:'The Guest spot chip under an artist\u2019s name works now and says what it is. It reads "Featured on" with the song and who it\u2019s with, and tapping it scrolls down to Appears on and opens that song so you can rate it. Before, it often just vanished: if the Appears on shelf had that song under a different version, or didn\u2019t have it yet, nothing opened. Now it finds the song by name, or adds it to the shelf from the chip, and the chip only goes away once the song is open.'},
   {v:'2026.12.09-b', note:'Appears on no longer lists unofficial releases: bootlegs and never-released projects (like "Jesus Is King II (The Dr. Dre Version)" on Anderson .Paak\'s page) are skipped, and only official and promo releases count.'},
   {v:'2026.12.09-a', note:'Fans also spin works again for artists Last.fm can\u2019t answer (Maggie Lindemann kept showing an error). Playback now asks Last.fm a second time, and if it still has nothing, shows related artists from Deezer instead, labeled as such and without match percentages.'},
   {v:'2026.12.07-b', note:'Sorting albums by Artist on an account page now puts a heading over each artist, with how many of their albums are rated and the average, so the list reads like a shelf by artist (Ben\'s idea). Shows and films no longer offer Artist, since they have none.'},
@@ -16050,7 +16053,7 @@ function nmHeroHtml(a){
   const gsn=nmGsList(a).slice(0,3);
   if(!nw.length&&!up.length&&!gsn.length)return '';
   const ask=UI.nmAsk&&nw.find(x=>x.id===UI.nmAsk);
-  return `<div class="nmrow">${nw.map(x=>`<button class="nmchip${NM.wait===x.id?' busy':''}" data-act="nmgo" data-id="${esc(x.id)}"${NM.wait===x.id?' aria-busy="true" disabled':''}><i>${NM.wait===x.id?'Adding\u2026':'New '+esc(x.k?NM_KIND[x.k]:x.ep?'EP':'album')}</i><b>${esc(x.t)}</b></button>`).join('')}${gsn.map(x=>`<button class="nmchip gs" data-act="gsgo" data-a="${esc(a.id)}" data-id="${esc(x.c)}"><i>Guest spot</i><b>${esc(x.t)}</b></button>`).join('')}${up.map(x=>`<span class="nmchip up"><i>Out ${esc(nmDay(x.d))}</i><b>${esc(x.t)}</b></span>`).join('')}</div>${ask?nmAskHtml(a,ask):''}${NM.note&&NM.note.aid===a.id?`<p class="nmnote" role="status">${esc(NM.note.t)}</p>`:''}`}
+  return `<div class="nmrow">${nw.map(x=>`<button class="nmchip${NM.wait===x.id?' busy':''}" data-act="nmgo" data-id="${esc(x.id)}"${NM.wait===x.id?' aria-busy="true" disabled':''}><i>${NM.wait===x.id?'Adding\u2026':'New '+esc(x.k?NM_KIND[x.k]:x.ep?'EP':'album')}</i><b>${esc(x.t)}</b></button>`).join('')}${gsn.map(x=>{const sub=x.w?'with '+x.w:x.o?'on '+x.o:'';return `<button class="nmchip gs" data-act="gsgo" data-a="${esc(a.id)}" data-id="${esc(x.c)}" aria-label="${esc(a.name+' is featured on '+x.t+(x.w?' with '+x.w:'')+(x.o?', on '+x.o:'')+'. Opens it in Appears on below, to rate it')}"><i>Featured on</i><b>${esc(x.t)}</b>${sub?`<small>${esc(sub)}</small>`:''}<span class="gsgo" aria-hidden="true">Rate it \u2193</span></button>`}).join('')}${up.map(x=>`<span class="nmchip up"><i>Out ${esc(nmDay(x.d))}</i><b>${esc(x.t)}</b></span>`).join('')}</div>${ask?nmAskHtml(a,ask):''}${NM.note&&NM.note.aid===a.id?`<p class="nmnote" role="status">${esc(NM.note.t)}</p>`:''}`}
 /* announced releases the in-app Apple Music check finds (Apple answers phones, not servers), kept on this device */
 /* 2026.12.05-d: guest spots the Worker found lately (last 30 days) that you haven't looked at yet: a chip under the artist's name */
 function nmGsList(a){const m=nmAmid(a);if(!m)return [];const l=nmLoc(),seen=l.gsSeen||{};return (l.gs||[]).filter(x=>x&&x.c&&String(x.m)===m&&!seen[x.c])}
@@ -16439,6 +16442,10 @@ async function gsLoad(aid,force){
     if(mb)rows=await gsFetchMb(a,mb);
     else if(a.spid&&spCanImport()){rows=await gsFetchSp(a);src='sp'}
     else rows=[];
+    /* a song a Guest spot chip added stays: under its chip id when the fresh list has it by title, as it was otherwise */
+    if(e0&&e0.rows)for(const j of e0.rows.filter(y=>y.inj)){if(rows.some(y=>y.id===j.id))continue;
+      const m=rows.find(y=>!y.inj&&nTitle(y.t)===nTitle(j.t));if(m){m.id=j.id;m.inj=1}else rows.push(j)}
+    rows.sort((p,q)=>(q.d||'').localeCompare(p.d||''));
     const nw={...((e0&&e0.nw)||{})};
     if(e0&&e0.rows){const had=new Set(e0.rows.map(x=>x.id)),cut=new Date(Date.now()-60*864e5).toISOString().slice(0,10);
       for(const x of rows)if(!had.has(x.id)&&(!x.d||x.d>=cut))nw[x.id]=Date.now()}
@@ -16514,18 +16521,31 @@ function gsAct(act,b){
     const n=document.querySelector('.gsbox[data-a="'+CSS.escape(String(aid))+'"] .simrow');if(n&&x&&act!=='gsall')n.scrollLeft=x;simNavSync();
     if(act==='gsopen'&&UI.gsOpen){const d=document.querySelector('.gsd');if(d)requestAnimationFrame(()=>{const r=d.getBoundingClientRect();if(r.bottom>innerHeight)d.scrollIntoView({block:'nearest',behavior:noMotion()?'auto':'smooth'})})}}
   else render()}
-/* a Guest spot chip (or its notification): the shelf brings that song in if it hasn't got it yet, opens its card and scrolls to it */
+/* a Guest spot chip (or its notification): finds that song on the Appears on shelf (by its id, then by its title), or, when
+   the shelf hasn't got it (a different take of the song, a release the shelf leaves out, or it hasn't loaded yet), adds it
+   to the shelf from the chip itself. Then it opens the song's card and scrolls to it. The chip goes only once that worked. */
+function gsChipRow(cid){
+  const g=(nmLoc().gs||[]).find(y=>y.c===cid);if(!g)return null;
+  return {id:cid,t:String(g.t||''),w:String(g.w||'').split(/\s*,\s*/).filter(Boolean),by:[],on:String(g.o||''),d:String(g.d||''),rg:'',c:0,inj:1}}
 async function gsGo(aid,cid){
-  nmGsSeen(cid);const a=S.music.find(x=>x.id===aid);if(!a)return;
-  await gsLoadAll();let e=GS.m[aid];
-  if(!e||!e.rows.some(x=>x.id===cid)){render();await gsLoad(aid,true);e=GS.m[aid]}
-  const x=e&&e.rows.find(y=>y.id===cid);
-  if(x){const H=gsHost(a,x),rid=H?H.it.id:x.id;UI.gsOpen=cid;UI.rOpen=rid;UI.rAnim=rid;GS.panel=true;if(e.rows.indexOf(x)>=GS_SHOW)UI.gsAll=aid;if(e.nw&&e.nw[cid]){delete e.nw[cid];gsSave()}}
+  const a=S.music.find(x=>x.id===aid);if(!a)return;
+  await gsLoadAll();
+  let e=GS.m[aid];const ch=gsChipRow(cid);
+  let x=e&&e.rows.find(y=>y.id===cid);
+  if(!x&&e&&ch)x=e.rows.find(y=>nTitle(y.t)===nTitle(ch.t));
+  if(!x&&ch){
+    if(!e)e=GS.m[aid]={t:0,mb:undefined,src:'mb',rows:[],nw:{}};
+    x=ch;e.rows=[ch,...e.rows].sort((p,q)=>(q.d||'').localeCompare(p.d||''));gsSave();
+    if(!GS.busy[aid])setTimeout(()=>gsLoad(aid,!e.t),0)}
+  if(!x){nmGsSeen(cid);render();return}
+  const H=gsHost(a,x),rid=H?H.it.id:x.id;UI.gsOpen=x.id;UI.rOpen=rid;UI.rAnim=rid;GS.panel=true;
+  if(e.rows.indexOf(x)>=GS_SHOW)UI.gsAll=aid;if(e.nw&&e.nw[x.id]){delete e.nw[x.id];gsSave()}
+  nmGsSeen(cid);
   if(current()!==a)return;
   render();
-  requestAnimationFrame(()=>{const box=document.querySelector('.gsbox:not([hidden])'),t=document.querySelector('.gst[data-id="'+CSS.escape(cid)+'"]');
+  requestAnimationFrame(()=>{const box=document.querySelector('.gsbox[data-a="'+CSS.escape(String(aid))+'"]'),t=document.querySelector('.gst[data-id="'+CSS.escape(x.id)+'"]');
     if(t){const r=t.closest('.simrow');if(r)r.scrollLeft=Math.max(0,t.offsetLeft-r.offsetLeft-24)}
-    if(box)box.scrollIntoView({block:'start',behavior:noMotion()?'auto':'smooth'});simNavSync()})}
+    if(box&&!box.hidden)box.scrollIntoView({block:'start',behavior:noMotion()?'auto':'smooth'});simNavSync()})}
 function nrHtml(){
   const L=nrList(),loc=nrLoc(),an=NR.anim?' nr-in':'';NR.anim=false;
   const row=(x,i)=>`<li class="nr${an}" style="--i:${Math.min(i,8)}"><span class="wl-art" ${x.img?`style="background:var(--sunk) url('${esc(x.img)}') center/cover"`:''} aria-hidden="true"></span>
