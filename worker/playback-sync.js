@@ -399,7 +399,15 @@ async function receptionGet(env, url, who) {
     const hitA = list.find(x => String(x.name || '').toLowerCase() === low) || null;   /* exact name only: a near miss would rank someone else's albums */
     if (!hitA) out = { a: [], src: 'deezer' };
     else {
-      const al = ((await dz('artist/' + hitA.id + '/albums?limit=100')).data || []).filter(x => x.record_type === 'album').slice(0, 30);
+      /* one entry per album: anniversary, deluxe and remaster editions share a title once brackets are dropped; the edition with
+         the most fans stands for it (newest come first, so without this a prolific artist's early albums fell past the cap) */
+      const by = new Map();
+      for (const x of (await dz('artist/' + hitA.id + '/albums?limit=100')).data || []) {
+        if (x.record_type !== 'album') continue;
+        const k = String(x.title || '').toLowerCase().replace(/\s*[([][^)\]]*[)\]]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+        const o = by.get(k); if (k && (!o || (Number(x.fans) || 0) > (Number(o.fans) || 0))) by.set(k, x);
+      }
+      const al = [...by.values()].slice(0, 40);   /* 2 + 40 calls stays under the Worker's 50 per request */
       const rows = [];
       for (let i = 0; i < al.length; i += 10) {   /* Deezer allows about 50 calls per 5 s; 10 at a time stays well under */
         const got = await Promise.all(al.slice(i, i + 10).map(x => dz('album/' + x.id + '/tracks?limit=100').then(t => (t.data || []).map(y => Number(y.rank) || 0)).catch(() => null)));

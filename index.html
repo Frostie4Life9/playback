@@ -5663,6 +5663,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.10-h', note:'Next record\u2019s best-received pick also counts an album\u2019s anniversary or deluxe edition as the album itself, and no longer misses an artist\u2019s early albums when they have a long list of reissues.'},
   {v:'2026.12.10-g', note:'Next record\u2019s best-received pick works now. Last.fm started refusing these lookups unless the account pays for Last.fm Pro, so every artist fell back to release order. It now asks Deezer instead (free): each album is judged by how popular its typical song is on Deezer, so one huge single still can\u2019t carry a weak album. Open an artist you\u2019re partway through and the line should read \u201cbest received of N left\u201d. Needs Worker 33.'},
   {v:'2026.12.10-f', note:'Album to album on the artist page is a real chart now, not a string of dots. Each album you\'ve rated sits on the line as its own little cover with its score above it, your best one is ringed in gold and marked BEST, the lowest is marked LOW, and there\'s a score scale up the side and release years along the bottom, with the area under the line shaded. Tap any cover on it to jump to that album and open it. On your phone it now runs the full width under the record; with more than 8 rated albums the points turn back into dots so it stays readable.'},
   {v:'2026.12.10-e', note:'Add a release works again. Its Spotify search asked for your country in a way Playback was never given permission for, so Spotify refused every search (“forbidden”). It no longer asks, and if Spotify ever refuses or its limit runs out, the search uses Apple Music instead and says so. The same fix helps bringing in a composer piece by piece.'},
@@ -11174,8 +11175,9 @@ function rcvAll(){if(!RCV.m){try{RCV.m=JSON.parse(localStorage.getItem('pb_rcv')
 function rcvFor(a){const e=rcvAll()[a.id];return e&&Date.now()-e.t<RCV_TTL?e:null}
 function rcvScore(a,j){
   /* 2026.12.10-g: Deezer (Worker 33): [album title, median song rank, album fans]; editions share a title key, the best one counts */
-  const A=new Map();for(const [n,m,f] of j.a||[]){const k=nTitle(n),o=A.get(k);if(k&&(m||f)&&(!o||m>o[0]))A.set(k,[m||0,f||0])}
-  const s={};for(const g of a.groups||[]){if(g.kind!=='Studio album')continue;const v=A.get(nTitle(g.title));if(v)s[g.id]=v}
+  const bare=x=>nrm(String(x).replace(/\s*[\(\[][^)\]]*[\)\]]/g,'')),A=new Map(),B=new Map(),put=(M,k,v)=>{const o=M.get(k);if(k&&(!o||v[0]>o[0]))M.set(k,v)};
+  for(const [n,m,f] of j.a||[]){if(!m&&!f)continue;const v=[m||0,f||0];put(A,nTitle(n),v);put(B,bare(n),v)}
+  const s={};for(const g of a.groups||[]){if(g.kind!=='Studio album')continue;const v=A.get(nTitle(g.title))||B.get(bare(g.title));if(v)s[g.id]=v}
   return s}
 async function rcvLoad(a){
   if(!a||RCV.busy.has(a.id)||RCV.tried.has(a.id)||rcvFor(a))return;
