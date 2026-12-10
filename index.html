@@ -4806,6 +4806,14 @@ button.lc-i{cursor:pointer}
 .cr-nr{display:flex;gap:14px;flex-wrap:wrap}
 .crn{display:flex;gap:16px;align-items:center;padding:12px;border-radius:20px;background:rgb(255 255 255 / .1);flex:1 1 280px;min-width:0}
 .crn-a{position:relative;flex:none}
+.crn.go .crn-a,.crn-tt{appearance:none;-webkit-appearance:none;border:0;background:none;padding:0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.crn-tt{display:block;min-width:0;max-width:100%;border-radius:6px}
+.crn-busy{font-size:11px;font-weight:700;letter-spacing:.04em;opacity:.8}
+@media (prefers-reduced-motion:no-preference){.crn-busy{animation:crnBusy 1.2s ease-in-out infinite alternate}@keyframes crnBusy{from{opacity:.45}to{opacity:.95}}}
+.crn-tt>b{display:block;font:800 17px Archivo,var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crn.go .crn-a{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.crn.go .crn-a:active{transform:scale(.96)}
+@media (hover:hover){.crn-tt:hover>b{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px}}
 .crn-d{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%) rotate(-4deg);white-space:nowrap;font-size:10px;font-weight:700;padding:3px 7px;border-radius:5px;background:#141414;color:#fff}
 .crn-d.up{background:#fff;color:#141414}
 /* 2026.12.04-k: new music. A New tag on the artist's wall tile, and under their name what's new (tap to open) and what's announced */
@@ -5734,6 +5742,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.10-v', note:'Tapping a release on Fresh pressings (its cover or its name, not the Artist button) now takes you to that artist and opens the release itself, adding it first if the artist\u2019s list doesn\u2019t have it yet. Opening it takes the New tag off right away, and the New chip under the artist\u2019s name fades out. Before, a single tucked in a stack of singles opened through a redraw of the whole page, which left the New tag on, made the page blink, and sent it back to the top when you closed the record.'},
   {v:'2026.12.10-u', note:'Appears on finds far more songs. MusicBrainz only returns about 9 releases at a time when asked for their tracks, so the shelf was reading a small, changing slice of an artist like Lana Del Rey (1,000+ releases): songs such as the GTA VI one came and went, and famous guest spots never showed. It now lists every release first, then reads the tracks of the real ones (not compilations, live or remixes), saving what it has read. The first read of a big artist takes a few minutes in the background.'},
   {v:'2026.12.10-t', note:'New music no longer waits on Spotify. When Spotify\u2019s daily limit is used up (or it doesn\u2019t answer), a new release is added straight away from Apple Music, so you can open it and clear its New tag right then. Once Spotify is back, Playback quietly re-reads that artist from Spotify and swaps in Spotify\u2019s copy, keeping your checkmarks and ratings. Until then it stops asking Spotify, for as long as Spotify asked it to wait.'},
   {v:'2026.12.10-s', note:'Songs on the Appears on shelf get their cover. When the cover archive has no picture for a song\u2019s release (Lana Del Rey\u2019s \u201cCrazy for You\u201d showed a plain letter), the cover is now found on Apple Music by the song\u2019s title, one lookup per song, and kept on this device.'},
@@ -11433,7 +11442,7 @@ function gfOpenQuick(gid){
   const hero=document.querySelector('.hero.hx[data-aid]'),rel=document.querySelector('.hx .hxrel'),tile=rel&&rel.querySelector('.hxsl[data-g="'+(window.CSS&&CSS.escape?CSS.escape(gid):gid)+'"]');if(!hero||!tile)return false;
   const a=S.music.find(x=>String(x.id)===hero.dataset.aid),g=a&&a.groups.find(x=>String(x.id)===String(gid));if(!a||!g||(g.kind==='Single'&&!gfS7(g))||a.id!==UI.sel.music)return false;
   const nx=gfNx(gid);   /* 2026.11.27-z: the records either side are found now, while the page is laid out; once the album is added it cost a whole-page layout */
-  UI.toAlb=null;UI.alb={aid:a.id,g:String(gid)};UI.gfAnim=String(gid);gfGuard(a,g);
+  UI.toAlb=null;UI.alb={aid:a.id,g:String(gid)};UI.gfAnim=String(gid);gfGuard(a,g);nmOpened(a,g);
   let el;try{const t=document.createElement('template');t.innerHTML=gfHtml(a,g).trim();el=t.content.firstElementChild}finally{UI.gfAnim=null;UI.dxAnim=null}
   if(!el){UI.alb=null;return false}
   el._nx=nx;el._nxPre=1;
@@ -11537,6 +11546,7 @@ function renderFull(){
       gfStep('dom');gfShow(al);gfStep('shown');if(al.classList.contains('gfopen')&&!noMotion()){try{gfRun(al,false)}catch(e){gfStep('err:'+String(e&&e.message||e).slice(0,40))}}gfStep('run');gfFocus(al);slRipple(al,1900);
       requestAnimationFrame(()=>{gfStep('f1');requestAnimationFrame(()=>gfStep('f2'))});[250,700,1300,2000,3000].forEach(t=>setTimeout(()=>gfStep('t'+t),t))}}
   if(UI.toSheet){UI.toSheet=false;const sh=document.querySelector('.sheet');if(sh)sh.scrollIntoView({behavior:'smooth',block:'start'})}
+  if(UI.nmPend&&UI.tab==='music'&&!UI.view){const id=UI.nmPend;UI.nmPend=null;requestAnimationFrame(()=>requestAnimationFrame(()=>nmGo(id)))}   /* a Fresh pressings release tapped: open it once its artist's page is up */
   if(UI.tab==='screen'&&!UI.view&&window.SC&&SC.ready){try{SC.after()}catch(e){console.error(e)}}
   if(GFX)gfFxRun();
 }
@@ -13947,7 +13957,7 @@ function hxEras(a,rl,sleeve,og,NEW){
            (it used to stand in the row between the album and the singles, splitting them apart) */
         if(o){const n=run.length-1;inner+=`<button class="hxfold top${NEW===k?' hxin':''}" data-act="hxfold" data-k="${esc(k)}" aria-label="Stack these ${run.length} singles back up"><span class="hxfp"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h6M6 9l3 3-3 3M21 12h-6M18 9l-3 3 3 3"/></svg>Collapse<small>${run.length} singles</small></span></button>`+run.map((g,i)=>sleeve(g,NEW===k?i:null).replace('class="hxsl','class="hxsl hxfan'+(i===n?' l':''))).join('')}
         else{const cv=run.slice(-3).map((g,i)=>{const r=hxArt(g);return `<i class="c${i}" style="--c:${esc(r.col)}">${r.sArt?`<img src="${esc(r.sArt)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}</i>`}).join('');
-          inner+=`<button class="hxstk${NEW==='x'+k?' hxin':''}" data-act="hxfold" data-k="${esc(k)}" aria-expanded="false" aria-label="Fan out ${run.length} singles"><span class="hxsc" aria-hidden="true">${cv}</span><span class="hxt">${run.length} singles</span><span class="hxy">${esc(hxYears(run))}</span></button>`}}
+          inner+=`<button class="hxstk${NEW==='x'+k?' hxin':''}" data-act="hxfold" data-k="${esc(k)}" data-gs="${esc(run.map(g=>g.id).join(' '))}" aria-expanded="false" aria-label="Fan out ${run.length} singles"><span class="hxsc" aria-hidden="true">${cv}</span><span class="hxt">${run.length} singles</span><span class="hxy">${esc(hxYears(run))}</span></button>`}}
       run=[]};
     for(const g of items){if(g.kind==='Single')run.push(g);else{flush();inner+=sleeve(g)}}
     flush();return inner};
@@ -13956,7 +13966,7 @@ function hxEras(a,rl,sleeve,og,NEW){
     /* an era: the album, what came off it, then (past a thin divider) whatever else came out before the next album */
     if(e.t==='era'){h+=`<div class="hxera" data-era="${ix}"><div class="hxyr" aria-hidden="true"></div><div class="hxeb"><div class="hxeh"><b>${esc(e.a.title)}</b>${e.a.year?`<span>${esc(e.a.year)}</span>`:''}</div><div class="hxer">${e.items.map(g=>sleeve(g)).join('')}${e.after.length?`<i class="hxdiv" aria-hidden="true"></i>${looseHtml(e.after)}`:''}</div></div></div>`;continue}
     if(e.t==='box'){const k='box',o=open(k)||has(e.items),sp=e.items.slice(0,6).map(g=>`<i style="--c:${esc(hxArt(g).col)}"></i>`).join('');
-      h+=`<div class="hxera hxera-box${o?' open':''}" data-era="${ix}"><div class="hxyr" aria-hidden="true"></div><div class="hxeb"><div class="hxeh"><b>Extras</b><span>Live, remixes and compilations</span></div><div class="hxer"><button class="hxbox" data-act="hxfold" data-k="${k}" aria-expanded="${o}" aria-label="${o?'Close':'Open'} the box set: ${e.items.length} releases"><span class="hxbx" aria-hidden="true">${sp}</span><span class="hxt">Box set</span><span class="hxy">${e.items.length} releases</span></button>${o?e.items.map((g,i)=>sleeve(g,NEW===k?i:null)).join(''):''}</div></div></div>`;continue}
+      h+=`<div class="hxera hxera-box${o?' open':''}" data-era="${ix}"><div class="hxyr" aria-hidden="true"></div><div class="hxeb"><div class="hxeh"><b>Extras</b><span>Live, remixes and compilations</span></div><div class="hxer"><button class="hxbox" data-act="hxfold" data-k="${k}"${o?'':` data-gs="${esc(e.items.map(g=>g.id).join(' '))}"`} aria-expanded="${o}" aria-label="${o?'Close':'Open'} the box set: ${e.items.length} releases"><span class="hxbx" aria-hidden="true">${sp}</span><span class="hxt">Box set</span><span class="hxy">${e.items.length} releases</span></button>${o?e.items.map((g,i)=>sleeve(g,NEW===k?i:null)).join(''):''}</div></div></div>`;continue}
     /* releases from before the first album */
     h+=`<div class="hxera loose" data-era="${ix}"><div class="hxyr" aria-hidden="true"></div><div class="hxeb"><div class="hxeh"><b>${a.groups.some(g=>g.kind==='Studio album')?'Before the first album':'Singles and EPs'}</b>${hxYears(e.items)?`<span>${esc(hxYears(e.items))}</span>`:''}</div><div class="hxer">${looseHtml(e.items)}</div></div></div>`}
   return h}
@@ -16365,20 +16375,47 @@ const NMUP_KEY='pb_nrup';
 function nmUpLoc(){try{return JSON.parse(localStorage.getItem(NMUP_KEY)||'[]')||[]}catch(e){return[]}}
 function nmUpAdd(a,t,d,i){const L=nmUpLoc().filter(x=>x.d>=todayISO()&&!(x.aid===a.id&&nTitle(x.t)===nTitle(t)));L.push({aid:a.id,t:String(t).slice(0,200),d,...(/^https:\/\//.test(i||'')?{i:String(i).slice(0,300)}:{})});try{localStorage.setItem(NMUP_KEY,JSON.stringify(L.slice(-80)))}catch(e){}}
 /* opening an album that is on Fresh pressings counts as opening the new music: its New tag comes off */
+/* 2026.12.10-v: it runs wherever an album opens (the quick open and a full draw alike; before, only a tap on the sleeve itself
+   counted, so a New chip or a Fresh pressings release that opened its single through a redraw left the tag on for good), and the
+   chip under the artist's name fades out in place instead of waiting for a redraw that never came. */
 function nmOpened(a,g){
-  if(!a||!g||!nrList().some(x=>x.aid===a.id))return;
-  const k=nrKey(g.title);const L=nrList().filter(x=>!(x.aid===a.id&&nrKey(x.t)===k));
-  if(L.length===nrList().length)return;
-  setTimeout(()=>{S.nr.list=nrList().filter(x=>!(x.aid===a.id&&nrKey(x.t)===k));NMSET.n=-1;touch();briefPush();nmBadge()},1500)}   /* after the record is out, never in the tap */
+  if(!a||!g||!nmHas(a.id))return;
+  const k=nrKey(g.title),hit=x=>x.aid===a.id&&nrKey(x.t)===k;
+  if(!nrList().some(hit))return;
+  setTimeout(()=>{const gone=new Set(nrList().filter(hit).map(x=>x.id));if(!gone.size)return;
+    S.nr.list=nrList().filter(x=>!hit(x));NMSET.n=-1;touch();briefPush();nmBadge();
+    const cov=document.documentElement.classList.contains('gfsh')||noMotion();
+    document.querySelectorAll('.hx .nmchip[data-act="nmgo"]').forEach(c=>{if(!gone.has(c.dataset.id))return;
+      const done=()=>{const row=c.parentNode;c.remove();if(row&&row.classList.contains('nmrow')&&!row.children.length)row.remove()};
+      if(cov||!c.animate){done();return}
+      c.style.pointerEvents='none';c.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.92)'}],{duration:260,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}).onfinish=done})},1500)}   /* after the record is out, never in the tap */
 /* the New chip: open it if it is in the artist's list already, else bring the artist's list up to date first */
 function nmGo(id){
   const x=nrList().find(y=>y.id===id);if(!x)return;
   const a=S.music.find(y=>y.id===x.aid);if(!a)return;
   const g=nrGroup(a,x.t);NM.note=null;
-  if(g){const sl=document.querySelector('.hx .hxrow .hxsl[data-g="'+CSS.escape(String(g.id))+'"]');if(sl){sl.click();return}
-    UI.toAlb=String(g.id);render();return}
+  if(g){nmShow(g);return}
   if(nmXtra(a,x.t)&&!mbKeeps(a,x.t)){UI.nmAsk=UI.nmAsk===x.id?null:x.id;render();return}
   nmFetch(a,x)}
+/* 2026.12.10-v: open a release that is on the artist's shelf the quick way (the way tapping its sleeve does): bring the sleeve into
+   view, fanning out the stack of singles or the box set it sits in first. Before, a single tucked in a stack was opened by
+   redrawing the whole artist page, which made the page blink and, on a computer, sent it back to the top after the close. */
+function nmShow(g){
+  const gid=String(g.id),q='.hx .hxrel .hxsl[data-g="'+CSS.escape(gid)+'"]',nm=noMotion();
+  const go=()=>{const sl=document.querySelector(q);if(!sl){UI.toAlb=gid;render();return}
+    const r=sl.getBoundingClientRect();
+    if(r.top<70||r.bottom>innerHeight-30){sl.scrollIntoView({block:'center',behavior:nm?'auto':'smooth'});setTimeout(()=>{if(!UI.alb&&sl.isConnected)sl.click()},nm?30:560)}
+    else sl.click()};
+  if(document.querySelector(q)){go();return}
+  const st=[...document.querySelectorAll('.hx [data-gs]')].find(s=>s.dataset.gs.split(' ').includes(gid));
+  if(st){st.click();setTimeout(go,nm?60:650);return}
+  UI.toAlb=gid;render()}
+/* 2026.12.10-v: tapping a release on Fresh pressings (its cover or title, not Artist) goes to the artist and opens that release,
+   adding it first when the artist's list doesn't have it yet; opening it takes the New tag off. */
+function nrPiece(id){const x=nrList().find(y=>y.id===id);if(!x)return false;const a=S.music.find(y=>y.id===x.aid);if(!a)return false;
+  const g=nrGroup(a,x.t);
+  UI.view=null;UI.rel=null;UI.tab='music';UI.sel.music=a.id;UI.llOpen=false;UI.libOpen=false;UI.addOpen=false;UI.rOpen=null;UI.filter='all';
+  if(!g)UI.toSheet=true;UI.nmPend=id;return true}
 function nmFetch(a,x){
   /* 2026.12.06-a: a New chip never sends you off to Deezer any more. If another import is running (often the quiet background
      fill, which starts a few seconds after each sync), the chip says Adding… and waits for it, then adds the release; an artist
@@ -16387,8 +16424,10 @@ function nmFetch(a,x){
   const mbid=a.mbid||(a.id===sid('artist','radiohead')?RH_MBID:null);
   if(!mbid){nmAddDirect(a,x);return}
   NM.want={aid:a.id,t:x.t};NM.note=null;MBX.versions=!!a.mbVersions;
+  /* 2026.12.10-v: the chip says Adding… for the whole import (it used to look like nothing happened until the release opened) */
+  NM.wait=x.id;renderSoon();
   /* 2026.12.05-c: when the import can't bring it in (Spotify resting, or the store doesn't list it yet), the reason shows lower on the page: bring it into view */
-  mbImport({id:mbid,name:a.name,composer:!!a.composer},'sheet').then(()=>{const b=S.music.find(z=>z.id===a.id);if(b&&nrGroup(b,x.t))return;NM.want=null;requestAnimationFrame(()=>{const el=document.querySelector('.mberr,.mbok');if(el)el.scrollIntoView({behavior:noMotion()?'auto':'smooth',block:'center'})})})}
+  mbImport({id:mbid,name:a.name,composer:!!a.composer},'sheet').catch(()=>{}).then(()=>{if(NM.wait===x.id){NM.wait=null;renderSoon()}const b=S.music.find(z=>z.id===a.id);if(b&&nrGroup(b,x.t))return;NM.want=null;requestAnimationFrame(()=>{const el=document.querySelector('.mberr,.mbok');if(el)el.scrollIntoView({behavior:noMotion()?'auto':'smooth',block:'center'})})})}
 /* another import is running: show Adding… on the chip, wait for it to finish (it may bring this release in itself), then add it */
 async function nmWait(a,x){
   if(NM.wait)return;NM.wait=x.id;NM.want={aid:a.id,t:x.t};NM.note=null;renderSoon();
@@ -16412,7 +16451,7 @@ async function nmAddDirect(a,x){
 /* after an import, the release asked for opens by itself once it is in the list */
 function nmAfterImport(){const w=NM.want;if(!w)return;const a=S.music.find(y=>y.id===w.aid);if(!a||UI.sel.music!==a.id){NM.want=null;return}
   const g=nrGroup(a,w.t);if(!g)return;NM.want=null;
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{if(UI.alb)return;const sl=document.querySelector('.hx .hxrow .hxsl[data-g="'+CSS.escape(String(g.id))+'"]');if(sl)sl.click();else{UI.toAlb=String(g.id);render()}}))}   /* 2026.12.06-a: a single tucked in a stack still opens */
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{if(UI.alb)return;nmShow(g)}))}   /* 2026.12.06-a: a single tucked in a stack still opens */
 /* New music goes straight into the artist's list (2026.12.04-m): for each release on Fresh pressings that the artist's page
    doesn't have yet, Playback re-imports that artist quietly in the background, one at a time, a little after it finds it.
    An artist whose source hasn't caught up yet is tried again after 6 hours. Its New tag stays until you open the album. */
@@ -16422,7 +16461,7 @@ async function nmFill(){
   try{
     let tries={};try{tries=JSON.parse(localStorage.getItem(NMF_KEY)||'{}')||{}}catch(e){}
     const now=Date.now(),done=new Set();
-    for(let n=0;n<4;n++){
+    for(let n=0;n<12;n++){   /* 2026.12.10-v: every artist waiting, not just the first 4 (the rest used to wait for the app to be reopened) */
       const x=nrList().find(y=>{const a=S.music.find(z=>z.id===y.aid);return a&&!done.has(a.id)&&!nrGroup(a,y.t)&&!(nmXtra(a,y.t)&&!mbKeeps(a,y.t))&&!(now-(tries[a.id]||0)<6*3600e3)});
       if(!x)break;
       const a=S.music.find(z=>z.id===x.aid);done.add(a.id);
@@ -16438,6 +16477,9 @@ async function nmFill(){
     await nmSpLater(tries);
   }catch(e){}finally{NMF_RUN=false}
 }
+/* 2026.12.10-v: with the app left open (a computer), the fill also runs every 20 minutes, so a release found while you were away
+   is usually on the artist's shelf before you tap it. It does nothing when everything is in, or was tried in the last 6 hours. */
+setInterval(()=>{if(document.visibilityState==='visible'&&nrList().length)nmFill()},20*6e4);
 /* 2026.12.10-t: an artist whose new release came from Apple Music while Spotify was out is read from Spotify again once
    Spotify's break is over: one artist per pass, each at most every 12 hours, given up after 7 days. The quiet re-import
    swaps in Spotify's copy of the release; songs keep their ids (matched by title), so checkmarks and ratings stay. */
@@ -16968,8 +17010,9 @@ function listenSide(){
   const CX=todo.slice(1),ci=Math.max(0,Math.min(CX.length-1,UI.crI||0));
   const crx=CX.length?`<div class="crx${noMotion()?' still':''}" data-i="${ci}"><div class="crx-st" role="group" aria-roledescription="crate" aria-label="Next in the crate, ${CX.length} records">${CX.map((r,k)=>{const o=k-ci;return `<div class="crx-c${o<0?' gone':''}${o>5?' far':''}${o===0?' front':''}" style="--o:${o}" data-k="${k}" data-t="${esc(r.x.title)}" data-ar="${esc(r.x.artist||'')}" data-p="${r.n?r.d?r.d+' of '+r.n+' heard':r.n+' songs, none heard yet':!r.g?'Not in your log yet':''}" data-id="${esc(r.x.id)}"><button type="button" class="crx-b" ${r.a?`data-act="llgo" data-a="${r.a.id}"${r.g?` data-g="${r.g.id}"`:''}`:'disabled'} aria-label="${esc(r.x.title)} by ${esc(r.x.artist||'')}"${o?' tabindex="-1"':''}>${pvSleeve(0,r.art,llCol(r),r.x.title).replace('class="pvslv"','class="pvslv swr"')}</button></div>`}).join('')}</div>
     <div class="crx-i"><button type="button" class="pvb pvg ic" data-act="crxs" data-d="-1" aria-label="Flip back"${ci<=0?' disabled':''}>‹</button><span class="crx-t" aria-live="polite"><b>${esc(CX[ci].x.title)}</b><span class="pvsm">${esc(CX[ci].x.artist||'')}</span><span class="pvmono crx-n">${ci+1} OF ${CX.length}</span><button type="button" class="crx-x" data-act="lldel" data-id="${esc(CX[ci].x.id)}">Remove from the list</button></span><button type="button" class="pvb pvg ic" data-act="crxs" data-d="1" aria-label="Flip forward"${ci>=CX.length-1?' disabled':''}>›</button></div></div>`:'';
-  const fresh=NRL.map((x,i)=>{const up=x.d>todayISO(),dd=hYmd(x.d);return `<div class="crn pvhov${an?' pvrise':''}" style="--d:${i}"><span class="crn-a">${pvSleeve(88,x.img,acolFallback({title:x.t,id:x.id}),x.t)}<span class="crn-d pvmono${up?' up':''}">${up?'OUT ':''}${dd?esc(dd.toLocaleDateString([],up?{weekday:'short',month:'short',day:'numeric'}:{month:'short',day:'numeric'}).toUpperCase()):''}</span></span>
-    <span class="crn-t"><b>${esc(x.t)}</b><span class="pvsm">${esc(x.a)} · ${x.k==='s'?'Single':x.ep?'EP':'Album'}</span><span class="crn-b"><button class="pvb xs w" data-act="nradd" data-id="${esc(x.id)}">+ Add</button>${S.music.some(y=>y.id===x.aid)?`<button class="pvb xs" data-act="nrgo" data-id="${esc(x.id)}">Artist</button>`:''}<button class="pvb xs ic" data-act="nrx" data-id="${esc(x.id)}" aria-label="Dismiss ${esc(x.t)}">${ICO.close}</button></span></span></div>`}).join('');
+  const fresh=NRL.map((x,i)=>{const up=x.d>todayISO(),dd=hYmd(x.d);const go=!up&&S.music.some(y=>y.id===x.aid),gt=go?` data-act="nrpiece" data-id="${esc(x.id)}"`:'';   /* 2026.12.10-v: the release itself opens it on its artist's page */
+    return `<div class="crn pvhov${go?' go':''}${an?' pvrise':''}" style="--d:${i}"><${go?'button tabindex="-1" aria-hidden="true"':'span'} class="crn-a"${gt}>${pvSleeve(88,x.img,acolFallback({title:x.t,id:x.id}),x.t)}<span class="crn-d pvmono${up?' up':''}">${up?'OUT ':''}${dd?esc(dd.toLocaleDateString([],up?{weekday:'short',month:'short',day:'numeric'}:{month:'short',day:'numeric'}).toUpperCase()):''}</span></${go?'button':'span'}>
+    <span class="crn-t">${go?`<button class="crn-tt"${gt} aria-label="Open ${esc(x.t)} by ${esc(x.a)}"><b>${esc(x.t)}</b></button>`:`<b>${esc(x.t)}</b>`}${NM.wait===x.id?'<span class="crn-busy pvmono" role="status">Adding\u2026</span>':''}<span class="pvsm">${esc(x.a)} · ${x.k==='s'?'Single':x.ep?'EP':'Album'}</span><span class="crn-b"><button class="pvb xs w" data-act="nradd" data-id="${esc(x.id)}">+ Add</button>${S.music.some(y=>y.id===x.aid)?`<button class="pvb xs" data-act="nrgo" data-id="${esc(x.id)}">Artist</button>`:''}<button class="pvb xs ic" data-act="nrx" data-id="${esc(x.id)}" aria-label="Dismiss ${esc(x.t)}">${ICO.close}</button></span></span></div>`}).join('');
   return `<div class="llsheet crate" id="listenpanel" role="dialog" aria-modal="true" aria-label="Listen list">${pvBg(f?[fc,f.g?acolFallback({title:f.x.artist}):fc,fc]:['#6a5a3a','#4a5a2a','#d9c9a3'])}<div class="cr-in">
     <span class="cr-grab" aria-hidden="true"></span>
     <div class="cr-h"><div class="cr-ht"><span class="pvk">The crate</span><h2 class="pvh">Listen list</h2><p class="pvsub">${todo.length} to hear${done.length?' · '+done.length+' heard':''}${left?' · '+left+' song'+(left===1?'':'s')+' left':''}</p></div>
@@ -17358,7 +17401,7 @@ function artistView(a){heroLook(a.id);
   /* 2026.12.10-l: leaving an artist (another artist, the library, the Screen tab) puts every album back on Standard, so the
      next visit starts there. An album opened straight onto its Deluxe from elsewhere (UI.toAlb) keeps it. */
   if(UI.dxArt!==a.id){const k=UI.toAlb!=null&&UI.dxOpen[UI.toAlb]?String(UI.toAlb):null;UI.dxOpen={};if(k)UI.dxOpen[k]=true;UI.dxArt=a.id}
-  if(UI.toAlb&&a.groups.some(g=>String(g.id)===String(UI.toAlb))){UI.alb={aid:a.id,g:String(UI.toAlb)};UI.gfAnim=String(UI.toAlb);gfGuard(a,a.groups.find(g=>String(g.id)===String(UI.toAlb)))}
+  if(UI.toAlb&&a.groups.some(g=>String(g.id)===String(UI.toAlb))){UI.alb={aid:a.id,g:String(UI.toAlb)};UI.gfAnim=String(UI.toAlb);const g0=a.groups.find(g=>String(g.id)===String(UI.toAlb));gfGuard(a,g0);nmOpened(a,g0)}
   const all=artistItems(a),done=all.filter(i=>isDone(i.id)).length,rated=all.filter(i=>rating(i.id)).length,p=pct(all.map(i=>i.id));
   const og=gfOpenId(a),og2=og&&a.groups.find(g=>String(g.id)===og),gf=og2?gfHtml(a,og2):'';
   if(UI.gfAnim)gfStep('html');
@@ -17924,6 +17967,7 @@ document.addEventListener('click',ev=>{
   else if(act==='nradd'){const x=nrList().find(y=>y.id===b.dataset.id);if(x){llAdd(x.a,x.t,x.d.slice(0,4),'new releases');S.nr.list=nrList().filter(y=>y.id!==x.id);touch();briefPush();nmBadge()}}
   else if(act==='nrgo'){nrGo(b.dataset.id)}
   else if(act==='nmgo'){nmGo(b.dataset.id);return}
+  else if(act==='nrpiece'){if(!nrPiece(b.dataset.id))return}
   else if(act==='nmyes'){nmYes(b.dataset.id);return}
   else if(act==='nmno'){nmNo(b.dataset.id);return}
   else if(act==='nmon'){nmTurnOn();return}
@@ -17936,7 +17980,6 @@ document.addEventListener('click',ev=>{
   else if(act==='addart'){const inLx=!!lxEl();UI.libOpen=!!UI.sel[UI.tab]||UI.libOpen;UI.libAnim=UI.libOpen&&!inLx;UI.addOpen=true;UI.toAdd=true}   /* 2026.11.21-w: from inside the library it opens the Add sheet without replaying the library's entrance */   /* on an artist's page the Add an artist box sits in the artist menu, so open the menu (it used to stay shut, which looked like nothing happened) */
   else if(act==='hinfo'){if(UI.hinfo){hinfoClose();return}UI.hinfo=true;UI.hinfoIn=true;UI.hinfoOut=false;UI.hcPop='hinfo'}
   else if(act==='hjump'){if(UI.alb&&UI.alb.g===String(b.dataset.g)&&document.querySelector('.group.sleeve.gf')){gfClose();return}
-    {const na=S.music.find(y=>y.id===UI.sel.music);if(na&&nmHas(na.id))nmOpened(na,na.groups.find(g=>String(g.id)===String(b.dataset.g)))}
     if(UI.gfClosing){UI.gfNext=String(b.dataset.g);return}   /* 2026.11.27-s: a record tapped while another is still closing opens as soon as that one lands (before, the closing album's cleanup wiped it and nothing was open) */
     GFKB=(()=>{try{return b.matches(':focus-visible')}catch(e){return false}})();   /* opened from the keyboard: focus follows into the album */
     UI.rOpen=null;UI.toAlb=b.dataset.g;

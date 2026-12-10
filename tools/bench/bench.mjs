@@ -423,6 +423,43 @@ async function flows(browser, base) {
   // DELUXE SHELF (12.05-i, 12.06-b): a deluxe album on the artist page is two sleeves, each with its own record. The edition at the back
   // is stacked behind and up; its record lives inside ITS sleeve (painted behind it, peeking out of its right edge), never between the two
   // sleeves, and both records show in every state (only a sealed album tucks them away). DXSHELF=1 runs just this check (SHOTS=1: a picture per state).
+  // 2026.12.10-v: Fresh pressings. Tapping the release itself (not Artist) lands on its artist and opens that release, even a single tucked in a
+  // stack, the quick way (no full redraw); its New chip and Fresh pressings entry come off and stay off after the close, and the page stays put
+  // on the close. Phone and computer. NMGO=1 runs just this (NMLOG=1 prints what it saw).
+  const nmPiece = async () => {
+    const vp = page.viewportSize(), T = 'Single 6 (feat. Guest) [from Big Game: The Album]';
+    for (const w of [0, 1440]) {
+      if (w) await page.setViewportSize({ width: w, height: 900 }); await load();
+      await page.evaluate(T => { const a = S.music[0], g = a.groups.find(g => g.id === 'a0s5'); g.title = T; S.nr = { seen: {}, list: [{ id: 'dz:fp1', aid: a.id, a: a.name, t: T, d: todayISO(), k: 's' }] };
+        UI.sel.music = S.music[1].id; UI.hxOpen = null; UI.llOpen = true; render(); window.scrollTo(0, 0); }, T);
+      await page.waitForTimeout(900);
+      const had = await page.evaluate(() => !!document.querySelector('.crn [data-act="nrpiece"][data-id="dz:fp1"]'));
+      await page.evaluate(() => { window.__fulls = 0; const o = window.renderFull; window.renderFull = (...x) => { window.__fulls++; return o(...x); }; window.__fullsRestore = () => { window.renderFull = o; };
+        const b = document.querySelector('.crn-tt[data-act="nrpiece"][data-id="dz:fp1"]'); if (b) b.click(); });
+      await page.waitForTimeout(1400); const fullsLand = await page.evaluate(() => { const n = window.__fulls; window.__fulls = 0; return n; });
+      await page.waitForTimeout(1800);
+      const mid = await page.evaluate(() => ({ sel: UI.sel.music === S.music[0].id, ll: !!UI.llOpen, open: !!document.querySelector('.group.sleeve.gf') && !!UI.alb && UI.alb.g === 'a0s5', list: nrList().length, chip: !!document.querySelector('.hx .nmchip[data-act="nmgo"]'), fulls: window.__fulls }));
+      const y0 = await page.evaluate(() => Math.round(scrollY));
+      if (await page.$('.group.sleeve.gf')) await close(); await page.waitForTimeout(1500);
+      const end = await page.evaluate(() => { window.__fullsRestore(); return { list: nrList().length, chip: !!document.querySelector('.hx .nmchip[data-act="nmgo"]'), y: Math.round(scrollY) }; });
+      const info = { w: w || 430, had, fullsLand, mid, y0, end };
+      if (process.env.NMLOG) console.log('  NMLOG', JSON.stringify(info));
+      need(`Fresh pressings: tapping the release opens it on its artist (single in a stack too), takes its New tag off, and the page doesn't jump on close${w ? ' (computer)' : ''}`,
+        had && mid.sel && !mid.ll && mid.open && mid.list === 0 && !mid.chip && mid.fulls === 0 && !end.chip && end.list === 0 && (w ? end.y > 600 : Math.abs(end.y - y0) <= 2), info);   // a computer's close settles back to where the page was before the album came up (as any album does), never to the top
+      await page.evaluate(() => { S.nr = { seen: {}, list: [] }; UI.sel.music = S.music[0].id; UI.llOpen = false; UI.hxOpen = null; render(); window.scrollTo(0, 0); });
+    }
+    // a release the artist's list doesn't have yet: the tap lands on the artist and the New chip says Adding… while the import runs, then the release opens
+    { await load(); await page.evaluate(() => { const a = S.music[0]; a.mbid = a.mbid || 'mb-test'; window.__mbi = window.mbImport; window.mbImport = () => new Promise(r => setTimeout(() => { a.groups.push({ id: 'rg-fp2', src: 'mb', title: 'Fresh Two', year: String(new Date().getFullYear()), kind: 'Single', items: [{ id: 'song-fp2', title: 'Fresh Two', k: 'fresh two' }] }); touch(); renderSoon(); r(); }, 1500));
+        S.nr = { seen: {}, list: [{ id: 'dz:fp2', aid: a.id, a: a.name, t: 'Fresh Two', d: todayISO(), k: 's' }] }; UI.sel.music = S.music[1].id; UI.llOpen = true; render(); });
+      await page.waitForTimeout(700); await page.evaluate(() => document.querySelector('.crn-tt[data-act="nrpiece"][data-id="dz:fp2"]').click()); await page.waitForTimeout(700);
+      const busy = await page.evaluate(() => { const c = document.querySelector('.hx .nmchip[data-id="dz:fp2"]'); return { sel: UI.sel.music === S.music[0].id, busy: !!(c && c.classList.contains('busy')), label: c ? c.textContent : '' }; });
+      await page.waitForTimeout(3000); await page.waitForFunction(() => nrList().length === 0, null, { timeout: 4000 }).catch(() => {});
+      const got = await page.evaluate(() => ({ open: !!document.querySelector('.group.sleeve.gf') && !!UI.alb && UI.alb.g === 'rg-fp2', wait: NM.wait, list: nrList().length }));
+      if (process.env.NMLOG) console.log('  NMLOG add', JSON.stringify({ busy, got }));
+      need('Fresh pressings: a release not on the shelf yet shows Adding… on its chip at once, then opens', busy.sel && busy.busy && /Adding/.test(busy.label) && got.open && !got.wait && got.list === 0, { busy, got });
+      if (await page.$('.group.sleeve.gf')) await close();
+      await page.evaluate(() => { window.mbImport = window.__mbi; const a = S.music[0]; a.groups = a.groups.filter(g => g.id !== 'rg-fp2'); S.nr = { seen: {}, list: [] }; UI.llOpen = false; render(); window.scrollTo(0, 0); }); await page.waitForTimeout(600); }
+    await page.setViewportSize(vp); await page.waitForTimeout(600); };
   const verBox = async () => {
   // 2026.12.10-m: the Details box "Include live albums, remixes and other versions": unticking takes off unrated live/remix releases and other-version songs, keeps anything rated or checked off (whole release, remembered), and ticking starts an import
   { await load(); const seed = await page.evaluate(() => { const a = S.music[0]; a.mbid = a.mbid || 'mb-test'; a.mbVersions = true; delete a.mbKeep; delete a.composer;
@@ -481,6 +518,7 @@ async function flows(browser, base) {
     } };
   try {
   await load();
+  if (process.env.NMGO) { await nmPiece(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.VERBOX) { await verBox(); const e = new Error('smoke'); e.smoke = 1; throw e; }   // VERBOX=1: only the live/remix box check (with SHOTS=1, its phone and desktop pictures)
   if (process.env.DXSHELF) { await dxShelf(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (!process.env.SKIPALB) {
@@ -1587,6 +1625,7 @@ async function flows(browser, base) {
     need('A live album you said yes to comes in with its live songs (and stays out otherwise)', !built.without.includes('Night Sessions Live') && built.liveSongs === 3, built);
     await page.evaluate(() => { S.nr = { seen: {}, list: [] }; UI.sel.music = S.music[0].id; UI.libOpen = false; render(); window.scrollTo(0, 0); }); await page.waitForTimeout(1200); }
   await verBox();
+  await nmPiece();
   // 2026.12.06-a: a New chip tapped while another import runs never opens the store link (Deezer); it says Adding…, waits, then opens the release once it's in
   { await load(); await page.evaluate(() => { window.__opened = 0; window.open = () => { window.__opened++; return null; }; const a = S.music[0]; S.nr = { seen: {}, list: [{ id: 'am:dz:9', aid: a.id, a: a.name, t: 'Brand New Single', d: todayISO(), k: 's', u: 'https://www.deezer.com/album/9' }] }; MBX.busy = true; render(); });
     await page.waitForTimeout(400);
