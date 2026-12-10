@@ -5663,6 +5663,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.10-g', note:'Next record\u2019s best-received pick works now. Last.fm started refusing these lookups unless the account pays for Last.fm Pro, so every artist fell back to release order. It now asks Deezer instead (free): each album is judged by how popular its typical song is on Deezer, so one huge single still can\u2019t carry a weak album. Open an artist you\u2019re partway through and the line should read \u201cbest received of N left\u201d. Needs Worker 33.'},
   {v:'2026.12.10-f', note:'Album to album on the artist page is a real chart now, not a string of dots. Each album you\'ve rated sits on the line as its own little cover with its score above it, your best one is ringed in gold and marked BEST, the lowest is marked LOW, and there\'s a score scale up the side and release years along the bottom, with the area under the line shaded. Tap any cover on it to jump to that album and open it. On your phone it now runs the full width under the record; with more than 8 rated albums the points turn back into dots so it stays readable.'},
   {v:'2026.12.10-e', note:'Add a release works again. Its Spotify search asked for your country in a way Playback was never given permission for, so Spotify refused every search (“forbidden”). It no longer asks, and if Spotify ever refuses or its limit runs out, the search uses Apple Music instead and says so. The same fix helps bringing in a composer piece by piece.'},
   {v:'2026.12.10-d', note:'Next record now suggests the artist\u2019s best-received album you haven\u2019t heard, not just the next one in release order: the one people play most on Last.fm, judged by its typical song rather than its biggest single, so one huge hit can\u2019t carry a weak album. It reads \u201cbest received of 4 left\u201d. On an artist you haven\u2019t started yet it says Start here. Artists Last.fm doesn\u2019t know still go in release order. Looked up once per artist and saved for 30 days. Needs Worker 32.'},
@@ -11164,21 +11165,17 @@ const HXSC={aid:null};
 const HXDONE=new Set();
 /* 2026.12.01-za: NEXT RECORD. On an artist you're partway through (some studio albums heard, some not), the next one you haven't
    heard, in release order: under Your progress on their page (tap: the page slides to it and it opens) and on This week. */
-/* 2026.12.10-b: BEST-RECEIVED FIRST. The best way into an artist is their strongest work, not their first, so Next record now
-   picks the unheard studio album people play most, by Last.fm (the median listeners of its songs, so one huge single can't carry
-   a weak album; the album's own play count breaks ties). One Worker lookup per artist, saved on the Worker 30 days and here 30
+/* 2026.12.10-d: BEST-RECEIVED FIRST. The best way into an artist is their strongest work, not their first, so Next record now
+   picks the unheard studio album people play most, by Deezer since 12.10-g (Last.fm now wants a paid Pro key): the median
+   popularity rank of its songs, so one huge single can't carry a weak album; the album's Deezer fans break ties. One Worker lookup per artist, saved on the Worker 30 days and here 30
    days (only each album's two numbers are kept). No reception data: release order, as before. Nothing heard yet: "Start here". */
 const RCV={m:null,busy:new Set(),tried:new Set()},RCV_TTL=30*864e5;
 function rcvAll(){if(!RCV.m){try{RCV.m=JSON.parse(localStorage.getItem('pb_rcv')||'{}')||{}}catch(e){RCV.m={}}}return RCV.m}
 function rcvFor(a){const e=rcvAll()[a.id];return e&&Date.now()-e.t<RCV_TTL?e:null}
-/* song titles from Spotify/MusicBrainz and Last.fm differ in their extras: "(feat. X)", "- 2011 Remaster" */
-const rcvT=x=>nrm(String(x).replace(/\s*[\(\[][^)\]]*\b(feat|ft|with|remaster(ed)?|version|edit|mono|stereo|mix)\b[^)\]]*[\)\]]/ig,'').replace(/\s+-\s+[^-]*\b(remaster(ed)?|version|edit|mono|stereo|mix|live)\b.*$/i,''));
 function rcvScore(a,j){
-  const T=new Map();for(const [n,l] of j.t||[]){const k=rcvT(n);if(k&&!T.has(k))T.set(k,l)}
-  const A=new Map();for(const [n,p] of j.a||[]){const k=nTitle(n);if(k&&!A.has(k))A.set(k,p)}
-  const s={};for(const g of a.groups||[]){if(g.kind!=='Studio album')continue;
-    const L=(stdItems(g)||[]).map(i=>T.get(rcvT(i.title))||0).sort((x,y)=>x-y),med=L.length?(L.length%2?L[L.length>>1]:(L[L.length/2-1]+L[L.length/2])/2):0,pl=A.get(nTitle(g.title))||0;
-    if(med||pl)s[g.id]=[Math.round(med),pl]}
+  /* 2026.12.10-g: Deezer (Worker 33): [album title, median song rank, album fans]; editions share a title key, the best one counts */
+  const A=new Map();for(const [n,m,f] of j.a||[]){const k=nTitle(n),o=A.get(k);if(k&&(m||f)&&(!o||m>o[0]))A.set(k,[m||0,f||0])}
+  const s={};for(const g of a.groups||[]){if(g.kind!=='Studio album')continue;const v=A.get(nTitle(g.title));if(v)s[g.id]=v}
   return s}
 async function rcvLoad(a){
   if(!a||RCV.busy.has(a.id)||RCV.tried.has(a.id)||rcvFor(a))return;
