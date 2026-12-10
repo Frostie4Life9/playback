@@ -5676,6 +5676,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.10-k', note:'Next record now picks the best-rated album you haven\u2019t heard, not the most played. If you\u2019ve opened that artist\u2019s page on Rate Your Music with the updated Playback RYM helper, it uses RYM\u2019s averages (\u201cRYM 3.91 \u00b7 top rated of 4 left\u201d). Otherwise it uses critic scores from the album\u2019s Wikipedia ratings box (Metacritic plus the reviews listed, shown as \u201ccritics 8.4/10\u201d). Only when neither has a score does it fall back to Deezer plays (\u201cmost played\u201d), then release order. Update the helper in Tampermonkey to get the RYM part. Needs Worker 34.'},
   {v:'2026.12.10-j', note:'Album to album is shaded in your albums\' own colors: under each album the shade is that album\'s colors, and it slowly shifts into the next album\'s colors as the line reaches it. It also shows deluxe editions. When you\'ve rated an album\'s deluxe too, its sleeve peeks out behind the album\'s cover with its own score under it (DLX \u25b2 or \u25bc, higher or lower than the standard). An album you only rated as a deluxe now shows up too, marked DLX. And with lots of albums (more than 8), the dots still show covers: hover over a dot to see its cover, score and year, or tap a dot once on your phone (tap it again to open the album). The dots are also easier to hit.'},
   {v:'2026.12.10-i', note:'Appears on tidied up: a song you already have in the artist\u2019s own releases (like a single) no longer shows up a second time on the shelf, every cover now lines up at the same height whether the title wraps to two lines or one, and Fans also spin is open every time you visit an artist (Hide only folds it for that visit).'},
   {v:'2026.12.10-h', note:'Next record\u2019s best-received pick also counts an album\u2019s anniversary or deluxe edition as the album itself, and no longer misses an artist\u2019s early albums when they have a long list of reissues.'},
@@ -8474,9 +8475,22 @@ const rtClean=x=>{                        /* the queue comes from outside the ap
   if(!title||!artists.length||!tracks.length)return null;
   return{url:x.url,title,artists,tracks,tracklist:(Array.isArray(x.tracklist)?x.tracklist:[]).map(t=>str(t,300)).filter(Boolean).slice(0,200)};
 };
+/* 2026.12.10-k: RYM averages from artist pages (helper 2026.12.10.1). They go straight in, no button: each album's RYM average
+   and how many rated it, keyed by artist and title (S.rymAvg), for Next record. An artist not in Playback yet waits in the queue. */
+const rtAvgClean=x=>{
+  if(!x||x.kind!=='artist'||typeof x.url!=='string'||!/^https:\/\/rateyourmusic\.com\/artist\//.test(x.url)||typeof x.artist!=='string')return null;
+  const albums=(Array.isArray(x.albums)?x.albums:[]).map(r=>({t:typeof(r&&r.t)==='string'?r.t.slice(0,300):'',avg:+(r&&r.avg)||0,n:Math.max(0,Math.round(+(r&&r.n)||0))})).filter(r=>r.t&&r.avg>0&&r.avg<=5).slice(0,300);
+  return albums.length?{url:x.url,artist:x.artist.slice(0,200),albums}:null};
+function rymAvgTake(list){const done=[];let n=0;
+  for(const e of list){const a=rtArtist([e.artist]);if(!a)continue;S.rymAvg=S.rymAvg||{};
+    for(const r of e.albums){const k=nArtist(a.name)+'|'+nTitle(r.t),o=S.rymAvg[k];if(!o||o[0]!==r.avg||o[1]!==r.n){S.rymAvg[k]=[r.avg,r.n];n++}}
+    done.push(e.url);if(RCV.m)rcvSwap(a)}
+  if(n)touch();
+  if(done.length)window.postMessage({src:'playback',type:'done',urls:done},location.origin)}
 window.addEventListener('message',e=>{
   if(e.source!==window||e.origin!==location.origin)return;
   const d=e.data;if(!d||d.src!=='rym-bridge'||d.type!=='queue'||!Array.isArray(d.items))return;
+  {const av=d.items.map(rtAvgClean).filter(Boolean);if(av.length)setTimeout(()=>rymAvgTake(av),0)}
   RTX.bridge=true;RTX.queue=d.items.map(rtClean).filter(Boolean);
   if(UI.tab==='music')render();
 });
@@ -8519,7 +8533,7 @@ function rtSide(){
   let h=`<div class="add"><span class="label">Song ratings from Rate Your Music</span>`;
   if(!RTX.bridge)h+=`<p class="note">RYM's file has no song ratings. On a computer, install the Playback RYM helper in Tampermonkey, then open your album pages on RYM; each one you open is saved for here. It never loads pages on its own.</p>
     <div><a class="btn" href="${HELPER_URL}" target="_blank" rel="noopener">Install the helper</a></div>`;
-  else if(!RTX.queue.length)h+=`<p class="note">The helper is on. Open your album pages on RYM, 10 to 15 tabs at a time, and they will wait here.</p>`;
+  else if(!RTX.queue.length)h+=`<p class="note">The helper is on. Open your album pages on RYM, 10 to 15 tabs at a time, and they will wait here. Open an artist\u2019s page on RYM and every album\u2019s RYM average comes in by itself, for Next record.</p>`;
   else{const n=RTX.queue.reduce((x,e)=>x+e.tracks.length,0);
     h+=`<p class="note">${cnt(RTX.queue.length,'album')} waiting, ${cnt(n,'song rating')}.</p><div><button class="btn primary" data-act="rtimport">Import song ratings</button></div>`}
   const r=RTX.report;
@@ -11194,27 +11208,41 @@ function rcvScore(a,j){
   for(const [n,m,f] of j.a||[]){if(!m&&!f)continue;const v=[m||0,f||0];put(A,nTitle(n),v);put(B,bare(n),v)}
   const s={};for(const g of a.groups||[]){if(g.kind!=='Studio album')continue;const v=A.get(nTitle(g.title))||B.get(bare(g.title));if(v)s[g.id]=v}
   return s}
+/* 2026.12.10-k: CRITICS FIRST. Popularity didn't line up with how albums are rated, so Next record now ranks by, in order:
+   1. RYM averages, saved by the RYM helper from an artist page you opened on Rate Your Music (S.rymAvg, synced);
+   2. critic scores from each album's Wikipedia "Professional ratings" box (Metacritic plus the reviews listed; Worker 34 /critics);
+   3. Deezer popularity (above); 4. release order. The first of these that scores any unheard album decides. */
+const RCV_SESS={};   /* rounds of critic look-ups this session, per artist (the Worker does 16 albums at a time) */
 async function rcvLoad(a){
-  if(!a||RCV.busy.has(a.id)||RCV.tried.has(a.id)||rcvFor(a))return;
+  if(!a||RCV.busy.has(a.id)||RCV.tried.has(a.id))return;
   if(!accOn()&&!SY.key)return;   /* signed out: release order */
   RCV.busy.add(a.id);RCV.tried.add(a.id);
-  try{const q='/reception?artist='+encodeURIComponent(a.name);let st=0,j={};
-    if(accOn()){const x=await accApi('GET',q);st=x.status;j=x.j}else{const r=await fetch(SUG_URL+q,{cache:'no-store',headers:{'x-sync-key':SY.key}});st=r.status;j=await r.json().catch(()=>({}))}
-    if(st===200&&j&&(Array.isArray(j.t)||Array.isArray(j.a))){const m=rcvAll();m[a.id]={t:Date.now(),s:rcvScore(a,j)};
-      const ks=Object.keys(m);if(ks.length>200)ks.sort((x,y)=>m[x].t-m[y].t).slice(0,ks.length-200).forEach(k=>delete m[k]);
-      try{localStorage.setItem('pb_rcv',JSON.stringify(m))}catch(e){}
-      /* swap just the Next record line in (an open album leaves it to the close patch) */
-      const c=current(),pt=c&&c.id===a.id&&!document.documentElement.classList.contains('gfsh')&&document.querySelector('.hero.hx[data-aid="'+CSS.escape(String(a.id))+'"] .hxprog .hxpt');
-      if(pt){const o=pt.querySelector('.hxnxw'),h=hxNext(a);if(o){if(o.outerHTML!==h)o.outerHTML=h}else if(h)pt.insertAdjacentHTML('beforeend',h)}}
-  }catch(e){}finally{RCV.busy.delete(a.id)}}
+  const call=async q=>{if(accOn()){const x=await accApi('GET',q);return [x.status,x.j||{}]}const r=await fetch(SUG_URL+q,{cache:'no-store',headers:{'x-sync-key':SY.key}});return [r.status,await r.json().catch(()=>({}))]};
+  try{const m=rcvAll(),e=rcvFor(a)?{...m[a.id]}:{t:Date.now()};let ch=false;
+    if(!e.s){const [st,j]=await call('/reception?artist='+encodeURIComponent(a.name));if(st===200&&j&&(Array.isArray(j.t)||Array.isArray(j.a))){e.s=rcvScore(a,j);ch=true}}
+    if(!e.c||e.cm){const st0=(a.groups||[]).filter(g=>g.kind==='Studio album'),ts=[...new Set(st0.map(g=>g.title))].slice(0,30);
+      if(ts.length){const [st,j]=await call('/critics?artist='+encodeURIComponent(a.name)+ts.map(t=>'&t='+encodeURIComponent(t)).join(''));
+        if(st===200&&j&&j.s){const c={...(e.c||{})};for(const g of st0){const v=j.s[g.title];if(Array.isArray(v)&&v[1])c[g.id]=[+v[0]||0,+v[1]||0]}e.c=c;e.cm=!!j.more;ch=true}}}
+    if(ch){m[a.id]=e;const ks=Object.keys(m);if(ks.length>200)ks.sort((x,y)=>m[x].t-m[y].t).slice(0,ks.length-200).forEach(k=>delete m[k]);
+      try{localStorage.setItem('pb_rcv',JSON.stringify(m))}catch(er){}
+      rcvSwap(a)}
+    if(e.cm&&(RCV_SESS[a.id]=(RCV_SESS[a.id]||0)+1)<4)setTimeout(()=>{RCV.tried.delete(a.id);rcvLoad(a)},8000);   /* the rest of a long discography */
+  }catch(er){}finally{RCV.busy.delete(a.id)}}
+/* swap just the Next record line in (an open album leaves it to the close patch) */
+function rcvSwap(a){const c=current(),pt=c&&c.id===a.id&&!document.documentElement.classList.contains('gfsh')&&document.querySelector('.hero.hx[data-aid="'+CSS.escape(String(a.id))+'"] .hxprog .hxpt');
+  if(pt){const o=pt.querySelector('.hxnxw'),h=hxNext(a);if(o){if(o.outerHTML!==h)o.outerHTML=h}else if(h)pt.insertAdjacentHTML('beforeend',h)}}
+const rymAvgOf=(a,g)=>{const v=S.rymAvg&&S.rymAvg[nArtist(a.name)+'|'+nTitle(g.title)];return v&&v[0]>0?v:null};
 function nxNext(a){const st=(a.groups||[]).filter(g=>g.kind==='Studio album');if(st.length<2)return null;
   const heard=g=>!!rating(g.id)||pct((stdItems(g)||[]).map(i=>i.id))>=100,h=st.filter(heard).length;if(h===st.length)return null;
   const ord=st.map((g,i)=>({g,i,y:parseInt(g.year,10)||9999})).sort((x,y)=>x.y-y.y||x.i-y.i);let k=ord.findIndex(x=>!heard(x.g));if(k<0)return null;
-  const rc=rcvFor(a),s=rc&&rc.s;let best=false;
-  if(s){let bi=-1,bv=null;ord.forEach((x,i)=>{const v=s[x.g.id];if(heard(x.g)||!v)return;if(!bv||v[0]>bv[0]||(v[0]===bv[0]&&v[1]>bv[1])){bi=i;bv=v}});if(bi>=0){k=bi;best=true}}
-  return {g:ord[k].g,pos:k+1,n:st.length,h,left:st.length-h,best}}
-function hxNext(a){const x=nxNext(a);if(!x)return '';const g=x.g,lab=x.h?'Next record':'Start here',why=x.best?(x.left>1?'best received of '+x.left+' left':'the last one left'):'album '+x.pos+' of '+x.n+' · '+x.left+' to go';
-  if(!x.best&&!RCV.tried.has(a.id)&&!rcvFor(a))setTimeout(()=>rcvLoad(a),600);   /* after the page has settled, never in the draw */
+  const e=rcvFor(a),tiers=[['rym',g=>rymAvgOf(a,g)],['crit',g=>e&&e.c&&e.c[g.id]&&e.c[g.id][1]?e.c[g.id]:null],['pop',g=>e&&e.s&&e.s[g.id]]];
+  let src='',val=null;
+  for(const [nm,f] of tiers){let bi=-1,bv=null;ord.forEach((x,i)=>{if(heard(x.g))return;const v=f(x.g);if(!v)return;if(!bv||v[0]>bv[0]||(v[0]===bv[0]&&v[1]>bv[1])){bi=i;bv=v}});if(bi>=0){k=bi;src=nm;val=bv;break}}
+  return {g:ord[k].g,pos:k+1,n:st.length,h,left:st.length-h,best:!!src,src,val}}
+function nxWhy(x,sep){const rest=x.left>1?(x.src==='pop'?'most played of ':'top rated of ')+x.left+' left':'the last one left';
+  return x.src==='rym'?'RYM '+x.val[0].toFixed(2)+' · '+rest:x.src==='crit'?'critics '+x.val[0].toFixed(1)+'/10 · '+rest:x.src==='pop'?rest:'album '+x.pos+' of '+x.n+sep+x.left+' to go'}
+function hxNext(a){const x=nxNext(a);if(!x)return '';const g=x.g,lab=x.h?'Next record':'Start here',why=nxWhy(x,' · ');
+  const e=rcvFor(a);if((!e||!e.s||!e.c||e.cm)&&!RCV.tried.has(a.id))setTimeout(()=>rcvLoad(a),600);   /* after the page has settled, never in the draw */
   return `<span class="hxnxw"><span class="hxsct">${lab}</span><button type="button" class="hxnx" data-act="hxnx" data-g="${esc(g.id)}" aria-label="${lab}: ${esc(g.title)}, ${esc(why)}. Go to it">${pvPack(40,gArt(g),gCol(g,gArt(g),true),g.title,null,true)}<span><b>${esc(g.title)}</b><span class="pvsm">${g.year?esc(g.year)+' · ':''}${esc(why)}</span></span></button></span>`}
 function nxWeek(){let best=null,bt='';for(const a of S.music||[]){const x=nxNext(a);if(!x||!x.h)continue;let t='';for(const g of a.groups)if(g.kind==='Studio album'){const m=S.marks[g.id];if(m&&m.rd&&m.rd>t)t=m.rd}
   if(!best||t>bt){best={a,...x};bt=t}}return best}
@@ -15561,7 +15589,7 @@ function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
   const nx=listenAll().map(llResolve).filter(r=>!r.heard).sort((p,q)=>(q.x.added||0)-(p.x.added||0))[0];
   const df=isOwnerUI()?(dfPick(D,ks)||(off?null:(()=>{const all=Object.keys(D).filter(k=>k<ks[0]).sort().reverse().slice(0,400);for(const k of all){const x=dfPick(D,[k]);if(x)return x}return null})())):null;
   const dfH=df?`<div class="pvcard wk-c wk-df pvrise" style="--d:5"><span class="pvlab">Double feature${ks.includes(df.k)?'':' · '+esc(hYmd(df.k).toLocaleDateString([],{month:'short',day:'numeric'}))}</span><div class="df-p"><button type="button" class="df-t" data-act="sqfilm" data-id="${esc(df.f.id)}" aria-label="${esc(df.f.title)}"><span class="df-k">ADMIT ONE</span><b>${esc(df.f.title)}</b><span class="pvsm">${df.fr?'Seat '+fmt(df.fr):'Film'}</span></button><span class="df-x" aria-hidden="true">+</span><button type="button" class="df-a" data-act="hgo" data-a="${esc(df.a.a.id)}" data-g="${esc(df.a.g.id)}" aria-label="${esc(df.a.title)} by ${esc(df.a.a.name)}">${pvPack(64,df.a.art,pvECol(df.a),df.a.title,null,true)}<span><b>${esc(df.a.title)}</b><span class="pvsm">${esc(df.a.a.name)} · ${fmt(df.a.r)}</span></span></button></div></div>`:'';
-  const nr=off?null:nxWeek(),nrH=nr?card('Next record',`<button type="button" class="wk-b" data-act="hgo" data-a="${esc(nr.a.id)}" data-g="${esc(nr.g.id)}">${pvPack(72,gArt(nr.g),gCol(nr.g,gArt(nr.g),true),nr.g.title,null,true)}<span><b>${esc(nr.g.title)}</b><span class="pvsm">${esc(nr.a.name)} · ${nr.best?(nr.left>1?'best received of '+nr.left+' left':'the last one left'):'album '+nr.pos+' of '+nr.n+', '+nr.left+' to go'}</span></span></button>`,5):'';
+  const nr=off?null:nxWeek(),nrH=nr?card('Next record',`<button type="button" class="wk-b" data-act="hgo" data-a="${esc(nr.a.id)}" data-g="${esc(nr.g.id)}">${pvPack(72,gArt(nr.g),gCol(nr.g,gArt(nr.g),true),nr.g.title,null,true)}<span><b>${esc(nr.g.title)}</b><span class="pvsm">${esc(nr.a.name)} · ${esc(nxWhy(nr,', '))}</span></span></button>`,5):'';
   const nxH=nx&&!off?card('Up next in the crate',`<button type="button" class="wk-b" ${nx.a?`data-act="llgo" data-a="${nx.a.id}"${nx.g?` data-g="${nx.g.id}"`:''}`:'disabled'}>${pvSleeve(72,nx.art,llCol(nx),nx.x.title)}<span><b>${esc(nx.x.title)}</b><span class="pvsm">${esc(nx.x.artist||'')}${nx.n?' · '+nx.d+' of '+nx.n+' heard':''}</span></span></button>`,5):'';
   UI.wkTxt=[(off===0?'My week':off===1?'Last week':'Week of '+rng)+' in Playback ('+rng+')',line,best?'Best album: '+best.e.title+' by '+best.e.a.name+' ('+fmt(best.r)+')':'',bf?'Film of the week: '+bf.f.title+' ('+fmt(bf.r)+')':'',!off&&stk?'Streak: '+stk+' day'+(stk===1?'':'s')+' in a row':'',so?'Song of the day: '+so.i.title+' by '+so.a.name:''].filter(Boolean).join('\n');
   const home=!navigator.standalone&&!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);

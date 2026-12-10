@@ -1,9 +1,10 @@
 // ==UserScript==
 // @name         Playback RYM helper
 // @namespace    https://frostie4life9.github.io/playback/
-// @version      2026.11.03.3
-// @description  Saves your own song ratings from the Rate Your Music album pages you open, so Playback can import them. It never loads pages by itself.
+// @version      2026.12.10.1
+// @description  Saves your own song ratings from the Rate Your Music album pages you open, and each album's RYM average from the artist pages you open, so Playback can use them. It never loads pages by itself.
 // @match        https://rateyourmusic.com/release/*
+// @match        https://rateyourmusic.com/artist/*
 // @match        https://frostie4life9.github.io/playback/*
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -39,7 +40,7 @@
     GM_deleteValue(QKEY); GM_setValue('qv', 4);
   }
 
-  if (location.hostname === 'rateyourmusic.com') rymPage();
+  if (location.hostname === 'rateyourmusic.com') { if (location.pathname.startsWith('/artist/')) rymArtistPage(); else rymPage(); }
   else playbackPage();
 
   /* ---------------- Rate Your Music album page ---------------- */
@@ -147,6 +148,54 @@
     let t = null;
     const host = document.querySelector('#track_ratings');
     if (host) new MutationObserver(() => { clearTimeout(t); t = setTimeout(run, 800); }).observe(host, { subtree: true, childList: true, attributes: true, characterData: true });
+  }
+
+  /* ---------------- Rate Your Music artist page (2026.12.10) ----------------
+     The discography lists every album with RYM's average rating and how many people rated it.
+     Saving those lets Playback's Next record suggest the best-rated album you haven't heard.
+     Reads only the page you opened; nothing else is loaded. */
+  function rymArtistPage() {
+    const txt = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+    const num = el => { const v = parseFloat(txt(el).replace(/,/g, '')); return v > 0 ? v : 0; };
+    function read() {
+      const h = document.querySelector('h1.artist_name_hdr, .artist_name_hdr, h1');
+      let artist = '';
+      if (h) artist = [...h.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').replace(/\s+/g, ' ').trim() || txt(h);
+      if (!artist) artist = ((document.querySelector('meta[property="og:title"]') || {}).content || '').trim();
+      const albums = [], seen = new Set();
+      for (const row of document.querySelectorAll('[class*="disco_release"]')) {
+        const a = row.querySelector('a[href*="/release/album/"]');
+        if (!a || seen.has(a.getAttribute('href'))) continue;
+        const avg = num(row.querySelector('[class*="disco_avg_rating"]'));
+        if (!(avg > 0 && avg <= 5)) continue;
+        seen.add(a.getAttribute('href'));
+        albums.push({ t: txt(a).slice(0, 300), avg: Math.round(avg * 100) / 100, n: Math.round(num(row.querySelector('[class*="disco_ratings"]'))), y: (txt(row.querySelector('[class*="disco_year"]')).match(/\d{4}/) || [''])[0] });
+      }
+      return { artist: artist.slice(0, 200), albums: albums.slice(0, 300) };
+    }
+    const badge = document.createElement('div');
+    badge.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:99999;max-width:300px;padding:10px 12px;border-radius:10px;font:13px/1.4 system-ui,sans-serif;background:#0f2b2b;color:#e6f4f1;box-shadow:0 4px 18px rgba(0,0,0,.35)';
+    document.body.appendChild(badge);
+    const btn = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.style.cssText = 'margin:6px 6px 0 0;padding:4px 8px;border-radius:6px;border:1px solid #6cc;background:transparent;color:inherit;cursor:pointer;font:inherit'; b.onclick = fn; return b; };
+    function run() {
+      const r = read(), url = location.origin + location.pathname.replace(/\/*$/, '/');
+      badge.textContent = '';
+      const head = document.createElement('b'); head.textContent = 'Playback'; badge.append(head, document.createElement('br'));
+      if (r.artist && r.albums.length) {
+        putA({ url, kind: 'artist', artist: r.artist, albums: r.albums, at: Date.now() });
+        badge.append(`Saved RYM averages for ${r.albums.length} album${r.albums.length === 1 ? '' : 's'} by ${r.artist}. Open Playback and Next record will use them.`);
+      } else badge.append('Could not find album averages on this page.');
+      const copy = btn('Copy debug info for Claude', () => {
+        const rows = [...document.querySelectorAll('[class*="disco_release"]')].slice(0, 3).map(e => e.outerHTML.slice(0, 4000));
+        GM_setClipboard(['URL: ' + location.href, 'Read: ' + JSON.stringify(r).slice(0, 3000), 'Rows: ' + document.querySelectorAll('[class*="disco_release"]').length, '--- first rows', ...rows].join('\n'));
+        copy.textContent = 'Copied. Paste it to Claude.';
+      });
+      badge.append(document.createElement('br'), copy, btn('Hide', () => badge.remove()));
+    }
+    run();
+    /* RYM fills some discography sections in after the page loads */
+    let t = null;
+    new MutationObserver(ms => { if (ms.every(m => badge.contains(m.target))) return; clearTimeout(t); t = setTimeout(run, 1200); }).observe(document.querySelector('#discography') || document.body, { childList: true, subtree: true });
   }
 
   /* ---------------- Playback ---------------- */

@@ -1,5 +1,5 @@
 /* =========================================================
-   Playback — sync  (worker version 33, 2026.12.10)
+   Playback — sync  (worker version 34, 2026.12.10)
    Cloudflare Worker + KV. Same setup pattern as protocol-sync
    and gamelog-sync.
 
@@ -421,6 +421,91 @@ async function receptionGet(env, url, who) {
   return new Response(body, { status: 200, headers: JSON_H });
 }
 
+/* Critic scores (version 34). For Next record: the "Professional ratings" box on each album's English Wikipedia page
+   (Metacritic and the reviews it lists: stars, x/10, letter grades), averaged on a 0-10 scale. Wikipedia's API is free and
+   keyless. GET /critics?artist=A&t=Title&t=Title... (up to 30 titles) -> {s:{title:[score, reviews]}, more:true when some
+   titles were left for next time}. Each title is saved 120 days (a miss 21 days); at most 16 fresh look-ups per request so the
+   Worker stays under its call limit, and the same per-person daily cap as similar music. */
+const CRIT_TTL = 120 * 86400, CRIT_MISS_TTL = 21 * 86400, CRIT_FRESH = 16;
+const critN = x => String(x || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const GRADE = { 'a+': 10, 'a': 9.3, 'a-': 8.7, 'b+': 8, 'b': 7.3, 'b-': 6.7, 'c+': 6, 'c': 5.3, 'c-': 4.7, 'd+': 4, 'd': 3.3, 'd-': 2.7, 'e': 1.5, 'f': 1 };
+function critScore(wikitext) {
+  const i = wikitext.search(/\{\{\s*(music|album) ratings/i);
+  if (i < 0) return null;
+  let d = 0, j = i;   /* the template, braces matched */
+  for (; j < wikitext.length; j++) { if (wikitext.startsWith('{{', j)) { d++; j++; } else if (wikitext.startsWith('}}', j)) { d--; j++; if (!d) break; } }
+  const box = wikitext.slice(i, j + 1).replace(/<ref[^>]*\/>/g, '').replace(/<ref[\s\S]*?<\/ref>/g, '').replace(/<!--[\s\S]*?-->/g, '');
+  const vals = [];
+  const one = v => {
+    v = v.trim();
+    let m = v.match(/\{\{\s*rating\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)/i); if (m && +m[2] > 0) return Math.min(10, +m[1] / +m[2] * 10);
+    m = v.match(/^([\d.]+)\s*\/\s*(10|5|100|4|6)\b/); if (m) return Math.min(10, +m[1] / +m[2] * 10);
+    m = v.match(/^\[*\s*([A-Fa-f][+\-−–]?)\s*\]*(?:\s|$|<)/); if (m) { const g = m[1].toLowerCase().replace(/[−–]/, '-'); if (GRADE[g] != null) return GRADE[g]; }
+    return null;
+  };
+  let mc = null;
+  for (const line of box.split('\n')) {
+    let m = line.match(/^\s*\|\s*MC\s*=\s*([\d.]+)\s*\/\s*100/i); if (m) { mc = +m[1] / 10; continue; }
+    m = line.match(/^\s*\|\s*rev\d+\s*score\s*=\s*(.+)$/i); if (m) { const v = one(m[1]); if (v != null && v >= 0) vals.push(v); }
+  }
+  /* Metacritic already averages many reviews, so it counts twice next to the single reviews listed */
+  const all = mc != null ? [...vals, mc, mc] : vals;
+  if (!all.length) return null;
+  return [Math.round(all.reduce((a, b) => a + b, 0) / all.length * 100) / 100, vals.length + (mc != null ? 1 : 0)];
+}
+async function critOne(artist, title) {
+  const H = { 'user-agent': 'PlaybackApp/1.0 (+https://frostie4life9.github.io/playback/)' };
+  const q = new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', redirects: '1', generator: 'search', gsrsearch: title + ' ' + artist + ' album', gsrlimit: '4', gsrnamespace: '0', prop: 'revisions', rvprop: 'content', rvslots: 'main' });
+  const r = await fetch('https://en.wikipedia.org/w/api.php?' + q, { headers: H });
+  if (!r.ok) throw new Error('wikipedia http ' + r.status);
+  const j = await r.json();
+  const pages = ((j.query || {}).pages || []).sort((a, b) => (a.index || 0) - (b.index || 0));
+  const ta = critN(title), aa = critN(artist);
+  for (const p of pages) {
+    const pt = critN(String(p.title || '').replace(/\s*\([^)]*\)\s*$/, ''));
+    if (pt !== ta) continue;   /* the page must be this album's own page */
+    const w = (((p.revisions || [])[0] || {}).slots || {}).main;
+    const text = (w && (w.content || w['*'])) || '';
+    const ib = text.match(/\|\s*artist\s*=\s*([^\n]+)/i);
+    if (!/\{\{\s*infobox album/i.test(text) || !ib || !critN(ib[1].replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, '$2')).includes(aa)) continue;
+    return critScore(text) || [0, 0];   /* found the page; [0,0] = no ratings box */
+  }
+  return null;
+}
+async function criticsGet(env, url, who) {
+  if (!env.CATALOG) return reply({ error: 'critics needs the CATALOG database' }, 409);
+  const clean = x => String(x || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 150);
+  const artist = clean(url.searchParams.get('artist'));
+  const titles = [...new Set(url.searchParams.getAll('t').map(clean).filter(Boolean))].slice(0, 30);
+  if (!artist || !titles.length) return reply({ error: 'nothing to look up' }, 400);
+  const key = t => 'wp:crit:' + critN(artist) + '|' + critN(t);
+  const keys = titles.map(key), have = new Map();
+  try {
+    const rs = await env.CATALOG.prepare('SELECT k, v FROM catalog WHERE k IN (' + keys.map((_, i) => '?' + (i + 1)).join(',') + ') AND exp > ?' + (keys.length + 1)).bind(...keys, Date.now()).all();
+    for (const row of rs.results || []) have.set(row.k, row.v);
+  } catch (e) { /* treat as not saved */ }
+  const out = {}, todo = [];
+  titles.forEach((t, i) => { const v = have.get(keys[i]); if (v != null) { const x = JSON.parse(v); if (x && x[1]) out[t] = x; } else todo.push(t); });
+  let more = false;
+  if (todo.length) {
+    await acctInit(env);
+    if (!(await rlHit(env, 'sim:' + who, SIM_CAP, 86400))) return reply(Object.keys(out).length ? { s: out, more: true } : { error: 'daily limit' }, Object.keys(out).length ? 200 : 429);
+    const now = todo.slice(0, CRIT_FRESH); more = todo.length > now.length;
+    const got = [];
+    for (let i = 0; i < now.length; i += 4) {   /* Wikipedia asks for gentle use: 4 at a time */
+      got.push(...await Promise.all(now.slice(i, i + 4).map(t => critOne(artist, t).then(v => [t, v]).catch(e => { console.log('critics: "' + artist + ' / ' + t + '" failed: ' + e.message); return [t, undefined]; }))));
+    }
+    const save = [];
+    for (const [t, v] of got) {
+      if (v === undefined) { more = true; continue; }   /* failed: ask again next time, save nothing */
+      if (v && v[1]) out[t] = v;
+      save.push(env.CATALOG.prepare('INSERT OR REPLACE INTO catalog (k, v, exp) VALUES (?1, ?2, ?3)').bind(key(t), JSON.stringify(v || [0, 0]), Date.now() + (v && v[1] ? CRIT_TTL : CRIT_MISS_TTL) * 1000));
+    }
+    if (save.length) { try { await env.CATALOG.batch(save); } catch (e) { /* skip saving */ } }
+  }
+  return reply(more ? { s: out, more: true } : { s: out });
+}
+
 /* Discogs vinyl pressing search (version 6). Read-only: it only ever calls the database
    search, with the token kept in the DISCOGS_TOKEN secret, and hands the answer back. */
 async function discogsSearch(env, url) {
@@ -734,6 +819,7 @@ async function bugOwner(request, env, url) {
    POST   /acct/friends/accept {uid}
    DELETE /acct/friends?uid=  removes a friend, declines a request or cancels one
    GET    /acct/feed          -> {rows:[{uid,name,hue,kind,k,t,r,n,a,i,d,rv}]}  the 60 newest ratings from friends who are sharing (version 18)
+   GET    /acct/critics?artist=X&t=Title&t=Title… -> {s:{title:[score 0-10, reviews]}, more?}  Wikipedia ratings-box critic scores for Next record, saved 120 days (version 34; owner: GET /critics)
    GET    /acct/reception?artist=X -> {a:[[album, median song rank, fans]], src:'deezer'}  an artist's albums ranked by Deezer for Next record, saved 30 days, same daily cap as similar (version 33, was Last.fm in 32; owner: GET /reception)
    GET    /acct/similar?type=artist&artist=X  (or type=track&artist=X&track=Y) -> {rows:[{n,m}] or [{t,a,m}]}  similar artists or songs from Last.fm, saved 30 days, capped per person per day (version 19; the owner's sync key uses GET /similar the same way). Needs the LASTFM_KEY secret.
    GET    /acct/apple/art?id=&c=  -> {base}  an artist's Apple Music photo address, saved 60 days for everyone, capped per person per day (version 20)
@@ -1081,6 +1167,8 @@ async function acct(request, env, url) {
   if (path === '/similar' && M === 'GET') return similarGet(env, url, me.uid);
   /* an artist's album reception from Deezer, for Next record (version 33) */
   if (path === '/reception' && M === 'GET') return receptionGet(env, url, me.uid);
+  /* critic scores from Wikipedia's ratings boxes, for Next record (version 34) */
+  if (path === '/critics' && M === 'GET') return criticsGet(env, url, me.uid);
 
   /* an artist's Apple Music photo (version 20): saved for everyone, capped per person per day */
   if (path === '/apple/art' && M === 'GET') return appleArtCached(env, url, me.uid);
@@ -1634,6 +1722,7 @@ export default {
     if (url.pathname === '/discogs') return request.method === 'GET' ? discogsSearch(env, url) : reply({ error: 'method not allowed' }, 405);
     if (url.pathname === '/similar') return request.method === 'GET' ? similarGet(env, url, 'owner') : reply({ error: 'method not allowed' }, 405);
     if (url.pathname === '/reception') return request.method === 'GET' ? receptionGet(env, url, 'owner') : reply({ error: 'method not allowed' }, 405);
+    if (url.pathname === '/critics') return request.method === 'GET' ? criticsGet(env, url, 'owner') : reply({ error: 'method not allowed' }, 405);
     if (url.pathname === '/spotify') return spotify(request, env, url);
     if (url.pathname === '/brief') return request.method === 'PUT' ? briefPut(request, env) : reply({ error: 'method not allowed' }, 405);
     if (url.pathname !== '/') return reply({ error: 'not found' }, 404);

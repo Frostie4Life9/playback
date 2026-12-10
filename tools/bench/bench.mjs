@@ -739,15 +739,20 @@ async function flows(browser, base) {
       const wk = await page.evaluate(async () => { UI.view = 'week'; UI.wkOff = 0; render(); await new Promise(r => setTimeout(r, 900)); const c = [...document.querySelectorAll('.wk-c')].find(x => /Next record/.test(x.textContent)), b = c && c.querySelector('[data-act="hgo"]');
         const out = { card: !!c, g: b && b.dataset.g }; for (const [id, k] of window.__nxK) { if (k) S.marks[id] = k; else delete S.marks[id]; } touch(); UI.view = null; render(); return out; });
       need('This week: a Next record card for the artist you\'re partway through', wk.card && wk.g === nx.want, wk); } }
-  // Best received first (12.10-d): with Last.fm reception saved for the artist, Next record picks the unheard studio album with the most listeners per song, not the next in release order
-  { const rb = await page.evaluate(async () => { const a = current(), st = a.groups.filter(g => g.kind === 'Studio album'); if (st.length < 3) return { skip: st.length };
+  // Best received first (12.10-d, critics 12.10-k): RYM average beats critic score beats Deezer popularity beats release order
+  { const rb = await page.evaluate(async () => { const a = current(), st = a.groups.filter(g => g.kind === 'Studio album'); if (st.length < 4) return { skip: st.length };
       const keepM = st.map(g => [g.id, S.marks[g.id] ? { ...S.marks[g.id] } : null]), ord = st.map((g, i) => ({ g, i, y: parseInt(g.year, 10) || 9999 })).sort((x, y) => x.y - y.y || x.i - y.i).map(x => x.g);
       for (const g of ord) delete S.marks[g.id]; S.marks[ord[0].id] = { r: 8, rd: todayISO() };
-      const m = rcvAll(), keep = m[a.id], last = ord[ord.length - 1]; m[a.id] = { t: Date.now(), s: { [ord[1].id]: [100, 5000], [last.id]: [900, 10] } };
-      touch(); UI.view = null; render(); await new Promise(r => setTimeout(r, 700));
-      const b = document.querySelector('.hero.hx .hxnx'), out = { want: String(last.id), got: b && b.dataset.g, said: !!(b && /best received/.test(b.textContent)) };
-      if (keep) m[a.id] = keep; else delete m[a.id]; for (const [id, k] of keepM) { if (k) S.marks[id] = k; else delete S.marks[id]; } touch(); render(); return out; });
-    if (rb.skip == null) need('artist page: Next record is the best-received unheard album when reception is saved', rb.got === rb.want && rb.said, rb); }
+      const m = rcvAll(), keep = m[a.id], keepR = S.rymAvg, last = ord[ord.length - 1], line = async () => { touch(); UI.view = null; render(); await new Promise(r => setTimeout(r, 700)); const b = document.querySelector('.hero.hx .hxnx'); return { g: b && b.dataset.g, t: b ? b.textContent : '' }; };
+      RCV.tried.add(a.id); m[a.id] = { t: Date.now(), s: { [ord[1].id]: [100, 5000], [last.id]: [900, 10] } };
+      const pop = await line();
+      m[a.id].c = { [ord[2].id]: [8.4, 9] }; const crit = await line();
+      S.rymAvg = { ...(keepR || {}), [nArtist(a.name) + '|' + nTitle(ord[1].title)]: [3.91, 1200] }; const rym = await line();
+      if (keep) m[a.id] = keep; else delete m[a.id]; if (keepR) S.rymAvg = keepR; else delete S.rymAvg; RCV.tried.delete(a.id);
+      for (const [id, k] of keepM) { if (k) S.marks[id] = k; else delete S.marks[id]; } touch(); render();
+      return { pop: pop.g === String(last.id) && /most played/.test(pop.t), crit: crit.g === String(ord[2].id) && /critics 8\.4\/10/.test(crit.t), rym: rym.g === String(ord[1].id) && /RYM 3\.91/.test(rym.t), d: { pop, crit, rym } }; });
+    if (rb.skip != null) console.log('  (critics check skipped: ' + rb.skip + ' studio albums)');
+    else need('artist page: Next record ranks unheard albums by RYM, then critics, then Deezer plays', rb.pop && rb.crit && rb.rym, rb); }
   // Sealed (12.01-zb): an unheard album on the shelf wears shrink-wrap with its record tucked in; hear a song and close: the wrap comes off
   { const sw = await page.evaluate(async () => { UI.view = null; render(); await new Promise(r => setTimeout(r, 600)); const a = current(), C = a.groups.filter(g => g.kind !== 'Single' && RATEABLE.includes(g.kind) && hxSealed(g, false)), vis = g => { const e = document.querySelector('.hxsl[data-g="' + g.id + '"] .hxc'); return e && e.getBoundingClientRect().height > 60; }, g = C.find(vis) || C[0];
       if (!g) return { none: true }; const el = document.querySelector('.hxsl[data-g="' + g.id + '"]'), v = el && el.querySelector('.hxv'), c = el && el.querySelector('.hxc');
