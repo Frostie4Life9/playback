@@ -1852,8 +1852,10 @@ body:has(.head.hero.hx) #app>.banner{position:relative;z-index:3;box-shadow:0 10
 .gsr.h{background:#fff;color:#1b7a43;font-size:15px}
 .gsnew{position:absolute;top:6px;left:6px;z-index:2;background:#E8483B;color:#fff;font:700 10px var(--mono);font-style:normal;letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border-radius:999px;box-shadow:0 1px 3px rgb(0 0 0 / .35)}
 .gsnn{display:inline-block;vertical-align:middle;margin-left:6px;background:#E8483B;color:#fff;font:700 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:3px 7px;border-radius:999px}
-.gst .simn{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
-.gst .sims{overflow:hidden;text-overflow:ellipsis}
+.gst{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;align-self:flex-start}
+.gsc{flex:none}
+.gst .simn{min-height:2.5em;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
+.gst .sims{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .gst.on .gsc{box-shadow:0 0 0 3px #fff,0 14px 28px rgb(0 0 0 / .4)}
 .gst:hover .gsc,.gst:focus-visible .gsc{transform:translateY(-4px) rotate(-1.5deg);box-shadow:0 18px 30px rgb(0 0 0 / .38)}
 .gsall .gsc{background:rgb(0 0 0 / .2);box-shadow:inset 0 0 0 1.5px rgb(255 255 255 / .35)}
@@ -5663,6 +5665,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.10-i', note:'Appears on tidied up: a song you already have in the artist\u2019s own releases (like a single) no longer shows up a second time on the shelf, every cover now lines up at the same height whether the title wraps to two lines or one, and Fans also spin is open every time you visit an artist (Hide only folds it for that visit).'},
   {v:'2026.12.10-h', note:'Next record\u2019s best-received pick also counts an album\u2019s anniversary or deluxe edition as the album itself, and no longer misses an artist\u2019s early albums when they have a long list of reissues.'},
   {v:'2026.12.10-g', note:'Next record\u2019s best-received pick works now. Last.fm started refusing these lookups unless the account pays for Last.fm Pro, so every artist fell back to release order. It now asks Deezer instead (free): each album is judged by how popular its typical song is on Deezer, so one huge single still can\u2019t carry a weak album. Open an artist you\u2019re partway through and the line should read \u201cbest received of N left\u201d. Needs Worker 33.'},
   {v:'2026.12.10-f', note:'Album to album on the artist page is a real chart now, not a string of dots. Each album you\'ve rated sits on the line as its own little cover with its score above it, your best one is ringed in gold and marked BEST, the lowest is marked LOW, and there\'s a score scale up the side and release years along the bottom, with the area under the line shaded. Tap any cover on it to jump to that album and open it. On your phone it now runs the full width under the record; with more than 8 rated albums the points turn back into dots so it stays readable.'},
@@ -16415,9 +16418,9 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('.simtg[aria-ex
 addEventListener('resize',()=>simNavSync());
 /* Fans also spin: collapsed to one slim bar until tapped, then a crate of records, one per similar artist, the label
    showing the artist's photo when they are in your log (tap to open them) or their initial when not (tap to add them) */
-function simShown(){try{return localStorage.getItem(KEY+'_simhide')!=='1'}catch(e){return true}}
+function simShown(){return !UI.simHide}
 function simBox(a){
-  /* open from the start (a friend found it hidden away); Hide folds it up and that choice is remembered on this device */
+  /* open from the start, every time the app starts (a friend found it hidden away); Hide folds it up for this visit only */
   const open=simShown(),ao=open&&UI.simAnim?' sim-opening':'';if(open)UI.simAnim=false;
   if(open&&!SIM[simKey('a',a.name)])setTimeout(()=>simLoad('a',a.name,'',true),0);
   const e=SIM[simKey('a',a.name)],ok=e&&!e.busy&&!e.err&&e.rows&&e.rows.length,body=open?(ok?simCrate(e,ao):simBody(e,'a',{artist:a.name})):'';
@@ -16601,18 +16604,23 @@ function gsDetail(a,x){
     <p class="gsdh"><b>${esc(x.t)}</b><span>${esc(gsWith(x))}${gsWith(x)?' \u00b7 ':''}on <i>${esc(x.on)}</i>${x.d?' \u00b7 '+esc(fmtRd(x.d)||gsYear(x.d)):''}</span></p>
     <div class="gsda"><button class="simtg" data-act="gsheard" data-a="${esc(a.id)}" data-rid="${esc(rid)}" aria-pressed="${hd}">${hd?'Heard \u2713':'Mark heard'}</button>${H?`<button class="simtg" data-act="llgo" data-a="${esc(H.h.id)}" data-g="${esc(H.g.id)}">Open album</button>`:`<a class="simtg" href="${esc(find)}" target="_blank" rel="noopener noreferrer">Find on Spotify</a>`}</div>
     ${rateMeter(rid,x.t)}</div>`}
+/* songs already in the artist's own discography (a single they have, a track on their album) never show twice: matched by
+   normalized title against every song and every release title of theirs; only hides the tile, ratings are untouched */
+function gsMine(a){const k=new Set();for(const g of a.groups){const t=nTitle(g.title);if(t)k.add(t);for(const i of g.items){const u=nTitle(songShow(i).t);if(u)k.add(u)}}return k}
+function gsRows(a,e){const k=gsMine(a);return e.rows.filter(x=>!k.has(nTitle(x.t)))}
 function gsBox(a){
   if(!GS.m){gsLoadAll().then(()=>gsPatch(a.id));return `<section class="gsbox simbox crate open" data-a="${esc(a.id)}" aria-busy="true"></section>`}
   const e=GS.m[a.id];
   if((!e||Date.now()-e.t>GS_TTL)&&!GS.busy[a.id]&&!(GS.err[a.id]>Date.now()-6e5))setTimeout(()=>gsLoad(a.id),0);
-  if(!e||!e.rows.length){
+  const rows=e?gsRows(a,e):[];
+  if(!e||!rows.length){
     if(!e&&GS.busy[a.id])return `<section class="gsbox simbox crate open" data-a="${esc(a.id)}"><div class="simh"><h3 class="hxlbl">Appears on</h3></div><p class="note sim-load gsload" role="status">Finding songs ${esc(a.name)} is on<i></i><i></i><i></i></p></section>`;
     return `<section class="gsbox" data-a="${esc(a.id)}" hidden></section>`}
   const srv=new Set(nmGsList(a).map(x=>x.c)),nw0=e.nw||{},isNew=id=>!!(nw0[id]||srv.has(id));
-  const all=UI.gsAll===a.id,L=all?e.rows:e.rows.slice(0,GS_SHOW),an=GS.anim[a.id]?' sim-in':'';GS.anim[a.id]=false;
+  const all=UI.gsAll===a.id,L=all?rows:rows.slice(0,GS_SHOW),an=GS.anim[a.id]?' sim-in':'';GS.anim[a.id]=false;
   const op=L.find(x=>x.id===UI.gsOpen),opH=op&&gsHost(a,op),showD=op&&UI.rOpen===(opH?opH.it.id:op.id);
-  const nn=e.rows.filter(x=>isNew(x.id)).length;
-  const more=e.rows.length>GS_SHOW?`<button class="gst gsall" data-act="gsall" data-a="${esc(a.id)}" aria-label="${all?'Show fewer':'Show all '+e.rows.length+' songs'}"><span class="gsc" aria-hidden="true"><b>${all?'\u2212':e.rows.length}</b></span><span class="simn">${all?'Show fewer':'Show all'}</span><span class="sims">${all?'Newest '+GS_SHOW:e.rows.length+' songs'}</span></button>`:'';
+  const nn=rows.filter(x=>isNew(x.id)).length;
+  const more=rows.length>GS_SHOW?`<button class="gst gsall" data-act="gsall" data-a="${esc(a.id)}" aria-label="${all?'Show fewer':'Show all '+rows.length+' songs'}"><span class="gsc" aria-hidden="true"><b>${all?'\u2212':rows.length}</b></span><span class="simn">${all?'Show fewer':'Show all'}</span><span class="sims">${all?'Newest '+GS_SHOW:rows.length+' songs'}</span></button>`:'';
   const arr=`<span class="simnav"><button class="simar" data-simscroll="-1" aria-label="Scroll left" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button class="simar" data-simscroll="1" aria-label="Scroll right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></span>`;
   return `<section class="gsbox simbox crate open" data-a="${esc(a.id)}"><div class="simh"><h3 class="hxlbl">Appears on${nn?` <span class="gsnn">${nn} new</span>`:''}</h3>${arr}</div>
     <small class="simsub">Songs ${esc(a.name)} is on from other artists\u2019 releases. Not counted in ${esc(a.name)}\u2019s score.</small>
@@ -16654,9 +16662,9 @@ async function gsGo(aid,cid){
     if(!e)e=GS.m[aid]={t:0,mb:undefined,src:'mb',rows:[],nw:{}};
     x=ch;e.rows=[ch,...e.rows].sort((p,q)=>(q.d||'').localeCompare(p.d||''));gsSave();
     if(!GS.busy[aid])setTimeout(()=>gsLoad(aid,!e.t),0)}
-  if(!x){nmGsSeen(cid);render();return}
+  if(!x||!gsRows(a,e).includes(x)){nmGsSeen(cid);render();return}   /* already in their discography: nothing to open */
   const H=gsHost(a,x),rid=H?H.it.id:x.id;UI.gsOpen=x.id;UI.rOpen=rid;UI.rAnim=rid;GS.panel=true;
-  if(e.rows.indexOf(x)>=GS_SHOW)UI.gsAll=aid;if(e.nw&&e.nw[x.id]){delete e.nw[x.id];gsSave()}
+  if(gsRows(a,e).indexOf(x)>=GS_SHOW)UI.gsAll=aid;if(e.nw&&e.nw[x.id]){delete e.nw[x.id];gsSave()}
   nmGsSeen(cid);
   if(current()!==a)return;
   render();
@@ -17807,7 +17815,7 @@ document.addEventListener('click',ev=>{
     if(!on){if(UI.alb)UI.alb=null;setTimeout(()=>{const p=document.querySelector('.hxaddp');if(!p)return;const r=p.getBoundingClientRect();if(r.top<70||r.bottom>innerHeight)p.scrollIntoView({behavior:noMotion()?'auto':'smooth',block:'center'});const t=p.querySelector('input');if(t)t.focus({preventScroll:true})},80)}}
   else if(act==='gsopen'||act==='gsall'||act==='gsheard'){gsAct(act,b);return}
   else if(act==='gsgo'){gsGo(b.dataset.a,b.dataset.id);return}
-  else if(act==='simtog'){const o=!simShown();try{localStorage.setItem(KEY+'_simhide',o?'0':'1')}catch(e){}UI.simAnim=o;if(o){const ar=S.music.find(x=>x.id===b.dataset.a);if(ar)simLoad('a',ar.name)}}
+  else if(act==='simtog'){const o=!simShown();UI.simHide=!o;UI.simAnim=o;if(o){const ar=S.music.find(x=>x.id===b.dataset.a);if(ar)simLoad('a',ar.name)}}
   else if(act==='simsong'){UI.simSong=UI.simSong===id?null:id;UI.simAnim=!!UI.simSong;if(UI.simSong)simLoad('t',b.dataset.art,b.dataset.ttl)}
   else if(act==='simretry'){const t=b.dataset.type;SIM[simKey(t,b.dataset.art,b.dataset.ttl)]=null;simLoad(t,b.dataset.art,b.dataset.ttl)}
   else if(act==='simadd'){const inLx=!!lxEl();UI.libOpen=true;UI.libAnim=!inLx;UI.addOpen=true;UI.toAdd=true;mbSearch(b.dataset.n);return}   /* the same Add an artist search, started for this name, in the open artist menu */   /* the same Add an artist search, started for this name */

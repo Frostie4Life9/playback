@@ -1423,7 +1423,7 @@ async function flows(browser, base) {
     await page.evaluate(() => { UI.view = null; render(); }); await page.waitForTimeout(400); }
   // 2026.12.05-d: Appears on. MusicBrainz is answered from a fixture: one row per song (an edition and a compilation copy fold in, a DJ mix
   // and the artist's own song on a compilation drop out); tapping a tile opens its card without a page redraw, and the score lands on the tile
-  { const nm0 = await page.evaluate(() => ({ name: S.music[0].name, own: S.music[0].groups[0].items[0].title }));
+  { const nm0 = await page.evaluate(() => ({ name: S.music[0].name, own: S.music[0].groups[0].items[0].title, own2: S.music[0].groups[0].items[1].title }));
     const ac = (id, name, jp = '') => ({ name, joinphrase: jp, artist: { id, name } });
     const rel = (id, title, date, sec, by, tracks) => ({ id, title, date, 'artist-credit': by, 'release-group': { id: 'rg-' + id, 'primary-type': 'Album', 'secondary-types': sec }, media: [{ tracks }] });
     const tr = (rec, title, credit) => ({ title, recording: { id: rec, title }, 'artist-credit': credit });
@@ -1432,12 +1432,16 @@ async function flows(browser, base) {
       const R = [rel('r1', 'HELP(2)', '2026-03-06', [], VA, [tr('rec-w', 'Warning', [ME])]), rel('r2', 'HELP(2)', '2026-03-06', [], [ac('wc', 'War Child Records')], [tr('rec-w', 'Warning', [ME])]),
         rel('r3', 'The Other 2/5ths', '2025-06-17', [], [ac('gg', 'Ghais Guevara')], [tr('rec-n', 'Nina Narcissist', [ac('gg', 'Ghais Guevara', ' & '), ME])]),
         rel('r4', 'Now 99', '2025-09-01', ['Compilation'], VA, [tr('rec-n', 'Nina Narcissist', [ac('gg', 'Ghais Guevara', ' & '), ME]), tr('rec-o', nm0.own, [ME])]),
+        rel('r6', 'Long Title Sampler', '2025-12-01', [], [ac('gg', 'Ghais Guevara')], [tr('rec-l', 'An Exceptionally Long Guest Song Title That Wraps Onto Two Lines', [ac('gg', 'Ghais Guevara', ' & '), ME])]),
+        rel('r7', 'Their Own Single', '2025-11-01', [], [ac('gg', 'Ghais Guevara')], [tr('rec-dup', nm0.own2, [ac('gg', 'Ghais Guevara', ' & '), ME])]),
         rel('r5', 'Club Mix', '2025-10-01', ['Compilation', 'DJ-mix'], VA, [tr('rec-d', 'Night Drive', [ac('dj', 'DJ Someone', ' feat. '), ME])])];
       return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ 'release-count': R.length, releases: R }) }); });
     await page.evaluate(async () => { const a = S.music[0]; await gsLoadAll(); GS.err = {}; delete GS.m[a.id]; await gsLoad(a.id, true); });
     await page.waitForTimeout(600);
     const shelf = await page.evaluate(() => { const b = document.querySelector('.gsbox:not([hidden])'); return b ? [...b.querySelectorAll('.gst:not(.gsall) .simn')].map(n => n.textContent) : null; });
-    need('Appears on: one row per guest song, newest first, filler dropped', JSON.stringify(shelf) === JSON.stringify(['Warning', 'Nina Narcissist']), shelf);
+    need('Appears on: one row per guest song, newest first, filler dropped', JSON.stringify(shelf) === JSON.stringify(['Warning', 'An Exceptionally Long Guest Song Title That Wraps Onto Two Lines', 'Nina Narcissist']), shelf);
+    const al = await page.evaluate(() => { const b = document.querySelector('.gsbox:not([hidden])'); const tops = [...b.querySelectorAll('.gst:not(.gsall) .gsc')].map(c => Math.round(c.getBoundingClientRect().top)); return { tops, simOpen: !!document.querySelector('.simbox:not(.gsbox).open') }; });
+    need('Appears on: a song already in their discography is not listed twice, covers line up at one top even when a title wraps, Fans also spin is open', al.tops.length === 3 && new Set(al.tops).size === 1 && al.simOpen, al);
     const r0 = await page.evaluate(async () => { const rf = window.renderFull; let full = 0; window.renderFull = function () { full++; return rf.apply(this, arguments); };
       const t = document.querySelector('.gst[data-id="gs:rec-w"]'); t.scrollIntoView({ block: 'center' }); t.click(); await new Promise(r => setTimeout(r, 300));
       const el = document.querySelector('.gsd .rater .rt-s'); if (el) { el.value = '8'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
