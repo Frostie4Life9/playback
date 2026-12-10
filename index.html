@@ -5647,6 +5647,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.10-d', note:'Next record now suggests the artist\u2019s best-received album you haven\u2019t heard, not just the next one in release order: the one people play most on Last.fm, judged by its typical song rather than its biggest single, so one huge hit can\u2019t carry a weak album. It reads \u201cbest received of 4 left\u201d. On an artist you haven\u2019t started yet it says Start here. Artists Last.fm doesn\u2019t know still go in release order. Looked up once per artist and saved for 30 days. Needs Worker 32.'},
   {v:'2026.12.10-c', note:'Classical composers like Debussy no longer fill Fresh pressings. What the stores list as new under a composer is really labels\u2019 playlist albums and reissues of the same pieces ("Soft Classical for Studying"), so composers are left out of new-release checks, notifications, Coming soon and the New tag, and the Debussy records already listed are cleared. To add a recording you want, use Add a release on his page.'},
   {v:'2026.12.10-b', note:'An album\'s details side is shorter and says each thing once. Your listens are one list under the title (each listen\'s day and score; tap one to look back, tap the one you\'re on to change its day), in place of the Listen 2 line, the ‹ Listen 2 of 2 › arrows, the Listens list at the bottom and the number on Listen again. The Featuring sticker sits beside the heard count instead of on a row of its own, and the Best song card is gone while the sticker shows it. Heard and the pressing number share a line, Add a liner note and Add a mood tag sit side by side, and Weakest song is one short line. The record peeking out on the left now has the album cover printed on its label instead of plain color.'},
   {v:'2026.12.10-a', note:'Artist page: when you open an album you haven\'t heard yet, its record now stays tucked inside the sleeve on the shelf instead of poking out of the wrong (left) side. Also on the Library page, the big "Albums" heading no longer runs over the first album.'},
@@ -11140,13 +11141,45 @@ const HXSC={aid:null};
 const HXDONE=new Set();
 /* 2026.12.01-za: NEXT RECORD. On an artist you're partway through (some studio albums heard, some not), the next one you haven't
    heard, in release order: under Your progress on their page (tap: the page slides to it and it opens) and on This week. */
+/* 2026.12.10-b: BEST-RECEIVED FIRST. The best way into an artist is their strongest work, not their first, so Next record now
+   picks the unheard studio album people play most, by Last.fm (the median listeners of its songs, so one huge single can't carry
+   a weak album; the album's own play count breaks ties). One Worker lookup per artist, saved on the Worker 30 days and here 30
+   days (only each album's two numbers are kept). No reception data: release order, as before. Nothing heard yet: "Start here". */
+const RCV={m:null,busy:new Set(),tried:new Set()},RCV_TTL=30*864e5;
+function rcvAll(){if(!RCV.m){try{RCV.m=JSON.parse(localStorage.getItem('pb_rcv')||'{}')||{}}catch(e){RCV.m={}}}return RCV.m}
+function rcvFor(a){const e=rcvAll()[a.id];return e&&Date.now()-e.t<RCV_TTL?e:null}
+/* song titles from Spotify/MusicBrainz and Last.fm differ in their extras: "(feat. X)", "- 2011 Remaster" */
+const rcvT=x=>nrm(String(x).replace(/\s*[\(\[][^)\]]*\b(feat|ft|with|remaster(ed)?|version|edit|mono|stereo|mix)\b[^)\]]*[\)\]]/ig,'').replace(/\s+-\s+[^-]*\b(remaster(ed)?|version|edit|mono|stereo|mix|live)\b.*$/i,''));
+function rcvScore(a,j){
+  const T=new Map();for(const [n,l] of j.t||[]){const k=rcvT(n);if(k&&!T.has(k))T.set(k,l)}
+  const A=new Map();for(const [n,p] of j.a||[]){const k=nTitle(n);if(k&&!A.has(k))A.set(k,p)}
+  const s={};for(const g of a.groups||[]){if(g.kind!=='Studio album')continue;
+    const L=(stdItems(g)||[]).map(i=>T.get(rcvT(i.title))||0).sort((x,y)=>x-y),med=L.length?(L.length%2?L[L.length>>1]:(L[L.length/2-1]+L[L.length/2])/2):0,pl=A.get(nTitle(g.title))||0;
+    if(med||pl)s[g.id]=[Math.round(med),pl]}
+  return s}
+async function rcvLoad(a){
+  if(!a||RCV.busy.has(a.id)||RCV.tried.has(a.id)||rcvFor(a))return;
+  if(!accOn()&&!SY.key)return;   /* signed out: release order */
+  RCV.busy.add(a.id);RCV.tried.add(a.id);
+  try{const q='/reception?artist='+encodeURIComponent(a.name);let st=0,j={};
+    if(accOn()){const x=await accApi('GET',q);st=x.status;j=x.j}else{const r=await fetch(SUG_URL+q,{cache:'no-store',headers:{'x-sync-key':SY.key}});st=r.status;j=await r.json().catch(()=>({}))}
+    if(st===200&&j&&(Array.isArray(j.t)||Array.isArray(j.a))){const m=rcvAll();m[a.id]={t:Date.now(),s:rcvScore(a,j)};
+      const ks=Object.keys(m);if(ks.length>200)ks.sort((x,y)=>m[x].t-m[y].t).slice(0,ks.length-200).forEach(k=>delete m[k]);
+      try{localStorage.setItem('pb_rcv',JSON.stringify(m))}catch(e){}
+      /* swap just the Next record line in (an open album leaves it to the close patch) */
+      const c=current(),pt=c&&c.id===a.id&&!document.documentElement.classList.contains('gfsh')&&document.querySelector('.hero.hx[data-aid="'+CSS.escape(String(a.id))+'"] .hxprog .hxpt');
+      if(pt){const o=pt.querySelector('.hxnxw'),h=hxNext(a);if(o){if(o.outerHTML!==h)o.outerHTML=h}else if(h)pt.insertAdjacentHTML('beforeend',h)}}
+  }catch(e){}finally{RCV.busy.delete(a.id)}}
 function nxNext(a){const st=(a.groups||[]).filter(g=>g.kind==='Studio album');if(st.length<2)return null;
-  const heard=g=>!!rating(g.id)||pct((stdItems(g)||[]).map(i=>i.id))>=100,h=st.filter(heard).length;if(!h||h===st.length)return null;
-  const ord=st.map((g,i)=>({g,i,y:parseInt(g.year,10)||9999})).sort((x,y)=>x.y-y.y||x.i-y.i),k=ord.findIndex(x=>!heard(x.g));
-  return k<0?null:{g:ord[k].g,pos:k+1,n:st.length,h,left:st.length-h}}
-function hxNext(a){const x=nxNext(a);if(!x)return '';const g=x.g;
-  return `<span class="hxnxw"><span class="hxsct">Next record</span><button type="button" class="hxnx" data-act="hxnx" data-g="${esc(g.id)}" aria-label="Next record: ${esc(g.title)}, album ${x.pos} of ${x.n}. Go to it">${pvPack(40,gArt(g),gCol(g,gArt(g),true),g.title,null,true)}<span><b>${esc(g.title)}</b><span class="pvsm">${g.year?esc(g.year)+' · ':''}album ${x.pos} of ${x.n} · ${x.left} to go</span></span></button></span>`}
-function nxWeek(){let best=null,bt='';for(const a of S.music||[]){const x=nxNext(a);if(!x)continue;let t='';for(const g of a.groups)if(g.kind==='Studio album'){const m=S.marks[g.id];if(m&&m.rd&&m.rd>t)t=m.rd}
+  const heard=g=>!!rating(g.id)||pct((stdItems(g)||[]).map(i=>i.id))>=100,h=st.filter(heard).length;if(h===st.length)return null;
+  const ord=st.map((g,i)=>({g,i,y:parseInt(g.year,10)||9999})).sort((x,y)=>x.y-y.y||x.i-y.i);let k=ord.findIndex(x=>!heard(x.g));if(k<0)return null;
+  const rc=rcvFor(a),s=rc&&rc.s;let best=false;
+  if(s){let bi=-1,bv=null;ord.forEach((x,i)=>{const v=s[x.g.id];if(heard(x.g)||!v)return;if(!bv||v[0]>bv[0]||(v[0]===bv[0]&&v[1]>bv[1])){bi=i;bv=v}});if(bi>=0){k=bi;best=true}}
+  return {g:ord[k].g,pos:k+1,n:st.length,h,left:st.length-h,best}}
+function hxNext(a){const x=nxNext(a);if(!x)return '';const g=x.g,lab=x.h?'Next record':'Start here',why=x.best?(x.left>1?'best received of '+x.left+' left':'the last one left'):'album '+x.pos+' of '+x.n+' · '+x.left+' to go';
+  if(!x.best&&!RCV.tried.has(a.id)&&!rcvFor(a))setTimeout(()=>rcvLoad(a),600);   /* after the page has settled, never in the draw */
+  return `<span class="hxnxw"><span class="hxsct">${lab}</span><button type="button" class="hxnx" data-act="hxnx" data-g="${esc(g.id)}" aria-label="${lab}: ${esc(g.title)}, ${esc(why)}. Go to it">${pvPack(40,gArt(g),gCol(g,gArt(g),true),g.title,null,true)}<span><b>${esc(g.title)}</b><span class="pvsm">${g.year?esc(g.year)+' · ':''}${esc(why)}</span></span></button></span>`}
+function nxWeek(){let best=null,bt='';for(const a of S.music||[]){const x=nxNext(a);if(!x||!x.h)continue;let t='';for(const g of a.groups)if(g.kind==='Studio album'){const m=S.marks[g.id];if(m&&m.rd&&m.rd>t)t=m.rd}
   if(!best||t>bt){best={a,...x};bt=t}}return best}
 /* 2026.12.01-zb: UNHEARD DISCOGRAPHY. An album or EP on the shelf you haven't heard a song of (and haven't rated) is still sealed:
    shrink-wrap over the sleeve and the record tucked inside. Hearing it takes the wrap off when the album closes. */
@@ -15468,7 +15501,7 @@ function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
   const nx=listenAll().map(llResolve).filter(r=>!r.heard).sort((p,q)=>(q.x.added||0)-(p.x.added||0))[0];
   const df=isOwnerUI()?(dfPick(D,ks)||(off?null:(()=>{const all=Object.keys(D).filter(k=>k<ks[0]).sort().reverse().slice(0,400);for(const k of all){const x=dfPick(D,[k]);if(x)return x}return null})())):null;
   const dfH=df?`<div class="pvcard wk-c wk-df pvrise" style="--d:5"><span class="pvlab">Double feature${ks.includes(df.k)?'':' · '+esc(hYmd(df.k).toLocaleDateString([],{month:'short',day:'numeric'}))}</span><div class="df-p"><button type="button" class="df-t" data-act="sqfilm" data-id="${esc(df.f.id)}" aria-label="${esc(df.f.title)}"><span class="df-k">ADMIT ONE</span><b>${esc(df.f.title)}</b><span class="pvsm">${df.fr?'Seat '+fmt(df.fr):'Film'}</span></button><span class="df-x" aria-hidden="true">+</span><button type="button" class="df-a" data-act="hgo" data-a="${esc(df.a.a.id)}" data-g="${esc(df.a.g.id)}" aria-label="${esc(df.a.title)} by ${esc(df.a.a.name)}">${pvPack(64,df.a.art,pvECol(df.a),df.a.title,null,true)}<span><b>${esc(df.a.title)}</b><span class="pvsm">${esc(df.a.a.name)} · ${fmt(df.a.r)}</span></span></button></div></div>`:'';
-  const nr=off?null:nxWeek(),nrH=nr?card('Next record',`<button type="button" class="wk-b" data-act="hgo" data-a="${esc(nr.a.id)}" data-g="${esc(nr.g.id)}">${pvPack(72,gArt(nr.g),gCol(nr.g,gArt(nr.g),true),nr.g.title,null,true)}<span><b>${esc(nr.g.title)}</b><span class="pvsm">${esc(nr.a.name)} · album ${nr.pos} of ${nr.n}, ${nr.left} to go</span></span></button>`,5):'';
+  const nr=off?null:nxWeek(),nrH=nr?card('Next record',`<button type="button" class="wk-b" data-act="hgo" data-a="${esc(nr.a.id)}" data-g="${esc(nr.g.id)}">${pvPack(72,gArt(nr.g),gCol(nr.g,gArt(nr.g),true),nr.g.title,null,true)}<span><b>${esc(nr.g.title)}</b><span class="pvsm">${esc(nr.a.name)} · ${nr.best?(nr.left>1?'best received of '+nr.left+' left':'the last one left'):'album '+nr.pos+' of '+nr.n+', '+nr.left+' to go'}</span></span></button>`,5):'';
   const nxH=nx&&!off?card('Up next in the crate',`<button type="button" class="wk-b" ${nx.a?`data-act="llgo" data-a="${nx.a.id}"${nx.g?` data-g="${nx.g.id}"`:''}`:'disabled'}>${pvSleeve(72,nx.art,llCol(nx),nx.x.title)}<span><b>${esc(nx.x.title)}</b><span class="pvsm">${esc(nx.x.artist||'')}${nx.n?' · '+nx.d+' of '+nx.n+' heard':''}</span></span></button>`,5):'';
   UI.wkTxt=[(off===0?'My week':off===1?'Last week':'Week of '+rng)+' in Playback ('+rng+')',line,best?'Best album: '+best.e.title+' by '+best.e.a.name+' ('+fmt(best.r)+')':'',bf?'Film of the week: '+bf.f.title+' ('+fmt(bf.r)+')':'',!off&&stk?'Streak: '+stk+' day'+(stk===1?'':'s')+' in a row':'',so?'Song of the day: '+so.i.title+' by '+so.a.name:''].filter(Boolean).join('\n');
   const home=!navigator.standalone&&!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);

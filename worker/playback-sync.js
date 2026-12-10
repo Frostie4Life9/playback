@@ -1,5 +1,5 @@
 /* =========================================================
-   Playback — sync  (worker version 31, 2026.12.10)
+   Playback — sync  (worker version 32, 2026.12.10)
    Cloudflare Worker + KV. Same setup pattern as protocol-sync
    and gamelog-sync.
 
@@ -376,6 +376,43 @@ async function similarGet(env, url, who) {
   return new Response(body, { status: 200, headers: JSON_H });
 }
 
+/* Album reception (version 32). For Next record's "best-received album you haven't heard": one artist's Last.fm top songs
+   (listeners per song, up to 1,000) and top albums (plays per album), in one answer. The app ranks an artist's albums by the
+   median listeners of their songs, so a single huge hit can't carry a weak album. Saved in the D1 catalog for 30 days (an empty
+   answer for 1 day) and counted against the same per-person daily cap as similar music, so a saved answer costs nothing. */
+async function receptionGet(env, url, who) {
+  if (!env.LASTFM_KEY) return reply({ error: 'no lastfm key' }, 409);
+  if (!env.CATALOG) return reply({ error: 'reception needs the CATALOG database' }, 409);
+  const artist = (url.searchParams.get('artist') || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 120);
+  if (!artist) return reply({ error: 'nothing to look up' }, 400);
+  const ckey = 'lfm:rcv:' + artist.toLowerCase();
+  const hit = await env.CATALOG.prepare('SELECT v FROM catalog WHERE k = ?1 AND exp > ?2').bind(ckey, Date.now()).first('v').catch(() => null);
+  if (hit) return new Response(hit, { status: 200, headers: Object.assign({ 'x-pb-cache': 'hit' }, JSON_H) });
+  await acctInit(env);
+  if (!(await rlHit(env, 'sim:' + who, SIM_CAP, 86400))) return reply({ error: 'daily limit' }, 429);
+  const ask = async (method, limit) => {
+    const q = new URLSearchParams({ method, artist, api_key: String(env.LASTFM_KEY).trim(), format: 'json', autocorrect: '1', limit });
+    try {
+      const r = await fetch('https://ws.audioscrobbler.com/2.0/?' + q, { headers: { 'user-agent': 'PlaybackApp/1.0 (+https://frostie4life9.github.io/playback/)' } });
+      const j = await r.json().catch(() => null);
+      if (!j) return { fail: 'http ' + r.status };
+      if (j.error) return j.error === 6 ? { j: {} } : { fail: 'error ' + j.error + ' ' + String(j.message || '').slice(0, 80), code: j.error };
+      return { j };
+    } catch (e) { return { fail: 'unreachable' }; }
+  };
+  const [tr, al] = await Promise.all([ask('artist.gettoptracks', '1000'), ask('artist.gettopalbums', '100')]);
+  if (tr.fail && al.fail) {
+    console.log('reception: lastfm "' + artist + '" failed: ' + tr.fail + ' / ' + al.fail);
+    return reply({ error: tr.code === 29 ? 'lastfm rate limit' : 'lastfm ' + tr.fail }, tr.code === 29 ? 429 : 502);
+  }
+  /* compact: [name, number] pairs, biggest first */
+  const t = ((((tr.j || {}).toptracks) || {}).track || []).map(x => [String(x.name || '').slice(0, 100), Number(x.listeners) || 0]).filter(x => x[0] && x[1]);
+  const a = ((((al.j || {}).topalbums) || {}).album || []).map(x => [String(x.name || '').slice(0, 100), Number(x.playcount) || 0]).filter(x => x[0] && x[1] && x[0] !== '(null)');
+  const body = JSON.stringify({ t, a });
+  try { await env.CATALOG.prepare('INSERT OR REPLACE INTO catalog (k, v, exp) VALUES (?1, ?2, ?3)').bind(ckey, body, Date.now() + (t.length || a.length ? SIM_TTL : SIM_EMPTY_TTL) * 1000).run(); } catch (e) { /* skip saving */ }
+  return new Response(body, { status: 200, headers: JSON_H });
+}
+
 /* Discogs vinyl pressing search (version 6). Read-only: it only ever calls the database
    search, with the token kept in the DISCOGS_TOKEN secret, and hands the answer back. */
 async function discogsSearch(env, url) {
@@ -689,6 +726,7 @@ async function bugOwner(request, env, url) {
    POST   /acct/friends/accept {uid}
    DELETE /acct/friends?uid=  removes a friend, declines a request or cancels one
    GET    /acct/feed          -> {rows:[{uid,name,hue,kind,k,t,r,n,a,i,d,rv}]}  the 60 newest ratings from friends who are sharing (version 18)
+   GET    /acct/reception?artist=X -> {t:[[song,listeners]], a:[[album,plays]]}  an artist's Last.fm top songs and albums for Next record, saved 30 days, same daily cap as similar (version 32; owner: GET /reception)
    GET    /acct/similar?type=artist&artist=X  (or type=track&artist=X&track=Y) -> {rows:[{n,m}] or [{t,a,m}]}  similar artists or songs from Last.fm, saved 30 days, capped per person per day (version 19; the owner's sync key uses GET /similar the same way). Needs the LASTFM_KEY secret.
    GET    /acct/apple/art?id=&c=  -> {base}  an artist's Apple Music photo address, saved 60 days for everyone, capped per person per day (version 20)
    GET    /acct/profile?uid=  -> {profile:{name, friends, items}}  your own page, or a friend's who is sharing
@@ -1033,6 +1071,8 @@ async function acct(request, env, url) {
 
   /* similar artists or songs from Last.fm (version 19); any signed-in account, saved answers are free, fresh ones are capped per person */
   if (path === '/similar' && M === 'GET') return similarGet(env, url, me.uid);
+  /* an artist's album reception from Last.fm, for Next record (version 32) */
+  if (path === '/reception' && M === 'GET') return receptionGet(env, url, me.uid);
 
   /* an artist's Apple Music photo (version 20): saved for everyone, capped per person per day */
   if (path === '/apple/art' && M === 'GET') return appleArtCached(env, url, me.uid);
@@ -1585,6 +1625,7 @@ export default {
     if (url.pathname === '/discogs/release') return request.method === 'GET' ? discogsRelease(env, url) : reply({ error: 'method not allowed' }, 405);
     if (url.pathname === '/discogs') return request.method === 'GET' ? discogsSearch(env, url) : reply({ error: 'method not allowed' }, 405);
     if (url.pathname === '/similar') return request.method === 'GET' ? similarGet(env, url, 'owner') : reply({ error: 'method not allowed' }, 405);
+    if (url.pathname === '/reception') return request.method === 'GET' ? receptionGet(env, url, 'owner') : reply({ error: 'method not allowed' }, 405);
     if (url.pathname === '/spotify') return spotify(request, env, url);
     if (url.pathname === '/brief') return request.method === 'PUT' ? briefPut(request, env) : reply({ error: 'method not allowed' }, 405);
     if (url.pathname !== '/') return reply({ error: 'not found' }, 404);
