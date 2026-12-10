@@ -191,6 +191,7 @@ async function scenario(browser, base, kind) {
   if (kind === 'flows') return flows(browser, base);
   if (kind === 'stress') return stress(browser, base);
   if (kind === 'desk') return desk(browser, base);
+  if (kind === 'albshot') return albShot(browser, base);
   const ctx = await browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 3, isMobile: !IS_WK, hasTouch: true, serviceWorkers: 'block',
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.7 Mobile/15E148 Safari/604.1', reducedMotion: 'no-preference' });
   const lib = library(base);
@@ -575,6 +576,21 @@ async function flows(browser, base) {
         const next = el() ? el().getAttribute('aria-label') : '', isNew = !!(el() && el().classList.contains('new')); window.renderFull = rf; return { first, next, isNew, full }; });
       need('hype sticker: best song stamped on the jacket, follows a new best, patched', /Song 3 of album 6, your 9$/.test(r.first) && /Song 7 of album 6, your 10$/.test(r.next) && r.isNew && r.full === 0, r); await close(); }
     await page.evaluate(() => { for (const [id, m] of window.__hy) { if (m) S.marks[id] = m; else delete S.marks[id]; } touch(); render(); }); }
+  // one listens list (2026.12.10-b): an album with two listens shows them once (a list under the title, no stepper, no list at the bottom,
+  // no count on Listen again), its record's label is printed with the cover, the sticker replaces the Best song card, tapping the
+  // listen you're on opens its date, tapping listen 1 shows that listen
+  { await page.evaluate(() => { const g = S.music[0].groups[5]; window.__lsg = [g.id, ...g.items.map(i => i.id)].map(id => [id, S.marks[id] ? JSON.parse(JSON.stringify(S.marks[id])) : null]);
+      g.items.forEach((i, k) => { S.marks[i.id] = { done: true, r: k === 2 ? 9 : 5 + (k % 4) }; }); S.marks[g.id] = { r: 8, rd: '2026-12-09', ls: [{ d: '2025-12-01', r: 7, n: '', s: {} }, { d: '2026-12-09', r: 8, n: '' }] }; touch(); render(); }); await page.waitForTimeout(400);
+    if (await open('a0g5')) { const r = await page.evaluate(async () => { const q = s => document.querySelector('.group.sleeve.gf ' + s), wait = () => new Promise(z => setTimeout(z, 350));
+        let full = 0; const rf = window.renderFull; window.renderFull = (...x) => { full++; return rf(...x); };
+        const o = { rows: document.querySelectorAll('.group.sleeve.gf .ls-gl .gfi-ls li').length, stepper: !!q('.ls-ar'), bottom: !!q('.gfi .gfi-ls'), badge: !!q('.sl-again b'), pic: !!q('.sl-disc .sl-lab.sl-pic'), best: [...document.querySelectorAll('.group.sleeve.gf .gfi-f span')].some(e => e.textContent === 'Best song'), hype: !!q('.hype') };
+        q('.ls-gl li.on button').click(); await wait(); o.date = !!q('form[data-form="grd"]');
+        q('.ls-gl li.on button').click(); await wait();
+        q('.ls-gl li:first-child button').click(); await wait(); o.old = !!q('.ls-gl li:first-child.on') && /earlier listen/.test(q('.ls-gl').textContent);
+        q('.ls-gl .ls-ro .link').click(); await wait(); o.back = !!q('.ls-gl li:last-child.on');
+        window.renderFull = rf; o.full = full; return o; });
+      need('one listens list: two listens shown once, cover on the label, sticker instead of Best song, date and earlier listen from the list', r.rows === 2 && !r.stepper && !r.bottom && !r.badge && r.pic && r.hype && !r.best && r.date && r.old && r.back, r); await close(); }
+    await page.evaluate(() => { for (const [id, m] of window.__lsg) { if (m) S.marks[id] = m; else delete S.marks[id]; } touch(); render(); }); }
   // run-out etching (2026.12.04-b): a rated 7-inch has its matrix number and first-rated day etched on the run-out; an unrated one has none
   { const sid = await page.evaluate(() => { const g = S.music[0].groups.find(x => x.kind === 'Single' && !rating(x.id) && !lsRaw(x.id).length); if (!g) return ''; window.__et = [g.id, g.items[0].id];
       S.marks[g.id] = { r: 8, rd: '2026-11-14' }; touch(); render(); return g.id; }); await page.waitForTimeout(400);
@@ -1583,6 +1599,34 @@ async function desk(browser, base) {
   return out;
 }
 
+// ALBUM PANEL SHOTS (ONLY=albshot, info only): an album with two listens, a 10, plays and a liner note, opened at a laptop size and
+// at phone size; screenshots of its details side down to the bottom into out/albshot-*.png, and how tall that side is (the scroll).
+async function albShot(browser, base) {
+  const out = { kind: 'albshot', sleeve: '-', steps: {}, errors: [], sizes: [] };
+  for (const [tag, o] of [['desk', { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }], ['phone', { viewport: { width: 430, height: 932 }, deviceScaleFactor: 2, isMobile: !IS_WK, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.7 Mobile/15E148 Safari/604.1' }]]) {
+    const ctx = await browser.newContext({ ...o, serviceWorkers: 'block', reducedMotion: 'no-preference' });
+    const lib = library(base), g = lib.music[0].groups[0], m = lib.marks;
+    g.items.forEach((i, k) => { m[i.id] = { done: true, r: k === 3 ? 10 : 5 + (k % 5), pc: 3 + k * 2 }; });
+    const s0 = {}; g.items.forEach((i, k) => { s0[i.id] = { r: Math.max(4, 5 + (k % 5) - 1), done: true }; });
+    const d1 = m[g.id].rd; m[g.id] = { r: 8.5, rd: '2026-12-09', ln: 'Best on a long drive', ls: [{ d: d1, r: 8, n: '', s: s0 }, { d: '2026-12-09', r: 8.5, n: '', s: {} }] };
+    await ctx.addInitScript(([st, sel]) => { if (sessionStorage.getItem('__seeded')) return; sessionStorage.setItem('__seeded', '1'); localStorage.clear();
+      localStorage.setItem('playback_v1', st); localStorage.setItem('playback_v1_tab', 'music'); localStorage.setItem('playback_v1_sel_music', sel); localStorage.setItem('playback_v1_tour', '1'); }, [JSON.stringify(lib), lib.music[0].id]);
+    await ctx.route('**/*', r => { const u = r.request().url(); return u.startsWith(base) || u.startsWith('data:') || u.startsWith('blob:') ? r.continue() : r.abort(); });
+    const page = await ctx.newPage(); page.on('pageerror', e => out.errors.push(tag + ': ' + String(e.message).slice(0, 160)));
+    await page.goto(base + '/index.html', { waitUntil: 'commit' }); await page.waitForSelector('.hxsl[data-g="a0g0"]', { timeout: 30000 }); await page.waitForTimeout(2500);
+    await page.evaluate(() => document.querySelector('.hxsl[data-g="a0g0"]').scrollIntoView({ block: 'center' })); await page.waitForTimeout(400);
+    await page.evaluate(() => document.querySelector('.hxsl[data-g="a0g0"]').click()); await page.waitForTimeout(1000); await settle(page, 8000); await page.waitForTimeout(800);
+    if (tag === 'phone') { await page.evaluate(() => { const b = document.querySelector('.gfpg [data-pg="0"]'); if (b) b.click(); }); await page.waitForTimeout(1400); }
+    const sc = await page.evaluate(() => { let e = document.querySelector('.group.sleeve.gf .gf-ls'); while (e && !(e.scrollHeight > e.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(e).overflowY))) e = e.parentElement;
+      if (!e) e = document.scrollingElement; window.__asc = e; const G = document.querySelector('.group.sleeve.gf'), R = G.getBoundingClientRect(); const cs = getComputedStyle(G); return { tf: cs.transform.slice(0,60), sc2: cs.scale, tr: cs.translate, hh: cs.height, ih: innerHeight, cls: G.className.slice(0, 90), pos: cs.position, top: Math.round(R.top), gh: Math.round(R.height), sc: e.className.slice(0, 40), h: e.scrollHeight, view: e.clientHeight, side: document.querySelector('.group.sleeve.gf .gf-ls')?.scrollHeight }; });
+    const S = { tag, ...sc, shots: 0 };
+    for (let y = 0, n = 0; n < 6; n++, y += Math.round(sc.view * .8)) { await page.evaluate(y => { window.__asc.scrollTop = y; }, y); await page.waitForTimeout(350);
+      if (process.env.SHOTS || ONLY === 'albshot') await page.screenshot({ path: path.join(OUT, `albshot-${tag}-${n}.png`) }); S.shots++; if (y + sc.view >= sc.h) break; }
+    console.log('  ALBSHOT ' + JSON.stringify(S)); out.sizes.push(S); await ctx.close();
+  }
+  return out;
+}
+
 async function stress(browser, base) {
   const ctx = await browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 3, isMobile: !IS_WK, hasTouch: true, serviceWorkers: 'block' });
   const lib = library(base);
@@ -1611,6 +1655,7 @@ function check(res) {
     if (r.err) fails.push(`${r.kind}: ${r.err}`);
     if (r.kind === 'stress') { for (const f of r.fails) fails.push('stress: ' + f); if (r.errors.length) fails.push(`stress: page errors: ${r.errors.join(' | ')}`); continue; }
     if (r.kind === 'flows') { for (const f of r.fails) fails.push('flows: ' + f); if (r.errors.length) fails.push(`flows: page errors: ${r.errors.join(' | ')}`); continue; }
+    if (r.kind === 'albshot') { if (r.errors.length) fails.push(`albshot: page errors: ${r.errors.join(' | ')}`); continue; }
     if (r.kind === 'desk') { if (r.errors.length) fails.push(`desk: page errors: ${r.errors.join(' | ')}`); continue; }
     if (r.kind === 'pages') { if (r.errors.length) fails.push(`pages: page errors: ${r.errors.join(' | ')}`); continue; }
     for (const k of ['rate:card', 'rate:set', 'rate:done']) { const s = r.steps[k]; if (!s) continue;
@@ -1655,6 +1700,7 @@ try {
   else {
     console.log(`Playback bench · build ${build} · ${IS_WK ? 'WebKit (no CPU throttle)' : 'Chrome 4x CPU'} · 430x932 @3x · best of ${RUNS}`);
     for (const r of res) {
+      if (r.kind === 'albshot') { console.log('\nALBSHOT (info only; pictures in out/albshot-*.png)'); for (const z of r.sizes) console.log(`  ${z.tag.padEnd(6)} details side ${z.side}px tall, scrolls ${z.h}px in a ${z.view}px window, ${z.shots} shots`); continue; }
       if (r.kind === 'desk') { console.log('\nDESK (laptop sizes, info only; the DESK lines above have the detail)'); for (const z of r.sizes) console.log(`  ${z.tag.padEnd(16)} start ${z.start} ms · at rest ${z.rest.endless} endless anims, worst frame ${z.rest.worst} ms, ~${z.restMB} MB · scroll p95 ${z.scroll.p95} ms worst ${z.scroll.worst} ms (${z.scroll.over50} over 50) · hover worst ${z.hover.worst} ms · open ${z.open?.block} ms ~${z.open?.MB} MB · close ${z.close?.block} ms · side ${z.layout.sideScroll}`); continue; }
       if (r.kind === 'stress') { console.log(`\nSTRESS  ${r.ok.length} steps (Deluxe and features albums opened, switched and closed 4 times)${r.fails.length ? ', FAILED' : ''}`); for (const f of r.fails) console.log('  x ' + f); continue; }
     if (r.kind === 'flows') { console.log(`\nFLOWS  ${r.ok.length} passed${r.fails.length ? ', ' + r.fails.length + ' FAILED' : ''}`); for (const f of r.fails) console.log('  x ' + f); if (process.env.OKS) for (const f of r.ok) console.log('  ok ' + f.slice(0, 110)); continue; }
