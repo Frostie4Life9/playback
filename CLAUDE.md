@@ -52,3 +52,8 @@ If a step is over, fix it or say why before pushing. Tap times jitter ±15 ms on
 
 ## Notes
 - Write-ups of finished work go in the claude.ai Project "Music and Movies" as `claude/<topic>-<date>.md`.
+
+## Spotify Developer Terms (from Jan 7, 2027)
+- AI tools (Terms IV.4): Claude may read Spotify's docs, API reference and samples, but must not pull other Spotify Content into a chat: no Spotify API response bodies, no `spcat:` rows from the D1 `catalog` table, no `spotify-plays` KV values, no Spotify-sourced `nm_rel` rows. When debugging Spotify calls, read status codes, counts and timings only.
+- Don't add new long-lived stores of Spotify catalog data (Terms IV.3) or Spotify play statistics (Policy III.13) without asking Skyler; prefer Apple Music, Deezer or MusicBrainz for new catalog features.
+- Keep the Settings Spotify tile free of Spotify-like logos or Spotify green (Branding Guidelines); `privacy.html` must keep describing what the Worker stores for Spotify (Policy I.1).

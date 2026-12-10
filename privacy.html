@@ -14,7 +14,7 @@
 </head>
 <body>
 <h1>Playback privacy policy</h1>
-<p class="d">Last updated December 3, 2026</p>
+<p class="d">Last updated December 10, 2026</p>
 
 <p>Playback is a small personal app for tracking music, shows and films. This page explains what happens to your information if you choose to sign in with Google (to add friends and keep your log on all your devices). If you never sign in, nothing in this policy applies: your log stays in your own browser.</p>
 
@@ -32,6 +32,16 @@
 
 <h2>Where it is stored</h2>
 <p>On Cloudflare (the Worker and database that run Playback's sync). Google sign-in is used only to confirm who you are.</p>
+
+<h2>If Spotify is connected</h2>
+<p>Only the person who runs Playback can connect a Spotify account, on their own Worker. Friends who sign in with Google never connect Spotify, and Playback never sees their Spotify accounts. When Spotify is connected, Playback uses it to:</p>
+<ul>
+  <li>read what was recently played, so songs on rated albums can be checked off as heard;</li>
+  <li>start an album or song on a Spotify device when Play is tapped;</li>
+  <li>look up artists, albums and tracklists in Spotify's catalog.</li>
+</ul>
+<p>The Worker keeps the Spotify sign-in, a list of up to the last 3,000 plays, and catalog answers for up to 30 days so the same album isn't asked for twice. Playback does not sell Spotify data or use it for advertising or AI training.</p>
+<p>To disconnect, open Settings, Connections, Spotify, then Disconnect. That deletes the Spotify sign-in and the saved plays from the Worker right away. You can also remove Playback's access at any time from your Spotify account under Apps (<a href="https://www.spotify.com/account/apps/">spotify.com/account/apps</a>).</p>
 
 <h2>Deleting it</h2>
 <p>Open Settings, Account, then Delete my account. That erases your account, your published ratings and your friendships right away. Your own log in your browser is not touched.</p>
