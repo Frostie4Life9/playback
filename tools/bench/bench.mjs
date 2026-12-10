@@ -1499,7 +1499,7 @@ async function flows(browser, base) {
     const ac = (id, name, jp = '') => ({ name, joinphrase: jp, artist: { id, name } });
     const rel = (id, title, date, sec, by, tracks) => ({ id, title, date, 'artist-credit': by, 'release-group': { id: 'rg-' + id, 'primary-type': 'Album', 'secondary-types': sec }, media: [{ tracks }] });
     const tr = (rec, title, credit) => ({ title, recording: { id: rec, title }, 'artist-credit': credit });
-    await page.route('https://musicbrainz.org/**', r => { const u = new URL(r.request().url()), me = u.searchParams.get('track_artist') || 'gs-me', ME = ac(me, nm0.name), VA = [ac('va', 'Various Artists')];
+    await page.route('https://musicbrainz.org/**', r => { const u = new URL(r.request().url()), me = u.searchParams.get('track_artist') || 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', ME = ac(me, nm0.name), VA = [ac('va', 'Various Artists')];
       if (u.pathname.endsWith('/artist')) return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ artists: [{ id: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', name: nm0.name, score: 100 }] }) });
       const R = [rel('r1', 'HELP(2)', '2026-03-06', [], VA, [tr('rec-w', 'Warning', [ME])]), rel('r2', 'HELP(2)', '2026-03-06', [], [ac('wc', 'War Child Records')], [tr('rec-w', 'Warning', [ME])]),
         rel('r3', 'The Other 2/5ths', '2025-06-17', [], [ac('gg', 'Ghais Guevara')], [tr('rec-n', 'Nina Narcissist', [ac('gg', 'Ghais Guevara', ' & '), ME])]),
@@ -1507,7 +1507,9 @@ async function flows(browser, base) {
         rel('r6', 'Long Title Sampler', '2025-12-01', [], [ac('gg', 'Ghais Guevara')], [tr('rec-l', 'An Exceptionally Long Guest Song Title That Wraps Onto Two Lines', [ac('gg', 'Ghais Guevara', ' & '), ME])]),
         rel('r7', 'Their Own Single', '2025-11-01', [], [ac('gg', 'Ghais Guevara')], [tr('rec-dup', nm0.own2, [ac('gg', 'Ghais Guevara', ' & '), ME])]),
         rel('r5', 'Club Mix', '2025-10-01', ['Compilation', 'DJ-mix'], VA, [tr('rec-d', 'Night Drive', [ac('dj', 'DJ Someone', ' feat. '), ME])])];
-      return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ 'release-count': R.length, releases: R }) }); });
+      const one = /\/release\/([^/]+)$/.exec(u.pathname);   // 2026.12.10-t: the list comes without tracks, then one release at a time with them
+      if (one) return r.fulfill({ contentType: 'application/json', body: JSON.stringify(R.find(x => x.id === one[1]) || {}) });
+      return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ 'release-count': R.length, releases: R.map(x => ({ ...x, media: undefined })) }) }); });
     await page.evaluate(async () => { const a = S.music[0]; await gsLoadAll(); GS.err = {}; delete GS.m[a.id]; await gsLoad(a.id, true); });
     await page.waitForTimeout(600);
     const shelf = await page.evaluate(() => { const b = document.querySelector('.gsbox:not([hidden])'); return b ? [...b.querySelectorAll('.gst:not(.gsall) .simn')].map(n => n.textContent) : null; });

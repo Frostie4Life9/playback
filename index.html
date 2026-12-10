@@ -5734,6 +5734,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.10-u', note:'Appears on finds far more songs. MusicBrainz only returns about 9 releases at a time when asked for their tracks, so the shelf was reading a small, changing slice of an artist like Lana Del Rey (1,000+ releases): songs such as the GTA VI one came and went, and famous guest spots never showed. It now lists every release first, then reads the tracks of the real ones (not compilations, live or remixes), saving what it has read. The first read of a big artist takes a few minutes in the background.'},
   {v:'2026.12.10-t', note:'New music no longer waits on Spotify. When Spotify\u2019s daily limit is used up (or it doesn\u2019t answer), a new release is added straight away from Apple Music, so you can open it and clear its New tag right then. Once Spotify is back, Playback quietly re-reads that artist from Spotify and swaps in Spotify\u2019s copy, keeping your checkmarks and ratings. Until then it stops asking Spotify, for as long as Spotify asked it to wait.'},
   {v:'2026.12.10-s', note:'Songs on the Appears on shelf get their cover. When the cover archive has no picture for a song\u2019s release (Lana Del Rey\u2019s \u201cCrazy for You\u201d showed a plain letter), the cover is now found on Apple Music by the song\u2019s title, one lookup per song, and kept on this device.'},
   {v:'2026.12.10-r', note:'New app icon for your computer: just the glowing record, bigger, with no dark square behind it. If the installed app still shows the old one, remove it from brave://apps (leave "Also clear data" unticked) and install it again.'},
@@ -16710,13 +16711,34 @@ async function gsMbid(a,e){
   const j=await gsMb('artist',{query:'artist:"'+String(a.name).replace(/["\\]/g,' ')+'"',limit:'5'});
   const k=nArtist(a.name),hit=(j.artists||[]).find(x=>x&&x.id&&(x.score||0)>=90&&nArtist(x.name)===k);
   return hit?hit.id:''}
-async function gsFetchMb(a,mbid){
-  const rels=[];let off=0;
-  for(let p=0;p<15;p++){
-    const j=await gsMb('release',{track_artist:mbid,inc:'recordings+artist-credits+release-groups',limit:'100',offset:String(off)});
-    const got=j.releases||[],total=j['release-count']||0;rels.push(...got);off+=got.length;
+/* 2026.12.10-t: the old read asked MusicBrainz for every release with its tracks, but MusicBrainz hands back only ~9 such releases per page,
+   so 15 pages saw about 130 of Lana Del Rey's 1,047 (a different slice each refresh: songs came and went). Now: list every release
+   WITHOUT tracks (100 a page), keep one real release per release group (not by this artist, not a compilation/live/remix), and read
+   the tracks of only those, newest first. Groups read once are remembered (e.grp) so a refresh only reads new ones. */
+const GS_GROUPS=60;   /* release groups read per visit; the rest continue 10 minutes later */
+async function gsFetchMb(a,mbid,e0){
+  const old=e0&&e0.v===2?e0:null,done=new Set(old?old.grp:[]),keepX=!!a.mbVersions;
+  const list=[];let off=0;
+  for(let p=0;p<30;p++){
+    const j=await gsMb('release',{track_artist:mbid,inc:'artist-credits+release-groups',limit:'100',offset:String(off)});
+    const got=j.releases||[],total=j['release-count']||0;list.push(...got);off+=got.length;
     if(!got.length||off>=total)break}
-  return gsBuild(a,mbid,rels)}
+  const rep=new Map();
+  for(const r of list){
+    if(r.status&&!GS_OKSTATUS.test(r.status))continue;
+    const rg=r['release-group']||{},sec=rg['secondary-types']||[];
+    if(!rg.id||(!keepX&&sec.some(x=>GS_SEC.test(x)))||sec.includes('Compilation'))continue;
+    if((r['artist-credit']||[]).some(x=>x.artist&&x.artist.id===mbid))continue;   /* an album of their own: that's the discography */
+    const o=rep.get(rg.id);
+    if(!o||(r.date||'9999')<(o.date||'9999'))rep.set(rg.id,r)}
+  const todo=[...rep.values()].filter(r=>!done.has(r['release-group'].id)).sort((x,y)=>(y.date||'').localeCompare(x.date||'')),pick=todo.slice(0,GS_GROUPS),got=[],grp=new Set(done);
+  let fail=0;
+  for(const r of pick){
+    try{const j=await gsMb('release/'+r.id,{inc:'recordings+artist-credits'});got.push({...j,status:r.status,'release-group':r['release-group'],'artist-credit':j['artist-credit']||r['artist-credit']});grp.add(r['release-group'].id)}
+    catch(e){fail++;if(fail>=3)break}}
+  if(!got.length&&pick.length)throw new Error('no releases read');
+  const fresh=gsBuild(a,mbid,got);
+  return{rows:gsFold([...(old?old.rows.filter(x=>!x.inj):[]),...fresh]),grp:[...grp],more:todo.length>got.length}}
 function gsBuild(a,mbid,rels){
   const keepX=!!a.mbVersions,mine=new Set(artistItems(a).map(i=>nTitle(songShow(i).t)));
   const best=new Map(),better=(x,y)=>x.c!==y.c?x.c<y.c:(x.d||'9999')<(y.d||'9999');
@@ -16734,9 +16756,12 @@ function gsBuild(a,mbid,rels){
       const w=ac.filter(x=>!(x.artist&&x.artist.id===mbid)).map(x=>x.name||(x.artist&&x.artist.name)||'').filter(Boolean);
       const row={id:'gs:'+rec.id,t:title,w,by,on:String(r.title||''),d:String(r.date||rg['first-release-date']||''),rg:rg.id||'',c:sec.includes('Compilation')?1:0};
       const o=best.get(rec.id);if(!o||better(row,o))best.set(rec.id,row)}}
-  /* the same song as two recordings (a clean and an explicit take, the single and the album): keep one */
+  return gsFold([...best.values()])}
+/* the same song as two recordings (a clean and an explicit take, the single and the album): keep one */
+function gsFold(rows){
+  const better=(x,y)=>x.c!==y.c?x.c<y.c:(x.d||'9999')<(y.d||'9999');
   const byT=new Map();
-  for(const x of best.values()){const k=nTitle(x.t)+'|'+nrm(x.w.concat(x.c?[]:x.by).slice(0,1).join(''));const o=byT.get(k);if(!o||better(x,o))byT.set(k,x)}
+  for(const x of rows){const k=nTitle(x.t)+'|'+nrm(x.w.concat(x.c?[]:x.by).slice(0,1).join(''));const o=byT.get(k);if(!o||better(x,o))byT.set(k,x)}
   const plain=new Set([...byT.values()].filter(x=>!x.c).map(x=>nTitle(x.t)));
   return [...byT.values()].filter(x=>!x.c||!plain.has(nTitle(x.t))).sort((x,y)=>(y.d||'').localeCompare(x.d||''))}
 /* Spotify stands in only when MusicBrainz has no such artist: its Appears On, minus anything it calls a compilation */
@@ -16756,8 +16781,8 @@ async function gsLoad(aid,force){
   if(MBX.busy){setTimeout(()=>{if(current()===a)gsLoad(aid,force)},15000);return}   /* an import is using MusicBrainz: wait for it */
   GS.busy[aid]=true;delete GS.err[aid];
   try{
-    const mb=await gsMbid(a,e0);let rows,src='mb';
-    if(mb)rows=await gsFetchMb(a,mb);
+    const mb=await gsMbid(a,e0);let rows,src='mb',v2=null;
+    if(mb){v2=await gsFetchMb(a,mb,e0);rows=v2.rows}
     else if(a.spid&&spCanImport()){rows=await gsFetchSp(a);src='sp'}
     else rows=[];
     /* a song a Guest spot chip added stays: under its chip id when the fresh list has it by title, as it was otherwise */
@@ -16769,7 +16794,7 @@ async function gsLoad(aid,force){
     if(e0&&e0.rows){const had=new Set(e0.rows.map(x=>x.id)),cut=new Date(Date.now()-60*864e5).toISOString().slice(0,10);
       for(const x of rows)if(!had.has(x.id)&&(!x.d||x.d>=cut))nw[x.id]=Date.now()}
     for(const k in nw)if(!rows.some(x=>x.id===k))delete nw[k];
-    GS.m[aid]={t:Date.now(),mb,src,rows,nw};GS.anim[aid]=true;gsSave();
+    GS.m[aid]={t:v2&&v2.more?Date.now()-GS_TTL+10*60e3:Date.now(),mb,src,rows,nw,...(v2?{v:2,grp:v2.grp}:{})};   /* more to read: look again in 10 minutes */GS.anim[aid]=true;gsSave();
   }catch(er){GS.err[aid]=Date.now()}
   GS.busy[aid]=false;gsPatch(aid)}
 /* swaps just the shelf in (no page redraw); with an album open over the page it waits for the close like any background update */
