@@ -5734,6 +5734,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.10-s', note:'Songs on the Appears on shelf get their cover. When the cover archive has no picture for a song\u2019s release (Lana Del Rey\u2019s \u201cCrazy for You\u201d showed a plain letter), the cover is now found on Apple Music by the song\u2019s title, one lookup per song, and kept on this device.'},
   {v:'2026.12.10-r', note:'New app icon for your computer: just the glowing record, bigger, with no dark square behind it. If the installed app still shows the old one, remove it from brave://apps (leave "Also clear data" unticked) and install it again.'},
   {v:'2026.12.10-q', note:'Your apps bar now hides behind the same pull-out tab in every one of your apps, not just Playback. The tab is tinted in Playback\u2019s orchid and sits on a small glass lip at the top of the page.'},
   {v:'2026.12.10-p', note:'Ready for Spotify\u2019s new developer terms (Jan 7): the privacy page now explains what Playback keeps when Spotify is connected and how to disconnect it, and the Spotify tile in Settings no longer uses a homemade green Spotify-style badge.'},
@@ -16730,6 +16731,7 @@ async function gsLoad(aid,force){
     /* a song a Guest spot chip added stays: under its chip id when the fresh list has it by title, as it was otherwise */
     if(e0&&e0.rows)for(const j of e0.rows.filter(y=>y.inj)){if(rows.some(y=>y.id===j.id))continue;
       const m=rows.find(y=>!y.inj&&nTitle(y.t)===nTitle(j.t));if(m){m.id=j.id;m.inj=1}else rows.push(j)}
+    if(e0&&e0.rows){const o=new Map(e0.rows.map(y=>[y.id,y]));for(const x of rows){const y=o.get(x.id);if(y&&!x.img&&(y.img||y.noimg)){if(y.img)x.img=y.img;else x.noimg=y.noimg}}}   /* art found on Apple stays */
     rows.sort((p,q)=>(q.d||'').localeCompare(p.d||''));
     const nw={...((e0&&e0.nw)||{})};
     if(e0&&e0.rows){const had=new Set(e0.rows.map(x=>x.id)),cut=new Date(Date.now()-60*864e5).toISOString().slice(0,10);
@@ -16753,6 +16755,31 @@ function gsHost(a,x){
     const g=h.groups.find(g=>nTitle(g.title)===nTitle(x.on)),it=g&&g.items.find(i=>nTitle(songShow(i).t)===nTitle(x.t));
     if(it)return{h,g,it}}
   return null}
+/* 2026.12.10-s: a song whose release has no Cover Art Archive picture (or none was ever filed) borrows Apple's cover, found by title
+   with one Apple search per song, one at a time, saved on the row. No Spotify calls. A song Apple doesn't know is marked and not asked again. */
+const GSQ={q:[],run:false,seen:new Set()};
+function gsArtAsk(aid,id){const k=aid+'|'+id;if(GSQ.seen.has(k))return;GSQ.seen.add(k);GSQ.q.push([aid,id]);if(!GSQ.run)gsArtRun()}
+async function gsArtRun(){
+  GSQ.run=true;
+  while(GSQ.q.length){
+    const [aid,id]=GSQ.q.shift(),a=S.music.find(z=>z.id===aid),e=GS.m&&GS.m[aid],x=e&&e.rows.find(r=>r.id===id);
+    if(!a||!x||(x.img&&!x.noimg)||x.noimg)continue;
+    let u='';
+    try{
+      const ks=new Set([a.name,...x.w,...x.by].map(nArtist)),tk=nTitle(x.t);
+      for(const q of [x.t+' '+a.name,x.t+' '+(x.w[0]||x.by[0]||'')]){
+        const L=await nrGet('search',{term:q,entity:'song',limit:'15'});await mbSleep(1500);
+        const hit=L.find(r=>r&&r.artworkUrl100&&nTitle(r.trackName)===tk&&String(r.artistName||'').split(AM_SEP).some(n=>ks.has(nArtist(n))));
+        if(hit){u=String(hit.artworkUrl100).replace(/\/\d+x\d+bb\.(jpg|png)$/,'/300x300bb.$1');break}
+        if(!x.w[0]&&!x.by[0])break}
+    }catch(er){if(er&&er.code==='limited'){GSQ.q.length=0;GSQ.seen.clear();break}continue}   /* over Apple's allowance: try again on a later visit */
+    if(u)x.img=u;else x.noimg=1;
+    gsSave();
+    const c=document.querySelector('.gst[data-id="'+CSS.escape(String(id))+'"] .gsc');
+    if(u&&c&&!c.querySelector('img')){const im=document.createElement('img');im.alt='';im.decoding='async';im.src=u;im.onerror=()=>im.remove();c.insertBefore(im,c.querySelector('em,i')||null)}
+  }
+  GSQ.run=false}
+function gsArtMiss(img){const t=img.closest('.gst'),b=img.closest('.gsbox');img.remove();if(t&&b&&t.dataset.id)gsArtAsk(b.dataset.a,t.dataset.id)}
 const gsImg=x=>x.img||(x.rg&&GS_UUID.test(x.rg)?'https://coverartarchive.org/release-group/'+x.rg+'/front-250':'');
 const gsYear=d=>String(d||'').slice(0,4);
 const gsWith=x=>x.w.length?'with '+x.w.join(', '):x.by.length?x.by.join(', '):'';
@@ -16760,7 +16787,7 @@ function gsTile(a,x,i,nw){
   const H=gsHost(a,x),rid=H?H.it.id:x.id,r=rating(rid),hd=isDone(rid),on=UI.gsOpen===x.id&&UI.rOpen===rid,img=gsImg(x);
   const lbl=x.t+', on '+x.on+(gsYear(x.d)?', '+gsYear(x.d):'')+(r?', rated '+fmt(r):hd?', heard':'')+(nw?', new':'');
   return `<button class="gst${on?' on':''}" style="--i:${Math.min(i,12)};--sc:hsl(${colHash(x.on)%360} 42% 46%)" data-act="gsopen" data-a="${esc(a.id)}" data-id="${esc(x.id)}" data-rid="${esc(rid)}" aria-expanded="${on}" aria-label="${esc(lbl)}">
-    <span class="gsc" aria-hidden="true"><b>${esc((x.on||x.t).trim().charAt(0).toUpperCase())}</b>${img?`<img src="${esc(img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}${r?`<em class="gsr">${esc(fmt(r))}</em>`:hd?'<em class="gsr h">\u2713</em>':''}${nw?'<i class="gsnew">New</i>':''}</span>
+    <span class="gsc" aria-hidden="true"><b>${esc((x.on||x.t).trim().charAt(0).toUpperCase())}</b>${img?`<img src="${esc(img)}" alt="" loading="lazy" decoding="async" onerror="${x.img?'this.remove()':'gsArtMiss(this)'}">`:''}${r?`<em class="gsr">${esc(fmt(r))}</em>`:hd?'<em class="gsr h">\u2713</em>':''}${nw?'<i class="gsnew">New</i>':''}</span>
     <span class="simn">${esc(x.t)}</span><span class="sims">${esc(gsWith(x))}</span><span class="sims">on ${esc(x.on)}</span></button>`}
 function gsDetail(a,x){
   const H=gsHost(a,x),rid=H?H.it.id:x.id,hd=isDone(rid),an=GS.panel?' gs-in':'';GS.panel=false;
@@ -16783,6 +16810,7 @@ function gsBox(a){
     return `<section class="gsbox" data-a="${esc(a.id)}" hidden></section>`}
   const srv=new Set(nmGsList(a).map(x=>x.c)),nw0=e.nw||{},isNew=id=>!!(nw0[id]||srv.has(id));
   const all=UI.gsAll===a.id,L=all?rows:rows.slice(0,GS_SHOW),an=GS.anim[a.id]?' sim-in':'';GS.anim[a.id]=false;
+  for(const x of L)if(!gsImg(x)&&!x.noimg)setTimeout(()=>gsArtAsk(a.id,x.id),0);   /* no Cover Art Archive picture filed at all */
   const op=L.find(x=>x.id===UI.gsOpen),opH=op&&gsHost(a,op),showD=op&&UI.rOpen===(opH?opH.it.id:op.id);
   const nn=rows.filter(x=>isNew(x.id)).length;
   const more=rows.length>GS_SHOW?`<button class="gst gsall" data-act="gsall" data-a="${esc(a.id)}" aria-label="${all?'Show fewer':'Show all '+rows.length+' songs'}"><span class="gsc" aria-hidden="true"><b>${all?'\u2212':rows.length}</b></span><span class="simn">${all?'Show fewer':'Show all'}</span><span class="sims">${all?'Newest '+GS_SHOW:rows.length+' songs'}</span></button>`:'';
