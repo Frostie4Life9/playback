@@ -770,6 +770,23 @@ async function flows(browser, base) {
       a.spid = keep.spid; keep.nm == null ? localStorage.removeItem(NM_KEY) : localStorage.setItem(NM_KEY, keep.nm); keep.up == null ? localStorage.removeItem(NMUP_KEY) : localStorage.setItem(NMUP_KEY, keep.up);
       return { tiles: t.querySelectorAll('.hxsoon').length, img: img ? img.getAttribute('src') : null }; });
     need('artist page: a coming-soon record with no cover from the server uses the Apple cover', cs.tiles === 1 && /mzstatic/.test(cs.img || ''), cs); }
+  // Your suggestions (12.10-o): an answered suggestion brings up the bottom-right note; tapping it opens the Yours tab with the answer, and the Worker is told it was seen
+  { const ys = await page.evaluate(async () => { const of = window.fetch, sent = [], keep = S.bugWho; S.bugWho = 'benchbenchbenchbench01';
+      window.fetch = async (u, o) => { if (String(u).endsWith('/bug/mine')) { const b = JSON.parse(o.body); sent.push(b.seen); return new Response(JSON.stringify({ items: [
+        { id: 'b1', t: Date.now() - 864e5, kind: 'idea', note: 'Make a suggestion/question answering area in the bottom right', ans: 'shipped', reply: 'Built it: this list is that area. Thanks JJ!', ansb: '2026.12.10-o', seen: b.seen.includes('b1') ? Date.now() : null },
+        { id: 'b2', t: Date.now() - 3e5, kind: 'idea', note: 'Show the album year on the shelf', ans: null, reply: null, seen: null }] }), { status: 200 }); } return of(u, o); };
+      BUGY.at = 0; BUGY.hid = false; await bugMineLoad(false); await new Promise(r => setTimeout(r, 500));
+      const pill = document.querySelector('.pbans.in'), pt = pill ? pill.textContent : '';
+      window.__ysRestore = () => { window.fetch = of; S.bugWho = keep; };
+      if (pill) pill.querySelector('.pbans-go').click(); await new Promise(r => setTimeout(r, 900));
+      const sh = document.querySelector('.pbbug.in .pbmy');
+      return { pill: pt, sheet: !!sh, items: sh ? sh.querySelectorAll('.pbmy-i').length : 0, shipped: sh ? (sh.querySelector('.s-ok') || {}).textContent : '', reply: !!(sh && sh.querySelector('.pbmy-r')), seen: sent }; });
+    if (process.env.SHOTS) { await page.screenshot({ path: path.join(OUT, 'yours-phone.png') });
+      await page.evaluate(() => { bugClose(); BUGY.list.forEach(x => { if (x.id === 'b1') x.seen = null; }); BUGY.hid = false; }); await page.waitForTimeout(400); await page.evaluate(() => bugAnsShow()); await page.waitForTimeout(600); await page.screenshot({ path: path.join(OUT, 'yours-pill-phone.png') });
+      const vp = page.viewportSize(); await page.setViewportSize({ width: 1280, height: 800 }); await page.waitForTimeout(600); await page.screenshot({ path: path.join(OUT, 'yours-pill-desk.png') });
+      await page.evaluate(() => bugOpen('mine')); await page.waitForTimeout(900); await page.screenshot({ path: path.join(OUT, 'yours-desk.png') }); await page.setViewportSize(vp); }
+    await page.evaluate(() => { bugAnsHide(); bugClose(); window.__ysRestore(); BUGY.list = null; BUGY.fresh.clear(); }); await page.waitForTimeout(400);
+    need('Your suggestions: the answered note shows, opens Yours with the answer, and tells the Worker it was seen', /answer/.test(ys.pill) && ys.sheet && ys.items === 2 && /2026\.12\.10-o/.test(ys.shipped || '') && ys.reply && ys.seen.some(x => x.includes('b1')), ys); }
   // History sections (12.01-x): five tabs; only the open one is drawn, Log has the list, the choice is remembered
   { const hp = await page.evaluate(async () => { const w = () => new Promise(r => setTimeout(r, 700)), out = {}; UI.view = 'history'; UI.hp = 'log'; render(); await w();
       out.log = { list: !!document.getElementById('hlist'), tabs: document.querySelectorAll('.hpseg button').length, yr: !!document.querySelector('.yr') };

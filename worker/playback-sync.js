@@ -1,5 +1,5 @@
 /* =========================================================
-   Playback — sync  (worker version 35, 2026.12.10)
+   Playback — sync  (worker version 36, 2026.12.10)
    Cloudflare Worker + KV. Same setup pattern as protocol-sync
    and gamelog-sync.
 
@@ -119,7 +119,7 @@ const SP_AUTH = 'spotify-auth', SP_META = 'spotify-meta', SP_PLAYS = 'spotify-pl
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, PUT, POST, DELETE, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, PUT, POST, PATCH, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'content-type, x-sync-key, authorization',
   'Access-Control-Expose-Headers': 'x-pb-worker, retry-after, x-pb-cache',
   'Access-Control-Max-Age': '86400',
@@ -746,7 +746,9 @@ async function sugOwner(request, env, url) {
                 may send 20 an hour, and only the newest 150 of each kind are kept. The address itself is never stored, only a short hash.
    GET    /bug        (x-sync-key or owner login)  -> {items:[{id,t,name,owner,auto,build,note,bytes}]}, newest first
    GET    /bug?id=<id>                             -> {item:{...,report}}
-   DELETE /bug?id=<id> or ?all=1                    removes one or all.                                              */
+   DELETE /bug?id=<id> or ?all=1                    removes one or all.
+   PATCH  /bug?id=<id>  {ans,reply,build}           answers one (version 36): open | shipped | no, plus a line back
+   POST   /bug/mine     {who,seen}   (no key)       the sender's own, with answers; answered ones go a week after they're seen */
 const BUG_MAX = 150, BUG_BYTES = 60000;
 let bugReady = false;
 async function bugTable(env) {
@@ -754,6 +756,11 @@ async function bugTable(env) {
   await env.CATALOG.prepare('CREATE TABLE IF NOT EXISTS bugs (id TEXT PRIMARY KEY, t INTEGER NOT NULL, ip TEXT, name TEXT, owner INTEGER, auto INTEGER, build TEXT, note TEXT, report TEXT)').run();
   await env.CATALOG.prepare('CREATE INDEX IF NOT EXISTS bugs_t ON bugs (t)').run();
   try { await env.CATALOG.prepare("ALTER TABLE bugs ADD COLUMN kind TEXT DEFAULT 'bug'").run(); } catch (e) {}   /* version 21; throws once it exists */
+  /* version 36: answers. who = a hash of the sender's own random key (so they can read their own back), ans = open | shipped | no,
+     reply = one line back to them, ansb = the build that shipped it, seen = when the sender's app first showed the answer */
+  const cols = new Set(((await env.CATALOG.prepare('PRAGMA table_info(bugs)').all()).results || []).map(c => c.name));
+  for (const [c, t] of [['who', 'TEXT'], ['ans', 'TEXT'], ['reply', 'TEXT'], ['ansb', 'TEXT'], ['ans_t', 'INTEGER'], ['seen', 'INTEGER']])
+    if (!cols.has(c)) { try { await env.CATALOG.prepare('ALTER TABLE bugs ADD COLUMN ' + c + ' ' + t).run(); } catch (e) {} }
   bugReady = true;
 }
 async function bugIp(request) {
@@ -777,10 +784,33 @@ async function bugPost(request, env) {
   if (recent && recent.n >= 20) return reply({ error: 'too many' }, 429);
   const kind = b.kind === 'idea' ? 'idea' : 'bug';
   const id = now.toString(36) + Math.random().toString(36).slice(2, 6);
-  await env.CATALOG.prepare('INSERT INTO bugs (id, t, ip, name, owner, auto, build, note, report, kind) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)')
-    .bind(id, now, ip, name, b.owner ? 1 : 0, b.auto ? 1 : 0, build, note, report, kind).run();
+  const who = await bugWho(b.who);
+  await env.CATALOG.prepare('INSERT INTO bugs (id, t, ip, name, owner, auto, build, note, report, kind, who) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)')
+    .bind(id, now, ip, name, b.owner ? 1 : 0, b.auto ? 1 : 0, build, note, report, kind, who).run();
   await env.CATALOG.prepare('DELETE FROM bugs WHERE kind = ?2 AND id NOT IN (SELECT id FROM bugs WHERE kind = ?2 ORDER BY t DESC LIMIT ?1)').bind(BUG_MAX, kind).run();
   return reply({ ok: true, id });
+}
+/* the sender's key never leaves their app except here, and only its hash is kept */
+async function bugWho(k) {
+  k = String(k || '');
+  if (!/^[A-Za-z0-9_-]{16,64}$/.test(k)) return null;
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('pb-who|' + k)));
+  return Array.from(h.slice(0, 12), b => b.toString(16).padStart(2, '0')).join('');
+}
+/* POST /bug/mine {who, seen:[ids]}: the sender's own suggestions and reports with their answers (open to anyone holding the key).
+   Ids in seen get their seen time; an answered one (shipped / not planned) is deleted a week after it was first seen. */
+async function bugMine(request, env) {
+  if (!env.CATALOG) return reply({ error: 'missing the CATALOG D1 binding' }, 500);
+  let b; try { b = JSON.parse(await request.text()); } catch (e) { return reply({ error: 'bad body' }, 400); }
+  const who = await bugWho(b && b.who);
+  if (!who) return reply({ items: [] });
+  await bugTable(env);
+  const now = Date.now(), seen = Array.isArray(b.seen) ? b.seen.filter(x => typeof x === 'string' && x.length < 40).slice(0, 50) : [];
+  const st = seen.map(id => env.CATALOG.prepare('UPDATE bugs SET seen = ?3 WHERE id = ?1 AND who = ?2 AND ans IS NOT NULL AND seen IS NULL').bind(id, who, now));
+  st.push(env.CATALOG.prepare("DELETE FROM bugs WHERE who = ?1 AND ans IN ('shipped', 'no') AND seen IS NOT NULL AND seen < ?2").bind(who, now - 7 * 86400000));
+  await env.CATALOG.batch(st);
+  const r = await env.CATALOG.prepare('SELECT id, t, kind, build, note, ans, reply, ansb, ans_t, seen FROM bugs WHERE who = ?1 AND (auto IS NULL OR auto = 0) ORDER BY t DESC LIMIT 60').bind(who).all();
+  return reply({ items: r.results || [] });
 }
 async function bugOwner(request, env, url) {
   if (!env.CATALOG) return reply({ error: 'missing the CATALOG D1 binding' }, 500);
@@ -791,8 +821,20 @@ async function bugOwner(request, env, url) {
       const item = await env.CATALOG.prepare('SELECT id, t, kind, name, owner, auto, build, note, report FROM bugs WHERE id = ?1').bind(id).first();
       return item ? reply({ item }) : reply({ error: 'not found' }, 404);
     }
-    const r = await env.CATALOG.prepare('SELECT id, t, kind, name, owner, auto, build, note, LENGTH(report) AS bytes FROM bugs ORDER BY t DESC LIMIT ?1').bind(BUG_MAX * 2).all();
+    const r = await env.CATALOG.prepare('SELECT id, t, kind, name, owner, auto, build, note, LENGTH(report) AS bytes, who IS NOT NULL AS mine, ans, reply, ansb FROM bugs ORDER BY t DESC LIMIT ?1').bind(BUG_MAX * 2).all();
     return reply({ items: r.results || [] });
+  }
+  /* version 36: PATCH /bug?id= {ans: open|shipped|no, reply, build} answers one. Nobody can read the answer to a report sent before
+     answers existed (no sender key), so answering one of those as shipped or not planned simply removes it, as Done did. */
+  if (request.method === 'PATCH') {
+    if (!id) return reply({ error: 'no id' }, 400);
+    let b; try { b = JSON.parse(await request.text()); } catch (e) { return reply({ error: 'bad body' }, 400); }
+    const ans = ['open', 'shipped', 'no'].includes(b && b.ans) ? b.ans : 'open', rep = String((b && b.reply) || '').trim().slice(0, 600), ansb = String((b && b.build) || '').slice(0, 24);
+    const row = await env.CATALOG.prepare('SELECT who FROM bugs WHERE id = ?1').bind(id).first();
+    if (!row) return reply({ error: 'not found' }, 404);
+    if (!row.who && ans !== 'open') { await env.CATALOG.prepare('DELETE FROM bugs WHERE id = ?1').bind(id).run(); return reply({ ok: true, removed: true }); }
+    await env.CATALOG.prepare('UPDATE bugs SET ans = ?2, reply = ?3, ansb = ?4, ans_t = ?5, seen = NULL WHERE id = ?1').bind(id, ans, rep, ans === 'shipped' ? ansb : '', Date.now()).run();
+    return reply({ ok: true });
   }
   if (request.method === 'DELETE') {
     if (url.searchParams.get('all') === '1') { await env.CATALOG.prepare('DELETE FROM bugs').run(); return reply({ ok: true }); }
@@ -1700,6 +1742,7 @@ export default {
     if (url.pathname === '/photo' && request.method === 'GET') return photoGet(env, url);   /* signed link, no sync key */
     if (url.pathname === '/suggest' && request.method === 'POST') return sugPost(request, env);   /* open to friends, rate limited */
     if (url.pathname === '/bug' && request.method === 'POST') return bugPost(request, env);   /* open to friends, rate limited, kept in D1 */
+    if (url.pathname === '/bug/mine' && request.method === 'POST') return bugMine(request, env);   /* a sender's own, by their key (version 36) */
     if (url.pathname.startsWith('/acct/')) return acct(request, env, url);   /* Google sign-in token or its own session token, never the sync key */
     const given = (request.headers.get('x-sync-key') || '').trim();
     /* the sync key, or (version 13) the signed-in owner account's token */

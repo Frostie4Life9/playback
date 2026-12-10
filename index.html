@@ -807,6 +807,7 @@ details.addart .add{border-top:1px solid var(--line)}
 .sug li{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
 .sug li p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .sug .who{font-size:12px;color:var(--muted)}
+.sug .bugrep{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:inherit;font:inherit;font-size:14px}
 @media (prefers-reduced-motion:no-preference){.sug li,.sug .msg.ok{animation:rdin .45s cubic-bezier(.2,.8,.2,1) both}.sug li:nth-child(2){animation-delay:.06s}.sug li:nth-child(3){animation-delay:.12s}.sug li:nth-child(n+4){animation-delay:.18s}}
 .bk{animation:none}
 .guide{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:9px;font-size:14px;line-height:1.5}
@@ -2523,6 +2524,26 @@ html{touch-action:manipulation}
 .pbpick-hl{position:fixed;z-index:99999;pointer-events:none;border:2px solid #ffd27a;border-radius:8px;background:rgb(255 210 122 / .14);box-shadow:0 0 0 9999px rgb(0 0 0 / .18);opacity:0;transition:all .08s ease}
 .pbpick-bar{position:fixed;z-index:100000;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:999px;background:#141414;color:#fff;font:600 13.5px/1 var(--body);box-shadow:0 8px 24px rgb(0 0 0 / .35)}
 .pbpick-bar .btn{background:rgb(255 255 255 / .14);color:#fff;border:0;padding:7px 12px;border-radius:999px;font:600 12.5px/1 var(--body)}
+.pbbug-k button{position:relative}
+.pbmy-dot{position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:#e8604c}
+.pbmy-l{list-style:none;margin:8px 0 12px;padding:0;max-height:min(56vh,460px);overflow:auto;display:grid;gap:8px}
+.pbmy-i{padding:10px 12px;border-radius:12px;background:rgb(127 127 127 / .1)}
+.pbmy-i.new{box-shadow:inset 0 0 0 1.5px rgb(232 96 76 / .55)}
+.pbmy-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px}
+.pbmy-s{padding:3px 8px;border-radius:999px;font-weight:700;background:rgb(127 127 127 / .18)}
+.pbmy-s.s-ok{background:#2f9e62;color:#fff}.pbmy-s.s-ans{background:#3d7be0;color:#fff}.pbmy-s.s-no{opacity:.7}
+.pbmy-nw{color:#e8604c;font-weight:700}
+.pbmy-d{margin-left:auto;opacity:.6}
+.pbmy-n{margin:6px 0 0}
+.pbmy-r{margin:8px 0 0;padding:6px 0 0 10px;border-left:3px solid #3d7be0;font-size:13.5px}
+.pbans{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);z-index:99990;display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;background:var(--surface);color:var(--ink);border:1px solid rgb(127 127 127 / .28);box-shadow:0 10px 30px rgb(0 0 0 / .35);opacity:0;transform:translateY(12px);transition:opacity .3s ease,transform .35s cubic-bezier(.2,.8,.2,1)}
+.pbans.in{opacity:1;transform:none}
+.pbans button{border:0;background:none;color:inherit;font:600 13.5px/1.2 var(--body);cursor:pointer;border-radius:999px}
+.pbans-go{display:flex;align-items:center;gap:8px;padding:9px 12px 9px 10px}
+.pbans-go i{font-style:normal}
+.pbans-x{width:32px;height:32px;font-size:18px!important;opacity:.6}
+@media (max-width:760px){.pbans{right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}}
+@media (prefers-reduced-motion:reduce){.pbans{transition:opacity .2s;transform:none}}
 .pbbug-m{margin:8px 0 0;min-height:1em;font-size:13px;opacity:.85}
 @media (min-width:700px){.pbbug{align-items:center}}
 .pberr p{margin:0;flex:1 1 200px}
@@ -5677,6 +5698,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.10-o', note:'Your suggestions get answers now (JJ\u2019s idea). The Suggest box has a third tab, Yours, listing what you\u2019ve suggested or reported from now on, each marked Waiting, Answered (with a line back), Shipped in a build, or Not planned. When one is answered, a small note pops up in the bottom right; tap it to read. Answered ones leave the list a week after you\u2019ve seen them. In your own inbox (Settings), each one has Shipped, Reply and Not planned. Needs Worker 36.'},
   {v:'2026.12.10-n', note:'Coming-soon records on the artist page get their cover art. An announced album was first seen before its cover was out, so it stayed a blank letter even after the art appeared; the server now picks up the cover once the store has it, and if one store still has none, the cover from the other (Apple or Deezer) is used. Needs Worker 35.'},
   {v:'2026.12.10-m', note:'An artist\u2019s Details (the \u24d8 button) has a new box: Include live albums, remixes and other versions. Tick it and they\u2019re brought in for that artist without searching them up again. Untick it and they come off, except any release or song you rated or checked off, which stays (the whole release stays, and later updates keep it). Undo last import puts everything back.'},
   {v:'2026.12.10-l', note:'Closing a record while you\u2019re on its Deluxe now puts the Standard album back in front once the cover lands (the two sleeves trade places). Leaving an artist does the same for all their albums, so the next visit starts on Standard. Ratings aren\u2019t touched.'},
@@ -5981,7 +6003,7 @@ async function bugSend(note,auto,kind,picked){
       device:{w:innerWidth,h:innerHeight,dpr:devicePixelRatio,touch:navigator.maxTouchPoints||0,ua:navigator.userAgent},
       taps:BUG.crumbs.slice(-8).map(x=>Object.assign({},x,{t:((x.t-now)/1000).toFixed(1)+'s'})),state:bugCut(bugState(),2500)})}
   else report=await bugBuild(note,auto);
-  const r=await fetch(BUG_URL+'/bug',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind,name:name.slice(0,40),owner:!!window.PB_OWNER,auto:!!auto,build:BUILD,note:String(note||'').slice(0,1000),report})});
+  const r=await fetch(BUG_URL+'/bug',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind,name:name.slice(0,40),owner:!!window.PB_OWNER,auto:!!auto,build:BUILD,note:String(note||'').slice(0,1000),report,...(auto?{}:{who:bugWhoKey()})})});
   if(r.status===404||r.status===405){   /* a Worker that has not updated yet: fall back to the old one-line Suggest box */
     const s=await fetch(BUG_URL+'/suggest',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:name.slice(0,40),text:('['+kind+'] '+BUILD+' · '+(note||'')+' · '+(BUG.errs.slice(-1)[0]||{}).msg).slice(0,600)})});
     if(!s.ok)throw new Error('send failed');return}
@@ -5992,8 +6014,8 @@ async function bugSend(note,auto,kind,picked){
    kind 'bug' (Report a bug) or 'idea' (Suggest a change, with "Point at it" to pick the exact thing on screen) */
 const BUGS={kind:'bug',picked:null,text:''};
 function bugOpen(kind){try{
-  if(kind)BUGS.kind=kind==='idea'?'idea':'bug';
-  const idea=BUGS.kind==='idea';
+  if(kind)BUGS.kind=kind==='idea'?'idea':kind==='mine'?'mine':'bug';
+  const idea=BUGS.kind==='idea',mine=BUGS.kind==='mine';bugAnsHide();
   let el=BUG.el;if(!el||!el.isConnected){el=BUG.el=document.createElement('div');el.className='pbbug';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','pbbug-h');document.body.appendChild(el);
     el.addEventListener('click',ev=>{ev.stopPropagation();const b=ev.target.closest&&ev.target.closest('[data-bg]');if(!b){if(ev.target===el&&BUG.down===el)bugClose();return}
       if(b.dataset.bg==='x')bugClose();else if(b.dataset.bg==='send')bugGo();else if(b.dataset.bg==='pick')bugPick();else if(b.dataset.bg==='unpick'){BUGS.picked=null;bugKeep();bugOpen()}
@@ -6002,7 +6024,9 @@ function bugOpen(kind){try{
     el.addEventListener('keydown',ev=>{if(ev.key==='Escape')bugClose();if(ev.key==='Enter'&&(ev.ctrlKey||ev.metaKey)){ev.preventDefault();bugGo()}})}
   const pg=(UI.view==='settings'&&BUG.page)||bugPage(),alb=bugAlbum(),where=[pg.view==='main'?(pg.tab==='screen'?'Screen':'Music'):pg.view,pg.artist,alb&&alb.title].filter(Boolean).join(' · ');
   const pk=BUGS.picked,mac=/Mac|iPhone|iPad/.test(navigator.platform||''),alt=mac?'⌥':'Alt+';
-  el.innerHTML=`<div class="pbbug-c"><div class="pbbug-k" role="group" aria-label="Kind"><button type="button" data-bg="kind" data-v="idea" aria-pressed="${idea}">Suggest a change</button><button type="button" data-bg="kind" data-v="bug" aria-pressed="${!idea}">Report a bug</button></div>
+  if(mine){el.innerHTML=`<div class="pbbug-c pbmy"><div class="pbbug-k" role="group" aria-label="Kind"><button type="button" data-bg="kind" data-v="idea" aria-pressed="${idea}">Suggest a change</button><button type="button" data-bg="kind" data-v="bug" aria-pressed="${!idea&&!mine}">Report a bug</button><button type="button" data-bg="kind" data-v="mine" aria-pressed="${mine}">Yours${bugAnsNew().length?'<i class="pbmy-dot" aria-label="new answer"></i>':''}</button></div><h3 id="pbbug-h">Your suggestions</h3>${bugMineHtml()}<div class="pbb"><button class="btn" data-bg="x">Close</button></div></div>`;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('in')));bugMineLoad(true);return}
+  el.innerHTML=`<div class="pbbug-c"><div class="pbbug-k" role="group" aria-label="Kind"><button type="button" data-bg="kind" data-v="idea" aria-pressed="${idea}">Suggest a change</button><button type="button" data-bg="kind" data-v="bug" aria-pressed="${!idea&&!mine}">Report a bug</button><button type="button" data-bg="kind" data-v="mine" aria-pressed="${mine}">Yours${bugAnsNew().length?'<i class="pbmy-dot" aria-label="new answer"></i>':''}</button></div>
     <h3 id="pbbug-h">${idea?'Suggest a change':'Report a bug'}</h3>
     <p class="pbbug-p">${idea?`Write it down while it’s in front of you. It saves where you are${where?' (<b>'+esc(where)+'</b>)':''}, and you can point at the exact thing you mean.`
       :`What went wrong, and what did you expect? The report also carries what Playback was doing (recent taps, how long the screen took to respond to them, errors, your device and the page${where?': <b>'+esc(where)+'</b>':''}), never your ratings or keys.`}</p>
@@ -6030,8 +6054,45 @@ function bugPick(){bugKeep();const sh=BUG.el;if(sh)sh.style.display='none';
 async function bugGo(){if(BUG.busy)return;const t=document.getElementById('pbbug-t'),m=BUG.el&&BUG.el.querySelector('.pbbug-m'),note=t?t.value.trim():'',idea=BUGS.kind==='idea';
   if(!note){if(m)m.textContent=idea?'Write what you want changed first.':'Write a line about what happened first.';return}
   BUG.busy=true;if(m)m.textContent='Sending…';
-  try{await bugSend(note,false,BUGS.kind,idea?BUGS.picked:null);BUGS.text='';BUGS.picked=null;if(t)t.value='';if(m)m.textContent=idea?'Saved. Claude can pick it up from your inbox.':'Sent. Thanks, that helps.';setTimeout(bugClose,1200)}catch(e){if(m)m.textContent=e.message||'That did not send.'}
+  try{await bugSend(note,false,BUGS.kind,idea?BUGS.picked:null);BUGS.text='';BUGS.picked=null;if(t)t.value='';if(m)m.textContent=idea?'Saved. Its answer will show under Yours.':'Sent. Thanks, that helps.';BUGY.at=0;setTimeout(bugClose,1200)}catch(e){if(m)m.textContent=e.message||'That did not send.'}
   BUG.busy=false}
+/* 2026.12.10-o: YOUR SUGGESTIONS (JJ's idea, Skyler's pick). Each suggestion or report you send carries this log's own random key
+   (S.bugWho, so it follows account sync); the Worker keeps only its hash and hands back your own ones with their answers:
+   Waiting, Answered (a line back), Shipped in build X, Not planned. A small note in the bottom right says when one was answered;
+   answered ones leave the list a week after you've seen them. */
+const BUGY={list:null,at:0,busy:false,fresh:new Set(),hid:false,el:null};
+function bugWhoKey(){try{if(!S.bugWho||!/^[A-Za-z0-9_-]{16,64}$/.test(S.bugWho)){const u=new Uint8Array(18);crypto.getRandomValues(u);
+  S.bugWho=btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');touch()}return S.bugWho}catch(e){return ''}}
+const bugAnsNew=()=>(BUGY.list||[]).filter(x=>x.ans&&(x.reply||x.ans!=='open')&&!x.seen);
+async function bugMineLoad(sheet){
+  if(BUGY.busy||!READY||!S.bugWho)return;
+  const nw=sheet?bugAnsNew().map(x=>x.id):[];nw.forEach(id=>BUGY.fresh.add(id));   /* shown now: tell the Worker they've been seen */
+  if(!nw.length&&Date.now()-BUGY.at<20000)return;
+  BUGY.busy=true;BUGY.at=Date.now();
+  try{const r=await fetch(BUG_URL+'/bug/mine',{method:'POST',cache:'no-store',headers:{'content-type':'application/json'},body:JSON.stringify({who:S.bugWho,seen:nw})});
+    if(r.ok){const j=await r.json();BUGY.list=Array.isArray(j.items)?j.items:[];BUGY.err=''}else BUGY.err='Could not load them just now.'}catch(e){BUGY.err='Could not load them just now.'}
+  BUGY.busy=false;
+  const open=BUG.el&&BUG.el.isConnected&&BUG.el.classList.contains('in');
+  if(open&&BUGS.kind==='mine')bugOpen();else if(!open)bugAnsShow()}
+function bugMineHtml(){
+  const L=BUGY.list,day=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  if(!S.bugWho)return '<p class="pbbug-p">Nothing yet. Suggestions and bug reports you send from now on show up here, with their answers.</p>';
+  if(!L)return `<p class="pbbug-p">${BUGY.err?esc(BUGY.err):'Loading…'}</p>`;
+  if(!L.length)return '<p class="pbbug-p">Nothing open. Answered ones leave this list a week after you see them.</p>';
+  return `<ul class="pbmy-l">${L.map(x=>{const st=x.ans==='shipped'?['ok','Shipped'+(x.ansb?' in '+x.ansb:'')]:x.ans==='no'?['no','Not planned']:x.ans&&x.reply?['ans','Answered']:['wait',x.kind==='idea'?'Waiting':'Received'];
+    const nw=BUGY.fresh.has(x.id)||(x.ans&&!x.seen&&(x.reply||x.ans!=='open'));
+    return `<li class="pbmy-i${nw?' new':''}"><div class="pbmy-h"><span class="pbmy-s s-${st[0]}">${esc(st[1])}</span>${nw?'<span class="pbmy-nw">New</span>':''}<span class="pbmy-d">${x.kind==='idea'?'Suggested':'Reported'} ${esc(day(x.t))}</span></div>
+      <p class="pbmy-n">${esc(x.note||'')}</p>${x.reply?`<p class="pbmy-r">${esc(x.reply)}</p>`:''}</li>`}).join('')}</ul>`}
+/* the note in the bottom right: drawn on its own like the sheet, never over an open album */
+function bugAnsShow(){
+  const n=bugAnsNew().length;if(!n||BUGY.hid||UI.alb||document.documentElement.classList.contains('gfsh')){bugAnsHide();return}
+  let el=BUGY.el;if(!el||!el.isConnected){el=BUGY.el=document.createElement('div');el.className='pbans';el.setAttribute('role','status');document.body.appendChild(el);
+    el.addEventListener('click',ev=>{ev.stopPropagation();const b=ev.target.closest('button');if(!b)return;if(b.dataset.v==='x'){BUGY.hid=true;bugAnsHide()}else bugOpen('mine')})}
+  el.innerHTML=`<button type="button" class="pbans-go"><i aria-hidden="true">💬</i>${n>1?n+' of your suggestions got answers':'Your suggestion got an answer'}</button><button type="button" class="pbans-x" data-v="x" aria-label="Hide">×</button>`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('in')))}
+function bugAnsHide(){const el=BUGY.el;if(!el)return;BUGY.el=null;el.classList.remove('in');setTimeout(()=>el.remove(),300)}
+setTimeout(function bugMineTick(){if(!READY){setTimeout(bugMineTick,3000);return}bugMineLoad(false)},6000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-BUGY.at>30*60000)bugMineLoad(false)});
 /* shortcuts: Alt+S suggest, Alt+B (or Ctrl+Shift+B) bug. ev.code so Option on a Mac still works */
 document.addEventListener('keydown',ev=>{
   if(ev.altKey&&!ev.ctrlKey&&!ev.metaKey&&(ev.code==='KeyS'||ev.code==='KeyB')){ev.preventDefault();bugOpen(ev.code==='KeyS'?'idea':'bug');return}
@@ -12130,7 +12191,9 @@ function bugCard(){
     ${all.length?pvSeg('bugf',f,[['all','All '+all.length],['idea','Suggestions '+all.filter(x=>x.kind==='idea').length],['bug','Bugs '+all.filter(x=>(x.kind||'bug')==='bug').length]],'Show'):''}
     <div class="tools"><button class="btn primary" data-act="bugload" ${BUG.lbusy?'disabled':''}>${l?'Refresh':'Load reports'}</button>${l&&l.length?'<button class="btn" data-act="bugclear">Clear all</button>':''}</div>
     ${BUG.lmsg?`<span class="msg err">${esc(BUG.lmsg)}</span>`:''}
-    ${l?(l.length?`<ul>${l.map(x=>`<li><span class="who">${x.kind==='idea'?'💡 ':'🐞 '}${esc(x.name||(x.owner?'You':'Someone'))}${x.auto?' · crash':''} · ${esc(ago(x.t))} · ${esc(x.build||'')}</span><p>${esc(x.note||'(no note)')}</p><div class="tools"><button class="btn" data-act="bugcopy" data-id="${esc(x.id)}">${BUG.copied===x.id?'Copied':'Copy'}</button><button class="btn" data-act="bugdel" data-id="${esc(x.id)}">Done</button></div></li>`).join('')}</ul>`:'<p class="note">Nothing yet.</p>'):''}
+    ${l?(l.length?`<ul>${l.map(x=>`<li><span class="who">${x.kind==='idea'?'💡 ':'🐞 '}${esc(x.name||(x.owner?'You':'Someone'))}${x.auto?' · crash':''} · ${esc(ago(x.t))} · ${esc(x.build||'')}</span><p>${esc(x.note||'(no note)')}</p>${x.ans?`<p class="note">${x.ans==='shipped'?'Answered: shipped'+(x.ansb?' in '+esc(x.ansb):''):x.ans==='no'?'Answered: not planned':'Answered'}${x.reply?' · “'+esc(x.reply)+'”':''}</p>`:''}
+      ${x.auto?'':`<input class="bugrep" data-id="${esc(x.id)}" maxlength="600" placeholder="${x.mine?'A line back to '+esc(x.name||'them')+' (optional)':'Sent before answers existed: they won’t see a reply'}" aria-label="Reply">`}
+      <div class="tools"><button class="btn" data-act="bugcopy" data-id="${esc(x.id)}">${BUG.copied===x.id?'Copied':'Copy'}</button>${x.auto?'':`<button class="btn" data-act="bugans" data-v="shipped" data-id="${esc(x.id)}">Shipped</button><button class="btn" data-act="bugans" data-v="open" data-id="${esc(x.id)}">Reply</button><button class="btn" data-act="bugans" data-v="no" data-id="${esc(x.id)}">Not planned</button>`}<button class="btn" data-act="bugdel" data-id="${esc(x.id)}">Delete</button></div></li>`).join('')}</ul>`:'<p class="note">Nothing yet.</p>'):''}
   </div>`;
 }
 async function bugLoad(){if(BUG.lbusy)return;BUG.lbusy=true;BUG.lmsg='';render();
@@ -12138,6 +12201,11 @@ async function bugLoad(){if(BUG.lbusy)return;BUG.lbusy=true;BUG.lmsg='';render()
   BUG.lbusy=false;render()}
 async function bugCopy(id){try{const j=await bugCall('GET','?id='+encodeURIComponent(id));const x=j.item||{};
   await navigator.clipboard.writeText((x.kind==='idea'?'Playback suggestion ':'Playback bug report ')+x.id+' ('+new Date(x.t).toLocaleString()+', '+(x.name||'')+')\nNote: '+(x.note||'')+'\n'+x.report);BUG.copied=id}catch(e){BUG.lmsg='Could not copy: '+(e.message||e)}render()}
+/* answer one (Worker 36): shipped (in this build), not planned, or just a line back; the sender sees it under Yours */
+async function bugAnswer(id,ans,reply){if(ans==='open'&&!String(reply||'').trim()){BUG.lmsg='Write the reply first.';render();return}
+  try{const r=await fetch(SY.url.replace(/\/+$/,'')+'/bug?id='+encodeURIComponent(id),{method:'PATCH',cache:'no-store',headers:{...syH(),'content-type':'application/json'},body:JSON.stringify({ans,reply:String(reply||'').trim(),build:BUILD})});
+    if(!r.ok)throw new Error(r.status===404||r.status===405?'Your Worker does not have answers yet. It updates itself from GitHub; try again in a minute.':'Could not reach your Worker.')}catch(e){BUG.lmsg=e.message;render();return}
+  bugLoad()}
 async function bugDel(qs){try{await bugCall('DELETE',qs)}catch(e){BUG.lmsg=e.message;render();return}bugLoad()}
 
 /* ---------- accounts: Google sign-in, friend codes, friends' ratings ----------
@@ -13175,6 +13243,7 @@ function settingsView(){
     ${own?pvRow('ideas feature idea','Ideas for Playback','Jot down a feature idea; it goes to your ideas list',`<button class="pvb sm" data-act="pvidea">New idea</button>`):''}
     ${pvRow('suggest change idea feedback point','Suggest a change','Jot down something you want changed, right where you see it. Point at the exact thing, and it saves the page and album with it. On a computer: Alt+S from any page',`<button class="pvb sm w" data-act="bugopen" data-v="idea">Suggest a change</button>`)}
     ${pvRow('report bug problem broken crash feedback','Report a bug','Something broken or acting strange? Describe it and the report carries what Playback was doing. On a computer: Alt+B from any page',`<button class="pvb sm" data-act="bugopen" data-v="bug">Report a bug</button>`)}
+    ${pvRow('your suggestions answers replies status feedback','Your suggestions','What you’ve suggested or reported, and the answers: waiting, answered, shipped or not planned',`<button class="pvb sm" data-act="bugopen" data-v="mine">Show${bugAnsNew().length?' · new answer':''}</button>`)}
     ${pvRow('whats new changelog build','What’s new','Build '+esc(BUILD),pvMoreBtn('new','Changelog'),pvPanel('new',`<ol class="pvset-cl">${cl.map(x=>{const t=String(x.note||''),dot=t.search(/[.:](\s|$)/),h=dot>0&&dot<90?t.slice(0,dot):t.slice(0,80);return `<li><span class="pvmono">${esc(x.v)}</span><details><summary><b>${esc(h)}</b></summary><p class="note">${esc(t)}</p></details></li>`}).join('')}</ol>`))}
     ${pvRow('privacy policy','Privacy','Playback keeps your Google name and a private id, never your email',`<a class="pvb sm" href="privacy.html" target="_blank" rel="noopener">Privacy policy</a>`)}
   </section>`;
@@ -17818,6 +17887,7 @@ document.addEventListener('click',ev=>{
   else if(act==='bugf'){BUG.f=b.dataset.v}
   else if(act==='bugcopy'){bugCopy(id);return}
   else if(act==='bugdel'){bugDel('?id='+encodeURIComponent(id));return}
+  else if(act==='bugans'){const i=document.querySelector('.bugrep[data-id="'+CSS.escape(id)+'"]');bugAnswer(id,b.dataset.v,i?i.value:'');return}
   else if(act==='bugclear'){bugDel('?all=1');return}
   else if(act==='usload'){usLoad();return}
   else if(act==='sugdel'){sugChange('?id='+encodeURIComponent(id));return}
