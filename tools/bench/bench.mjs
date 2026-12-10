@@ -1596,6 +1596,24 @@ async function flows(browser, base) {
     need('New chip while an import runs: says Adding…, never opens Deezer, opens the release once it is in', wait.busy && /Adding/.test(wait.label || '') && wait.opened === 0 && got.opened === 0 && got.album && !got.wait, { wait, got });
     if (await page.$('.group.sleeve.gf')) await close();
     await page.evaluate(() => { const a = S.music[0]; a.groups = a.groups.filter(g => g.id !== 'rg-bns'); S.nr = { seen: {}, list: [] }; render(); }); await page.waitForTimeout(300); }
+  // 2026.12.10-t: Spotify out of quota -> a New chip adds the release from Apple Music at once (no Spotify call), notes the artist,
+  // and once Spotify's break is over the quiet re-read swaps in Spotify's copy, keeping the song's id (so its marks)
+  { await load(); await page.evaluate(async () => {
+      const a = S.music[0]; a.mbid = 'bench-mbid'; a.aka = []; window.__keep = { importSource: window.importSource, spFetchCatalog: window.spFetchCatalog, amFetchCatalog: window.amFetchCatalog, mbGet: window.mbGet };
+      window.__sp = 0; window.__am = 0;
+      const al = (id) => ({ id, name: 'Quota Day', album_type: 'album', release_date: todayISO(), artists: [{ id: 'A' }], tracks: ['Quota Song', 'Second Quota Song'].map(n => ({ name: n, is_playable: true, artists: [{ id: 'A' }] })) });
+      window.importSource = () => 'sp'; window.mbGet = async () => ({ aliases: [] });
+      window.spFetchCatalog = async () => { window.__sp++; return { artist: { id: 'A', name: a.name }, albums: [...a.groups.slice(0, 2).map((g, i) => ({ id: 'old' + i, name: g.title, album_type: 'album', release_date: (g.year || 2000) + '-01-01', artists: [{ id: 'A' }], tracks: g.items.map(t => ({ name: t.title, is_playable: true, artists: [{ id: 'A' }] })) })), al('sp1')], cached: 0 }; };
+      window.amFetchCatalog = async () => { window.__am++; return { artist: { id: 'A', name: a.name }, albums: [al('am1')], cached: 0 }; };
+      localStorage.setItem('pb_spwait', String(Date.now() + 36e5)); localStorage.removeItem('pb_splater');
+      S.nr = { seen: {}, list: [{ id: 'dz:q1', aid: a.id, a: a.name, t: 'Quota Day', d: todayISO(), k: 'a' }] }; render(); });
+    await page.waitForTimeout(400);
+    await click('.hx .nmchip[data-act="nmgo"]', false); await page.waitForTimeout(2500);
+    const s1 = await page.evaluate(() => { const a = S.music[0], g = nrGroup(a, 'Quota Day'); return { sp: window.__sp, am: window.__am, added: !!g, song: g && g.items[0] && g.items[0].id, later: !!spLaterGet()[a.id] }; });
+    if (await page.$('.group.sleeve.gf')) await close(); await page.waitForTimeout(300);
+    const s2 = await page.evaluate(async () => { const a = S.music[0]; localStorage.removeItem('pb_spwait'); await nmSpLater({}); const g = nrGroup(S.music[0], 'Quota Day'); return { sp: window.__sp, later: !!spLaterGet()[a.id], song: g && g.items[0] && g.items[0].id, n: S.music[0].groups.filter(x => nrKey(x.title) === nrKey('Quota Day')).length }; });
+    need('Spotify out: a New chip adds the release from Apple at once without asking Spotify, and Spotify swaps in later keeping the songs', s1.sp === 0 && s1.am >= 1 && s1.added && s1.later && s2.sp === 1 && !s2.later && s2.song === s1.song && s2.n === 1, { s1, s2 });
+    await page.evaluate(() => { Object.assign(window, window.__keep); const a = S.music[0]; delete a.mbid; a.groups = a.groups.filter(g => nrKey(g.title) !== nrKey('Quota Day')); S.nr = { seen: {}, list: [] }; localStorage.removeItem('pb_splater'); render(); }); await page.waitForTimeout(300); }
   } catch (e) { if (e && e.smoke && !crashed) return { kind: 'flows', sleeve: '-', steps: {}, errors, fails, ok }; fails.push(crashed ? crashed + ' (last step after: ' + (ok[ok.length - 1] || 'start') + ')' : 'stopped: ' + String(e.message).split('\n')[0].slice(0, 160)); }
   if (process.env.RM) { const M = await page.evaluate(() => window.__rm).catch(() => null); console.log('  RM: animations that still move with reduced motion on (name on element [properties]: samples)');
     for (const [k, v] of Object.entries(M || {}).sort((a, b) => b[1] - a[1])) console.log('   ', k + ':', v); }

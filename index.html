@@ -5734,6 +5734,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.10-t', note:'New music no longer waits on Spotify. When Spotify\u2019s daily limit is used up (or it doesn\u2019t answer), a new release is added straight away from Apple Music, so you can open it and clear its New tag right then. Once Spotify is back, Playback quietly re-reads that artist from Spotify and swaps in Spotify\u2019s copy, keeping your checkmarks and ratings. Until then it stops asking Spotify, for as long as Spotify asked it to wait.'},
   {v:'2026.12.10-s', note:'Songs on the Appears on shelf get their cover. When the cover archive has no picture for a song\u2019s release (Lana Del Rey\u2019s \u201cCrazy for You\u201d showed a plain letter), the cover is now found on Apple Music by the song\u2019s title, one lookup per song, and kept on this device.'},
   {v:'2026.12.10-r', note:'New app icon for your computer: just the glowing record, bigger, with no dark square behind it. If the installed app still shows the old one, remove it from brave://apps (leave "Also clear data" unticked) and install it again.'},
   {v:'2026.12.10-q', note:'Your apps bar now hides behind the same pull-out tab in every one of your apps, not just Playback. The tab is tinted in Playback\u2019s orchid and sits on a small glass lip at the top of the page.'},
@@ -8137,6 +8138,7 @@ async function mbImport(art,where,forceMb,forceSrc){
     akaRemember(art);existing=findExisting();
     if(pick==='sp'){
       phase='sp';
+      if((bg||NM.want)&&spResting())throw SPError('quota');   /* Spotify asked for a break: don't knock, go to Apple Music (below) */
       try{const c=await spFetchCatalog(art,existing);
         MBX.step='Sorting out duplicates';mbProgress();
         groups=spBuild(c.albums,c.artist.id,c.composer||MBX.versions);sp=c.artist;
@@ -8171,6 +8173,9 @@ async function mbImport(art,where,forceMb,forceSrc){
     if(ex&&r.added>0){const ar=S.music.find(x=>x.id===r.aid);if(ar&&ar.aimg)ar.aimgNew=Date.now()}   /* new releases came in: look at their Apple photo again when their page opens */
     mergeSameArtists();
     touch();
+    if(sp&&pick==='sp')spLaterSet(r.aid,false);   /* read from Spotify again: anything Apple stood in for is Spotify's now */
+    if(sp&&(bg||NM.want)){const ar=S.music.find(x=>x.id===r.aid);   /* Spotify doesn't list a new release yet: Apple Music may */
+      if(ar&&nrList().some(x=>x.aid===ar.id&&!nrGroup(ar,x.t)&&!(nmXtra(ar,x.t)&&!mbKeeps(ar,x.t)))){try{const n=await nmAddFromApple(art,ar);if(n){r.added=(r.added||0)+n;spLaterSet(ar.id,true)}}catch(e){}}}
     if(bg){MBX.aid=r.aid;MBX.bgAdded=r.added||0}
     else{UI.tab='music';UI.sel.music=r.aid;UI.filter='all';
     try{localStorage.setItem(KEY+'_tab','music')}catch(e){}
@@ -8178,8 +8183,10 @@ async function mbImport(art,where,forceMb,forceSrc){
   }catch(e){
     /* 2026.12.05-f: Spotify limiting requests stopped new music coming in. For the new-music adds (in the background, or a New chip),
        the new releases alone come from Apple Music instead; the rest of the artist's list is left exactly as it was. */
-    if(phase==='sp'&&['quota','limited','busy'].includes(e.code)&&(bg||NM.want)){try{const n=await nmAddFromApple(art);if(n){if(bg){MBX.bgAdded=n;return}
-      MBX.err='';MBX.report='Spotify is limiting requests right now, so the new '+(n>1?n+' releases':'release')+' came from Apple Music. The rest of '+art.name+'\u2019s list stays as it was.';MBX.errWhere='sheet';return}}catch(e2){}}
+    /* 2026.12.10-t: any Spotify failure counts (used-up quota, a long break, no answer, sign-in trouble), not only rate limits,
+       and the artist is noted so Spotify is asked again once it's back (nmFill), which swaps in Spotify's copy keeping marks. */
+    if(phase==='sp'&&e.code!=='cancel'&&(bg||NM.want)){try{const n=await nmAddFromApple(art);if(n){const ar=S.music.find(x=>x.mbid===art.id);if(ar)spLaterSet(ar.id,true);if(bg){MBX.bgAdded=n;return}
+      MBX.err='';MBX.report=(['quota','limited','busy'].includes(e.code)?'Spotify is limiting requests right now':'Spotify didn\u2019t answer just now')+', so the new '+(n>1?n+' releases':'release')+' came from Apple Music. Playback asks Spotify again by itself later. The rest of '+art.name+'\u2019s list stays as it was.';MBX.errWhere='sheet';return}}catch(e2){}}
     if(bg){MBX.bgAdded=-1;return}MBX.err=phase==='sp'&&e.code!=='cancel'?spImportMessage(e):phase==='am'&&e.code!=='cancel'?amImportMessage(e):mbMessage(e,art.name);
     MBX.fbFrom=phase;MBX.spFallback=(phase==='sp'||phase==='am')&&['quota','limited','busy','network'].includes(e.code)?art:null}   /* offer the other source */
   finally{MBX.busy=false;MBX.cancel=false;if(bg)renderSoon();else render()}
@@ -8985,6 +8992,15 @@ function spuEvent(kind){   /* 'quota' = used up, 'rl' = short rate limit */
   if(kind==='quota'){SPU.q.unshift({at:now,h1:SPU.t.filter(x=>x>now-36e5).length,h24:SPU.t.filter(x=>x>now-864e5).length,today:r.total||0});SPU.q=SPU.q.slice(0,10)}
   spuSave()}
 let spLast=0,spGap=250;                /* ms between catalog requests; it widens when Spotify asks for a break */
+/* 2026.12.10-t: when Spotify says its quota is used up (or asks for a long break), new music doesn't wait for it: the
+   new releases come in from Apple Music straight away, and Spotify is asked again only after the break it asked for
+   (its Retry-After; an hour for a used-up quota that names none, 15 minutes for a long rate limit, never over a day). */
+const SPW_KEY='pb_spwait',SPL8_KEY='pb_splater';
+function spRestSet(ra,quota){const ms=Math.min(864e5,Math.max(ra>0?ra*1000:0,quota?36e5:9e5));try{const u=Date.now()+ms;if(u>(+localStorage.getItem(SPW_KEY)||0))localStorage.setItem(SPW_KEY,String(u))}catch(e){}}
+const spResting=()=>{try{return Date.now()<(+localStorage.getItem(SPW_KEY)||0)}catch(e){return false}};
+/* artists whose newest releases came from Apple Music because Spotify was out: re-read from Spotify once it's back */
+const spLaterGet=()=>{try{return JSON.parse(localStorage.getItem(SPL8_KEY)||'{}')||{}}catch(e){return{}}};
+function spLaterSet(aid,on){const m=spLaterGet();if(on)m[aid]=Date.now();else delete m[aid];try{localStorage.setItem(SPL8_KEY,JSON.stringify(m))}catch(e){}}
 const spRel=u=>String(u||'').replace(/^https:\/\/api\.spotify\.com\/v1\//,'');
 async function spApi(path){
   for(let tries=0;;tries++){
@@ -9002,7 +9018,7 @@ async function spApi(path){
       let quota=false;if(r.status===429){try{quota=/QUOTA_EXCEEDED/i.test(await r.text())}catch(e){}}   /* Spotify marks a used-up quota in the reply */
       if(r.status===429)spuEvent(quota?'quota':'rl');
       if(r.status===429)spGap=Math.min(1500,spGap+250);          /* it asked for a break: go slower for the rest of this run */
-      if(quota||ra>90)throw Object.assign(SPError(quota?'quota':'limited',r.status),{wait:ra>0?ra:0});   /* a long penalty: stop, don't keep knocking */
+      if(quota||ra>90){spRestSet(ra,quota);throw Object.assign(SPError(quota?'quota':'limited',r.status),{wait:ra>0?ra:0})}   /* a long penalty: stop, don't keep knocking */
       if(tries>=5)throw SPError('busy',r.status);
       for(let left=ra>0?ra:2+tries*3;left>0;left--){            /* a short pause: count it down so it never looks stuck */
         if(MBX.cancel)throw MBError('cancel');
@@ -16418,7 +16434,23 @@ async function nmFill(){
       else{MBX.versions=!!a.mbVersions;await mbImport({id:mbid,name:a.name,composer:!!a.composer},'bg')}
       await mbSleep(4000);
     }
+    await nmSpLater(tries);
   }catch(e){}finally{NMF_RUN=false}
+}
+/* 2026.12.10-t: an artist whose new release came from Apple Music while Spotify was out is read from Spotify again once
+   Spotify's break is over: one artist per pass, each at most every 12 hours, given up after 7 days. The quiet re-import
+   swaps in Spotify's copy of the release; songs keep their ids (matched by title), so checkmarks and ratings stay. */
+async function nmSpLater(tries){
+  const m=spLaterGet(),now=Date.now();let ids=Object.keys(m);if(!ids.length)return;
+  if(importSource()!=='sp'){localStorage.removeItem(SPL8_KEY);return}
+  for(const id of ids)if(now-m[id]>7*864e5||!S.music.some(a=>a.id===id&&a.mbid))spLaterSet(id,false);
+  if(spResting()||MBX.busy)return;
+  const a=S.music.find(x=>m[x.id]&&x.mbid&&now-m[x.id]<7*864e5&&!(now-(tries['sp:'+x.id]||0)<12*3600e3));if(!a)return;
+  for(let w=0;w<120&&(MBX.busy||document.documentElement.classList.contains('gfsh')||document.querySelector('.group.sleeve.gf'));w++)await mbSleep(5000);
+  if(MBX.busy||spResting())return;
+  tries['sp:'+a.id]=Date.now();try{localStorage.setItem(NMF_KEY,JSON.stringify(tries))}catch(e){}
+  MBX.versions=!!a.mbVersions;
+  await mbImport({id:a.mbid,name:a.name,composer:!!a.composer},'bg');
 }
 /* ----- notifications on this device ----- */
 const nmIOS=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
