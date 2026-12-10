@@ -1487,6 +1487,7 @@ body:has(.head.hero.hx) .backlib{display:none}
 .hxpanel .hstats>div+div{border-left:1px solid rgb(255 255 255 / .2)}
 .hxpanel .hstats span,.hxpanel .hstats b small,.hxpanel .label{color:rgb(255 255 255 / .72)}
 .hxpanel .mbsrc{width:100%;justify-content:space-between}
+.hxpanel .mbver{width:100%;font-size:14px;line-height:1.35;color:rgb(255 255 255 / .9)}
 .hxrel{margin-top:auto;padding-top:40px}
 .hxlbl{font-size:20px;font-weight:700;letter-spacing:-.01em;margin:0 0 14px}
 .hxrow{display:flex;align-items:flex-start;gap:62px;overflow-x:auto;scroll-padding-inline:0 var(--hxpad);scrollbar-width:none;margin-right:calc(-1 * var(--hxpad));padding:4px var(--hxpad) 6px 0;scroll-snap-type:x proximity}
@@ -5676,6 +5677,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.10-m', note:'An artist\u2019s Details (the \u24d8 button) has a new box: Include live albums, remixes and other versions. Tick it and they\u2019re brought in for that artist without searching them up again. Untick it and they come off, except any release or song you rated or checked off, which stays (the whole release stays, and later updates keep it). Undo last import puts everything back.'},
   {v:'2026.12.10-l', note:'Closing a record while you\u2019re on its Deluxe now puts the Standard album back in front once the cover lands (the two sleeves trade places). Leaving an artist does the same for all their albums, so the next visit starts on Standard. Ratings aren\u2019t touched.'},
   {v:'2026.12.10-k', note:'Next record now picks the best-rated album you haven\u2019t heard, not the most played. If you\u2019ve opened that artist\u2019s page on Rate Your Music with the updated Playback RYM helper, it uses RYM\u2019s averages (\u201cRYM 3.91 \u00b7 top rated of 4 left\u201d). Otherwise it uses critic scores from the album\u2019s Wikipedia ratings box (Metacritic plus the reviews listed, shown as \u201ccritics 8.4/10\u201d). Only when neither has a score does it fall back to Deezer plays (\u201cmost played\u201d), then release order. Update the helper in Tampermonkey to get the RYM part. Needs Worker 34.'},
   {v:'2026.12.10-j', note:'Album to album is shaded in your albums\' own colors: under each album the shade is that album\'s colors, and it slowly shifts into the next album\'s colors as the line reaches it. It also shows deluxe editions. When you\'ve rated an album\'s deluxe too, its sleeve peeks out behind the album\'s cover with its own score under it (DLX \u25b2 or \u25bc, higher or lower than the standard). An album you only rated as a deluxe now shows up too, marked DLX. And with lots of albums (more than 8), the dots still show covers: hover over a dot to see its cover, score and year, or tap a dot once on your phone (tap it again to open the album). The dots are also easier to hit.'},
@@ -17524,13 +17526,51 @@ function relShuffle(fn){const row=document.querySelector('.hx .hxrow');
     const inn=pick(r2),eras=r2.classList.contains('eras'),gap=Math.min(eras?70:45,(eras?380:420)/Math.max(1,inn.length));
     inn.forEach((el,i)=>el.animate([{opacity:0,transform:'translateY(16px)'+(eras?'':' scale(.94)')},{opacity:1,transform:'none'}],{duration:440,delay:30+i*gap,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))},190+out.length*st)}
 
+/* 2026.12.10-m: the "Include live albums, remixes and other versions" box in an artist's Details.
+   Ticking it re-imports the artist with them (tracklists saved on this device are reused, so only the new ones are asked for).
+   Unticking takes them off right here, with no network: every live / remix / instrumental / karaoke / demo release and every
+   alternate-version song goes, unless you rated it, checked it off, or wrote on it. A release with anything of yours on it
+   stays whole and is remembered (mbKeep), so later imports keep it too. Undo last import puts it all back. */
+const VER_ALT=/\b(remix(es|ed)?|instrumentals?|karaoke|demos?|dj mix)\b/i;
+const verMine=id=>{const m=S.marks[id];return !!(m&&(m.r||m.done||m.ln||m.nt||m.rv||m.fav||(m.tg&&m.tg.length)))};
+function verRel(a,g){
+  if(g.src!=='mb'||mbKeeps(a,g.title))return false;
+  const t=String(g.title||''),its=g.items||[];
+  return g.kind==='Live'||SP_LIVE.test(t)||VER_ALT.test(t)||(its.length>2&&its.filter(i=>SP_LIVE.test(i.title||'')||String(i.k||'').includes('~live')).length>its.length/2);
+}
+function verDrop(a){
+  undoTake(a);
+  let rels=0,songs=0,keptRel=0,keptSongs=0;
+  const out=[];
+  for(const g of a.groups){
+    if(verRel(a,g)){
+      if(verMine(g.id)||verMine(dxId(g))||g.items.some(i=>verMine(i.id))){keptRel++;if(!mbKeeps(a,g.title))a.mbKeep=[...(a.mbKeep||[]),nTitle(g.title)].slice(-60);out.push(g)}
+      else rels++;
+      continue}
+    if(g.src==='mb'&&!mbKeeps(a,g.title)&&g.items.some(i=>String(i.k||'').includes('~'))){
+      const items=g.items.filter(i=>{if(!String(i.k||'').includes('~'))return true;if(verMine(i.id)){keptSongs++;return true}songs++;return false});
+      if(items.length)out.push(items.length===g.items.length?g:Object.assign({},g,{items}));else rels++;
+      continue}
+    out.push(g)}
+  a.groups=out;a.mbVersions=false;
+  if(!rels&&!songs&&!keptRel&&!keptSongs&&UNDO[a.id])delete UNDO[a.id],undoSave();
+  return{rels,songs,keptRel,keptSongs}}
+function verReport(a,r){
+  const pl=(n,w)=>n+' '+w+(n===1?'':'s');
+  if(!r.rels&&!r.songs&&!r.keptRel&&!r.keptSongs)return 'No live albums, remixes or other versions to take off '+a.name+'.';
+  let s=r.rels||r.songs?'Took off '+[r.rels&&pl(r.rels,'release'),r.songs&&pl(r.songs,'other-version song')].filter(Boolean).join(' and ')+'.':'Nothing was taken off.';
+  if(r.keptRel)s+=' Kept '+pl(r.keptRel,'release')+' you rated or checked off.';
+  if(r.keptSongs)s+=' Kept '+pl(r.keptSongs,'other-version song')+' you rated or checked off.';
+  return s}
+
 /* where this artist's list came from, and the button to (re)import it */
 function mbArtistBar(a){
   const isRH=a.id===sid('artist','radiohead');
   let h='';
   if(MBX.busy&&MBX.where==='sheet'&&MBX.aid===a.id)h+=mbProgHtml();
-  else if(a.mbid)h+=`<div class="mbsrc"><span class="label">From ${SRC_NAME[a.src||'mb']} · ${a.mbAt?'updated '+esc(new Date(a.mbAt).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})):'imported'}${a.mbVersions?' · with other versions':''}</span>
+  else if(a.mbid)h+=`<div class="mbsrc"><span class="label">From ${SRC_NAME[a.src||'mb']} · ${a.mbAt?'updated '+esc(new Date(a.mbAt).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})):'imported'}</span>
       <button class="link" data-act="mbrefresh" data-a="${a.id}" ${MBX.busy?'disabled':''}>${importSource()!=='mb'&&(a.src||'mb')!==importSource()?'Rebuild from '+SRC_NAME[importSource()]:'Check for new releases'}</button></div>`;
+  if(a.mbid&&!a.composer&&!(MBX.busy&&MBX.where==='sheet'&&MBX.aid===a.id))h+=`<label class="tick mbver"><input type="checkbox" data-mbver="${a.id}" ${a.mbVersions?'checked':''} ${MBX.busy?'disabled':''}> Include live albums, remixes and other versions</label>`;
   else if(isRH)h+=`<div class="mbsrc warn"><p class="note">The non-album lists here were typed by hand and aren't verified. Replacing them with MusicBrainz's list keeps every checkmark and rating you have.</p>
       <div><button class="btn primary" data-act="mbrefresh" data-a="${a.id}" ${MBX.busy?'disabled':''}>Replace with the verified MusicBrainz list</button></div></div>`;
   else h+=`<div class="mbsrc"><span class="label">Added by hand</span><button class="link" data-act="mbprefill" data-a="${a.id}" ${MBX.busy?'disabled':''}>Find on MusicBrainz</button></div>`;
@@ -18087,6 +18127,10 @@ document.addEventListener('change',ev=>{
     for(const z in x.art)if(x.art[z]===u)delete x.art[z];if(k)x.art[k]=u;touch();
     const g=document.querySelector('[data-gal="'+(+x.discogs)+'"]');if(g)g.innerHTML=colGalHTML(x.discogs);return}
   if(ev.target.id==='mb-ver'){MBX.versions=ev.target.checked;return}
+  if(ev.target.dataset&&ev.target.dataset.mbver){const a=S.music.find(x=>x.id===ev.target.dataset.mbver);if(!a||MBX.busy){render();return}
+    const mbid=a.mbid||(a.id===sid('artist','radiohead')?RH_MBID:null);if(!mbid){render();return}
+    if(ev.target.checked){MBX.versions=true;mbImport({id:mbid,name:a.name,composer:!!a.composer},'sheet');return}
+    const r=verDrop(a);touch();Object.assign(MBX,{report:verReport(a,r),err:'',aid:a.id,errWhere:'sheet'});render();return}
   if(ev.target.id==='bk-file'){const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(f)f.text().then(bkPick).catch(()=>{BKX.pending=null;BKX.ok=false;BKX.msg='Could not read that file. Nothing was changed.';UI.bkOpen=true;render()});return}
   if(ev.target.id==='rym-file'){const f=ev.target.files&&ev.target.files[0];ev.target.value='';
     if(f)f.text().then(rymImport).catch(()=>{RYX.err='Could not read that file. Nothing was changed.';RYX.report=null;render()});return}

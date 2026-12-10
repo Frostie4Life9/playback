@@ -423,6 +423,31 @@ async function flows(browser, base) {
   // DELUXE SHELF (12.05-i, 12.06-b): a deluxe album on the artist page is two sleeves, each with its own record. The edition at the back
   // is stacked behind and up; its record lives inside ITS sleeve (painted behind it, peeking out of its right edge), never between the two
   // sleeves, and both records show in every state (only a sealed album tucks them away). DXSHELF=1 runs just this check (SHOTS=1: a picture per state).
+  const verBox = async () => {
+  // 2026.12.10-m: the Details box "Include live albums, remixes and other versions": unticking takes off unrated live/remix releases and other-version songs, keeps anything rated or checked off (whole release, remembered), and ticking starts an import
+  { await load(); const seed = await page.evaluate(() => { const a = S.music[0]; a.mbid = a.mbid || 'mb-test'; a.mbVersions = true; delete a.mbKeep; delete a.composer;
+      const g = (id, title, kind, items) => ({ id, src: 'mb', mbid: id, title, year: '2020', kind, items });
+      a.groups.push(g('v-live1', 'Night Sessions Live', 'Live', [{ id: 'v-l1a', title: 'One', k: 'one~live@x' }, { id: 'v-l1b', title: 'Two', k: 'two~live@x' }]),
+        g('v-live2', 'Live at the Hall', 'Live', [{ id: 'v-l2a', title: 'One', k: 'one~live@y' }]),
+        g('v-rmx', 'Night Sessions (Remixes)', 'Other', [{ id: 'v-r1', title: 'One (Remix)', k: 'one~remix' }]));
+      const st = g('v-st', 'Daylight', 'Studio album', [{ id: 'v-s1', title: 'Daylight', k: 'daylight' }, { id: 'v-alt1', title: 'Daylight (Acoustic)', k: 'daylight~acoustic' }, { id: 'v-alt2', title: 'Song (Live)', k: 'zz2~live@z' }]); a.groups.push(st);
+      S.marks['v-l2a'] = { r: 8 }; S.marks['v-alt2'] = { done: true };
+      UI.sel.music = a.id; UI.hinfo = true; render(); return { st: st.id, n: st.items.length }; });
+    await page.waitForTimeout(500);
+    const box = await page.evaluate(() => { const b = document.querySelector('.hxpanel input[data-mbver]'); return b ? b.checked : null; });
+    if (process.env.VERLOG) console.log('  VERLOG', JSON.stringify(await page.evaluate(() => { const l = document.querySelector('.hxpanel .mbver'), cs = getComputedStyle(l), r = l.getBoundingClientRect(), top = document.elementFromPoint(r.left + 60, r.top + r.height / 2); return { color: cs.color, op: cs.opacity, r: [r.left, r.top, r.width, r.height], top: top && (top.className || top.tagName), z: cs.zIndex }; })));
+    if (process.env.SHOTS) { await page.evaluate(() => document.querySelector('.hxpanel input[data-mbver]').scrollIntoView({ block: 'center' })); await page.waitForTimeout(500); await page.screenshot({ path: path.join(OUT, 'verbox-phone.png') }); }
+    await page.evaluate(() => { const b = document.querySelector('.hxpanel input[data-mbver]'); b.checked = false; b.dispatchEvent(new Event('change', { bubbles: true })); }); await page.waitForTimeout(400);
+    const r = await page.evaluate((st) => { const a = S.music[0], has = id => a.groups.some(g => g.id === id), sg = a.groups.find(g => g.id === st);
+      return { s1: sg.items.some(i => i.id === 'v-s1'), live1: has('v-live1'), live2: has('v-live2'), rmx: has('v-rmx'), alt1: sg.items.some(i => i.id === 'v-alt1'), alt2: sg.items.some(i => i.id === 'v-alt2'), rate: S.marks['v-l2a'] && S.marks['v-l2a'].r, keep: mbKeeps(a, 'Live at the Hall'), ver: a.mbVersions, undo: undoAvail(a),
+        msg: (document.querySelector('.hxpanel .mbok') || {}).textContent || '', box: (document.querySelector('.hxpanel input[data-mbver]') || {}).checked }; }, seed.st);
+    if (process.env.SHOTS) { await page.evaluate(() => document.querySelector('.hxpanel input[data-mbver]').scrollIntoView({ block: 'center' })); await page.waitForTimeout(400); await page.screenshot({ path: path.join(OUT, 'verbox-phone-off.png') });
+      const vp = page.viewportSize(); await page.setViewportSize({ width: 1280, height: 860 }); await page.evaluate(() => { UI.hinfo = true; render(); window.scrollTo(0, 0); }); await page.waitForTimeout(900); await page.screenshot({ path: path.join(OUT, 'verbox-desk.png') }); await page.setViewportSize(vp); await page.waitForTimeout(400); }
+    await page.evaluate(() => { window.__imp = null; const o = mbImport; window.mbImport = (art, w) => { window.__imp = { art, w, v: MBX.versions }; }; const b = document.querySelector('.hxpanel input[data-mbver]'); b.checked = true; b.dispatchEvent(new Event('change', { bubbles: true })); window.mbImport = o; });
+    const imp = await page.evaluate(() => window.__imp);
+    need('Include live/remix box: untick drops unrated ones, keeps rated, tick imports with versions', box === true && r.s1 && !r.live1 && r.live2 && !r.rmx && !r.alt1 && r.alt2 && r.rate === 8 && r.keep && r.ver === false && r.undo && /Took off/.test(r.msg) && /Kept 1 release/.test(r.msg) && r.box === false && imp && imp.v && imp.w === 'sheet', { box, r, imp });
+    await page.evaluate(() => { const a = S.music[0]; a.groups = a.groups.filter(g => !String(g.id).startsWith('v-')); for (const g of a.groups) g.items = g.items.filter(i => !String(i.id).startsWith('v-')); delete a.mbKeep; UI.hinfo = false; MBX.report = ''; render(); }); await page.waitForTimeout(300); }
+  };
   const dxShelf = async () => {   // DXLOG=1 prints each state's measurements
     const st = (name, set) => page.evaluate(async ({ set }) => { const g = S.music[0].groups[7], ids = [g.id, dxId(g)], keep = ids.map(id => [id, S.marks[id] ? { ...S.marks[id] } : null]), items = g.items.map(i => [i.id, S.marks[i.id] ? { ...S.marks[i.id] } : null]), dx0 = !!UI.dxOpen[g.id];
       for (const id of ids) delete S.marks[id]; for (const i of g.items) if (S.marks[i.id]) { delete S.marks[i.id].done; delete S.marks[i.id].r; }
@@ -456,6 +481,7 @@ async function flows(browser, base) {
     } };
   try {
   await load();
+  if (process.env.VERBOX) { await verBox(); const e = new Error('smoke'); e.smoke = 1; throw e; }   // VERBOX=1: only the live/remix box check (with SHOTS=1, its phone and desktop pictures)
   if (process.env.DXSHELF) { await dxShelf(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (!process.env.SKIPALB) {
   const A = 'a0g2', t0 = A + 't0', t1 = A + 't11';
@@ -1533,6 +1559,7 @@ async function flows(browser, base) {
     need('New live album asks first, Yes remembers it, No lets it go', /is a live album/.test(ask) && /Would you still like it/.test(ask) && noImp && kept && /remix EP/.test(ask2) && after.left.join() === 'sp:L1' && !after.asking, { ask, ask2, noImp, kept, after });
     need('A live album you said yes to comes in with its live songs (and stays out otherwise)', !built.without.includes('Night Sessions Live') && built.liveSongs === 3, built);
     await page.evaluate(() => { S.nr = { seen: {}, list: [] }; UI.sel.music = S.music[0].id; UI.libOpen = false; render(); window.scrollTo(0, 0); }); await page.waitForTimeout(1200); }
+  await verBox();
   // 2026.12.06-a: a New chip tapped while another import runs never opens the store link (Deezer); it says Adding…, waits, then opens the release once it's in
   { await load(); await page.evaluate(() => { window.__opened = 0; window.open = () => { window.__opened++; return null; }; const a = S.music[0]; S.nr = { seen: {}, list: [{ id: 'am:dz:9', aid: a.id, a: a.name, t: 'Brand New Single', d: todayISO(), k: 's', u: 'https://www.deezer.com/album/9' }] }; MBX.busy = true; render(); });
     await page.waitForTimeout(400);
