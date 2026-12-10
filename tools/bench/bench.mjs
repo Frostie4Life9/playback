@@ -699,6 +699,22 @@ async function flows(browser, base) {
     need('Deluxe shows its extra songs and switches back', std === 14 && dlx === 28 && back === 14, { std, dlx, back });
     need('Deluxe switch: the jacket stays open and takes the Deluxe art, then the Standard art back, nothing left over', !!(L0 && L1 && L2) && L1.dxOn && !L2.dxOn && L1.dxArt && L2.stdArt && !L1.left && !L2.left && L1.ac !== L0.ac && L2.ac === L0.ac && /\/28$/.test(L1.label) && /\/14$/.test(L2.label) && L1.grooves > L0.grooves && L2.grooves === L0.grooves, { L0, L1, L2 });
     await close(); }
+  // 12.10-l: closing on the Deluxe puts the Standard back in front, only after the cover has landed, ratings untouched; leaving the artist resets the rest
+  if (await open('a0g7')) { await click('.group.sleeve.gf [data-act="dxsel"][data-v="1"]'); await page.waitForTimeout(1800);
+    const m0 = await page.evaluate(() => JSON.stringify(S.marks));
+    if (process.env.SHOTS) { await page.evaluate(() => { UI.gfNext = null; }); }
+    const mid = await page.evaluate(async () => { document.querySelector('.group.sleeve.gf [data-act="gfclose"]').click(); await new Promise(r => setTimeout(r, 150)); return { dx: !!UI.dxOpen.a0g7, open: !!document.querySelector('.group.sleeve.gf') }; });
+    if (process.env.SHOTS) { await page.waitForTimeout(700); await page.screenshot({ path: path.join(OUT, 'dxclose-1-landed.png') }); await page.waitForTimeout(250); await page.screenshot({ path: path.join(OUT, 'dxclose-2-trading.png') }); }
+    await page.waitForTimeout(2000);
+    if (process.env.SHOTS) await page.screenshot({ path: path.join(OUT, 'dxclose-3-standard.png') });
+    const end = await page.evaluate(() => { const g = S.music[0].groups[7], c = document.querySelector('.hx .hxsl[data-g="a0g7"] .hxc img'), src = c ? c.getAttribute('src') || '' : '';
+      return { dx: !!UI.dxOpen[g.id], std: !!g.img && src.endsWith(g.img.replace(/^.*\/__art\//, '/__art/')), src, open: !!document.querySelector('.group.sleeve.gf'), marks: JSON.stringify(S.marks) }; });
+    need('Deluxe close: still on the Deluxe while the cover flies home, Standard in front once it has landed, ratings untouched', mid.dx && !end.dx && end.std && !end.open && end.marks === m0, { mid, end: { ...end, marks: end.marks === m0 } });
+    const lv = await page.evaluate(async () => { const a0 = S.music[0].id, a1 = S.music[1] && S.music[1].id; UI.dxOpen.a0g7 = true; render(); await new Promise(r => setTimeout(r, 300));
+      const on = !!UI.dxOpen.a0g7; UI.sel.music = a1; render(); await new Promise(r => setTimeout(r, 300)); UI.sel.music = a0; render(); await new Promise(r => setTimeout(r, 300));
+      const back = !!UI.dxOpen.a0g7; UI.dxOpen.a0g7 = true; render(); UI.libOpen = true; render(); await new Promise(r => setTimeout(r, 300)); UI.libOpen = false; render(); await new Promise(r => setTimeout(r, 300));
+      return { a1: !!a1, on, back, lib: !!UI.dxOpen.a0g7 }; });
+    need('Leaving the artist (another artist, or the library) puts its albums back on Standard', lv.a1 && lv.on && !lv.back && !lv.lib, lv); }
   await page.waitForTimeout(400);
   need('hero record spins again after closing', await page.evaluate(() => !!(HERO.wa || HERO.raf) || noMotion()));
   need('reopens with the rating', (await open(A)) && (await rowNum(t0)) === '7', await rowNum(t0));

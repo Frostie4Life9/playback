@@ -5676,6 +5676,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.10-l', note:'Closing a record while you\u2019re on its Deluxe now puts the Standard album back in front once the cover lands (the two sleeves trade places). Leaving an artist does the same for all their albums, so the next visit starts on Standard. Ratings aren\u2019t touched.'},
   {v:'2026.12.10-k', note:'Next record now picks the best-rated album you haven\u2019t heard, not the most played. If you\u2019ve opened that artist\u2019s page on Rate Your Music with the updated Playback RYM helper, it uses RYM\u2019s averages (\u201cRYM 3.91 \u00b7 top rated of 4 left\u201d). Otherwise it uses critic scores from the album\u2019s Wikipedia ratings box (Metacritic plus the reviews listed, shown as \u201ccritics 8.4/10\u201d). Only when neither has a score does it fall back to Deezer plays (\u201cmost played\u201d), then release order. Update the helper in Tampermonkey to get the RYM part. Needs Worker 34.'},
   {v:'2026.12.10-j', note:'Album to album is shaded in your albums\' own colors: under each album the shade is that album\'s colors, and it slowly shifts into the next album\'s colors as the line reaches it. It also shows deluxe editions. When you\'ve rated an album\'s deluxe too, its sleeve peeks out behind the album\'s cover with its own score under it (DLX \u25b2 or \u25bc, higher or lower than the standard). An album you only rated as a deluxe now shows up too, marked DLX. And with lots of albums (more than 8), the dots still show covers: hover over a dot to see its cover, score and year, or tap a dot once on your phone (tap it again to open the album). The dots are also easier to hit.'},
   {v:'2026.12.10-i', note:'Appears on tidied up: a song you already have in the artist\u2019s own releases (like a single) no longer shows up a second time on the shelf, every cover now lines up at the same height whether the title wraps to two lines or one, and Fans also spin is open every time you visit an artist (Hide only folds it for that visit).'},
@@ -11487,6 +11488,7 @@ function addArtHtml(){return `
 let SHEET_LAST=null,SHEET_PRE=null;
 function mainSheet(e){if(SHEET_PRE!=null){const h=SHEET_PRE;SHEET_PRE=null;return SHEET_LAST=h}return SHEET_LAST=mainSheet0(e)}
 function mainSheet0(e){
+  if(!(e&&UI.tab==='music'&&!UI.libOpen))UI.dxArt=null;   /* off the artist page: its albums go back to Standard on the next visit (artistView) */
   /* 2026.11.21-w: while the artist library covers the window, the last artist's page is not drawn under it (it is drawn on the
      one draw that opens the library, so the library can fade in over it). It used to be rebuilt under the library on every redraw. */
   if(e&&UI.tab==='music'&&UI.libOpen&&!UI.view&&(!LIBIN||LXPRE))return '<section class="sheet lxunder" aria-hidden="true"></section>';   /* 2026.11.27-a: behind the stand-in nothing of the artist page shows, so it is not kept (re-laying it out was a quarter of the wait) */
@@ -17155,7 +17157,9 @@ addEventListener('pagehide',()=>{if(SPW.q.length&&Date.now()-SPW.sent>=600e3)spS
 function gfStep(s){try{const o=JSON.parse(localStorage.getItem(GFG_K)||'null');if(!o)return;o.st=(o.st?o.st+'>':'')+s+'@'+(Date.now()-o.t);localStorage.setItem(GFG_K,JSON.stringify(o))}catch(e){}}
 function gfCrashLog(){try{return JSON.parse(localStorage.getItem(GFC_K)||'[]')}catch(e){return[]}}
 function artistView(a){heroLook(a.id);
-  if(UI.alb&&UI.alb.aid!==a.id)delete UI.dxOpen[UI.alb.g];   /* left an album behind on its deluxe by changing artist: it goes back to Standard */
+  /* 2026.12.10-l: leaving an artist (another artist, the library, the Screen tab) puts every album back on Standard, so the
+     next visit starts there. An album opened straight onto its Deluxe from elsewhere (UI.toAlb) keeps it. */
+  if(UI.dxArt!==a.id){const k=UI.toAlb!=null&&UI.dxOpen[UI.toAlb]?String(UI.toAlb):null;UI.dxOpen={};if(k)UI.dxOpen[k]=true;UI.dxArt=a.id}
   if(UI.toAlb&&a.groups.some(g=>String(g.id)===String(UI.toAlb))){UI.alb={aid:a.id,g:String(UI.toAlb)};UI.gfAnim=String(UI.toAlb);gfGuard(a,a.groups.find(g=>String(g.id)===String(UI.toAlb)))}
   const all=artistItems(a),done=all.filter(i=>isDone(i.id)).length,rated=all.filter(i=>rating(i.id)).length,p=pct(all.map(i=>i.id));
   const og=gfOpenId(a),og2=og&&a.groups.find(g=>String(g.id)===og),gf=og2?gfHtml(a,og2):'';
@@ -17356,7 +17360,13 @@ function gfClose(keep){const el=document.querySelector('.group.sleeve.gf');
     /* 2026.11.27-v: an album closed on its Deluxe gets the full redraw (as before -u, minus the trade back). -u skipped it, and the next
        Deluxe open (Mercurial World, 28 songs) crashed the iPhone at the swing: inferred graphics memory the redraw used to free. */
     const wasDx=!!(UI.alb&&UI.dxOpen&&UI.dxOpen[UI.alb.g]);
-    UI.alb=null;UI.gfClosing=false;if(wasDx||(!gfCloseQuick(el)&&!gfClosePatch(el)))render();requestAnimationFrame(()=>setTimeout(placeSave,0));   /* 2026.11.27-y: noted after the next frame, when reading the scroll no longer forces a layout (~25 ms on the close) */
+    /* 2026.12.10-l: Skyler asked for it back: a record closed on its Deluxe goes back to Standard once the cover has landed. The
+       sleeves trade places (same motion as switching edition, gfDxReopen with stay), so it reads as a move, not a cover swap.
+       Still a full redraw (gfDxReopen renders), as -v needs. Switching edition (dxSw) and closing to open another album skip the trade. */
+    const dxBack=wasDx&&!UI.dxSw?UI.alb.g:null;
+    UI.alb=null;UI.gfClosing=false;
+    if(dxBack&&!UI.gfNext)gfDxReopen({gid:dxBack,to:false,stay:true});
+    else{if(dxBack)delete UI.dxOpen[dxBack];if(wasDx||(!gfCloseQuick(el)&&!gfClosePatch(el)))render()}requestAnimationFrame(()=>setTimeout(placeSave,0));   /* 2026.11.27-y: noted after the next frame, when reading the scroll no longer forces a layout (~25 ms on the close) */
     if(sl){const n=document.querySelector('.hx .hxrow');if(n)n.scrollLeft=sl}
     if(UI.dxSw){const x=UI.dxSw;UI.dxSw=null;UI.gfNext=null;requestAnimationFrame(()=>gfDxReopen(x))}
     else if(UI.gfNext){const gid=UI.gfNext;UI.gfNext=null;requestAnimationFrame(()=>{const t=document.querySelector('.hx .hxsl[data-g="'+CSS.escape(gid)+'"]');if(t&&!document.querySelector('.group.sleeve.gf'))t.click()})}};
