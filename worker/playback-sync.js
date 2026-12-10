@@ -1,5 +1,5 @@
 /* =========================================================
-   Playback — sync  (worker version 34, 2026.12.10)
+   Playback — sync  (worker version 35, 2026.12.10)
    Cloudflare Worker + KV. Same setup pattern as protocol-sync
    and gamelog-sync.
 
@@ -1455,7 +1455,7 @@ async function nmDeezer(env, a) {
     if (!x || !x.id || !x.title || !/^\d{4}-\d\d-\d\d$/.test(x.release_date || '') || NM_SKIP.test(x.title)) continue;
     const kind = x.record_type === 'album' ? 'a' : x.record_type === 'ep' ? 'e' : x.record_type === 'single' ? 's' : '';
     if (!kind) continue;   /* compilations */
-    rels.push({ cid: 'dz:' + x.id, title: String(x.title).slice(0, 200), kind, day: x.release_date, img: String(x.cover_medium || '').slice(0, 300), url: /^https:\/\//.test(x.link || '') ? String(x.link).slice(0, 300) : '' });
+    rels.push({ cid: 'dz:' + x.id, title: String(x.title).slice(0, 200), kind, day: x.release_date, img: /\/cover\/\//.test(x.cover_medium || '') ? '' : String(x.cover_medium || '').slice(0, 300), url: /^https:\/\//.test(x.link || '') ? String(x.link).slice(0, 300) : '' });
   }
   rels.sort((p, q) => p.day < q.day ? 1 : p.day > q.day ? -1 : 0);
   const out = rels.slice(0, 24);
@@ -1568,7 +1568,7 @@ async function nmRun(env) {
     const fromSp = src === 'dz' && !wasDz && a.base;
     if (fromSp) await env.CATALOG.prepare("DELETE FROM nm_rel WHERE amid = ?1 AND cid NOT LIKE 'dz:%'").bind(a.amid).run();
     if (fromSp) a.base = 0;
-    const have = new Map(((await env.CATALOG.prepare('SELECT cid, day, out, kind FROM nm_rel WHERE amid = ?1').bind(a.amid).all()).results || []).map(x => [x.cid, x]));
+    const have = new Map(((await env.CATALOG.prepare('SELECT cid, day, out, kind, img FROM nm_rel WHERE amid = ?1').bind(a.amid).all()).results || []).map(x => [x.cid, x]));
     const st = [], events = [];
     for (const x of rels) {
       const h = have.get(x.cid), isOut = x.day <= today;
@@ -1580,6 +1580,7 @@ async function nmRun(env) {
         st.push(env.CATALOG.prepare('UPDATE nm_rel SET out = 1, day = ?3, title = ?4, img = ?5, url = ?6 WHERE amid = ?1 AND cid = ?2').bind(a.amid, x.cid, x.day, x.title, x.img, x.url));
         if (a.base && x.day >= fresh) events.push(Object.assign({ soon: 1 }, x));
       } else if (h.day !== x.day) st.push(env.CATALOG.prepare('UPDATE nm_rel SET day = ?3 WHERE amid = ?1 AND cid = ?2').bind(a.amid, x.cid, x.day));
+      if (h && !isOut && x.img && x.img !== h.img) st.push(env.CATALOG.prepare('UPDATE nm_rel SET img = ?3 WHERE amid = ?1 AND cid = ?2').bind(a.amid, x.cid, x.img));   /* v35: an announced record often has no cover yet when it is first seen; take it once the store has one */
     }
     st.push(env.CATALOG.prepare('UPDATE nm_artist SET checked = ?2, base = 1, name = ?3 WHERE amid = ?1').bind(a.amid, now, String(artistName).slice(0, 120)));
     { const t = new Set(); for (let i = events.length - 1; i >= 0; i--) { const k = events[i].kind + '|' + events[i].title.toLowerCase(); if (t.has(k)) events.splice(i, 1); else t.add(k); } }   /* Apple sometimes lists the same single twice */

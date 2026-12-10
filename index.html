@@ -5677,6 +5677,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.10-n', note:'Coming-soon records on the artist page get their cover art. An announced album was first seen before its cover was out, so it stayed a blank letter even after the art appeared; the server now picks up the cover once the store has it, and if one store still has none, the cover from the other (Apple or Deezer) is used. Needs Worker 35.'},
   {v:'2026.12.10-m', note:'An artist\u2019s Details (the \u24d8 button) has a new box: Include live albums, remixes and other versions. Tick it and they\u2019re brought in for that artist without searching them up again. Untick it and they come off, except any release or song you rated or checked off, which stays (the whole release stays, and later updates keep it). Undo last import puts everything back.'},
   {v:'2026.12.10-l', note:'Closing a record while you\u2019re on its Deluxe now puts the Standard album back in front once the cover lands (the two sleeves trade places). Leaving an artist does the same for all their albums, so the next visit starts on Standard. Ratings aren\u2019t touched.'},
   {v:'2026.12.10-k', note:'Next record now picks the best-rated album you haven\u2019t heard, not the most played. If you\u2019ve opened that artist\u2019s page on Rate Your Music with the updated Playback RYM helper, it uses RYM\u2019s averages (\u201cRYM 3.91 \u00b7 top rated of 4 left\u201d). Otherwise it uses critic scores from the album\u2019s Wikipedia ratings box (Metacritic plus the reviews listed, shown as \u201ccritics 8.4/10\u201d). Only when neither has a score does it fall back to Deezer plays (\u201cmost played\u201d), then release order. Update the helper in Tampermonkey to get the RYM part. Needs Worker 34.'},
@@ -16077,7 +16078,7 @@ async function nrAdd(a,res,id){
     const name=String(c.collectionName||'');if(!name||/\s-\s(single)$/i.test(name)||/\b(remix(es|ed)?|instrumentals?|karaoke|demos)\b/i.test(name)||SP_LIVE.test(name))continue;
     const cid=String(c.collectionId),when=Date.parse(c.releaseDate||'');
     /* announced but not out yet is not "new": it is left off (and taken back off if Apple's date has moved later) and shows up once its day arrives */
-    if(when&&when>Date.now()){const k=st.list.findIndex(x=>x.id==='am:'+cid);if(k>=0)st.list.splice(k,1);delete st.seen[cid];nmUpAdd(a,name.replace(/\s-\s(EP)$/i,'').trim(),new Date(when).toISOString().slice(0,10));continue}
+    if(when&&when>Date.now()){const k=st.list.findIndex(x=>x.id==='am:'+cid);if(k>=0)st.list.splice(k,1);delete st.seen[cid];nmUpAdd(a,name.replace(/\s-\s(EP)$/i,'').trim(),new Date(when).toISOString().slice(0,10),String(c.artworkUrl100||'').replace(/\/\d+x\d+bb\.(jpg|png)$/,'/300x300bb.$1'));continue}
     if(st.seen[cid])continue;
     if(!when||Date.now()-when>NR_FRESH)continue;
     if(st.list.some(y=>y.aid===a.id&&nTitle(y.t)===nTitle(name.replace(/\s-\s(EP)$/i,'').trim()))){st.seen[cid]=1;continue}   /* the daily server check found it already */
@@ -16210,8 +16211,10 @@ function nmNo(id){UI.nmAsk=null;S.nr.list=nrList().filter(y=>y.id!==id);NMSET.n=
 function nmUpList(a){
   if(nrQuiet(a))return [];
   const m=nmAmid(a),t0=todayISO(),seenT=new Set();
-  return [...(m?nmLoc().up.filter(x=>String(x.m)===m):[]),...nmUpLoc().filter(x=>x.aid===a.id)].filter(x=>x&&x.t&&x.d>t0&&!nrGroup(a,x.t))
-    .sort((p,q)=>p.d<q.d?-1:1).filter(x=>{const k=nTitle(x.t);if(!k||seenT.has(k))return false;seenT.add(k);return true})}
+  const L0=[...(m?nmLoc().up.filter(x=>String(x.m)===m):[]),...nmUpLoc().filter(x=>x.aid===a.id)];
+  return L0.filter(x=>x&&x.t&&x.d>t0&&!nrGroup(a,x.t))
+    .sort((p,q)=>p.d<q.d?-1:1).filter(x=>{const k=nTitle(x.t);if(!k||seenT.has(k))return false;seenT.add(k);return true})
+    .map(x=>x.i?x:{...x,i:(L0.find(y=>y&&y.i&&nTitle(y.t)===nTitle(x.t))||{}).i||''})}   /* 2026.12.10-n: a store that has no cover yet borrows the other store's */
 const nmDay=d=>{const x=hYmd(d);return x?x.toLocaleDateString([],{month:'short',day:'numeric'}):''};
 /* 2026.12.05-g: COMING SOON on the shelf. Announced releases stand in the artist's collection as sealed, see-through sleeves
    with an "Out Dec 11" stamp: no record inside, nothing to tap, never counted in scores or the release count. On release day
@@ -16234,7 +16237,7 @@ function nmGsList(a){const m=nmAmid(a);if(!m)return [];const l=nmLoc(),seen=l.gs
 function nmGsSeen(cid){const l=nmLoc();if(l.gsSeen&&l.gsSeen[cid])return false;l.gsSeen={...(l.gsSeen||{}),[cid]:1};const k=Object.keys(l.gsSeen);if(k.length>400)k.slice(0,k.length-400).forEach(x=>delete l.gsSeen[x]);nmSave(l);return true}
 const NMUP_KEY='pb_nrup';
 function nmUpLoc(){try{return JSON.parse(localStorage.getItem(NMUP_KEY)||'[]')||[]}catch(e){return[]}}
-function nmUpAdd(a,t,d){const L=nmUpLoc().filter(x=>x.d>=todayISO()&&!(x.aid===a.id&&nTitle(x.t)===nTitle(t)));L.push({aid:a.id,t:String(t).slice(0,200),d});try{localStorage.setItem(NMUP_KEY,JSON.stringify(L.slice(-80)))}catch(e){}}
+function nmUpAdd(a,t,d,i){const L=nmUpLoc().filter(x=>x.d>=todayISO()&&!(x.aid===a.id&&nTitle(x.t)===nTitle(t)));L.push({aid:a.id,t:String(t).slice(0,200),d,...(/^https:\/\//.test(i||'')?{i:String(i).slice(0,300)}:{})});try{localStorage.setItem(NMUP_KEY,JSON.stringify(L.slice(-80)))}catch(e){}}
 /* opening an album that is on Fresh pressings counts as opening the new music: its New tag comes off */
 function nmOpened(a,g){
   if(!a||!g||!nrList().some(x=>x.aid===a.id))return;

@@ -762,6 +762,14 @@ async function flows(browser, base) {
   // the stacked singles (12.01-w): the stack's covers stay square (a class shared with the score line squashed them to a strip, 11.29-n → 12.01-v)
   { const st = await page.evaluate(() => { const s = document.querySelector('.hx .hxstk .hxsc'); if (!s) return { stack: false }; const r = s.getBoundingClientRect(); return { stack: true, w: Math.round(r.width), h: Math.round(r.height) }; });
     if (st.stack) need('artist page: the stacked singles stay square', st.h >= st.w * .9 && st.w >= 60, st); else console.log('  (no stacked singles on this artist page; square-stack check skipped)'); }
+  // coming-soon covers (12.10-n): an announced record the server saw before its cover was out borrows the cover from this phone's Apple check (same title)
+  { const cs = await page.evaluate(() => { const a = current(), m = 'sp:BENCHSOON00000000000001', d = new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10), keep = { spid: a.spid, nm: localStorage.getItem(NM_KEY), up: localStorage.getItem(NMUP_KEY) };
+      a.spid = 'BENCHSOON00000000000001'; const L = nmLoc(); L.up = [{ m, c: 'dz:1', t: 'Bench Soon Record', k: 'a', d, i: '' }]; localStorage.setItem(NM_KEY, JSON.stringify(L));
+      localStorage.setItem(NMUP_KEY, JSON.stringify([{ aid: a.id, t: 'Bench Soon Record', d, i: 'https://is1-ssl.mzstatic.com/image/thumb/bench/300x300bb.jpg' }]));
+      const t = document.createElement('div'); t.innerHTML = hxSoonTiles(a); const img = t.querySelector('.hxsoon img');
+      a.spid = keep.spid; keep.nm == null ? localStorage.removeItem(NM_KEY) : localStorage.setItem(NM_KEY, keep.nm); keep.up == null ? localStorage.removeItem(NMUP_KEY) : localStorage.setItem(NMUP_KEY, keep.up);
+      return { tiles: t.querySelectorAll('.hxsoon').length, img: img ? img.getAttribute('src') : null }; });
+    need('artist page: a coming-soon record with no cover from the server uses the Apple cover', cs.tiles === 1 && /mzstatic/.test(cs.img || ''), cs); }
   // History sections (12.01-x): five tabs; only the open one is drawn, Log has the list, the choice is remembered
   { const hp = await page.evaluate(async () => { const w = () => new Promise(r => setTimeout(r, 700)), out = {}; UI.view = 'history'; UI.hp = 'log'; render(); await w();
       out.log = { list: !!document.getElementById('hlist'), tabs: document.querySelectorAll('.hpseg button').length, yr: !!document.querySelector('.yr') };
