@@ -2795,15 +2795,26 @@ button.st-t:hover{color:var(--accent);text-decoration:underline}
 .hxspk{display:block;width:100%;height:auto;margin-top:4px;overflow:visible;font-family:var(--mono)}
 .hxspk .gd line{stroke:rgb(255 255 255 / .14);stroke-width:1;stroke-dasharray:2 4;vector-effect:non-scaling-stroke}
 .hxspk .gd text{font-size:10px;fill:rgb(255 255 255 / .5)}
-.hxspk .ar{fill:url(#hxscf)}
+.hxspk .ar{fill:url(#hxscg)}
+/* 12.10-g: the shade under the line is the albums' own colors (Skyler: under each album its colors, shifting into the next one's): one stop per
+   album, its --ac set by the cover-color reader as colors arrive, lifted a little toward white so a dark cover still shows */
+#hxscg stop{stop-color:var(--ac,#fff);stop-color:color-mix(in srgb,var(--ac,#fff) 82%,#fff)}
 .hxspk polyline{fill:none;stroke:rgb(255 255 255 / .85);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
-.hxspk .pt{cursor:pointer}
+.hxspk .pt{cursor:pointer}.hxspk .gd,.hxspk .ar,.hxspk polyline{pointer-events:none}.hxspk .pt .hit{fill:transparent}
 .hxspk .pt circle{fill:#fff;stroke:rgb(0 0 0 / .3);stroke-width:1;vector-effect:non-scaling-stroke}
 .hxspk .pt.hi circle{fill:#ffd34d}
 .hxspk .pt .rg{fill:none;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}.hxspk .pt.hi .rg{stroke:#ffd34d;stroke-width:3}
 .hxspk .pt text{text-anchor:middle;paint-order:stroke;stroke:rgb(0 0 0 / .28);stroke-width:2.5px;stroke-linejoin:round}
 .hxspk .pt .sc{font:800 13px var(--body);fill:#fff}.hxspk .pt.hi .sc{fill:#ffd34d;font-size:15px}.hxspk .pt.lo .sc{fill:rgb(255 255 255 / .72)}
 .hxspk .pt .tg{font-size:9px;font-weight:700;letter-spacing:.12em;fill:rgb(255 255 255 / .62)}.hxspk .pt.hi .tg{fill:#ffd34d}
+.hxspk .pt .dx .rg,.hxspk .pt.hi .dx .rg{stroke:rgb(255 255 255 / .75);stroke-width:1.4}
+.hxspk .pt .dx circle,.hxspk .pt.hi .dx circle{fill:none;stroke:#fff;stroke-width:1.4;vector-effect:non-scaling-stroke}
+.hxspk .pt .dsc{font:700 10px var(--body);fill:rgb(255 255 255 / .82);text-anchor:start}.hxspk .pt .dsc .ar2{font-size:7px;fill:rgb(255 255 255 / .6)}
+.hxscdx{display:inline-block;width:8px;height:8px;margin-right:5px;border-radius:2px;box-shadow:inset 0 0 0 1.4px rgb(255 255 255 / .75),3px -3px 0 -1px rgb(255 255 255 / .35);vertical-align:-1px}
+.hxspk .pop{opacity:0;pointer-events:none;transition:opacity .15s,translate .15s;translate:0 4px}
+.hxspk .pt:hover .pop,.hxspk .pt.pv .pop{opacity:1;translate:none}
+.hxspk .pop .pc{fill:rgb(20 20 24 / .92);stroke:rgb(255 255 255 / .18);stroke-width:1;vector-effect:non-scaling-stroke}
+.hxspk .pt .pop text{stroke:none;font:700 11px var(--body);fill:#fff}.hxspk .pt .pop .pt2{font-weight:500;font-size:10px;fill:rgb(255 255 255 / .7)}
 .hxspk .pt .yr{font-size:10px;fill:rgb(255 255 255 / .6);stroke:none}
 @media (hover:hover){.hxspk .pt:hover .rg{stroke-width:3}.hxspk .pt:hover circle{stroke:#fff;stroke-width:2}}
 @media (max-width:760px){.hxrel .hxprog{flex-wrap:wrap;row-gap:16px}.hxscw{flex:1 1 100%;margin-left:0}}
@@ -5665,6 +5676,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.10-j', note:'Album to album is shaded in your albums\' own colors: under each album the shade is that album\'s colors, and it slowly shifts into the next album\'s colors as the line reaches it. It also shows deluxe editions. When you\'ve rated an album\'s deluxe too, its sleeve peeks out behind the album\'s cover with its own score under it (DLX \u25b2 or \u25bc, higher or lower than the standard). An album you only rated as a deluxe now shows up too, marked DLX. And with lots of albums (more than 8), the dots still show covers: hover over a dot to see its cover, score and year, or tap a dot once on your phone (tap it again to open the album). The dots are also easier to hit.'},
   {v:'2026.12.10-i', note:'Appears on tidied up: a song you already have in the artist\u2019s own releases (like a single) no longer shows up a second time on the shelf, every cover now lines up at the same height whether the title wraps to two lines or one, and Fans also spin is open every time you visit an artist (Hide only folds it for that visit).'},
   {v:'2026.12.10-h', note:'Next record\u2019s best-received pick also counts an album\u2019s anniversary or deluxe edition as the album itself, and no longer misses an artist\u2019s early albums when they have a long list of reissues.'},
   {v:'2026.12.10-g', note:'Next record\u2019s best-received pick works now. Last.fm started refusing these lookups unless the account pays for Last.fm Pro, so every artist fell back to release order. It now asks Deezer instead (free): each album is judged by how popular its typical song is on Deezer, so one huge single still can\u2019t carry a weak album. Open an artist you\u2019re partway through and the line should read \u201cbest received of N left\u201d. Needs Worker 33.'},
@@ -11217,9 +11229,15 @@ function hxComplete(a){const st=a.groups.filter(g=>g.kind==='Studio album');if(s
 /* 2026.12.10-d: ALBUM TO ALBUM, FLESHED OUT. Skyler: "too vague, just a string of dots". Now a small printed chart card: a score scale
    with guide lines, the area under the line filled, each album's own cover (up to 8 albums; more become dots) with its score above it,
    the best one ringed in gold and tagged BEST, the lowest tagged LOW, release years along the bottom. Tap a point: the shelf slides to that
-   album and opens it (same as Next record). On phones it runs the full width under the record; on wider screens it sits beside the text. */
+   album and opens it (same as Next record). 12.10-g: a deluxe edition's own score is its sleeve stacked behind the album's (peeking up and right),
+   its score beside it with ▲/▼ against the standard; the line follows the standard edition (or the deluxe, tagged DLX, when only it is rated). On phones it runs the full width under the record; on wider screens it sits beside the text. */
+/* 12.10-g: hovering a dot lifts its point to the top of the chart, so its cover pop-up isn't drawn under the next dots; on a phone the
+   first tap on a dot shows its cover (the second opens the album, in the hxnx tap) */
+addEventListener('pointerover',e=>{const g=e.target.closest&&e.target.closest('.hxspk.dots .pt');if(g&&g.nextElementSibling){g.ownerSVGElement.classList.remove('draw');g.parentNode.appendChild(g)}},{passive:true});
+function hxScPeek(b){if(!b.closest('.hxspk.dots')||b.classList.contains('pv')||matchMedia('(hover:hover)').matches)return false;
+  b.parentNode.querySelectorAll('.pt.pv').forEach(x=>x.classList.remove('pv'));b.classList.add('pv');b.ownerSVGElement.classList.remove('draw');b.parentNode.appendChild(b);return true}
 function hxScoreLine(a){
-  const L=a.groups.filter(g=>RATEABLE.includes(g.kind)&&g.kind!=='Single'&&rating(g.id)).map(g=>({g,r:rating(g.id),k:String(g.dt||g.year||'')})).sort((x,y)=>x.k<y.k?-1:x.k>y.k?1:0).slice(-14);
+  const L=a.groups.filter(g=>RATEABLE.includes(g.kind)&&g.kind!=='Single'&&(rating(g.id)||(hasDx(g)&&rating(dxId(g))))).map(g=>{const s0=rating(g.id),d=hasDx(g)&&rating(dxId(g))||0;return {g,r:s0||d,d:s0?d:0,dOnly:!s0,k:String(g.dt||g.year||'')}}).sort((x,y)=>x.k<y.k?-1:x.k>y.k?1:0).slice(-14);
   if(L.length<2)return '';
   const n=L.length,rs=L.map(x=>x.r);let hi0=Math.min(10,Math.ceil(Math.max(...rs)+.5)),lo0=Math.max(0,Math.floor(Math.min(...rs)-.5));if(hi0-lo0<3)lo0=Math.max(0,hi0-3);if(hi0-lo0<3)hi0=lo0+3;   /* the artist's own range, so a step from 7 to 8.5 shows */
   const cov=n<=8,cs=n<=3?32:n<=5?28:24,W=400,H=n<=8?168:150,X0=38,X1=W-22,Y0=cov?50:36,Y1=H-26;
@@ -11229,12 +11247,16 @@ function hxScoreLine(a){
   const step=hi0-lo0>5?2:1;let grid='';for(let v=lo0;v<=hi0;v+=step){const y=py(v);grid+=`<line x1="${X0-14}" x2="${X1+12}" y1="${y}" y2="${y}"/><text x="4" y="${y+3}">${v}</text>`}
   const yr=x=>(String(x.g.year||x.g.dt||'').match(/\d{4}/)||[''])[0],allYr=(X1-X0)/Math.max(1,n-1)>=30;
   const av=rs.reduce((t,v)=>t+v,0)/n,draw=HXSC.aid!==a.id;HXSC.aid=a.id;
-  const pt=(x,i)=>{const X=px(i),Y=py(x.r),b=x===hi,l=showLo&&x===lo,lab=cov||b||l||i===n-1,art=cov&&gArt(x.g),h=cs/2;
+  const pt=(x,i)=>{const X=px(i),Y=py(x.r),b=x===hi,l=showLo&&x===lo,lab=cov||b||l||i===n-1,art=cov&&(x.dOnly&&x.g.dxImg||gArt(x.g)),h=cs/2;
     const mk=art?`<image href="${esc(art)}" x="${X-h}" y="${Y-h}" width="${cs}" height="${cs}" preserveAspectRatio="xMidYMid slice" clip-path="url(#hxscc)"/><rect class="rg" x="${X-h}" y="${Y-h}" width="${cs}" height="${cs}" rx="${cs*.18}"/>`
       :`<circle cx="${X}" cy="${Y}" r="${cov?7:b?5:3.4}"${cov?` style="fill:${esc(gCol(x.g,'',true)||'#fff')}"`:''}/>`;
+    let dx='';if(x.d){const o=cov?+(cs*.3).toFixed(1):3,dart=cov&&(x.g.dxImg||gArt(x.g)),up=x.d>x.r?'\u25b2':x.d<x.r?'\u25bc':'=';   /* the deluxe peeks out behind, up and right, like a second sleeve in the stack */
+      dx=`<g class="dx">${dart?`<image href="${esc(dart)}" x="${X-h+o}" y="${Y-h-o}" width="${cs}" height="${cs}" preserveAspectRatio="xMidYMid slice" clip-path="url(#hxscc)"/><rect class="rg" x="${X-h+o}" y="${Y-h-o}" width="${cs}" height="${cs}" rx="${cs*.18}"/><text class="dsc" ${Y+h+12<H-19?`x="${X}" y="${Y+h+12}" style="text-anchor:middle"`:`x="${X+h+o+3}" y="${Y+h-1}"`}><tspan class="ar2">DLX ${up}</tspan>${esc(fmt(x.d))}</text>`:`<circle cx="${X+o}" cy="${Y-o}" r="${x===hi?5:3.4}"/>`}</g>`}
+    let pop='';if(!cov){const im=x.dOnly&&x.g.dxImg||gArt(x.g),P=52,cw=P+14,chh=P+(x.d?40:28),cx=Math.max(-8,Math.min(W-cw+8,X-cw/2)),cy=Y-14-chh>-30?Y-14-chh:Y+14;   /* lots of albums: the cover pops up on hover (a first tap on phones) */
+      pop=`<g class="pop"><rect class="pc" x="${cx}" y="${cy}" width="${cw}" height="${chh}" rx="10"/>${im?`<image href="${esc(im)}" x="${cx+7}" y="${cy+7}" width="${P}" height="${P}" preserveAspectRatio="xMidYMid slice" clip-path="url(#hxscc)"/>`:''}<text class="pt1" x="${cx+cw/2}" y="${cy+P+21}">${esc(fmt(x.r))}${yr(x)?' \u00b7 '+yr(x):''}</text>${x.d?`<text class="pt2" x="${cx+cw/2}" y="${cy+P+33}">deluxe ${esc(fmt(x.d))}</text>`:''}</g>`}
     const top=Y-(art?h:cov?7:5)-6;
-    return `<g class="pt${b?' hi':''}${l?' lo':''}" data-act="hxnx" data-g="${esc(x.g.id)}" style="--i:${i}"><title>${esc(x.g.title)}${yr(x)?' ('+yr(x)+')':''}: ${esc(fmt(x.r))}. Tap to open</title>${mk}${lab?`<text class="sc" x="${X}" y="${top}">${esc(fmt(x.r))}</text>`:''}${b?`<text class="tg" x="${X}" y="${top-13}">★ BEST</text>`:l?`<text class="tg" x="${X}" y="${top-13}">LOW</text>`:''}${(allYr||i===0||i===n-1||b)&&yr(x)?`<text class="yr" x="${X}" y="${H-8}">${yr(x)}</text>`:''}</g>`};
-  return `<div class="hxscw${cov?' cov':''}"><span class="hxsch"><span class="hxsct">Album to album</span><span class="hxscm">${n} rated · avg ${esc(fmt(Math.round(av*10)/10))}</span></span><svg class="hxspk${draw?' draw':''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Your album scores in release order: ${L.map(x=>esc(x.g.title)+' '+fmt(x.r)).join(', ')}"><defs><linearGradient id="hxscf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="hxscc" clipPathUnits="objectBoundingBox"><rect width="1" height="1" rx=".18"/></clipPath></defs><g class="gd">${grid}</g><path class="ar" d="${area}"/><polyline points="${pts}" pathLength="100"/>${L.map(pt).join('')}</svg></div>`}
+    return `<g class="pt${b?' hi':''}${l?' lo':''}" data-act="hxnx" data-g="${esc(x.g.id)}" style="--i:${i}"><title>${esc(x.g.title)}${yr(x)?' ('+yr(x)+')':''}: ${x.dOnly?'deluxe ':''}${esc(fmt(x.r))}${x.d?', deluxe '+esc(fmt(x.d)):''}. Tap to open</title>${cov?'':`<rect class="hit" x="${X-(X1-X0)/(n-1)/2}" y="0" width="${(X1-X0)/(n-1)}" height="${H}"/>`}${dx}${mk}${lab?`<text class="sc" x="${X}" y="${top}">${esc(fmt(x.r))}</text>`:''}${b?`<text class="tg" x="${X}" y="${top-13}">★ BEST</text>`:l?`<text class="tg" x="${X}" y="${top-13}">LOW</text>`:x.dOnly&&cov?`<text class="tg" x="${X}" y="${top-13}">DLX</text>`:''}${(allYr||i===0||i===n-1||b)&&yr(x)?`<text class="yr" x="${X}" y="${H-8}">${yr(x)}</text>`:''}${pop}</g>`};
+  return `<div class="hxscw${cov?' cov':''}"><span class="hxsch"><span class="hxsct">Album to album</span><span class="hxscm">${L.some(x=>x.d)?'<i class="hxscdx" aria-hidden="true"></i>deluxe · ':''}${n} rated · avg ${esc(fmt(Math.round(av*10)/10))}</span></span><svg class="hxspk${cov?'':' dots'}${draw?' draw':''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Your album scores in release order: ${L.map(x=>esc(x.g.title)+' '+fmt(x.r)+(x.d?' (deluxe '+fmt(x.d)+')':'')).join(', ')}"><defs><linearGradient id="hxscf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity=".18"/></linearGradient><linearGradient id="hxscg" gradientUnits="userSpaceOnUse" x1="${X0}" y1="0" x2="${X1}" y2="0">${L.map((x,i)=>`<stop offset="${((px(i)-X0)/(X1-X0)).toFixed(3)}" data-acol="${esc(x.g.id)}" style="--ac:${gCol(x.g,gArt(x.g),true)}"/>`).join('')}</linearGradient><mask id="hxscm" maskContentUnits="userSpaceOnUse"><rect x="0" y="${Y0-20}" width="${W}" height="${Y1-Y0+20}" fill="url(#hxscf)"/></mask><clipPath id="hxscc" clipPathUnits="objectBoundingBox"><rect width="1" height="1" rx=".18"/></clipPath></defs><g class="gd">${grid}</g><path class="ar" d="${area}" mask="url(#hxscm)"/><polyline points="${pts}" pathLength="100"/>${L.map(pt).join('')}</svg></div>`}
 function gfClosePatch(el){
   if(!el||!el.isConnected||!el.classList.contains('phs')||!gfPh()||UI.dxSw||UI.gfM0==null||UI.view||UI.tab!=='music'||UI.filter==='open'||UI.hinfo||UI.libOpen||!['old','new'].includes(relSort()))return false;
   const rel=el.closest('.hxrel'),hero=document.querySelector('.hero.hx[data-aid]');if(!rel||!hero)return false;
@@ -17569,6 +17591,7 @@ document.addEventListener('click',ev=>{
   if(act==='sqopen'){sqOpen();return}
   if(act==='crxs'){crxGo(b.closest('.crx'),(+b.closest('.crx').dataset.i||0)+(+b.dataset.d));return}
   if(act==='crxsh'){crxShuffle(b.closest('.crx'));return}
+  if(act==='hxnx'&&b.classList.contains('pt')&&hxScPeek(b))return;
   if(act==='hxnx'){const sl=document.querySelector('.hx .hxrow .hxsl[data-g="'+CSS.escape(b.dataset.g)+'"]');if(!sl)return;const nm=noMotion();
     sl.scrollIntoView({block:'center',inline:'center',behavior:nm?'auto':'smooth'});if(!nm){sl.classList.add('nxhi');setTimeout(()=>sl.classList.remove('nxhi'),1400)}setTimeout(()=>{if(sl.isConnected)sl.click()},nm?60:620);return}
   if(act==='crxshuf'){crxShuffle(b.closest('.cr-s')&&b.closest('.cr-s').querySelector('.crx'));return}

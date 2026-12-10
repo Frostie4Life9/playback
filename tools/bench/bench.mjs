@@ -1653,6 +1653,9 @@ async function scoreShot(browser, base) {
       const lib = library(base), a = lib.music[0], m = lib.marks, rs = [7, 8.5, 6, 9, 7.5, 5.5, 8, 9.5, 6.5, 7, 8, 4.5, 7.5, 8.5];
       while (a.groups.filter(g => g.kind === 'Studio album').length < n) { const k = a.groups.length, gid = 'a0x' + k; a.groups.push({ id: gid, title: 'Extra Album ' + k, year: String(1990 + k), kind: 'Studio album', img: base + '/__art/c' + (k % 24) + '.jpg', items: [{ id: gid + 't0', title: 'Song' }] }); }
       a.groups.filter(g => g.kind === 'Studio album').forEach((g, k) => { if (k < n) m[g.id] = { ...(m[g.id] || {}), r: rs[k], rd: m[g.id]?.rd || '2026-01-0' + (1 + k % 9) }; else if (m[g.id]) delete m[g.id].r; });
+      // deluxe editions (12.10-g): album 2 has both scores, album 3 only its deluxe rated, album 8 (the bench Deluxe) both
+      for (const k of [1, 2]) { const g = a.groups[k]; g.items.push({ id: g.id + 'tdx', title: 'Deluxe song', dx: true }); g.dxImg = base + '/__art/c' + (20 + k) + '.jpg'; }
+      if (n > 1) m['a0g1~dx'] = { r: 9.5 }; if (n > 2) { m['a0g2~dx'] = { r: 7 }; delete m.a0g2.r; } if (n > 7) m['a0g7~dx'] = { r: 7.5 };
       await ctx.addInitScript(([st, sel]) => { if (sessionStorage.getItem('__seeded')) return; sessionStorage.setItem('__seeded', '1'); localStorage.clear();
         localStorage.setItem('playback_v1', st); localStorage.setItem('playback_v1_tab', 'music'); localStorage.setItem('playback_v1_sel_music', sel); localStorage.setItem('playback_v1_tour', '1'); }, [JSON.stringify(lib), a.id]);
       await ctx.route('**/*', r => { const u = r.request().url(); return u.startsWith(base) || u.startsWith('data:') || u.startsWith('blob:') ? r.continue() : r.abort(); });
@@ -1661,6 +1664,11 @@ async function scoreShot(browser, base) {
       await page.evaluate(() => document.querySelector('.hero.hx .hxprog').scrollIntoView({ block: 'center' })); await page.waitForTimeout(2600);
       const el = page.locator('.hero.hx .hxprog'); const bb = await el.boundingBox();
       await page.screenshot({ path: path.join(OUT, `scoreshot-${tag}-${n}.png`), clip: { x: Math.max(0, bb.x - 16), y: Math.max(0, bb.y - 16), width: Math.min(o.viewport.width - Math.max(0, bb.x - 16), bb.width + 32), height: bb.height + 32 } });
+      if (n === 14) { const pt = page.locator('.hero.hx .hxspk .pt[data-g="a0g3"] > circle'); if (tag === 'desk') await pt.hover({ timeout: 8000 }); else await pt.tap({ timeout: 8000 }); await page.waitForTimeout(500);   // 12.10-g: the cover pops up on hover / a first tap
+        if (process.env.SCLOG) console.log(await page.evaluate(() => [...document.querySelectorAll('#hxscg stop')].map(s => s.getAttribute('stop-color')).join(' ')));
+        const pk = await page.evaluate(() => ({ peek: !!document.querySelector('.hxspk .pt:hover .pop,.hxspk .pt.pv .pop'), alb: !!document.querySelector('.group.sleeve.gf') }));
+        await page.screenshot({ path: path.join(OUT, `scoreshot-${tag}-${n}-peek.png`), clip: { x: Math.max(0, bb.x - 16), y: Math.max(0, bb.y - 16), width: Math.min(o.viewport.width - Math.max(0, bb.x - 16), bb.width + 32), height: bb.height + 32 } });
+        console.log('  SCORESHOT peek ' + tag + ' ' + JSON.stringify(pk)); if (!pk.peek || pk.alb) out.errors.push(tag + ': a dot did not show its cover (or opened the album) ' + JSON.stringify(pk)); }
       console.log('  SCORESHOT ' + tag + ' ' + n + ' ' + JSON.stringify(bb)); await ctx.close();
     }
   return out;
