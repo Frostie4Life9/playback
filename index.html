@@ -2786,16 +2786,32 @@ button.st-t:hover{color:var(--accent);text-decoration:underline}
 .hxnx:active{transform:scale(.97);background:rgb(255 255 255 / .14)}.hxnx:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .hxnx>span:last-child{display:flex;flex-direction:column;min-width:0}.hxnx b{font:700 14px/1.2 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hxnx .pvsm{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion:no-preference){.hxsl.nxhi{animation:nxHi 1.3s cubic-bezier(.3,.7,.2,1)}@keyframes nxHi{0%,100%{transform:none}30%{transform:translateY(-8px)}55%{transform:translateY(0)}72%{transform:translateY(-3px)}}}
-.hxscw{display:block;margin-top:8px}.hxsct{display:block;font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:rgb(255 255 255 / .62)}
-.hxspk{display:block;width:min(200px,100%);height:auto;aspect-ratio:200/44;margin-top:2px;overflow:visible}
-.hxspk polyline{fill:none;stroke:rgb(255 255 255 / .72);stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
-.hxspk circle{fill:#fff;stroke:rgb(0 0 0 / .25);stroke-width:1;vector-effect:non-scaling-stroke}
-.hxspk circle.hi{fill:var(--hac,#ffd34d)}
+.hxscw{display:block;flex:0 1 520px;min-width:0;align-self:center;margin-left:8px;padding:12px 12px 4px;border-radius:16px;background:rgb(0 0 0 / .16);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .1),0 10px 26px -14px rgb(0 0 0 / .45);box-sizing:border-box}
+.hxsct{display:block;font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:rgb(255 255 255 / .62)}
+.hxsch{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 4px}.hxsch .hxsct{color:rgb(255 255 255 / .8);font-weight:700}
+.hxscm{font:500 11px var(--mono);color:rgb(255 255 255 / .62);white-space:nowrap}
+.hxspk{display:block;width:100%;height:auto;margin-top:4px;overflow:visible;font-family:var(--mono)}
+.hxspk .gd line{stroke:rgb(255 255 255 / .14);stroke-width:1;stroke-dasharray:2 4;vector-effect:non-scaling-stroke}
+.hxspk .gd text{font-size:10px;fill:rgb(255 255 255 / .5)}
+.hxspk .ar{fill:url(#hxscf)}
+.hxspk polyline{fill:none;stroke:rgb(255 255 255 / .85);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.hxspk .pt{cursor:pointer}
+.hxspk .pt circle{fill:#fff;stroke:rgb(0 0 0 / .3);stroke-width:1;vector-effect:non-scaling-stroke}
+.hxspk .pt.hi circle{fill:#ffd34d}
+.hxspk .pt .rg{fill:none;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}.hxspk .pt.hi .rg{stroke:#ffd34d;stroke-width:3}
+.hxspk .pt text{text-anchor:middle;paint-order:stroke;stroke:rgb(0 0 0 / .28);stroke-width:2.5px;stroke-linejoin:round}
+.hxspk .pt .sc{font:800 13px var(--body);fill:#fff}.hxspk .pt.hi .sc{fill:#ffd34d;font-size:15px}.hxspk .pt.lo .sc{fill:rgb(255 255 255 / .72)}
+.hxspk .pt .tg{font-size:9px;font-weight:700;letter-spacing:.12em;fill:rgb(255 255 255 / .62)}.hxspk .pt.hi .tg{fill:#ffd34d}
+.hxspk .pt .yr{font-size:10px;fill:rgb(255 255 255 / .6);stroke:none}
+@media (hover:hover){.hxspk .pt:hover .rg{stroke-width:3}.hxspk .pt:hover circle{stroke:#fff;stroke-width:2}}
+@media (max-width:760px){.hxrel .hxprog{flex-wrap:wrap;row-gap:16px}.hxscw{flex:1 1 100%;margin-left:0}}
 @media (prefers-reduced-motion:no-preference){
   .hxspk.draw polyline{stroke-dasharray:100;animation:hxscDraw 1s cubic-bezier(.3,.7,.2,1) both .35s}
-  .hxspk.draw circle{transform-box:fill-box;transform-origin:center;animation:hxscDot .4s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(.35s + var(--i) * 70ms)}
+  .hxspk.draw .ar{animation:hxscFill .9s ease-out both .7s}
+  .hxspk.draw .pt{transform-box:fill-box;transform-origin:center;animation:hxscDot .45s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(.35s + var(--i) * 70ms)}
   @keyframes hxscDraw{from{stroke-dashoffset:100}}
-  @keyframes hxscDot{from{scale:0}}}
+  @keyframes hxscFill{from{opacity:0}}
+  @keyframes hxscDot{from{scale:0;opacity:0}}}
 .hxrel .hxprog .hxt{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em;max-width:none;text-shadow:0 1px 14px rgb(0 0 0 / .28)}
 .hxrel .hxprog .hxy{font-size:15px;color:rgb(255 255 255 / .78)}
 @media (max-width:760px){
@@ -3811,7 +3827,7 @@ html.lite .hx .hxfp{-webkit-backdrop-filter:none;backdrop-filter:none;background
   .hx .rseg button{flex:1 1 auto;padding:0 8px}
   /* the progress caption wraps instead of being cut off */
   .hxrel .hxprog .hxt{white-space:normal;overflow:visible;text-overflow:clip}
-  .hxrel .hxprog .hxpt{flex:1 1 auto}
+  .hxrel .hxprog .hxpt{flex:1 1 0}   /* 0, not auto: the Album to album card wraps under the record, and this must not */
 }
 /* a short phone (iPhone SE and the like): a slightly shorter photo, so the name and Play sit above the dock */
 @media (max-width:760px) and (max-height:720px){
@@ -5647,6 +5663,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.10-f', note:'Album to album on the artist page is a real chart now, not a string of dots. Each album you\'ve rated sits on the line as its own little cover with its score above it, your best one is ringed in gold and marked BEST, the lowest is marked LOW, and there\'s a score scale up the side and release years along the bottom, with the area under the line shaded. Tap any cover on it to jump to that album and open it. On your phone it now runs the full width under the record; with more than 8 rated albums the points turn back into dots so it stays readable.'},
   {v:'2026.12.10-e', note:'Add a release works again. Its Spotify search asked for your country in a way Playback was never given permission for, so Spotify refused every search (“forbidden”). It no longer asks, and if Spotify ever refuses or its limit runs out, the search uses Apple Music instead and says so. The same fix helps bringing in a composer piece by piece.'},
   {v:'2026.12.10-d', note:'Next record now suggests the artist\u2019s best-received album you haven\u2019t heard, not just the next one in release order: the one people play most on Last.fm, judged by its typical song rather than its biggest single, so one huge hit can\u2019t carry a weak album. It reads \u201cbest received of 4 left\u201d. On an artist you haven\u2019t started yet it says Start here. Artists Last.fm doesn\u2019t know still go in release order. Looked up once per artist and saved for 30 days. Needs Worker 32.'},
   {v:'2026.12.10-c', note:'Classical composers like Debussy no longer fill Fresh pressings. What the stores list as new under a composer is really labels\u2019 playlist albums and reissues of the same pieces ("Soft Classical for Studying"), so composers are left out of new-release checks, notifications, Coming soon and the New tag, and the Debussy records already listed are cleared. To add a recording you want, use Add a release on his page.'},
@@ -11195,14 +11212,27 @@ function hxSealed(g,dxo){if(!g||g.kind==='Single'||!RATEABLE.includes(g.kind))re
 function hxComplete(a){const st=a.groups.filter(g=>g.kind==='Studio album');if(st.length<2||!st.every(g=>rating(g.id)))return '';
   const fresh=!HXDONE.has(a.id);HXDONE.add(a.id);const av=st.reduce((t,g)=>t+rating(g.id),0)/st.length;
   return `<span class="hxdone${fresh?' new':''}" role="img" aria-label="Discography complete: all ${st.length} studio albums rated, average ${fmt(av)}"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27"/><circle cx="30" cy="30" r="22" class="i"/><text x="30" y="27">★</text><text x="30" y="40" class="s">${st.length}/${st.length}</text></svg><span><b>Discography complete</b><small>${st.length} studio albums · avg ${fmt(av)}</small></span></span>`}
+/* 2026.12.10-d: ALBUM TO ALBUM, FLESHED OUT. Skyler: "too vague, just a string of dots". Now a small printed chart card: a score scale
+   with guide lines, the area under the line filled, each album's own cover (up to 8 albums; more become dots) with its score above it,
+   the best one ringed in gold and tagged BEST, the lowest tagged LOW, release years along the bottom. Tap a point: the shelf slides to that
+   album and opens it (same as Next record). On phones it runs the full width under the record; on wider screens it sits beside the text. */
 function hxScoreLine(a){
   const L=a.groups.filter(g=>RATEABLE.includes(g.kind)&&g.kind!=='Single'&&rating(g.id)).map(g=>({g,r:rating(g.id),k:String(g.dt||g.year||'')})).sort((x,y)=>x.k<y.k?-1:x.k>y.k?1:0).slice(-14);
   if(L.length<2)return '';
-  const rs=L.map(x=>x.r);let hi0=Math.min(10,Math.max(...rs)+.5),lo0=Math.max(0,Math.min(...rs)-.5);if(hi0-lo0<4)lo0=Math.max(0,hi0-4);   /* the artist's own range, so a step from 7 to 8.5 shows */
-  const W=200,H=44,px=i=>(6+i*(W-12)/(L.length-1)).toFixed(1),py=r=>(H-5-(r-lo0)/(hi0-lo0)*(H-12)).toFixed(1);
-  const pts=L.map((x,i)=>px(i)+','+py(x.r)).join(' '),hi=L.reduce((m,x)=>x.r>m.r?x:m,L[0]);
-  const draw=HXSC.aid!==a.id;HXSC.aid=a.id;
-  return `<span class="hxscw"><span class="hxsct">Album to album</span><svg class="hxspk${draw?' draw':''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Your album scores in release order: ${L.map(x=>x.g.title+' '+fmt(x.r)).join(', ')}"><polyline points="${pts}" pathLength="100"/>${L.map((x,i)=>`<circle cx="${px(i)}" cy="${py(x.r)}" r="${x===hi?3.6:2.4}" style="--i:${i}"${x===hi?' class="hi"':''}><title>${esc(x.g.title)}: ${esc(fmt(x.r))}</title></circle>`).join('')}</svg></span>`}
+  const n=L.length,rs=L.map(x=>x.r);let hi0=Math.min(10,Math.ceil(Math.max(...rs)+.5)),lo0=Math.max(0,Math.floor(Math.min(...rs)-.5));if(hi0-lo0<3)lo0=Math.max(0,hi0-3);if(hi0-lo0<3)hi0=lo0+3;   /* the artist's own range, so a step from 7 to 8.5 shows */
+  const cov=n<=8,cs=n<=3?32:n<=5?28:24,W=400,H=n<=8?168:150,X0=38,X1=W-22,Y0=cov?50:36,Y1=H-26;
+  const px=i=>+(n===1?(X0+X1)/2:X0+i*(X1-X0)/(n-1)).toFixed(1),py=r=>+(Y1-(r-lo0)/(hi0-lo0)*(Y1-Y0)).toFixed(1);
+  const hi=L.reduce((m,x)=>x.r>m.r?x:m,L[0]),lo=L.reduce((m,x)=>x.r<m.r?x:m,L[0]),showLo=n>=3&&lo.r<hi.r;
+  const pts=L.map((x,i)=>px(i)+','+py(x.r)).join(' '),area=`M${px(0)},${Y1} L${pts.replace(/ /g,' L')} L${px(n-1)},${Y1} Z`;
+  const step=hi0-lo0>5?2:1;let grid='';for(let v=lo0;v<=hi0;v+=step){const y=py(v);grid+=`<line x1="${X0-14}" x2="${X1+12}" y1="${y}" y2="${y}"/><text x="4" y="${y+3}">${v}</text>`}
+  const yr=x=>(String(x.g.year||x.g.dt||'').match(/\d{4}/)||[''])[0],allYr=(X1-X0)/Math.max(1,n-1)>=30;
+  const av=rs.reduce((t,v)=>t+v,0)/n,draw=HXSC.aid!==a.id;HXSC.aid=a.id;
+  const pt=(x,i)=>{const X=px(i),Y=py(x.r),b=x===hi,l=showLo&&x===lo,lab=cov||b||l||i===n-1,art=cov&&gArt(x.g),h=cs/2;
+    const mk=art?`<image href="${esc(art)}" x="${X-h}" y="${Y-h}" width="${cs}" height="${cs}" preserveAspectRatio="xMidYMid slice" clip-path="url(#hxscc)"/><rect class="rg" x="${X-h}" y="${Y-h}" width="${cs}" height="${cs}" rx="${cs*.18}"/>`
+      :`<circle cx="${X}" cy="${Y}" r="${cov?7:b?5:3.4}"${cov?` style="fill:${esc(gCol(x.g,'',true)||'#fff')}"`:''}/>`;
+    const top=Y-(art?h:cov?7:5)-6;
+    return `<g class="pt${b?' hi':''}${l?' lo':''}" data-act="hxnx" data-g="${esc(x.g.id)}" style="--i:${i}"><title>${esc(x.g.title)}${yr(x)?' ('+yr(x)+')':''}: ${esc(fmt(x.r))}. Tap to open</title>${mk}${lab?`<text class="sc" x="${X}" y="${top}">${esc(fmt(x.r))}</text>`:''}${b?`<text class="tg" x="${X}" y="${top-13}">★ BEST</text>`:l?`<text class="tg" x="${X}" y="${top-13}">LOW</text>`:''}${(allYr||i===0||i===n-1||b)&&yr(x)?`<text class="yr" x="${X}" y="${H-8}">${yr(x)}</text>`:''}</g>`};
+  return `<div class="hxscw${cov?' cov':''}"><span class="hxsch"><span class="hxsct">Album to album</span><span class="hxscm">${n} rated · avg ${esc(fmt(Math.round(av*10)/10))}</span></span><svg class="hxspk${draw?' draw':''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Your album scores in release order: ${L.map(x=>esc(x.g.title)+' '+fmt(x.r)).join(', ')}"><defs><linearGradient id="hxscf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="hxscc" clipPathUnits="objectBoundingBox"><rect width="1" height="1" rx=".18"/></clipPath></defs><g class="gd">${grid}</g><path class="ar" d="${area}"/><polyline points="${pts}" pathLength="100"/>${L.map(pt).join('')}</svg></div>`}
 function gfClosePatch(el){
   if(!el||!el.isConnected||!el.classList.contains('phs')||!gfPh()||UI.dxSw||UI.gfM0==null||UI.view||UI.tab!=='music'||UI.filter==='open'||UI.hinfo||UI.libOpen||!['old','new'].includes(relSort()))return false;
   const rel=el.closest('.hxrel'),hero=document.querySelector('.hero.hx[data-aid]');if(!rel||!hero)return false;
@@ -11215,7 +11245,7 @@ function gfClosePatch(el){
   cp('.hxprog .hring',(a,b)=>{const p=b.style.getPropertyValue('--p');if(a.style.getPropertyValue('--p')!==p)a.style.setProperty('--p',p)});
   cp('.hxprog .hlab b',(a,b)=>{if(a.outerHTML!==b.outerHTML){a.textContent=b.textContent;a.className=b.className}});
   cp('.hxprog .hxpt .hxy',(a,b)=>{if(a.textContent!==b.textContent)a.textContent=b.textContent});
-  {const a=hero.querySelector('.hxprog .hxpt .hxscw'),b=th.querySelector('.hxprog .hxpt .hxscw'),nd=x=>{const v=x.querySelector('svg');if(v)v.classList.remove('draw');return x};if(a&&b){if(a.innerHTML.replace(' draw','')!==b.innerHTML.replace(' draw',''))a.replaceWith(nd(b))}else if(a)a.remove();else if(b){const y=hero.querySelector('.hxprog .hxpt .hxy');if(y)y.after(nd(b))}}   /* the score line follows a new album score */
+  {const a=hero.querySelector('.hxprog>.hxscw'),b=th.querySelector('.hxprog>.hxscw'),nd=x=>{const v=x.querySelector('svg');if(v)v.classList.remove('draw');return x};if(a&&b){if(a.innerHTML.replace(' draw','')!==b.innerHTML.replace(' draw',''))a.replaceWith(nd(b))}else if(a)a.remove();else if(b){const y=hero.querySelector('.hxprog>.hxpt');if(y)y.after(nd(b))}}   /* the score line follows a new album score */
   {const a=hero.querySelector('.hxprog .hxpt .hxnxw'),b=th.querySelector('.hxprog .hxpt .hxnxw');if(a&&b){if(a.innerHTML!==b.innerHTML)a.replaceWith(b)}else if(a)a.remove();else if(b)hero.querySelector('.hxprog .hxpt').appendChild(b)}   /* Next record moves on once that album is heard */
   for(const x of live){const y=tl.get(x.dataset.g),f=x.querySelector('.hxc .hxsw');if(x.classList.contains('seal')&&!y.classList.contains('seal')){x.classList.remove('seal');if(f){f.classList.add('off');setTimeout(()=>f.remove(),noMotion()?0:700)}}else if(!x.classList.contains('seal')&&y.classList.contains('seal')&&!f){x.classList.add('seal');const c=x.querySelector('.hxc');if(c)c.insertAdjacentHTML('beforeend','<i class="hxsw"></i>')}}   /* heard it: the wrap comes off */
   for(const x of live){const y=tl.get(x.dataset.g),a=x.querySelector('.hxv.vgr'),b=y.querySelector('.hxv.vgr');if(a&&b&&a.innerHTML!==b.innerHTML)a.innerHTML=b.innerHTML}
@@ -14414,7 +14444,7 @@ function heroX(a,all,done,rated,p,phUrl,more,addP){
         ${panel}
       </div>
     </div>
-    <div class="hxrel"><div class="hxprog"><div class="hrec"><div class="hring" style="--p:${p}"><div class="hdisc"><div class="hspin"></div><div class="hlab"><b${p>=100?' class="s"':''}>${p}%</b><span>heard</span></div></div></div>${HARM}</div><div class="hxpt"><span class="hxt">Your progress</span><span class="hxy">${done} of ${all.length} songs heard${p>=100?' \u00b7 finished':''}</span>${hxComplete(a)}${hxScoreLine(a)}${hxNext(a)}</div></div><div class="hxrh"><h3 class="hxlbl">Releases${open?' <button class="hxopen" data-act="filter" data-v="all" aria-label="Showing only what is still to hear. Show everything">Still to hear<span aria-hidden="true">\u00d7</span></button>':''}</h3><div class="hxtools">${relBar(a)}<button type="button" class="hxaddb" data-act="reladd" data-a="${esc(a.id)}" aria-expanded="${UI.relAdd===a.id}" aria-label="Add a release by hand" title="Add a release by hand"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Add release</span></button></div></div>${addP||''}<div class="hxrow${eras?' eras'+hxYq(a):rel?' flat':''}">
+    <div class="hxrel"><div class="hxprog"><div class="hrec"><div class="hring" style="--p:${p}"><div class="hdisc"><div class="hspin"></div><div class="hlab"><b${p>=100?' class="s"':''}>${p}%</b><span>heard</span></div></div></div>${HARM}</div><div class="hxpt"><span class="hxt">Your progress</span><span class="hxy">${done} of ${all.length} songs heard${p>=100?' \u00b7 finished':''}</span>${hxComplete(a)}${hxNext(a)}</div>${hxScoreLine(a)}</div><div class="hxrh"><h3 class="hxlbl">Releases${open?' <button class="hxopen" data-act="filter" data-v="all" aria-label="Showing only what is still to hear. Show everything">Still to hear<span aria-hidden="true">\u00d7</span></button>':''}</h3><div class="hxtools">${relBar(a)}<button type="button" class="hxaddb" data-act="reladd" data-a="${esc(a.id)}" aria-expanded="${UI.relAdd===a.id}" aria-label="Add a release by hand" title="Add a release by hand"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Add release</span></button></div></div>${addP||''}<div class="hxrow${eras?' eras'+hxYq(a):rel?' flat':''}">
       ${relS&&rel?relS:(UI.filter==='open'?`<div class="hxnone"><p>You have heard everything here.</p><button class="hxshowall" data-act="filter" data-v="all">Show all releases</button></div>`:`<div class="hxnone"><p>No releases of that kind here.</p></div>`)+(rel?'':soon)}
     </div>${rel?`<p class="hxhint${og?' off':''}${hintSeen?' seen':''}"${og?' aria-hidden="true"':''}>Tap a record to open it</p>`:''}</div>
     </div>

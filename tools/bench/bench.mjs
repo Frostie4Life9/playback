@@ -5,6 +5,7 @@
 //
 // Options (env): OFFLINE=0 (skip the offline flow)  NORERUN=1 (no automatic second run of a sleeve kind whose only misses are timings)  SMOKE=1 (npm run smoke: the first album flows only, ~1 min)  DXSHELF=1 (just the deluxe shelf stack check, ~25 s; DXLOG=1 prints its measurements)  SCROLL=1 (flows: frames while scrolling the artist page down/up and an era row sideways)  RM=1 (flows with reduced motion on: lists every animation that still moves something anywhere, and what's running with an album open; the checks for motion itself, pool carry-over, color glide and the desktop spark, fail by design there)  DXLOG=1 (flows: what the open album shows before/after each Deluxe switch, and a frame log of the switch)  BOOT=1 (pages: the loader's first frame, lift, frame gaps and main-thread blocks while it's up, and whether its spin is on the compositor in Chrome; BOOTTRACE=file saves the trace)  STARTS=n (restart n times)  WARM=1 (each restart only once all cover colors and library records are done)  TDSTAT=1 (library records kept after each restart)  CHROME=/path/to/chrome   ONLY=album|single   RUNS=2 (best of N per step)   JSON=1 (machine output)
 //                ONLY=desk (laptop sizes, info only; see README: DESKS, DESKCPU, DESKLITE, DESKANIM, DESKCSS)
+//                ONLY=scoreshot (the artist page Album to album chart at 2/3/8/14 rated albums, phone and 1440, into out/scoreshot-*.png; info only)
 //                ENGINE=webkit (Playwright WebKit, needs PLAYWRIGHT_BROWSERS_PATH; no CPU throttle there, so timings are info only)
 import { chromium, webkit } from 'playwright-core';
 import http from 'node:http';
@@ -192,6 +193,7 @@ async function scenario(browser, base, kind) {
   if (kind === 'stress') return stress(browser, base);
   if (kind === 'desk') return desk(browser, base);
   if (kind === 'albshot') return albShot(browser, base);
+  if (kind === 'scoreshot') return scoreShot(browser, base);
   const ctx = await browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 3, isMobile: !IS_WK, hasTouch: true, serviceWorkers: 'block',
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.7 Mobile/15E148 Safari/604.1', reducedMotion: 'no-preference' });
   const lib = library(base);
@@ -711,8 +713,8 @@ async function flows(browser, base) {
   await close();
   }
   // the artist's score line (-n): album scores in release order under Your progress; it follows a new album score after an album closes (patched close)
-  { const sl = await page.evaluate(() => { const v = document.querySelector('.hero.hx .hxpt .hxspk'); if (!v) return { line: false };
-      const a = current(), n = a.groups.filter(g => RATEABLE.includes(g.kind) && g.kind !== 'Single' && rating(g.id)).length; const t = document.createElement('div'); t.innerHTML = hxScoreLine(a); const w = t.querySelector('svg'); return { line: true, dots: v.querySelectorAll('circle').length, n, same: !!w && w.getAttribute('aria-label') === v.getAttribute('aria-label') }; });
+  { const sl = await page.evaluate(() => { const v = document.querySelector('.hero.hx .hxprog .hxspk'); if (!v) return { line: false };
+      const a = current(), n = a.groups.filter(g => RATEABLE.includes(g.kind) && g.kind !== 'Single' && rating(g.id)).length; const t = document.createElement('div'); t.innerHTML = hxScoreLine(a); const w = t.querySelector('svg'); return { line: true, dots: v.querySelectorAll('.pt').length, n, same: !!w && w.getAttribute('aria-label') === v.getAttribute('aria-label') }; });
     if (process.env.SHOTS && sl.line) { await page.evaluate(() => document.querySelector('.hero.hx .hxprog').scrollIntoView({ block: 'center' })); await page.waitForTimeout(400); await page.locator('.hero.hx .hxprog').screenshot({ path: path.join(OUT, 'scoreline.png') }); }
     need('artist page: the score line has a dot per rated album, up to date after rating in an album', sl.line && sl.dots === Math.min(14, sl.n) && sl.same, sl); }
   // the stacked singles (12.01-w): the stack's covers stay square (a class shared with the score line squashed them to a strip, 11.29-n → 12.01-v)
@@ -1633,6 +1635,30 @@ async function albShot(browser, base) {
       if (process.env.SHOTS || ONLY === 'albshot') await page.screenshot({ path: path.join(OUT, `albshot-${tag}-${n}.png`) }); S.shots++; if (y + sc.view >= sc.h) break; }
     console.log('  ALBSHOT ' + JSON.stringify(S)); out.sizes.push(S); await ctx.close();
   }
+  return out;
+}
+
+
+// SCORE LINE SHOTS (ONLY=scoreshot, info only): the artist page's "Album to album" chart with 2, 3, 8 and 14 rated albums,
+// at phone size and 1440x900, into out/scoreshot-<size>-<n>.png (the Your progress block).
+async function scoreShot(browser, base) {
+  const out = { kind: 'albshot', sleeve: '-', steps: {}, errors: [], sizes: [] };
+  for (const [tag, o] of [['phone', { viewport: { width: 430, height: 932 }, deviceScaleFactor: 2, isMobile: !IS_WK, hasTouch: true }], ['desk', { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }]])
+    for (const n of [2, 3, 8, 14]) {
+      const ctx = await browser.newContext({ ...o, serviceWorkers: 'block', reducedMotion: 'no-preference' });
+      const lib = library(base), a = lib.music[0], m = lib.marks, rs = [7, 8.5, 6, 9, 7.5, 5.5, 8, 9.5, 6.5, 7, 8, 4.5, 7.5, 8.5];
+      while (a.groups.filter(g => g.kind === 'Studio album').length < n) { const k = a.groups.length, gid = 'a0x' + k; a.groups.push({ id: gid, title: 'Extra Album ' + k, year: String(1990 + k), kind: 'Studio album', img: base + '/__art/c' + (k % 24) + '.jpg', items: [{ id: gid + 't0', title: 'Song' }] }); }
+      a.groups.filter(g => g.kind === 'Studio album').forEach((g, k) => { if (k < n) m[g.id] = { ...(m[g.id] || {}), r: rs[k], rd: m[g.id]?.rd || '2026-01-0' + (1 + k % 9) }; else if (m[g.id]) delete m[g.id].r; });
+      await ctx.addInitScript(([st, sel]) => { if (sessionStorage.getItem('__seeded')) return; sessionStorage.setItem('__seeded', '1'); localStorage.clear();
+        localStorage.setItem('playback_v1', st); localStorage.setItem('playback_v1_tab', 'music'); localStorage.setItem('playback_v1_sel_music', sel); localStorage.setItem('playback_v1_tour', '1'); }, [JSON.stringify(lib), a.id]);
+      await ctx.route('**/*', r => { const u = r.request().url(); return u.startsWith(base) || u.startsWith('data:') || u.startsWith('blob:') ? r.continue() : r.abort(); });
+      const page = await ctx.newPage(); page.on('pageerror', e => out.errors.push(tag + n + ': ' + String(e.message).slice(0, 160)));
+      await page.goto(base + '/index.html', { waitUntil: 'commit' }); await page.waitForSelector('.hero.hx .hxprog', { timeout: 30000 }); await page.waitForTimeout(2500);
+      await page.evaluate(() => document.querySelector('.hero.hx .hxprog').scrollIntoView({ block: 'center' })); await page.waitForTimeout(2600);
+      const el = page.locator('.hero.hx .hxprog'); const bb = await el.boundingBox();
+      await page.screenshot({ path: path.join(OUT, `scoreshot-${tag}-${n}.png`), clip: { x: Math.max(0, bb.x - 16), y: Math.max(0, bb.y - 16), width: Math.min(o.viewport.width - Math.max(0, bb.x - 16), bb.width + 32), height: bb.height + 32 } });
+      console.log('  SCORESHOT ' + tag + ' ' + n + ' ' + JSON.stringify(bb)); await ctx.close();
+    }
   return out;
 }
 
