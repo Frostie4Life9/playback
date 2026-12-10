@@ -5647,6 +5647,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.10-e', note:'Add a release works again. Its Spotify search asked for your country in a way Playback was never given permission for, so Spotify refused every search (“forbidden”). It no longer asks, and if Spotify ever refuses or its limit runs out, the search uses Apple Music instead and says so. The same fix helps bringing in a composer piece by piece.'},
   {v:'2026.12.10-d', note:'Next record now suggests the artist\u2019s best-received album you haven\u2019t heard, not just the next one in release order: the one people play most on Last.fm, judged by its typical song rather than its biggest single, so one huge hit can\u2019t carry a weak album. It reads \u201cbest received of 4 left\u201d. On an artist you haven\u2019t started yet it says Start here. Artists Last.fm doesn\u2019t know still go in release order. Looked up once per artist and saved for 30 days. Needs Worker 32.'},
   {v:'2026.12.10-c', note:'Classical composers like Debussy no longer fill Fresh pressings. What the stores list as new under a composer is really labels\u2019 playlist albums and reissues of the same pieces ("Soft Classical for Studying"), so composers are left out of new-release checks, notifications, Coming soon and the New tag, and the Debussy records already listed are cleared. To add a recording you want, use Add a release on his page.'},
   {v:'2026.12.10-b', note:'An album\'s details side is shorter and says each thing once. Your listens are one list under the title (each listen\'s day and score; tap one to look back, tap the one you\'re on to change its day), in place of the Listen 2 line, the ‹ Listen 2 of 2 › arrows, the Listens list at the bottom and the number on Listen again. The Featuring sticker sits beside the heard count instead of on a row of its own, and the Best song card is gone while the sticker shows it. Heard and the pressing number share a line, Add a liner note and Add a mood tag sit side by side, and Weakest song is one short line. The record peeking out on the left now has the album cover printed on its label instead of plain color.'},
@@ -8087,21 +8088,24 @@ function mbSide(){
    the import source) for one song or album and add that exact recording. One or two calls, nothing else is read. The
    release is kept apart from imported ones (src 'pick'), so Check for new releases never removes it, and a song already
    on the artist's page under the same title is skipped like when adding by hand. */
-const RSX={q:'',busy:false,err:'',res:null,aid:'',adding:''};
+const RSX={q:'',busy:false,err:'',note:'',res:null,aid:'',adding:''};
 const rsMine=(a,list)=>(list||[]).some(x=>x&&x.name&&nArtist(x.name)===nArtist(a.name));
 async function relSearch(a,q){
   q=String(q||'').trim();if(!q||RSX.busy)return;
-  Object.assign(RSX,{q,busy:true,err:'',res:null,aid:a.id});render();
+  Object.assign(RSX,{q,busy:true,err:'',note:'',res:null,aid:a.id});render();
   try{
-    const res=[];
-    if(importSource()==='sp'){
-      const j=await spApi('search?'+new URLSearchParams({q:'artist:"'+a.name+'" '+q,type:'track,album',market:'from_token',limit:10}));
+    const res=[];let spErr=null;
+    if(importSource()==='sp')try{
+      /* no market=from_token: it needs the user-read-private scope, which Playback's Spotify sign-in never asked for, so
+         Spotify answered every such search 403 "forbidden" (searches without it always worked) */
+      const j=await spApi('search?'+new URLSearchParams({q:'artist:"'+a.name+'" '+q,type:'track,album',limit:10}));
       const oth=xs=>(xs||[]).filter(x=>x&&x.name&&nArtist(x.name)!==nArtist(a.name)).map(x=>x.name).slice(0,3);
       for(const t of ((j.tracks&&j.tracks.items)||[]))if(t&&t.album&&rsMine(a,t.artists))
         res.push({src:'sp',kind:'song',id:t.id,title:t.name,sub:t.album.name,w:oth(t.artists),img:spPickImg(t.album.images||[]),date:t.album.release_date||'',alb:{id:t.album.id,name:t.album.name,type:t.album.album_type,n:t.album.total_tracks}});
       for(const al of ((j.albums&&j.albums.items)||[]))if(al&&rsMine(a,al.artists))
         res.push({src:'sp',kind:'album',id:al.id,title:al.name,sub:(al.total_tracks||'?')+(al.total_tracks===1?' song':' songs'),w:oth(al.artists),img:spPickImg(al.images||[]),date:al.release_date||'',alb:{id:al.id,name:al.name,type:al.album_type,n:al.total_tracks}});
-    }else{
+    }catch(e){if(e&&e.code==='cancel')throw e;spErr=e}   /* Spotify refused or is out of quota: Apple Music answers instead */
+    if(importSource()!=='sp'||spErr){
       const [songs,albs]=[await amApi('search',{term:a.name+' '+q,entity:'song',limit:10}),await amApi('search',{term:a.name+' '+q,entity:'album',limit:8})];
       const img=c=>String(c.artworkUrl100||'').replace(/\/\d+x\d+(?:bb)?\.(?:jpg|png|webp)$/i,'/400x400bb.jpg');
       const typ=c=>/\s-\s(?:Single|EP)$/i.test(c.collectionName||'')?'single':'album';
@@ -8111,7 +8115,8 @@ async function relSearch(a,q){
         res.push({src:'am',kind:'album',id:c.collectionId,title:String(c.collectionName||'').replace(/\s-\s(?:Single|EP)$/i,''),sub:(c.trackCount||'?')+(c.trackCount===1?' song':' songs'),w:[c.artistName].filter(x=>x&&nArtist(x)!==nArtist(a.name)),img:img(c),date:String(c.releaseDate||'').slice(0,10),alb:{id:c.collectionId,name:c.collectionName,type:typ(c),n:c.trackCount}});
     }
     RSX.res=res;if(!res.length)RSX.err='Nothing by '+a.name+' matched that. Try fewer words, or the album or performer’s name.';
-  }catch(e){RSX.err=e&&e.code==='quota'||e&&e.code==='limited'?'Spotify’s limit is used up for now. Try again later, or switch imports to Apple Music in Settings.':'Search did not work ('+((e&&(e.code||e.message))||'error')+'). Try again in a moment.'}
+    else if(spErr)RSX.note=(spErr.code==='quota'||spErr.code==='limited'?'Spotify’s limit is used up for now, so':'Spotify didn’t answer, so')+' these are from Apple Music.';
+  }catch(e){RSX.err='Neither Spotify nor Apple Music answered just now. Try again in a minute, or add it by hand below.'}
   RSX.busy=false;render();
 }
 /* one song: a single holding that recording; a whole album: its songs by this artist (a recital album can mix composers) */
@@ -8151,6 +8156,7 @@ function relSearchHtml(a){
   return `<form data-form="relsearch" data-a="${a.id}" class="rsform"><label class="label" for="rs-q">Find a recording on ${importSource()==='sp'?'Spotify':'Apple Music'}</label>
       <div class="row2"><input id="rs-q" name="q" value="${on?esc(RSX.q):''}" placeholder="A song, album or performer, like Clair de lune" autocomplete="off" enterkeyhint="search"><button class="btn primary" ${RSX.busy?'disabled':''}>${RSX.busy&&on?'Searching…':'Search'}</button></div></form>
     ${on&&RSX.err?`<p class="note rserr" role="status">${esc(RSX.err)}</p>`:''}
+    ${on&&RSX.note&&res.length?`<p class="note" role="status">${esc(RSX.note)}</p>`:''}
     ${res.length?`<ul class="rslist">${res.map(row).join('')}</ul>`:''}`;
 }
 /* ---------- Rate Your Music album ratings ----------
@@ -9174,7 +9180,7 @@ async function spComposerCatalog(id,name,simg,names){
   const tracks=[],seen=new Set();let off=0,lim=50;
   for(let p=0;p<24&&off<200;p++){
     let j;
-    try{j=await spApi('search?'+new URLSearchParams({q:'artist:"'+name+'"',type:'track',market:'from_token',limit:lim,offset:off}))}
+    try{j=await spApi('search?'+new URLSearchParams({q:'artist:"'+name+'"',type:'track',limit:lim,offset:off}))}
     catch(e){if(e.code==='http'&&e.status===400&&lim>10){lim=10;continue}throw e}
     const got=(j.tracks&&j.tracks.items)||[];
     for(const t of got)if(t&&t.id&&!seen.has(t.id)&&t.album&&(t.artists||[]).some(x=>x&&x.id===id)){seen.add(t.id);tracks.push(t)}
