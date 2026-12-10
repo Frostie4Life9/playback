@@ -5647,6 +5647,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.10-c', note:'Classical composers like Debussy no longer fill Fresh pressings. What the stores list as new under a composer is really labels\u2019 playlist albums and reissues of the same pieces ("Soft Classical for Studying"), so composers are left out of new-release checks, notifications, Coming soon and the New tag, and the Debussy records already listed are cleared. To add a recording you want, use Add a release on his page.'},
   {v:'2026.12.10-b', note:'An album\'s details side is shorter and says each thing once. Your listens are one list under the title (each listen\'s day and score; tap one to look back, tap the one you\'re on to change its day), in place of the Listen 2 line, the ‹ Listen 2 of 2 › arrows, the Listens list at the bottom and the number on Listen again. The Featuring sticker sits beside the heard count instead of on a row of its own, and the Best song card is gone while the sticker shows it. Heard and the pressing number share a line, Add a liner note and Add a mood tag sit side by side, and Weakest song is one short line. The record peeking out on the left now has the album cover printed on its label instead of plain color.'},
   {v:'2026.12.10-a', note:'Artist page: when you open an album you haven\'t heard yet, its record now stays tucked inside the sleeve on the shelf instead of poking out of the wrong (left) side. Also on the Library page, the big "Albums" heading no longer runs over the first album.'},
   {v:'2026.12.09-d', note:'The Artist button on a Fresh pressings record in the Listen list takes you to that artist again. When the library panel was open behind the list (or you were already on that artist, scrolled down), it closed the list and left you where you were. Now it closes the library too and brings the artist\u2019s page up from the top.'},
@@ -15965,10 +15966,14 @@ async function nrAdd(a,res,id){
   return n;
 }
 /* drops anything listed before its release day (older builds listed announced albums) so it can be listed properly once it is out */
+/* 2026.12.10-c: a classical composer (one read by work, like Debussy) has no new releases of his own: what the stores list as
+   new under his name is every label's playlist album and reissue ("Soft Classical for Studying"). Composers are left out of
+   new-release checks, alerts, Coming soon and Fresh pressings; a recording you want is still one search away in Add a release. */
+const nrQuiet=a=>!!(a&&a.composer);
 function nrPrune(){const st=S.nr;if(!st||!Array.isArray(st.list))return false;
-  const t=todayISO(),gone=st.list.filter(x=>x.d>t);if(!gone.length)return false;
+  const t=todayISO(),gone=st.list.filter(x=>x.d>t||nrQuiet(S.music.find(a=>a.id===x.aid)));if(!gone.length)return false;
   gone.forEach(x=>{if(st.seen)delete st.seen[String(x.id).replace(/^am:/,'')]});
-  st.list=st.list.filter(x=>!(x.d>t));return true}
+  const g=new Set(gone);st.list=st.list.filter(x=>!g.has(x));return true}
 /* the check's own status, updated in place (a full redraw for each artist made the Listen list blink and replay its entrance) */
 function nrPaint(){document.querySelectorAll('[data-act="nrcheck"]').forEach(b=>{b.disabled=NR.busy;const t=NR.busy?'Checking\u2026':(b.classList.contains('link')?'Check now':'\u21bb Check now');if(b.textContent!==t)b.textContent=t;
   const sec=b.closest('.cr-s,.nrbox');if(!sec)return;let m=sec.querySelector(':scope>[role="status"]');
@@ -15979,7 +15984,7 @@ async function nrScan(force){
   if(NR.busy||!READY||!window.fetch||!navigator.onLine)return;
   const loc=nrLoc();if(!force&&(loc.off||Date.now()-loc.at<NR_EVERY))return;
   NR.busy=true;NR.msg='';if(force)nrPaint();
-  const arts=S.music.filter(a=>!a.example&&a.name&&a.id).sort((p,q)=>((loc.a[p.id]||{}).t||0)-((loc.a[q.id]||{}).t||0)).slice(0,NR_BATCH);
+  const arts=S.music.filter(a=>!a.example&&a.name&&a.id&&!nrQuiet(a)).sort((p,q)=>((loc.a[p.id]||{}).t||0)-((loc.a[q.id]||{}).t||0)).slice(0,NR_BATCH);
   let found=0,i=0,limited=false,dtCh=false;
   try{
     for(const a of arts){
@@ -16016,7 +16021,7 @@ const nmSave=l=>{try{localStorage.setItem(NM_KEY,JSON.stringify(l))}catch(e){}};
 const nmPrefs=()=>Object.assign({alb:true,sgl:false,gs:false},nmLoc().prefs||{});
 function nmAmid(a){if(!a)return '';if(a.spid&&/^[A-Za-z0-9]{22}$/.test(a.spid))return 'sp:'+a.spid;if(a.amid)return String(a.amid);if(a.aamid)return String(a.aamid);const r=nrLoc().a[a.id];return r&&r.id?String(r.id):''}
 function nmFollows(){const L=[],seen=new Set();
-  for(const a of S.music){if(a.example||!a.name)continue;const m=nmAmid(a);if(!/^(\d{1,12}|sp:[A-Za-z0-9]{22})$/.test(m)||seen.has(m))continue;seen.add(m);L.push({m,n:a.name.slice(0,120),...(a.mbid&&GS_UUID.test(a.mbid)?{g:a.mbid}:(GS.m&&GS.m[a.id]&&GS.m[a.id].mb?{g:GS.m[a.id].mb}:{}))})}
+  for(const a of S.music){if(a.example||!a.name)continue;const m=nmAmid(a);if(!/^(\d{1,12}|sp:[A-Za-z0-9]{22})$/.test(m)||seen.has(m))continue;seen.add(m);L.push({m,n:a.name.slice(0,120),...(nrQuiet(a)?{c:1}:{}),...(a.mbid&&GS_UUID.test(a.mbid)?{g:a.mbid}:(GS.m&&GS.m[a.id]&&GS.m[a.id].mb?{g:GS.m[a.id].mb}:{}))})}
   return L}
 /* the Worker's finds join Fresh pressings (S.nr), skipping anything already dismissed, added or in your log */
 function nmMerge(rel,prefs){
@@ -16027,7 +16032,7 @@ function nmMerge(rel,prefs){
     if(!x||!x.c||(x.d>t0&&!x.o)||x.d<old)continue;   /* o: out already (the Worker counts a release out once it's out anywhere) */
     if(x.k==='s'&&!prefs.sgl)continue;
     const id='am:'+x.c;if(st.seen[x.c]||st.list.some(y=>y.id===id))continue;
-    const a=by.get(String(x.m));if(!a)continue;
+    const a=by.get(String(x.m));if(!a||nrQuiet(a))continue;
     const tk='t:'+a.id+'|'+nrKey(x.t)+'|'+x.d;if(st.seen[tk]){st.seen[x.c]=1;continue}   /* the same release under another store's id (the check moved to Deezer in 2026.12.05-b) */
     if(st.list.some(y=>y.aid===a.id&&nrKey(y.t)===nrKey(x.t))){st.seen[x.c]=1;st.seen[tk]=1;continue}   /* the same release listed twice */
     st.seen[x.c]=1;st.seen[tk]=1;
@@ -16078,6 +16083,7 @@ function nmNo(id){UI.nmAsk=null;S.nr.list=nrList().filter(y=>y.id!==id);NMSET.n=
 /* an artist's announced releases, soonest first: the server's check (Deezer) and this phone's Apple check, one per title,
    leaving out anything already in the artist's list */
 function nmUpList(a){
+  if(nrQuiet(a))return [];
   const m=nmAmid(a),t0=todayISO(),seenT=new Set();
   return [...(m?nmLoc().up.filter(x=>String(x.m)===m):[]),...nmUpLoc().filter(x=>x.aid===a.id)].filter(x=>x&&x.t&&x.d>t0&&!nrGroup(a,x.t))
     .sort((p,q)=>p.d<q.d?-1:1).filter(x=>{const k=nTitle(x.t);if(!k||seenT.has(k))return false;seenT.add(k);return true})}

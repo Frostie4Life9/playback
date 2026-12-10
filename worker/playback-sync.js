@@ -1,5 +1,5 @@
 /* =========================================================
-   Playback — sync  (worker version 30, 2026.12.09)
+   Playback — sync  (worker version 31, 2026.12.10)
    Cloudflare Worker + KV. Same setup pattern as protocol-sync
    and gamelog-sync.
 
@@ -1122,7 +1122,7 @@ async function nmInit(env) {
   try { await env.CATALOG.prepare('ALTER TABLE nm_artist ADD COLUMN dz TEXT').run(); } catch (e) { /* already there */ }
   try { await env.CATALOG.prepare('ALTER TABLE nm_rel ADD COLUMN kc INTEGER NOT NULL DEFAULT 0').run(); } catch (e) { /* already there */ }   /* 1 once the kind was worked out from the tracklist (version 29) */
   /* version 28: guest spots. The artist's MusicBrainz id (from the app), when its guest songs were last read, and whether that first read is done */
-  for (const c of ['mb TEXT', 'gchk INTEGER NOT NULL DEFAULT 0', 'gbase INTEGER NOT NULL DEFAULT 0']) { try { await env.CATALOG.prepare('ALTER TABLE nm_artist ADD COLUMN ' + c).run(); } catch (e) { /* already there */ } }
+  for (const c of ['mb TEXT', 'gchk INTEGER NOT NULL DEFAULT 0', 'gbase INTEGER NOT NULL DEFAULT 0', 'cmp INTEGER NOT NULL DEFAULT 0']) { try { await env.CATALOG.prepare('ALTER TABLE nm_artist ADD COLUMN ' + c).run(); } catch (e) { /* already there */ } }
   try { await env.CATALOG.prepare('ALTER TABLE nm_pref ADD COLUMN gs INTEGER NOT NULL DEFAULT 0').run(); } catch (e) { /* already there */ }   /* push for guest spots: off unless chosen */
   try { await env.CATALOG.prepare('ALTER TABLE nm_q ADD COLUMN sub TEXT').run(); } catch (e) { /* already there */ }
   await env.CATALOG.prepare('CREATE TABLE IF NOT EXISTS nm_gs (amid TEXT NOT NULL, cid TEXT NOT NULL, title TEXT NOT NULL, rel TEXT, w TEXT, day TEXT NOT NULL, seen INTEGER NOT NULL, PRIMARY KEY (amid, cid))').run();   /* the artist's Deezer id, or '-' when there is none (version 27) */   /* the artist's Spotify id, or '-' when there is none (2026.12.04-m) */
@@ -1398,7 +1398,7 @@ async function nmRun(env) {
   if (!env.CATALOG) return;
   await acctInit(env); await nmInit(env);
   const now = Date.now(), today = nmToday(), fresh = new Date(now - NM_NEW - 7 * 3600 * 1000).toISOString().slice(0, 10);
-  const arts = (await env.CATALOG.prepare('SELECT a.amid, a.name, a.base, a.sp, a.dz FROM nm_artist a WHERE a.checked < ?1 AND EXISTS (SELECT 1 FROM nm_follow f WHERE f.amid = a.amid) ORDER BY a.checked LIMIT ?2').bind(now - NM_EVERY, NM_BATCH).all()).results || [];
+  const arts = (await env.CATALOG.prepare('SELECT a.amid, a.name, a.base, a.sp, a.dz FROM nm_artist a WHERE a.checked < ?1 AND a.cmp = 0 AND EXISTS (SELECT 1 FROM nm_follow f WHERE f.amid = a.amid) ORDER BY a.checked LIMIT ?2').bind(now - NM_EVERY, NM_BATCH).all()).results || [];
   let calls = 0, spCalls = 0, dzOff = false, at;
   let spWait = arts.length ? +((await env.STATE.get('nm-sp-wait')) || 0) : 0;
   const spOK = async () => { if (Date.now() < spWait) return null; if (at === undefined) { at = await nmSpToken(env); if (!at) console.log('nm: no Spotify token this run'); } return at; };
@@ -1473,7 +1473,7 @@ async function nmRoute(request, env, url, me) {
     const v = await vapid(env);
     const pref = (await env.CATALOG.prepare('SELECT alb, sgl, gs, unseen FROM nm_pref WHERE uid = ?1').bind(me.uid).first()) || { alb: 1, sgl: 0, gs: 0, unseen: 0 };
     const since = new Date(now - NM_KEEP).toISOString().slice(0, 10), today = nmToday();
-    const rows = (await env.CATALOG.prepare('SELECT r.amid AS m, r.cid AS c, r.title AS t, r.kind AS k, r.day AS d, r.img AS i, r.url AS u, r.out AS o, r.seen AS s FROM nm_rel r JOIN nm_follow f ON f.amid = r.amid AND f.uid = ?1 WHERE r.day >= ?2 ORDER BY r.day DESC LIMIT 300').bind(me.uid, since).all()).results || [];
+    const rows = (await env.CATALOG.prepare('SELECT r.amid AS m, r.cid AS c, r.title AS t, r.kind AS k, r.day AS d, r.img AS i, r.url AS u, r.out AS o, r.seen AS s FROM nm_rel r JOIN nm_follow f ON f.amid = r.amid AND f.uid = ?1 JOIN nm_artist a ON a.amid = r.amid AND a.cmp = 0 WHERE r.day >= ?2 ORDER BY r.day DESC LIMIT 300').bind(me.uid, since).all()).results || [];
     const follows = await env.CATALOG.prepare('SELECT COUNT(*) AS n, SUM(CASE WHEN a.base = 1 THEN 1 ELSE 0 END) AS done FROM nm_follow f LEFT JOIN nm_artist a ON a.amid = f.amid WHERE f.uid = ?1').bind(me.uid).first();
     const subs = await env.CATALOG.prepare('SELECT COUNT(*) AS n FROM nm_sub WHERE uid = ?1').bind(me.uid).first('n');
     const gsSince = new Date(now - 30 * 86400 * 1000).toISOString().slice(0, 10);
@@ -1488,13 +1488,17 @@ async function nmRoute(request, env, url, me) {
     for (const x of (Array.isArray(j.list) ? j.list : [])) {
       const m = String(x && x.m || ''); if (!/^(\d{1,12}|sp:[A-Za-z0-9]{22})$/.test(m) || seen.has(m)) continue;
       const g = String(x && x.g || '').toLowerCase();
-      seen.add(m); list.push({ m, n: cleanName(String(x.n || '')).slice(0, 120), g: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(g) ? g : '' });
+      seen.add(m); list.push({ m, n: cleanName(String(x.n || '')).slice(0, 120), c: x.c ? 1 : 0, g: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(g) ? g : '' });
       if (list.length >= NM_FOLLOW_MAX) break;
     }
     const st = [env.CATALOG.prepare('DELETE FROM nm_follow WHERE uid = ?1').bind(me.uid)];
     for (const x of list) {
       st.push(env.CATALOG.prepare('INSERT OR IGNORE INTO nm_follow (uid, amid) VALUES (?1, ?2)').bind(me.uid, x.m));
       st.push(env.CATALOG.prepare('INSERT OR IGNORE INTO nm_artist (amid, name, checked, base) VALUES (?1, ?2, 0, 0)').bind(x.m, x.n));
+      /* Version 31: a classical composer (the app reads him by work) is never checked: what the stores list as new under his name
+         is labels' playlist albums and reissues. His stored releases go, so nothing of his shows or alerts. */
+      st.push(env.CATALOG.prepare('UPDATE nm_artist SET cmp = ?2 WHERE amid = ?1').bind(x.m, x.c));
+      if (x.c) st.push(env.CATALOG.prepare('DELETE FROM nm_rel WHERE amid = ?1').bind(x.m), env.CATALOG.prepare('DELETE FROM nm_q WHERE amid = ?1').bind(x.m));
       if (x.g) st.push(env.CATALOG.prepare('UPDATE nm_artist SET mb = ?2, gbase = CASE WHEN mb IS ?2 THEN gbase ELSE 0 END WHERE amid = ?1').bind(x.m, x.g));
     }
     await env.CATALOG.batch(st);
