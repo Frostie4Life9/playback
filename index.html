@@ -5066,7 +5066,7 @@ html.lite .fl{animation:none}
 }
 </style>
 
-<!-- suite:css v11 · shared by Kitchen, Grocery, Lift, DishLog, Protocol, Rail, Game Log, Playback — edit tools/suite.py in the kitchen repo, not here -->
+<!-- suite:css v12 · shared by Kitchen, Grocery, Lift, DishLog, Protocol, Rail, Game Log, Playback — edit tools/suite.py in the kitchen repo, not here -->
 <style id="suite-css">
 /* App colors come from each app's home-screen icon, so the bar, the icon and
    the page all agree. The tab for every app carries its own color, so the
@@ -5232,6 +5232,42 @@ html.lite .fl{animation:none}
 @media (prefers-reduced-motion:reduce){ .sx-ipop{animation:none} }
 @media print{ .sx-ideas{display:none} }
 
+/* ---- tucked bar: hidden behind a pull-out tab (bar.sx-tuck) ---- */
+.sx-pull{display:none}
+/* the bar keeps only the phone's status-bar strip in the page; the row itself becomes a drawer */
+:root:has(.sx-bar.sx-tuck){ --sx-barh:env(safe-area-inset-top,0px); }
+.sx-bar.sx-tuck{position:relative!important;top:auto!important;z-index:80;height:env(safe-area-inset-top,0px);min-height:0;
+  background:transparent!important;border-bottom:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  box-shadow:none!important;view-transition-name:none}
+/* 24px of extra paper above the row, so the springy drop never shows a gap at the top */
+.sx-tuck .sx-in{position:fixed;top:-24px;left:0;right:0;max-width:none;min-height:0;z-index:1;
+  padding-top:calc(32px + env(safe-area-inset-top,0px));
+  background:color-mix(in srgb,var(--sx-paper) 90%,transparent);
+  -webkit-backdrop-filter:saturate(1.4) blur(16px);backdrop-filter:saturate(1.4) blur(16px);
+  border-bottom:1px solid var(--sx-line);box-shadow:0 16px 40px -18px rgba(0,0,0,0);
+  transform:translateY(-101%);visibility:hidden;
+  transition:transform .34s var(--sx-ease-in),box-shadow .34s ease,visibility 0s linear .34s}
+@media (min-width:900px){ .sx-tuck .sx-in{padding-bottom:10px} }
+.sx-tuck.sx-open .sx-in{transform:none;visibility:visible;box-shadow:0 16px 40px -18px rgba(0,0,0,.5);
+  transition:transform .46s cubic-bezier(.2,.9,.25,1.08),box-shadow .46s ease,visibility 0s}
+/* the tab: a little glass lip hanging from the top edge, the arrow in the app's color */
+.sx-tuck .sx-pull{display:grid;place-items:center;position:fixed;left:50%;top:env(safe-area-inset-top,0px);z-index:2;
+  width:46px;height:20px;margin:0 0 0 -23px;padding:0;box-sizing:border-box;
+  border:1px solid var(--sx-line);border-top:0;border-radius:0 0 13px 13px;
+  background:color-mix(in srgb,var(--sx-paper) 80%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  color:var(--app);cursor:pointer;opacity:.78;-webkit-tap-highlight-color:transparent;view-transition-name:sx-pull;
+  transform:translateY(var(--sx-py,0px));
+  transition:transform .34s var(--sx-ease-in),opacity .2s var(--sx-ease),background-color .2s var(--sx-ease)}
+.sx-tuck .sx-pull::before{content:"";position:absolute;inset:-6px -18px -14px}   /* a bigger target than it looks */
+.sx-tuck .sx-pull svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;
+  transition:rotate .36s var(--sx-ease)}
+.sx-tuck .sx-pull:hover,.sx-tuck .sx-pull:focus-visible,.sx-tuck.sx-open .sx-pull{opacity:1}
+.sx-tuck .sx-pull:focus-visible{outline:2px solid var(--app);outline-offset:2px}
+.sx-tuck.sx-open .sx-pull{background:var(--sx-paper);transition:transform .46s cubic-bezier(.2,.9,.25,1.08),opacity .2s,background-color .2s}
+.sx-tuck.sx-open .sx-pull svg{rotate:180deg}
+@media (prefers-reduced-motion:reduce){ .sx-tuck .sx-in,.sx-tuck .sx-pull,.sx-tuck .sx-pull svg{transition:none!important} }
+@media print{ .sx-pull{display:none!important} }
+
 </style>
 <!-- /suite:css -->
 </head>
@@ -5263,10 +5299,15 @@ html.lite .fl{animation:none}
 (function(){
   document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[aria-current="page"]');
     if(!a||!a.closest('.sx-bar,#sx-menu')||e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;
-    e.preventDefault();var p=document.querySelector('.sxpull');if(p&&document.documentElement.classList.contains('sxopen'))p.click()},true);
+    e.preventDefault();var p=document.getElementById('sx-pull'),b=document.querySelector('.sx-bar.sx-open');if(p&&b)p.click()},true);
   addEventListener('pageshow',function(e){if(!e.persisted)return;var b=document.getElementById('pbboot');if(b)b.remove();document.documentElement.classList.remove('pbboot')});
 })();
 </script>
+<style id="pb-suite-tuck">
+/* suite v12 tucks the bar behind a pull-out tab: keep it over everything like Playback's own tuck did, and the sticky side nav clear of the tab */
+.sx-bar.sx-tuck{z-index:400!important}
+html:has(.sx-bar.sx-tuck) :is(.pvnav,.hmo-s){top:22px}
+</style>
 <!-- friends mode: lives OUTSIDE the generated suite blocks on purpose, so tools/suite.py never overwrites it.
      Anyone who is not the owner gets no app bar (it links to the owner's other apps) and the suite Ideas
      box cannot reach the owner's ideas Worker. You are the owner when this browser's sync points at your own
@@ -5281,54 +5322,14 @@ html.lite .fl{animation:none}
     if(!owner){var sy=JSON.parse(localStorage.getItem('playback_v1_sync')||'{}');owner=/skyfro04/.test(sy.url||'')}
   }catch(e){}
   window.PB_OWNER=owner;
-  if(owner){sxTuck();return;}
+  if(owner)return;   /* the suite bar itself now hides behind its pull-out tab (suite v12) */
   var st=document.createElement('style');st.textContent='.sx-bar{display:none!important}';document.head.appendChild(st);
   var f=window.fetch;
   if(f)window.fetch=function(u){var s=typeof u==='string'?u:(u&&u.url)||'';if(s.indexOf('ideas-sync.skyfro04.workers.dev')>-1)return Promise.reject(new Error('ideas off'));return f.apply(this,arguments)};
-  /* 2026.11.27-b: YOUR APP BAR, TUCKED AWAY. The bar linking to your other apps doesn't fit Playback's look, so it starts hidden on every
-     page (it used to show at the top of artist pages but not the library). A small arrow at the top of every page, only on your own
-     devices, pulls it down over the page; the arrow, a tap anywhere else or Esc puts it back. */
-  function sxTuck(){
-    var de=document.documentElement;de.classList.add('sxtk');
-    var st=document.createElement('style');st.id='sxtk-css';
-    st.textContent='html.sxtk .sx-bar{position:fixed!important;top:0;left:0;right:0;z-index:400!important;transform:translateY(-102%);visibility:hidden;'+
-      'transition:transform .36s cubic-bezier(.2,.8,.2,1),box-shadow .36s ease,visibility 0s linear .36s}'+
-      'html.sxtk.sxopen .sx-bar{transform:none;visibility:visible;box-shadow:0 16px 40px -18px rgba(0,0,0,.55);transition:transform .42s cubic-bezier(.2,.9,.25,1.08),box-shadow .42s ease,visibility 0s}'+
-      'html.sxtk .pvnav,html.sxtk .hmo-s{top:22px}'+
-      '.sxpull{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 3px);z-index:401;width:40px;height:20px;margin-left:-20px;padding:0;border:0;border-radius:0 0 12px 12px;'+
-      'background:rgb(18 20 20 / .34);color:rgb(255 255 255 / .9);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;'+
-      '-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 0 0 .5px rgb(255 255 255 / .16);'+
-      'transform:translateY(var(--sxy,0px));transition:transform .42s cubic-bezier(.2,.9,.25,1.08),background .2s,opacity .2s;opacity:.72}'+
-      '.sxpull:hover,.sxpull:focus-visible{opacity:1}.sxpull:focus-visible{outline:2px solid #fff;outline-offset:2px}'+
-      '.sxpull::before{content:"";position:absolute;inset:-12px -16px}'+   /* a bigger target than it looks */
-      '.sxpull svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .36s cubic-bezier(.2,.8,.2,1)}'+
-      'html.sxopen .sxpull{opacity:1;background:rgb(18 20 20 / .5)}html.sxopen .sxpull svg{transform:rotate(180deg)}'+
-      'html.sxtk .sxpull{animation:sxpin .5s cubic-bezier(.2,.9,.25,1.1) .6s backwards}@keyframes sxpin{from{transform:translateY(-24px);opacity:0}}'+
-      '@media (prefers-reduced-motion:reduce){html.sxtk .sx-bar,.sxpull,.sxpull svg{transition:none!important;animation:none!important}}'+
-      '@media print{.sxpull{display:none}}';
-    document.head.appendChild(st);
-    function go(){
-      var bar=document.querySelector('.sx-bar');if(!bar||document.querySelector('.sxpull'))return;
-      bar.setAttribute('aria-hidden','true');bar.inert=true;
-      var b=document.createElement('button');b.type='button';b.className='sxpull';b.setAttribute('aria-label','Show your apps');b.setAttribute('aria-expanded','false');
-      b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg>';
-      document.body.appendChild(b);
-      function set(o){if(o===de.classList.contains('sxopen'))return;
-        if(o)b.style.setProperty('--sxy',(bar.offsetHeight-3)+'px');else b.style.removeProperty('--sxy');
-        de.classList.toggle('sxopen',o);bar.inert=!o;if(o)bar.removeAttribute('aria-hidden');else bar.setAttribute('aria-hidden','true');
-        b.setAttribute('aria-expanded',o?'true':'false');b.setAttribute('aria-label',o?'Hide your apps':'Show your apps');
-        if(!o){var m=document.getElementById('sx-menu');if(m&&!m.hidden){var g=document.getElementById('sx-gbtn');if(g)g.click()}}}
-      b.addEventListener('click',function(e){e.stopPropagation();set(!de.classList.contains('sxopen'))});
-      document.addEventListener('pointerdown',function(e){if(!de.classList.contains('sxopen'))return;var t=e.target;
-        if(t.closest&&(t.closest('.sx-bar')||t.closest('.sxpull')||t.closest('#sx-menu')||t.closest('#sx-ideas')))return;set(false)},true);
-      document.addEventListener('keydown',function(e){if(e.key==='Escape'&&de.classList.contains('sxopen')){var m=document.getElementById('sx-menu'),i=document.getElementById('sx-ideas');
-        if((m&&!m.hidden)||(i&&!i.hidden))return;set(false);b.focus()}});
-      window.addEventListener('pageshow',function(){set(false)});}
-    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();}
 })();
 </script>
 <!-- suite:bar -->
-<nav class="sx-bar" style="--app:var(--sx-playback)" data-app="playback" aria-label="Your apps"><div class="sx-in">
+<nav class="sx-bar sx-tuck" style="--app:var(--sx-playback)" data-app="playback" aria-label="Your apps"><button class="sx-pull" id="sx-pull" type="button" aria-label="Show your apps" title="Your apps" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></svg></button><div class="sx-in">
   <div class="sx-id"><img class="sx-tile" src="apple-touch-icon.png?v=20261123h" alt="" width="32" height="32"><span class="sx-name">Playback</span></div>
   <div class="sx-tabs">
     <a class="sx-t" style="--c:var(--sx-kitchen)" href="https://frostie4life9.github.io/kitchen/index.html" title="Kitchen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h13v4a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M17 12.5h3M8 4.5c0 1.5 1.5 1.5 1.5 3M12 4.5c0 1.5 1.5 1.5 1.5 3"/></svg>Kitchen</a>
@@ -5348,7 +5349,7 @@ html.lite .fl{animation:none}
     <a class="sx-cell" style="--c:var(--sx-grocery)" href="https://frostie4life9.github.io/kitchen/grocery.html"><img src="https://frostie4life9.github.io/kitchen/icons/grocery-180.png" alt="" width="54" height="54" decoding="async"><b>Grocery</b></a>
     <a class="sx-cell" style="--c:var(--sx-lift)" href="https://frostie4life9.github.io/kitchen/workout.html"><img src="https://frostie4life9.github.io/kitchen/icons/lift-180.png?v=20261021b" alt="" width="54" height="54" decoding="async"><b>Lift</b></a>
     <a class="sx-cell" style="--c:var(--sx-dishlog)" href="https://frostie4life9.github.io/kitchen/dishlog.html"><img src="https://frostie4life9.github.io/kitchen/icons/dishlog-180.png" alt="" width="54" height="54" decoding="async"><b>DishLog</b></a>
-    <a class="sx-cell" style="--c:var(--sx-protocol)" href="https://frostie4life9.github.io/daily_schedule/"><img src="https://frostie4life9.github.io/daily_schedule/apple-touch-icon.png?v=20261017p" alt="" width="54" height="54" decoding="async"><b>Protocol</b></a>
+    <a class="sx-cell" style="--c:var(--sx-protocol)" href="https://frostie4life9.github.io/daily_schedule/"><img src="https://frostie4life9.github.io/daily_schedule/apple-touch-icon.png?v=20261210c" alt="" width="54" height="54" decoding="async"><b>Protocol</b></a>
     <a class="sx-cell" style="--c:var(--sx-rail)" href="https://frostie4life9.github.io/the-rail/"><img src="https://frostie4life9.github.io/the-rail/icons/rail-180.png?v=1" alt="" width="54" height="54" decoding="async"><b>Rail</b></a>
     <a class="sx-cell" style="--c:var(--sx-gamelog)" href="https://frostie4life9.github.io/gamelog/"><img src="https://frostie4life9.github.io/gamelog/apple-touch-icon.png?v=20261021a" alt="" width="54" height="54" decoding="async"><b>Game Log</b></a>
     <a class="sx-cell" style="--c:var(--sx-playback)" href="./" aria-current="page"><img src="apple-touch-icon.png?v=20261123h" alt="" width="54" height="54" decoding="async"><b>Playback</b></a>
@@ -5511,6 +5512,41 @@ html.lite .fl{animation:none}
     }
     if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok,fallback); else fallback();
   });
+})();
+</script>
+<script>
+(function(){ /* suite: the bar hides behind a pull-out tab */
+  var bar=document.querySelector('.sx-bar.sx-tuck'), pull=document.getElementById('sx-pull');
+  var row=bar&&bar.querySelector('.sx-in'); if(!bar||!pull||!row) return;
+  function open(){ return bar.classList.contains('sx-open'); }
+  function drop(){ /* the tab rides down to sit just under the open bar */
+    pull.style.setProperty('--sx-py',Math.max(0,row.offsetTop+row.offsetHeight-pull.offsetTop-1)+'px'); }
+  function set(o){
+    if(o===open()) return;
+    if(o) drop(); else pull.style.removeProperty('--sx-py');
+    bar.classList.toggle('sx-open',o); row.inert=!o;
+    if(o) row.removeAttribute('aria-hidden'); else row.setAttribute('aria-hidden','true');
+    pull.setAttribute('aria-expanded',o?'true':'false'); pull.setAttribute('aria-label',o?'Hide your apps':'Show your apps');
+    if(!o){ /* anything the bar had open goes away with it */
+      ['sx-gbtn','sx-ibtn'].forEach(function(id){ var b=document.getElementById(id); if(b && b.getAttribute('aria-expanded')==='true') b.click(); });
+    }
+  }
+  row.inert=true; row.setAttribute('aria-hidden','true');
+  pull.addEventListener('click',function(e){ e.stopPropagation(); set(!open()); });
+  document.addEventListener('pointerdown',function(e){
+    if(!open()) return; var t=e.target;
+    if(t.closest && t.closest('.sx-in,.sx-pull,#sx-menu,#sx-ideas')) return;
+    set(false);
+  },true);
+  /* Esc closes the app grid or Ideas first, then the bar */
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Escape' || !open()) return;
+    var m=document.getElementById('sx-menu'), i=document.getElementById('sx-ideas');
+    if((m && !m.hidden) || (i && !i.hidden)) return;
+    set(false); pull.focus();
+  },true);
+  window.addEventListener('resize',function(){ if(open()) drop(); });
+  window.addEventListener('pageshow',function(e){ if(e.persisted) set(false); });
 })();
 </script>
 <script>
@@ -5698,6 +5734,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.10-q', note:'Your apps bar now hides behind the same pull-out tab in every one of your apps, not just Playback. The tab is tinted in Playback\u2019s orchid and sits on a small glass lip at the top of the page.'},
   {v:'2026.12.10-p', note:'Ready for Spotify\u2019s new developer terms (Jan 7): the privacy page now explains what Playback keeps when Spotify is connected and how to disconnect it, and the Spotify tile in Settings no longer uses a homemade green Spotify-style badge.'},
   {v:'2026.12.10-o', note:'Your suggestions get answers now (JJ\u2019s idea). The Suggest box has a third tab, Yours, listing what you\u2019ve suggested or reported from now on, each marked Waiting, Answered (with a line back), Shipped in a build, or Not planned. When one is answered, a small note pops up in the bottom right; tap it to read. Answered ones leave the list a week after you\u2019ve seen them. In your own inbox (Settings), each one has Shipped, Reply and Not planned. Needs Worker 36.'},
   {v:'2026.12.10-n', note:'Coming-soon records on the artist page get their cover art. An announced album was first seen before its cover was out, so it stayed a blank letter even after the art appeared; the server now picks up the cover once the store has it, and if one store still has none, the cover from the other (Apple or Deezer) is used. Needs Worker 35.'},
