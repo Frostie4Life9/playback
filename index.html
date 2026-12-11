@@ -5754,6 +5754,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+   {v:'2026.12.11-b', note:'Tapping a New EP or single whose songs are an early mix or radio edit of album songs (like Pink Floyd\u2019s Dogs (Early Version Rough Mix) and Sheep (Original Radio Edit)) now adds it and opens it, from Apple Music when Spotify\u2019s limit is used up. Before, Playback took those songs for copies of the album\u2019s and left the release out, so you got the red Spotify quota message in Details instead. Check for new releases does the same for an artist with new music waiting. If Apple Music can\u2019t add it either, a short note under the New chip says so.'},
    {v:'2026.12.11-a', note:'Artists imported from Spotify get their explicit songs back. For one import in mid-November Spotify answered with every explicit song greyed out, so Travis Scott lost Rodeo, Birds in the Trap, Days Before Rodeo and most of ASTROWORLD and UTOPIA, and those copies stuck around. Playback now keeps those songs, and quietly re-reads any artist it hit the next time it checks for new music, keeping your ratings and checkmarks.'},
   {v:'2026.12.10-x', note:'On a phone, the Library (Artists) page now has the Listen list, Search and Account buttons at the top right, where they sit on an artist\u2019s page (Friends too once you have them). Back to (artist) moves to its own line just under them.'},
    {v:'2026.12.10-w', note:'Changing your profile photo (or color or name) on one device now shows up on your others the next time you open Playback there, or switch back to it. Before, a device kept its old copy for up to a week.'},
@@ -7863,7 +7864,7 @@ function mbBuild(rels,versions){
     const sec=(rg['secondary-types']||[]).map(s=>String(s).toLowerCase()),pt=rg['primary-type']||'Other';
     if(sec.some(s=>['interview','spokenword','audiobook','audio drama','field recording'].includes(s)))continue;
     const isLive=sec.includes('live')||pt==='Broadcast',isAlt=sec.some(s=>['remix','dj-mix','demo','mixtape/street'].includes(s));
-    const keep=(isLive||isAlt)&&!versions&&!!(MBX.keep&&MBX.keep.has(nTitle(rg.title||'')));
+    const keep=!versions&&!!(MBX.keep&&MBX.keep.has(nTitle(rg.title||'')));
     if((isLive||isAlt)&&!versions&&!keep)continue;
     const kind=isLive?'Live':sec.includes('compilation')?'Compilation':isAlt||sec.includes('soundtrack')?'Other':pt==='Album'?'Studio album':pt==='EP'?'EP':pt==='Single'?'Single':'Other';
     /* the edition most pressings share is the "real" tracklist; ties go to the oldest */
@@ -8133,11 +8134,20 @@ async function mbSearch(q){
 /* Adds only the releases on Fresh pressings that the artist's page is missing, read from Apple Music (2026.12.05-f).
    Songs already somewhere on the page are left where they are; nothing on the page is changed or removed.
    The next full import from Spotify replaces these like any imported release (src 'mb'). */
+/* 2026.12.11-b: the releases on Fresh pressings for an artist (not the live/remix ones you haven't said yes to) come in whole,
+   even when their songs are other versions of album songs; once in, they are remembered (mbKeep) so later imports keep them */
+function nmKeepTitles(a){return a?nrList().filter(x=>x.aid===a.id&&!(nmXtra(a,x.t)&&!mbKeeps(a,x.t))).map(x=>nTitle(x.t)):[]}
+function nmKeepAlt(a){if(!a)return;for(const x of nrList()){if(x.aid!==a.id)continue;const g=nrGroup(a,x.t);
+  if(g&&g.items.some(i=>String(i.k||'').includes('~'))&&!mbKeeps(a,g.title))a.mbKeep=[...(a.mbKeep||[]),nTitle(g.title)].slice(-60)}}
 async function nmAddFromApple(art,a0){
   const a=a0||S.music.find(x=>x.mbid===art.id);if(!a)return 0;
-  const want=nrList().filter(x=>x.aid===a.id&&!nrGroup(a,x.t));if(!want.length)return 0;
+  const want=nrList().filter(x=>x.aid===a.id&&!nrGroup(a,x.t)&&!(nmXtra(a,x.t)&&!mbKeeps(a,x.t)));if(!want.length)return 0;
   MBX.step='Asking Apple Music';mbProgress();
-  const c=await amFetchCatalog(art,a),G0=spBuild(c.albums,c.artist.id,MBX.versions);
+  const c=await amFetchCatalog(art,a),k0=MBX.keep;
+  /* 2026.12.11-b: a new release whose songs are other versions of album songs (Pink Floyd's "Dogs (Early Version Rough Mix)",
+     "Sheep (Original Radio Edit)") used to be dropped as a copy of the album's song, so it was never added and the Spotify error showed */
+  MBX.keep=new Set([...(a.mbKeep||[]),...want.map(x=>nTitle(x.t))]);
+  let G0;try{G0=spBuild(c.albums,c.artist.id,MBX.versions)}finally{MBX.keep=k0}
   const have=new Set();for(const g of a.groups)for(const i of g.items)have.add(mbItemKey(i));
   let n=0;
   for(const G of G0){
@@ -8146,15 +8156,17 @@ async function nmAddFromApple(art,a0){
     if(!items.length)continue;
     const dt=G.dt||dtClean(G.date);
     a.groups.push({id:sid(a.id,'rg',G.rgid),src:'mb',mbid:G.rgid,title:G.title,year:G.year,kind:G.kind,...(dt?{dt}:{}),...(G.w&&G.w.length?{w:G.w}:{}),...(G.img?{img:G.img}:{}),items});n++}
-  if(n)touch();
+  if(n){nmKeepAlt(a);touch()}
   return n}
 async function mbImport(art,where,forceMb,forceSrc){
   if(MBX.busy)return;
   const findExisting=()=>S.music.find(x=>x.mbid===art.id)||S.music.find(x=>x.id===sid('artist',art.name)&&!x.mbid)||S.music.find(x=>!x.mbid&&nArtist(x.name)===nArtist(art.name));
   let existing=findExisting();
-  Object.assign(MBX,{busy:true,cancel:false,err:'',report:'',spFallback:null,where,errWhere:where,aid:existing?existing.id:null,keep:new Set((existing&&existing.mbKeep)||[]),name:art.name,step:'Asking MusicBrainz',n:0,of:0,note:'',
+  Object.assign(MBX,{busy:true,cancel:false,err:'',report:'',spFallback:null,where,errWhere:where,aid:existing?existing.id:null,keep:new Set([...((existing&&existing.mbKeep)||[]),...nmKeepTitles(existing)]),name:art.name,step:'Asking MusicBrainz',n:0,of:0,note:'',
     composer:!!(art.composer||(existing&&existing.composer)||/\bcomposer\b/i.test(art.dis||''))});
-  const bg=where==='bg';if(bg)MBX.errWhere='bg';else render();   /* 2026.12.04-m: 'bg' brings an artist's list up to date quietly (new music found by the daily check): no progress sheet, no page change, no report */
+  const bg=where==='bg';
+  /* 2026.12.11-b: Check for new releases on an artist with something on Fresh pressings counts too: when Spotify is out, the new release comes from Apple Music */
+  const nmP=bg||!!NM.want||!!(existing&&nrList().some(x=>x.aid===existing.id&&!nrGroup(existing,x.t)));if(bg)MBX.errWhere='bg';else render();   /* 2026.12.04-m: 'bg' brings an artist's list up to date quietly (new music found by the daily check): no progress sheet, no page change, no report */
   const want=importSource(),pick=forceMb?'mb':(forceSrc||want);
   let phase='mb',hint=forceMb?' This one came from MusicBrainz because '+SRC_NAME[want==='mb'?'sp':want]+' was not available. Tap Rebuild from '+SRC_NAME[want==='mb'?'sp':want]+' later for its covers and exact tracklists.':forceSrc==='am'?' This one came from Apple Music because Spotify was not available. Tap Rebuild from Spotify later for Spotify\u2019s own tracklists and covers.':'';
   try{
@@ -8163,7 +8175,7 @@ async function mbImport(art,where,forceMb,forceSrc){
     akaRemember(art);existing=findExisting();
     if(pick==='sp'){
       phase='sp';
-      if((bg||NM.want)&&spResting())throw SPError('quota');   /* Spotify asked for a break: don't knock, go to Apple Music (below) */
+      if(nmP&&spResting())throw SPError('quota');   /* Spotify asked for a break: don't knock, go to Apple Music (below) */
       try{const c=await spFetchCatalog(art,existing);
         MBX.step='Sorting out duplicates';mbProgress();
         groups=spBuild(c.albums,c.artist.id,c.composer||MBX.versions);sp=c.artist;
@@ -8197,9 +8209,10 @@ async function mbImport(art,where,forceMb,forceSrc){
     if(MBX.composer){const ar=S.music.find(x=>x.id===r.aid);if(ar)ar.composer=true}   /* updates read him by work too */
     if(ex&&r.added>0){const ar=S.music.find(x=>x.id===r.aid);if(ar&&ar.aimg)ar.aimgNew=Date.now()}   /* new releases came in: look at their Apple photo again when their page opens */
     mergeSameArtists();
+    if(nmP)nmKeepAlt(S.music.find(x=>x.id===r.aid));
     touch();
     if(sp&&pick==='sp')spLaterSet(r.aid,false);   /* read from Spotify again: anything Apple stood in for is Spotify's now */
-    if(sp&&(bg||NM.want)){const ar=S.music.find(x=>x.id===r.aid);   /* Spotify doesn't list a new release yet: Apple Music may */
+    if(sp&&nmP){const ar=S.music.find(x=>x.id===r.aid);   /* Spotify doesn't list a new release yet: Apple Music may */
       if(ar&&nrList().some(x=>x.aid===ar.id&&!nrGroup(ar,x.t)&&!(nmXtra(ar,x.t)&&!mbKeeps(ar,x.t)))){try{const n=await nmAddFromApple(art,ar);if(n){r.added=(r.added||0)+n;spLaterSet(ar.id,true)}}catch(e){}}}
     if(bg){MBX.aid=r.aid;MBX.bgAdded=r.added||0}
     else{UI.tab='music';UI.sel.music=r.aid;UI.filter='all';
@@ -8210,8 +8223,11 @@ async function mbImport(art,where,forceMb,forceSrc){
        the new releases alone come from Apple Music instead; the rest of the artist's list is left exactly as it was. */
     /* 2026.12.10-t: any Spotify failure counts (used-up quota, a long break, no answer, sign-in trouble), not only rate limits,
        and the artist is noted so Spotify is asked again once it's back (nmFill), which swaps in Spotify's copy keeping marks. */
-    if(phase==='sp'&&e.code!=='cancel'&&(bg||NM.want)){try{const n=await nmAddFromApple(art);if(n){const ar=S.music.find(x=>x.mbid===art.id);if(ar)spLaterSet(ar.id,true);if(bg){MBX.bgAdded=n;return}
-      MBX.err='';MBX.report=(['quota','limited','busy'].includes(e.code)?'Spotify is limiting requests right now':'Spotify didn\u2019t answer just now')+', so the new '+(n>1?n+' releases':'release')+' came from Apple Music. Playback asks Spotify again by itself later. The rest of '+art.name+'\u2019s list stays as it was.';MBX.errWhere='sheet';return}}catch(e2){}}
+    if(phase==='sp'&&e.code!=='cancel'&&nmP){try{const n=await nmAddFromApple(art);if(n){const ar=S.music.find(x=>x.mbid===art.id);if(ar)spLaterSet(ar.id,true);if(bg){MBX.bgAdded=n;return}
+      MBX.err='';MBX.report=(['quota','limited','busy'].includes(e.code)?'Spotify is limiting requests right now':'Spotify didn\u2019t answer just now')+', so the new '+(n>1?n+' releases':'release')+' came from Apple Music. Playback asks Spotify again by itself later. The rest of '+art.name+'\u2019s list stays as it was.';MBX.errWhere='sheet';return}
+      /* 2026.12.11-b: a New chip whose release Apple Music can't add either says so beside the chip, not as a Spotify error in Details */
+      if(!bg&&NM.want){const w=NM.want;MBX.err='';MBX.spFallback=null;NM.note={aid:w.aid,t:'Spotify is out for now and Apple Music doesn\u2019t list '+w.t+' yet. Playback tries again by itself every few hours.'};return}}
+      catch(e2){if(!bg&&NM.want&&e2.code!=='cancel'){const w=NM.want;MBX.err='';MBX.spFallback=null;NM.note={aid:w.aid,t:'Spotify is out for now and Playback couldn\u2019t reach Apple Music to add '+w.t+'. Check your connection and tap it again.'};return}}}
     if(bg){MBX.bgAdded=-1;return}MBX.err=phase==='sp'&&e.code!=='cancel'?spImportMessage(e):phase==='am'&&e.code!=='cancel'?amImportMessage(e):mbMessage(e,art.name);
     MBX.fbFrom=phase;MBX.spFallback=(phase==='sp'||phase==='am')&&['quota','limited','busy','network'].includes(e.code)?art:null}   /* offer the other source */
   finally{MBX.busy=false;MBX.cancel=false;if(bg)renderSoon();else render()}
@@ -9201,7 +9217,7 @@ function spBuild(albums,artistId,versions){
     if(!tr.length)continue;
     const live=SP_LIVE.test(nm)||(tr.length>2&&tr.filter(t=>SP_LIVE.test(t.name)).length>tr.length/2);
     const alt=/\b(remix(es|ed)?|instrumentals|karaoke|demos)\b/i.test(nm);
-    const keep=(live||alt)&&!versions&&!!(MBX.keep&&MBX.keep.has(nTitle(nm)));   /* 2026.12.05-a: one you said yes to anyway */
+    const keep=!versions&&!!(MBX.keep&&MBX.keep.has(nTitle(nm)));   /* 2026.12.05-a: one you said yes to anyway; 2026.12.11-b: or a new release made of other versions (an early mix, a radio edit) */
     if((live||alt)&&!versions&&!keep)continue;
     const kind=live?'Live':type==='compilation'?'Compilation':alt?'Other':type==='album'?'Studio album':(/\bEP\b/.test(nm)||al.ep||tr.length>=4)?'EP':'Single';
     const ek=kind+'|'+spEd(nm);
@@ -16464,7 +16480,7 @@ function nmFetch(a,x){
   /* 2026.12.10-v: the chip says Adding… for the whole import (it used to look like nothing happened until the release opened) */
   NM.wait=x.id;renderSoon();
   /* 2026.12.05-c: when the import can't bring it in (Spotify resting, or the store doesn't list it yet), the reason shows lower on the page: bring it into view */
-  mbImport({id:mbid,name:a.name,composer:!!a.composer},'sheet').catch(()=>{}).then(()=>{if(NM.wait===x.id){NM.wait=null;renderSoon()}const b=S.music.find(z=>z.id===a.id);if(b&&nrGroup(b,x.t))return;NM.want=null;requestAnimationFrame(()=>{const el=document.querySelector('.mberr,.mbok');if(el)el.scrollIntoView({behavior:noMotion()?'auto':'smooth',block:'center'})})})}
+  mbImport({id:mbid,name:a.name,composer:!!a.composer},'sheet').catch(()=>{}).then(()=>{if(NM.wait===x.id){NM.wait=null;renderSoon()}const b=S.music.find(z=>z.id===a.id);if(b&&nrGroup(b,x.t))return;NM.want=null;requestAnimationFrame(()=>{const el=document.querySelector('.hx .nmnote,.mberr,.mbok');if(el)el.scrollIntoView({behavior:noMotion()?'auto':'smooth',block:'center'})})})}
 /* another import is running: show Adding… on the chip, wait for it to finish (it may bring this release in itself), then add it */
 async function nmWait(a,x){
   if(NM.wait)return;NM.wait=x.id;NM.want={aid:a.id,t:x.t};NM.note=null;renderSoon();

@@ -1637,6 +1637,30 @@ async function flows(browser, base) {
     need('New live album asks first, Yes remembers it, No lets it go', /is a live album/.test(ask) && /Would you still like it/.test(ask) && noImp && kept && /remix EP/.test(ask2) && after.left.join() === 'sp:L1' && !after.asking, { ask, ask2, noImp, kept, after });
     need('A live album you said yes to comes in with its live songs (and stays out otherwise)', !built.without.includes('Night Sessions Live') && built.liveSongs === 3, built);
     await page.evaluate(() => { S.nr = { seen: {}, list: [] }; UI.sel.music = S.music[0].id; UI.libOpen = false; render(); window.scrollTo(0, 0); }); await page.waitForTimeout(1200); }
+  // 2026.12.11-b: a New EP made of other versions of album songs (Pink Floyd's "Dogs (Early Version Rough Mix)") tapped while Spotify is out comes in from Apple Music and opens, instead of the Spotify quota error
+  { await load();
+    const built = await page.evaluate(() => { const tr = n => ({ name: n, is_playable: true, artists: [{ id: 'A' }] }); const al = (id, name, type, t) => ({ id, name, album_type: type, release_date: '2024-01-01', artists: [{ id: 'A' }], tracks: t.map(tr) });
+      const cat = [al('s1', 'Beasts', 'album', ['Dogs', 'Sheep', 'Pigs']), al('e1', 'Dogs (Early Version Rough Mix)', 'single', ['Dogs (Early Version Rough Mix)'])];
+      MBX.keep = new Set(); const without = spBuild(cat, 'A', false).map(g => g.title);
+      MBX.keep = new Set([nTitle('Dogs (Early Version Rough Mix)')]); const g = spBuild(cat, 'A', false).find(g => g.title === 'Dogs (Early Version Rough Mix)'); MBX.keep = new Set();
+      return { without, n: g ? g.items.length : 0, k: g ? g.items.map(i => i.k).join() : '' }; });
+    await page.evaluate(() => { const a = S.music[0]; a.mbid = a.mbid || 'mb-test'; a.aka = []; a.mbVersions = false; delete a.mbKeep;
+      window.__st = { importSource: window.importSource, spResting: window.spResting, amFetchCatalog: window.amFetchCatalog, mbGet: window.mbGet };
+      window.importSource = () => 'sp'; window.spResting = () => true; window.mbGet = async () => { throw MBError('network'); };
+      const tr = n => ({ name: n, is_playable: true, artists: [{ id: 'AM' }] });
+      window.amFetchCatalog = async () => (await mbSleep(1200), { artist: { id: 'AM', name: a.name, am: true }, albums: [{ id: 'am:1', name: 'Beasts', album_type: 'album', release_date: '1977-01-01', artists: [{ id: 'AM' }], tracks: ['Dogs', 'Sheep'].map(tr) }, { id: 'am:2', name: 'Dogs (Early Version Rough Mix)', album_type: 'single', ep: true, release_date: todayISO(), artists: [{ id: 'AM' }], tracks: ['Dogs (Early Version Rough Mix)'].map(tr) }], cached: 0 });
+      a.groups.push({ id: 'rg-beasts', src: 'mb', title: 'Beasts', year: '1977', kind: 'Studio album', items: [{ id: 'song-dogs', title: 'Dogs', k: 'dogs' }, { id: 'song-sheep', title: 'Sheep', k: 'sheep' }] });
+      S.nr = { seen: {}, list: [{ id: 'sp:dg1', aid: a.id, a: a.name, t: 'Dogs (Early Version Rough Mix)', d: todayISO(), ep: true }] }; NM.note = null; render(); window.scrollTo(0, 0); });
+    await page.waitForTimeout(400); await click('.hx .nmchip[data-act="nmgo"][data-id="sp:dg1"]', false); await page.waitForTimeout(400);
+    const busy = await page.evaluate(() => { const c = document.querySelector('.hx .nmchip[data-id="sp:dg1"]'); return !!(c && c.classList.contains('busy')); });
+    await page.waitForFunction(() => !MBX.busy, null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(2500);
+    const got = await page.evaluate(() => { const a = S.music[0], g = a.groups.find(g => g.title === 'Dogs (Early Version Rough Mix)');
+      return { added: !!g, songs: g ? g.items.length : 0, kept: mbKeeps(a, 'Dogs (Early Version Rough Mix)'), err: MBX.err || '', fb: !!MBX.spFallback, open: !!document.querySelector('.group.sleeve.gf') && !!UI.alb && !!g && UI.alb.g === g.id, list: nrList().length }; });
+    if (process.env.NMLOG) console.log('  NMLOG dogs', JSON.stringify({ built, busy, got }));
+    need('A new release of other versions (early mix, radio edit) is kept by the build when it is on Fresh pressings (and stays out otherwise)', !built.without.includes('Dogs (Early Version Rough Mix)') && built.n === 1 && /~/.test(built.k), built);
+    need('New EP tapped while Spotify is out: comes in from Apple Music (Adding…), opens, no Spotify error', busy && got.added && got.songs === 1 && got.kept && !got.err && !got.fb && got.open, { busy, got });
+    if (await page.$('.group.sleeve.gf')) await close();
+    await page.evaluate(() => { Object.assign(window, window.__st); const a = S.music[0]; a.groups = a.groups.filter(g => g.id !== 'rg-beasts' && g.title !== 'Dogs (Early Version Rough Mix)'); delete a.mbKeep; S.nr = { seen: {}, list: [] }; NM.note = null; MBX.report = ''; MBX.err = ''; render(); window.scrollTo(0, 0); }); await page.waitForTimeout(1200); }
   await verBox();
   await nmPiece();
   // 2026.12.06-a: a New chip tapped while another import runs never opens the store link (Deezer); it says Adding…, waits, then opens the release once it's in
