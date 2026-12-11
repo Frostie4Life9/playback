@@ -5757,6 +5757,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+   {v:'2026.12.11-l', note:'Fans also spin no longer offers Try again when you’re signed out. Trying again couldn’t help there; it now just says to sign in.'},
    {v:'2026.12.11-k', note:'Links at the bottom of an artist’s page, like Try again under Fans also spin, are white and underlined now. They were dark teal, which almost vanished on the artist’s colors.'},
    {v:'2026.12.11-j', note:'The links on an artist’s Details card (like Rebuild from Apple Music) are a brighter teal, so they stand out on the dark card instead of nearly disappearing into it.'},
    {v:'2026.12.11-i', note:'On your phone, an artist’s Details card (the ⓘ button) is solid enough to read easily. “Your progress” and the Next record card used to show through it behind the numbers and the live albums box.'},
@@ -16664,13 +16665,13 @@ const simKey=(type,artist,title)=>type==='t'?'t:'+nArtist(artist)+'|'+nTitle(tit
 async function simLoad(type,artist,title,quiet){
   const k=simKey(type,artist,title),e=SIM[k]||(SIM[k]={});
   if(e.busy||(e.rows&&!e.err))return;
-  e.busy=true;e.err='';e.rows=null;if(!quiet)render();   /* 2026.11.24-g: from the artist page's first draw it already shows "Finding…", so no second full redraw */
+  e.busy=true;e.err='';e.signin=false;e.rows=null;if(!quiet)render();   /* 2026.11.24-g: from the artist page's first draw it already shows "Finding…", so no second full redraw */
   const q='type='+(type==='t'?'track':'artist')+'&artist='+encodeURIComponent(artist)+(type==='t'?'&track='+encodeURIComponent(title):'');
   try{
     let status=0,j={};
     if(accOn()){const x=await accApi('GET','/similar?'+q);status=x.status;j=x.j}
     else if(SY.key){const r=await fetch(SUG_URL+'/similar?'+q,{cache:'no-store',headers:{'x-sync-key':SY.key}});status=r.status;j=await r.json().catch(()=>({}))}
-    else e.err='Sign in to Playback (the account icon, top right) to find similar music.';
+    else{e.err='Sign in to Playback (the account icon, top right) to find similar music.';e.signin=true}
     if(!e.err){
       if(status===200&&Array.isArray(j.rows)){e.rows=j.rows;e.src=j.src||'';e.anim=true}
       else e.err=status===409?'Similar music is not switched on for this server yet.':status===429?(j.error==='daily limit'?'You have used today\u2019s fresh lookups. Anything you looked up before still opens; try again tomorrow.':'Last.fm is busy. Try again in a minute.'):status===404?'The sync Worker needs its latest update before this works.':'Could not find similar music right now.'}
@@ -16694,7 +16695,7 @@ function simRow(x,i,type,dz){
 function simBody(e,type,ctx){
   const what=type==='t'?'songs':'artists';
   if(!e||e.busy)return `<p class="note sim-load" role="status">Finding similar ${what}<i></i><i></i><i></i></p>`;
-  if(e.err)return `<p class="note" role="alert">${esc(e.err)}</p><button class="link" data-act="simretry" data-type="${type}" data-art="${esc(ctx.artist)}" data-ttl="${esc(ctx.title||'')}">Try again</button>`;
+  if(e.err)return `<p class="note" role="alert">${esc(e.err)}</p>${e.signin?'':`<button class="link" data-act="simretry" data-type="${type}" data-art="${esc(ctx.artist)}" data-ttl="${esc(ctx.title||'')}">Try again</button>`}`;
   if(!e.rows||!e.rows.length)return `<p class="note">Nothing found. Last.fm may not know this ${type==='t'?'song':'artist'} well enough yet.</p>`;
   const an=e.anim?' sim-in':'';e.anim=false;
   return `<ul class="sim-l${an}">${e.rows.slice(0,type==='t'?15:20).map((x,i)=>simRow(x,i,type,e.src==='deezer')).join('')}</ul><p class="note sim-src">${e.src==='deezer'?'Related artists from Deezer (Last.fm had no answer for this one).':'Matches from Last.fm listening data.'}</p>`}
@@ -16742,7 +16743,7 @@ function simShown(){return !UI.simHide}
 function simBox(a){
   /* open from the start, every time the app starts (a friend found it hidden away); Hide folds it up for this visit only */
   const open=simShown(),ao=open&&UI.simAnim?' sim-opening':'';if(open)UI.simAnim=false;
-  if(open&&!SIM[simKey('a',a.name)])setTimeout(()=>simLoad('a',a.name,'',true),0);
+  {const se=SIM[simKey('a',a.name)];if(open&&(!se||(se.signin&&!se.busy&&(accOn()||SY.key))))setTimeout(()=>simLoad('a',a.name,'',true),0)}   /* 2026.12.11-l: once you've signed in, it looks again by itself (there's no Try again for signing in) */
   const e=SIM[simKey('a',a.name)],ok=e&&!e.busy&&!e.err&&e.rows&&e.rows.length,body=open?(ok?simCrate(e,ao):simBody(e,'a',{artist:a.name})):'';
   const arr=open&&ok?`<span class="simnav${ao?' in':''}"><button class="simar" data-simscroll="-1" aria-label="Scroll left" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button class="simar" data-simscroll="1" aria-label="Scroll right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></span>`:'';
   return `<section class="simbox crate${open?' open':''}"><div class="simh"><h3 class="hxlbl">Fans also spin</h3><button class="simtg" data-act="simtog" data-a="${a.id}" aria-expanded="${open}">${open?'Hide':'Show'}<i aria-hidden="true"></i></button>${arr}</div><small class="simsub">${open?(e&&e.src==='deezer'?'Similar artists, from Deezer':'Similar artists, from Last.fm'):'Similar artists'}</small>${open?`<div class="simbody${ao}">${body}</div>`:''}</section>`}
