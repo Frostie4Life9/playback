@@ -1489,6 +1489,7 @@ body:has(.head.hero.hx) .backlib{display:none}
 .hxpanel .hstats span,.hxpanel .hstats b small,.hxpanel .label{color:rgb(255 255 255 / .72)}
 .hxpanel .mbsrc{width:100%;justify-content:space-between}
 .hxpanel .mbver{width:100%;font-size:14px;line-height:1.35;color:rgb(255 255 255 / .9)}
+.hxpanel{--accent:#6FD3C6}   /* 2026.12.11-j: links on the dark Details card use the bright teal, so they're readable on it */
 .hxrel{margin-top:auto;padding-top:40px}
 .hxlbl{font-size:20px;font-weight:700;letter-spacing:-.01em;margin:0 0 14px}
 .hxrow{display:flex;align-items:flex-start;gap:62px;overflow-x:auto;scroll-padding-inline:0 var(--hxpad);scrollbar-width:none;margin-right:calc(-1 * var(--hxpad));padding:4px var(--hxpad) 6px 0;scroll-snap-type:x proximity}
@@ -5755,6 +5756,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+   {v:'2026.12.11-j', note:'The links on an artist’s Details card (like Rebuild from Apple Music) are a brighter teal, so they stand out on the dark card instead of nearly disappearing into it.'},
    {v:'2026.12.11-i', note:'On your phone, an artist’s Details card (the ⓘ button) is solid enough to read easily. “Your progress” and the Next record card used to show through it behind the numbers and the live albums box.'},
    {v:'2026.12.11-h', note:'Fresh pressings shows long release names on two lines, so you can tell “FLA Flow (feat. 454) [from GTA VI: The Album]” from the next track, instead of every name stopping at the same “[fro…”.'},
    {v:'2026.12.11-g', note:'Fresh pressings no longer says it only checks Apple Music once a day for albums and EPs. That was out of date: new music, singles included, is found every few minutes now, even with Playback closed. When the list is empty it just says new music shows up there as it comes out.'},
