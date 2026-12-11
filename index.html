@@ -1787,6 +1787,7 @@ body:has(.head.hero.hx) #app>.banner{position:relative;z-index:3;box-shadow:0 10
 /* Fans also spin: sits right on the artist's color field like the Releases row (no grey card), a heading with a glass
    Show/Hide pill, opening to a row of records that bleeds off the right edge just like Releases does */
 .hx .hxmore .simbox.crate{display:block;margin:0;padding:0;border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.hx .hxmore .link{color:#fff;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px}   /* 2026.12.11-k: links under the shelf (Fans also spin's Try again) were dark teal on the artist's colors */
 .simh{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .simh .hxlbl{margin:0;color:#fff}
 .simsub{display:block;margin-top:4px;font-size:13px;color:rgb(255 255 255 / .62)}
@@ -5756,6 +5757,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+   {v:'2026.12.11-k', note:'Links at the bottom of an artist’s page, like Try again under Fans also spin, are white and underlined now. They were dark teal, which almost vanished on the artist’s colors.'},
    {v:'2026.12.11-j', note:'The links on an artist’s Details card (like Rebuild from Apple Music) are a brighter teal, so they stand out on the dark card instead of nearly disappearing into it.'},
    {v:'2026.12.11-i', note:'On your phone, an artist’s Details card (the ⓘ button) is solid enough to read easily. “Your progress” and the Next record card used to show through it behind the numbers and the live albums box.'},
    {v:'2026.12.11-h', note:'Fresh pressings shows long release names on two lines, so you can tell “FLA Flow (feat. 454) [from GTA VI: The Album]” from the next track, instead of every name stopping at the same “[fro…”.'},
