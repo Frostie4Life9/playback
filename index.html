@@ -5755,6 +5755,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+   {v:'2026.12.11-e', note:'Settings: the search box’s hint now reads Find a setting, like “backup”, short enough to fit on a phone. It used to be cut off mid-word.'},
    {v:'2026.12.11-d', note:'On your phone, the buttons along the top of an artist’s page are evenly spaced. Listen list and Add artist used to huddle together with their names almost touching, while Search and Account sat far apart.'},
    {v:'2026.12.11-c', note:'Fresh pressings: the button that puts a new release on your Listen list now says “+ Listen list” instead of “+ Add”. New releases already add themselves to the artist’s page, so “Add” read like it would add it there.'},
    {v:'2026.12.11-b', note:'Tapping a New EP or single whose songs are an early mix or radio edit of album songs (like Pink Floyd\u2019s Dogs (Early Version Rough Mix) and Sheep (Original Radio Edit)) now adds it and opens it, from Apple Music when Spotify\u2019s limit is used up. Before, Playback took those songs for copies of the album\u2019s and left the release out, so you got the red Spotify quota message in Details instead. Check for new releases does the same for an artist with new music waiting. If Apple Music can\u2019t add it either, a short note under the New chip says so.'},
@@ -13377,7 +13378,7 @@ function settingsView(){
   </section>`:'';
   return `<section class="pv pvset${anim?'':' pvnoanim'}" aria-labelledby="set-h">${pvBg(cols||['#3d5048','#5a6e78','#7a6650'],true)}
     <div class="pvhero"><div class="pvht pvrise"><span class="pvk">Setup &amp; housekeeping</span><h2 id="set-h" class="pvh">Settings</h2><p class="pvsub">Everything here syncs with the rest of your log.</p>
-      <label class="pvin pvg pvset-q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="pvsr">Search settings</span><input id="pvsq" type="search" autocomplete="off" placeholder="Find a setting — try “backup” or “Spotify”" value="${esc(UI.setQ||'')}"></label></div>
+      <label class="pvin pvg pvset-q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="pvsr">Search settings</span><input id="pvsq" type="search" autocomplete="off" placeholder="Find a setting, like “backup”" value="${esc(UI.setQ||'')}"></label></div>
       ${setHero()}</div>
     <div class="pvside"><nav class="pvnav pvdg pvrise" aria-label="Settings sections" style="--d:1">${sec.map(([k,t])=>`<button type="button" data-act="pvsec" data-v="${k}" aria-current="${cur===k}">${t}</button>`).join('')}</nav>
       <div class="pvmain">${conn}${look}${acct}${sync}${data}${help}${ownS}<p class="pvsm pvset-none" hidden>No setting matches that. Try another word.</p></div></div>
