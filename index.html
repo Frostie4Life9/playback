@@ -5742,6 +5742,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+   {v:'2026.12.10-w', note:'Changing your profile photo (or color or name) on one device now shows up on your others the next time you open Playback there, or switch back to it. Before, a device kept its old copy for up to a week.'},
   {v:'2026.12.10-v', note:'Tapping a release on Fresh pressings (its cover or its name, not the Artist button) now takes you to that artist and opens the release itself, adding it first if the artist\u2019s list doesn\u2019t have it yet. Opening it takes the New tag off right away, and the New chip under the artist\u2019s name fades out. Before, a single tucked in a stack of singles opened through a redraw of the whole page, which left the New tag on, made the page blink, and sent it back to the top when you closed the record.'},
   {v:'2026.12.10-u', note:'Appears on finds far more songs. MusicBrainz only returns about 9 releases at a time when asked for their tracks, so the shelf was reading a small, changing slice of an artist like Lana Del Rey (1,000+ releases): songs such as the GTA VI one came and went, and famous guest spots never showed. It now lists every release first, then reads the tracks of the real ones (not compilations, live or remixes), saving what it has read. The first read of a big artist takes a few minutes in the background.'},
   {v:'2026.12.10-t', note:'New music no longer waits on Spotify. When Spotify\u2019s daily limit is used up (or it doesn\u2019t answer), a new release is added straight away from Apple Music, so you can open it and clear its New tag right then. Once Spotify is back, Playback quietly re-reads that artist from Spotify and swaps in Spotify\u2019s copy, keeping your checkmarks and ratings. Until then it stops asking Spotify, for as long as Spotify asked it to wait.'},
@@ -12336,11 +12337,25 @@ async function accPublish(force){
   try{const{status,j}=await accApi('PUT','/ratings',{items,songs:ss.n,savg:+ss.avg.toFixed(2)});if(status===200){ACC.pubSig=sig;ACC.pubAt=Date.now();if(ACC.me)ACC.me.rated=j.rows;saveAcc()}}catch(e){}
   accPubBusy=false;
 }
+/* 2026.12.10-w: the photo, color, name and sharing live on Playback's server, not in the synced log, and this device kept its own
+   copy until the weekly token refresh, so a photo changed on the phone never reached the PC (Skyler). Now the profile is fetched
+   on every start and whenever the app comes back to the front (at most once a minute), and the page is redrawn only if it changed.
+   A save in progress on this device wins: a reply that lands while one is being sent is ignored. */
+let accMeAt=0;
+function accMeFresh(force){
+  if(!accOn()||(!force&&Date.now()-accMeAt<60000))return;accMeAt=Date.now();const t0=accMeAt;
+  accApi('GET','/me').then(({status,j})=>{
+    if(status!==200||!j||!j.me||!accOn()||ACX.busy||(ACX.saveAt||0)>=t0)return;
+    if(j.token){ACC.token=j.token;ACC.tokAt=Date.now()}
+    const o=ACC.me||{},ch=['name','pic','hue','share','owner'].some(k=>(o[k]==null?null:o[k])!==(j.me[k]==null?null:j.me[k]));
+    ACC.me=Object.assign({},o,j.me);saveAcc();if(ch)renderSoon()}).catch(()=>{});
+}
 function accBoot(){
   if(!accOn())return;
-  if(Date.now()-(ACC.tokAt||0)>7*86400000)accApi('GET','/me').then(({status,j})=>{if(status===200&&j.token){ACC.token=j.token;ACC.tokAt=Date.now();ACC.me=j.me;saveAcc()}}).catch(()=>{});
+  accMeFresh(true);
   setTimeout(()=>accPublish(false),4000);
 }
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')accMeFresh(false)});
 async function accFriends(force){
   if(!accOn()||ACX.loading)return;
   if(!force&&Date.now()-ACX.frAt<30000)return;
@@ -12424,7 +12439,7 @@ function accAfter(){
   }catch(e){}
 }
 const accMsg=(ok,t)=>{ACX.ok=ok;ACX.msg=t;render()};
-async function accDo(fn){if(ACX.busy)return;ACX.busy='x';ACX.msg='';try{await fn()}catch(e){ACX.ok=false;ACX.msg='Could not reach Playback’s server. Check your connection.'}ACX.busy='';render()}
+async function accDo(fn){if(ACX.busy)return;ACX.busy='x';ACX.saveAt=Date.now();ACX.msg='';try{await fn()}catch(e){ACX.ok=false;ACX.msg='Could not reach Playback’s server. Check your connection.'}ACX.busy='';render()}
 const accSetName=d=>accDo(async()=>{const n=String(d.name||'').trim();if(!n){ACX.ok=false;ACX.msg='A name is needed.';return}
   const{status,j}=await accApi('PUT','/me',{name:n});if(status===200){ACC.me=j.me;saveAcc();ACX.ok=true;ACX.msg='Name saved.'}else{ACX.ok=false;ACX.msg='That did not save. Try again.'}});
 const accSetShare=on=>accDo(async()=>{const{status,j}=await accApi('PUT','/me',{share:on});if(status===200){ACC.me=j.me;saveAcc();ACX.ok=true;ACX.msg=on?'Friends can see your ratings.':'Your ratings are hidden from friends.'}else{ACX.ok=false;ACX.msg='That did not save. Try again.'}});

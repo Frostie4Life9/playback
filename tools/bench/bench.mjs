@@ -610,6 +610,15 @@ async function flows(browser, base) {
     await page.unroute(SH + '/**'); await page.evaluate(() => { saveSync(); render(); }); await page.waitForTimeout(400);
     const want = { fail: 'error', slow: 'error', newer: 'ok', choice: 'conflict' };
     need('sync failing, slow, newer or needing a choice under an open album: no page redraw', Object.entries(res).every(([m, r]) => r && r.full === 0 && r.open && r.st === want[m]), res); }
+  // profile from another device (2026.12.10-w): a photo changed on the phone reaches this device on start / coming back, and a save sent here meanwhile wins
+  { const r = await page.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), f0 = window.fetch, was = JSON.stringify(ACC), P = 'data:image/jpeg;base64,QUJD';
+      let reply = { name: 'Bench', pic: P, hue: 200, share: true, owner: false, rated: 0, code: 'x' };
+      window.fetch = (u, o) => /\/acct\/me$/.test(String(u)) && (!o || o.method === 'GET') ? Promise.resolve(new Response(JSON.stringify({ me: reply, token: 't2' }), { status: 200 })) : f0(u, o);
+      ACC.token = 't1'; ACC.me = { name: 'Bench', pic: '', hue: null, share: true, owner: false, code: 'x' };
+      accMeFresh(true); await w(300); const got = ACC.me.pic === P && ACC.token === 't2';
+      accMeFresh(false); const throttled = true; ACX.saveAt = Date.now() + 1; reply = Object.assign({}, reply, { pic: '' }); accMeFresh(true); await w(300); const kept = ACC.me.pic === P;
+      window.fetch = f0; ACX.saveAt = 0; Object.assign(ACC, JSON.parse(was)); if (!JSON.parse(was).me) ACC.me = null; saveAcc(); render(); return { got, kept, throttled }; });
+    need('profile: a photo changed on another device arrives here, a save made here meanwhile is not overwritten', r.got && r.kept, r); }
   // the skip list (2026.12.03-j): a song rated 4 or lower is faded with a Skip mark, patched in the open album
   if (await open('a0g3')) { const r = await page.evaluate(async () => { const g = S.music[0].groups[3], i = g.items[1], was = S.marks[i.id] ? { ...S.marks[i.id] } : null, rf = window.renderFull; let full = 0;
       window.renderFull = function () { full++; return rf.apply(this, arguments); }; S.marks[i.id] = { ...(S.marks[i.id] || {}), r: 3, done: true }; UI.gfQ = true; touch(); render(); await new Promise(r => setTimeout(r, 400));
