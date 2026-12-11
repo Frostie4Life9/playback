@@ -5754,6 +5754,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+   {v:'2026.12.11-a', note:'Artists imported from Spotify get their explicit songs back. For one import in mid-November Spotify answered with every explicit song greyed out, so Travis Scott lost Rodeo, Birds in the Trap, Days Before Rodeo and most of ASTROWORLD and UTOPIA, and those copies stuck around. Playback now keeps those songs, and quietly re-reads any artist it hit the next time it checks for new music, keeping your ratings and checkmarks.'},
   {v:'2026.12.10-x', note:'On a phone, the Library (Artists) page now has the Listen list, Search and Account buttons at the top right, where they sit on an artist\u2019s page (Friends too once you have them). Back to (artist) moves to its own line just under them.'},
    {v:'2026.12.10-w', note:'Changing your profile photo (or color or name) on one device now shows up on your others the next time you open Playback there, or switch back to it. Before, a device kept its old copy for up to a week.'},
   {v:'2026.12.10-v', note:'Tapping a release on Fresh pressings (its cover or its name, not the Artist button) now takes you to that artist and opens the release itself, adding it first if the artist\u2019s list doesn\u2019t have it yet. Opening it takes the New tag off right away, and the New chip under the artist\u2019s name fades out. Before, a single tucked in a stack of singles opened through a redraw of the whole page, which left the New tag on, made the page blink, and sent it back to the top when you closed the record.'},
@@ -8971,7 +8972,9 @@ function spcSave(){
   const ks=Object.keys(SPC.m);if(ks.length>6000){ks.sort((x,y)=>(SPC.m[x].at||0)-(SPC.m[y].at||0)).slice(0,ks.length-5000).forEach(k=>delete SPC.m[k])}
   IDB.put('spcache_v1',SPC.m).catch(()=>{});
 }
-const spcPack=t=>[t.name,t.explicit?1:0,t.is_playable===false?0:1,t.type==='episode'?1:0,(t.artists||[]).map(x=>[x.id,x.name])];
+/* 2026.12.11-a: a song Spotify only greys out for the explicit-content setting (restrictions.reason 'explicit') is still in the
+   catalog and still his song: it's saved as playable. Only songs truly missing from his market stay greyed out. */
+const spcPack=t=>[t.name,t.explicit?1:0,t.is_playable===false&&!(t.restrictions&&t.restrictions.reason==='explicit')?0:1,t.type==='episode'?1:0,(t.artists||[]).map(x=>[x.id,x.name])];
 const spcUnpack=a=>({name:a[0],explicit:!!a[1],is_playable:a[2]!==0,type:a[3]?'episode':'track',artists:(a[4]||[]).map(x=>({id:x[0],name:x[1]}))});
 const spcFresh=(c,al)=>!!(c&&c.t&&c.t.length&&Date.now()-(c.at||0)<183*864e5&&(!al.total_tracks||al.total_tracks===c.n));
 /* ---------- Spotify catalog: tracklists exactly as Spotify carries them ----------
@@ -9188,10 +9191,13 @@ function spDeluxeLook(eds,base){
   return {...(d.al.name&&nrm(d.al.name)!==nrm(base)?{dxTitle:d.al.name}:{}),...(d.al.img?{dxImg:d.al.img}:{})};
 }
 function spBuild(albums,artistId,versions){
+  /* 2026.12.11-a: explicit songs are kept even when Spotify marks them unplayable. For one import on Nov 15 Spotify answered with
+     every explicit song greyed out (reason "explicit"), so Travis Scott lost Rodeo, Birds in the Trap and most of ASTROWORLD and
+     UTOPIA, and those copies were saved on the device and the Worker for weeks. */
   const byEd=new Map();
   for(const al of albums){
     const nm=String(al.name||''),type=al.album_type||'album';
-    const tr=(al.tracks||[]).filter(t=>t&&t.name&&t.is_playable!==false&&t.type!=='episode'&&(type!=='compilation'||(t.artists||[]).some(x=>x.id===artistId)));
+    const tr=(al.tracks||[]).filter(t=>t&&t.name&&(t.is_playable!==false||t.explicit)&&t.type!=='episode'&&(type!=='compilation'||(t.artists||[]).some(x=>x.id===artistId)));
     if(!tr.length)continue;
     const live=SP_LIVE.test(nm)||(tr.length>2&&tr.filter(t=>SP_LIVE.test(t.name)).length>tr.length/2);
     const alt=/\b(remix(es|ed)?|instrumentals|karaoke|demos)\b/i.test(nm);
@@ -16514,7 +16520,21 @@ setInterval(()=>{if(document.visibilityState==='visible'&&nrList().length)nmFill
 /* 2026.12.10-t: an artist whose new release came from Apple Music while Spotify was out is read from Spotify again once
    Spotify's break is over: one artist per pass, each at most every 12 hours, given up after 7 days. The quiet re-import
    swaps in Spotify's copy of the release; songs keep their ids (matched by title), so checkmarks and ratings stay. */
+/* 2026.12.11-a: one pass over the tracklists saved on this device. Any saved album whose explicit songs came back greyed out
+   is fixed in place, and the artists on it who were imported from Spotify are queued for one quiet re-read (nmSpLater below).
+   Those tracklists now come from the saved copies, so the re-read only asks Spotify for the artist's release list. */
+async function spExplicitRepair(){
+  try{if(localStorage.getItem('pb_explfix1'))return}catch(e){return}
+  const C=await spcLoad(),hit=new Set();let fixed=0;
+  for(const id in C){const c=C[id];if(!c||!Array.isArray(c.t))continue;let any=false;
+    for(const a of c.t)if(a&&a[1]===1&&a[2]===0){a[2]=1;any=true;for(const x of a[4]||[])if(x&&x[0])hit.add(x[0])}
+    if(any){fixed++;SPC.dirty=true}}
+  if(fixed)spcSave();
+  for(const a of S.music||[])if(a&&a.spid&&a.mbid&&a.src==='sp'&&hit.has(a.spid))spLaterSet(a.id,true);
+  try{localStorage.setItem('pb_explfix1','1')}catch(e){}
+}
 async function nmSpLater(tries){
+  if(importSource()==='sp')await spExplicitRepair();
   const m=spLaterGet(),now=Date.now();let ids=Object.keys(m);if(!ids.length)return;
   if(importSource()!=='sp'){localStorage.removeItem(SPL8_KEY);return}
   for(const id of ids)if(now-m[id]>7*864e5||!S.music.some(a=>a.id===id&&a.mbid))spLaterSet(id,false);
