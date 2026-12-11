@@ -3057,6 +3057,18 @@ body:has(#lx) :is(.flyw,.flyc){z-index:88}   /* a record flying home into its sl
 #lx .lxback span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lx .lxback svg{flex:none;width:18px;height:18px}
 @media (max-width:760px){#lx .lxback{display:inline-flex}}
+/* 2026.12.10-x: the phone library covers the top bar, so it carries the Listen list, Search, Friends and Account buttons itself,
+   top right where they sit on the artist page; Back to (artist) drops to its own line underneath */
+#lx .lxic{display:none}
+@media (max-width:760px){
+  #lx .lxtop{flex-wrap:wrap;row-gap:26px}
+  #lx .lxtop::after{content:'';flex-basis:100%;order:1}
+  #lx .lxback{order:2}
+  #lx .lxic{display:flex;gap:14px;align-items:center}
+  #lx .lxic .tact{position:relative;background:rgb(255 255 255 / .16);border-color:rgb(255 255 255 / .22);color:#fff}
+  #lx .lxic .tacc.on{background:hsl(var(--h,180) 42% 38%)}
+  #lx .lxic .tlab::after{content:attr(data-l);position:absolute;top:calc(100% + 3px);left:50%;transform:translateX(-50%);font:600 11px/1 var(--body);color:rgb(255 255 255 / .92);white-space:nowrap;pointer-events:none;text-shadow:0 1px 2px rgb(0 0 0 / .5)}
+}
 /* bigger labels on the wall */
 @media (min-width:761px){#lx .tn{font-size:17px}#lx .tm{font-size:13px}#lx .tmb{flex-basis:64px}}
 /* the alphabet rail: real letters, the empty ones dimmed */
@@ -5742,6 +5754,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.10-x', note:'On a phone, the Library (Artists) page now has the Listen list, Search and Account buttons at the top right, where they sit on an artist\u2019s page (Friends too once you have them). Back to (artist) moves to its own line just under them.'},
    {v:'2026.12.10-w', note:'Changing your profile photo (or color or name) on one device now shows up on your others the next time you open Playback there, or switch back to it. Before, a device kept its old copy for up to a week.'},
   {v:'2026.12.10-v', note:'Tapping a release on Fresh pressings (its cover or its name, not the Artist button) now takes you to that artist and opens the release itself, adding it first if the artist\u2019s list doesn\u2019t have it yet. Opening it takes the New tag off right away, and the New chip under the artist\u2019s name fades out. Before, a single tucked in a stack of singles opened through a redraw of the whole page, which left the New tag on, made the page blink, and sent it back to the top when you closed the record.'},
   {v:'2026.12.10-u', note:'Appears on finds far more songs. MusicBrainz only returns about 9 releases at a time when asked for their tracks, so the shelf was reading a small, changing slice of an artist like Lana Del Rey (1,000+ releases): songs such as the GTA VI one came and went, and famous guest spots never showed. It now lists every release first, then reads the tracks of the real ones (not compilations, live or remixes), saving what it has read. The first read of a big artist takes a few minutes in the background.'},
@@ -10885,7 +10898,7 @@ function lxFinder(list,P,c){
   const sub=[st.n+' artist'+(st.n===1?'':'s'),st.aAvg&&'Albums '+st.aAvg,st.sAvg&&'Songs '+st.sAvg,fmtN(st.rel)+' release'+(st.rel===1?'':'s')].filter(Boolean).join(' · ');
   return `<div class="lxhero">
     <div class="lxlib">
-      <div class="lxtop"><span class="lxkick">Your library</span>${e?`<button class="lxback" data-act="lib">${ICO.back}<span>Back to ${esc(e.name)}</span></button>`:''}</div>
+      <div class="lxtop"><span class="lxkick">Your library</span><div class="lxic">${llBtn()}${sqBtn()}${friendsBtn()}${accBtn()}</div>${e?`<button class="lxback" data-act="lib">${ICO.back}<span>Back to ${esc(e.name)}</span></button>`:''}</div>
       <div class="lxtitle"><h2 class="lxh">Artists</h2>${lxRec(st,true)}</div>
       <p class="lxsub">${esc(sub)}</p>
       <div class="lxrw">${lxRec(st,false)}<div class="lxrt"><b>Your library</b><span>${fmtN(st.heard)} of ${fmtN(st.tot)} songs rated</span><small>Every slice is one artist, sized by the songs you’ve rated</small></div></div>
@@ -13426,6 +13439,9 @@ function renderQuiet(){
     while(app.firstChild&&app.firstChild!==sl)app.firstChild.remove();
     const t=document.createElement('template');t.innerHTML=top;sl.before(t.content);PAINT.top=top;accAfter()}
   return true}
+/* the header's Listen list and Search buttons, also drawn at the top of the phone library (2026.12.10-x) */
+function llBtn(){const n=llCount(),r=nrList().length;return `<button class="tact tlab" data-l="Listen list" data-act="llopen" aria-label="Listen list, ${n} to hear${r?', '+r+' new release'+(r===1?'':'s'):''}">${ICO.mark}${n+r?`<i class="tbadge">${n+r}</i>`:''}</button>`}
+function sqBtn(){return `<button class="tact tlab tsq" data-l="Search" data-act="sqopen" aria-haspopup="dialog" aria-label="Search artists, albums, songs and films" title="Search ( / )">${ICO.search}</button>`}
 function topHTML0(){return `
   <header class="top">
       <nav class="tabs" aria-label="Section" data-n="${isOwnerUI()?6:4}">
@@ -13438,8 +13454,8 @@ function topHTML0(){return `
       </nav>
     <div class="topr">
       <button class="sync" data-act="opensync" data-s="${SYS.status}"><i></i>${esc(syncLabel())}</button>
-      ${!UI.view?`<div class="topact">${UI.tab==='music'?`<button class="tact tlab" data-l="Listen list" data-act="llopen" aria-label="Listen list, ${llCount()} to hear${nrList().length?', '+nrList().length+' new release'+(nrList().length===1?'':'s'):''}">${ICO.mark}${llCount()+nrList().length?`<i class="tbadge">${llCount()+nrList().length}</i>`:''}</button>`:`<button class="tact tlab" data-l="Add" data-sc="add" aria-label="Add a film or show">${ICO.plus}</button>`}${UI.tab==='music'?`<button class="tact tmob tlab" data-l="Add artist" data-act="addart" aria-label="Add an artist">${ICO.plus}</button>`:''}</div>`:''}
-      <button class="tact tlab tsq" data-l="Search" data-act="sqopen" aria-haspopup="dialog" aria-label="Search artists, albums, songs and films" title="Search ( / )">${ICO.search}</button>${friendsBtn()}${accBtn()}
+      ${!UI.view?`<div class="topact">${UI.tab==='music'?llBtn():`<button class="tact tlab" data-l="Add" data-sc="add" aria-label="Add a film or show">${ICO.plus}</button>`}${UI.tab==='music'?`<button class="tact tmob tlab" data-l="Add artist" data-act="addart" aria-label="Add an artist">${ICO.plus}</button>`:''}</div>`:''}
+      ${sqBtn()}${friendsBtn()}${accBtn()}
     </div>
   </header>
   ${UI.frOpen&&GCID?friendsSheet():''}

@@ -1224,6 +1224,10 @@ async function flows(browser, base) {
     const td = await page.evaluate(() => { const H = innerHeight, ds = [...document.querySelectorAll('#lx .tdisc')].filter(d => { const r = d.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < H; });
       return { n: ds.length, bare: ds.filter(d => getComputedStyle(d).backgroundImage === 'none').length, tags: document.querySelectorAll('head style[data-td]').length }; });
     need('library records are drawn on every sleeve on screen', td.n > 0 && !td.bare && !td.tags, td);
+    // 12.10-x: the phone library covers the top bar, so Listen list and Search (and Account/Friends when signed in) sit at its top, on screen and tappable, above Back to (artist)
+    const ic = await page.evaluate(() => { const H = innerHeight, vis = sel => { const b = document.querySelector('#lx .lxic ' + sel); if (!b) return false; const r = b.getBoundingClientRect(); if (!r.width || r.top < 0 || r.bottom > H) return false; const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!(e && b.contains(e)); };
+      const bk = document.querySelector('#lx .lxback'), sq = document.querySelector('#lx .lxic [data-act="sqopen"]'); return { ll: vis('[data-act="llopen"]'), sq: vis('[data-act="sqopen"]'), below: !bk || !sq || bk.getBoundingClientRect().top > sq.getBoundingClientRect().bottom }; });
+    need('Phone library shows Listen list and Search at the top, above the Back pill', ic.ll && ic.sq && ic.below, ic);
     const typed = await page.evaluate(() => { const q = document.getElementById('lq'); if (!q) return false; q.focus(); q.value = 'Artist 3'; q.dispatchEvent(new Event('input', { bubbles: true })); return true; });
     await page.waitForTimeout(500);
     if (typed) { await page.evaluate(() => document.getElementById('lq').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))); await page.waitForTimeout(1800); await settle(page); }
