@@ -4823,7 +4823,7 @@ button.lc-i{cursor:pointer}
 .crn-tt{display:block;min-width:0;max-width:100%;border-radius:6px}
 .crn-busy{font-size:11px;font-weight:700;letter-spacing:.04em;opacity:.8}
 @media (prefers-reduced-motion:no-preference){.crn-busy{animation:crnBusy 1.2s ease-in-out infinite alternate}@keyframes crnBusy{from{opacity:.45}to{opacity:.95}}}
-.crn-tt>b{display:block;font:800 17px Archivo,var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crn-tt>b{font:800 17px Archivo,var(--display);line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .crn.go .crn-a{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 .crn.go .crn-a:active{transform:scale(.96)}
 @media (hover:hover){.crn-tt:hover>b{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px}}
@@ -4849,7 +4849,7 @@ button.nmchip:hover{background:rgb(255 255 255 / .26)}
 @keyframes nmPop{from{opacity:0;transform:scale(.6)}}
 @media (prefers-reduced-motion:reduce){.tnew,.nmchip,.nmask,.nmnote,.nmchip.busy i{animation:none}}
 .crn-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.crn-t>b{font:800 17px Archivo,var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crn-t>b{font:800 17px Archivo,var(--display);line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .crn-b{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .pvb.xs.ic{width:34px;padding:0}.pvb.xs.ic svg{width:14px;height:14px}
 .cr-hd{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
@@ -5755,6 +5755,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+   {v:'2026.12.11-h', note:'Fresh pressings shows long release names on two lines, so you can tell “FLA Flow (feat. 454) [from GTA VI: The Album]” from the next track, instead of every name stopping at the same “[fro…”.'},
    {v:'2026.12.11-g', note:'Fresh pressings no longer says it only checks Apple Music once a day for albums and EPs. That was out of date: new music, singles included, is found every few minutes now, even with Playback closed. When the list is empty it just says new music shows up there as it comes out.'},
    {v:'2026.12.11-f', note:'Next record on an artist’s page shows its whole line on a phone, like “2012 · album 3 of 8 · 6 to go” or “critics 8.4/10 · top rated of 4 left”. It used to be cut off right before the part that says why it was picked.'},
    {v:'2026.12.11-e', note:'Settings: the search box’s hint now reads Find a setting, like “backup”, short enough to fit on a phone. It used to be cut off mid-word.'},
