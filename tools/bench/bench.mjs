@@ -433,6 +433,7 @@ async function flows(browser, base) {
       await page.evaluate(T => { const a = S.music[0], g = a.groups.find(g => g.id === 'a0s5'); g.title = T; S.nr = { seen: {}, list: [{ id: 'dz:fp1', aid: a.id, a: a.name, t: T, d: todayISO(), k: 's' }] };
         UI.sel.music = S.music[1].id; UI.hxOpen = null; UI.llOpen = true; render(); window.scrollTo(0, 0); }, T);
       await page.waitForTimeout(900);
+      if (process.env.SHOTS) { await page.evaluate(() => { const c = document.querySelector('.crn'); if (c) c.scrollIntoView({ block: 'center' }); }); await page.waitForTimeout(500); await page.screenshot({ path: path.join(OUT, 'fresh-' + (w || 'phone') + '.png') }); }   // SHOTS=1: Fresh pressings in the Listen list
       const had = await page.evaluate(() => !!document.querySelector('.crn [data-act="nrpiece"][data-id="dz:fp1"]'));
       await page.evaluate(() => { window.__fulls = 0; const o = window.renderFull; window.renderFull = (...x) => { window.__fulls++; return o(...x); }; window.__fullsRestore = () => { window.renderFull = o; };
         const b = document.querySelector('.crn-tt[data-act="nrpiece"][data-id="dz:fp1"]'); if (b) b.click(); });
