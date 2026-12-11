@@ -2809,7 +2809,7 @@ button.st-t:hover{color:var(--accent);text-decoration:underline}
 @media (prefers-reduced-motion:no-preference){.pv:not(.pvnoanim) .wk-df .df-t{animation:dfT .6s .25s cubic-bezier(.2,.9,.3,1.2) backwards}@keyframes dfT{from{transform:translateX(-14px) rotate(-8deg);opacity:0}}}
 .hxnxw{display:block;margin-top:10px}.hxnx{all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;margin-top:5px;padding:6px 12px 6px 6px;border-radius:14px;background:rgb(255 255 255 / .08);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .12);max-width:100%;box-sizing:border-box;-webkit-tap-highlight-color:transparent;transition:transform .2s,background .2s}
 .hxnx:active{transform:scale(.97);background:rgb(255 255 255 / .14)}.hxnx:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.hxnx>span:last-child{display:flex;flex-direction:column;min-width:0}.hxnx b{font:700 14px/1.2 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hxnx .pvsm{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hxnx>span:last-child{display:flex;flex-direction:column;min-width:0}.hxnx b{font:700 14px/1.2 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hxnx .pvsm{font-size:12px;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.hxnx .hxnw{white-space:nowrap}   /* 2026.12.11-f: two lines, so the end (“6 to go”, “top rated of 4 left”) isn't cut off */
 @media (prefers-reduced-motion:no-preference){.hxsl.nxhi{animation:nxHi 1.3s cubic-bezier(.3,.7,.2,1)}@keyframes nxHi{0%,100%{transform:none}30%{transform:translateY(-8px)}55%{transform:translateY(0)}72%{transform:translateY(-3px)}}}
 .hxscw{display:block;flex:0 1 520px;min-width:0;align-self:center;margin-left:8px;padding:12px 12px 4px;border-radius:16px;background:rgb(0 0 0 / .16);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .1),0 10px 26px -14px rgb(0 0 0 / .45);box-sizing:border-box}
 .hxsct{display:block;font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:rgb(255 255 255 / .62)}
@@ -5755,6 +5755,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+   {v:'2026.12.11-f', note:'Next record on an artist’s page shows its whole line on a phone, like “2012 · album 3 of 8 · 6 to go” or “critics 8.4/10 · top rated of 4 left”. It used to be cut off right before the part that says why it was picked.'},
    {v:'2026.12.11-e', note:'Settings: the search box’s hint now reads Find a setting, like “backup”, short enough to fit on a phone. It used to be cut off mid-word.'},
    {v:'2026.12.11-d', note:'On your phone, the buttons along the top of an artist’s page are evenly spaced. Listen list and Add artist used to huddle together with their names almost touching, while Search and Account sat far apart.'},
    {v:'2026.12.11-c', note:'Fresh pressings: the button that puts a new release on your Listen list now says “+ Listen list” instead of “+ Add”. New releases already add themselves to the artist’s page, so “Add” read like it would add it there.'},
@@ -11414,7 +11415,7 @@ function nxWhy(x,sep){const rest=x.left>1?(x.src==='pop'?'most played of ':'top 
   return x.src==='rym'?'RYM '+x.val[0].toFixed(2)+' · '+rest:x.src==='crit'?'critics '+x.val[0].toFixed(1)+'/10 · '+rest:x.src==='pop'?rest:'album '+x.pos+' of '+x.n+sep+x.left+' to go'}
 function hxNext(a){const x=nxNext(a);if(!x)return '';const g=x.g,lab=x.h?'Next record':'Start here',why=nxWhy(x,' · ');
   const e=rcvFor(a);if((!e||!e.s||!e.c||e.cm)&&!RCV.tried.has(a.id))setTimeout(()=>rcvLoad(a),600);   /* after the page has settled, never in the draw */
-  return `<span class="hxnxw"><span class="hxsct">${lab}</span><button type="button" class="hxnx" data-act="hxnx" data-g="${esc(g.id)}" aria-label="${lab}: ${esc(g.title)}, ${esc(why)}. Go to it">${pvPack(40,gArt(g),gCol(g,gArt(g),true),g.title,null,true)}<span><b>${esc(g.title)}</b><span class="pvsm">${g.year?esc(g.year)+' · ':''}${esc(why)}</span></span></button></span>`}
+  return `<span class="hxnxw"><span class="hxsct">${lab}</span><button type="button" class="hxnx" data-act="hxnx" data-g="${esc(g.id)}" aria-label="${lab}: ${esc(g.title)}, ${esc(why)}. Go to it">${pvPack(40,gArt(g),gCol(g,gArt(g),true),g.title,null,true)}<span><b>${esc(g.title)}</b><span class="pvsm">${[g.year||'',...why.split(' · ')].filter(Boolean).map(t=>'<span class="hxnw">'+esc(t)+'</span>').join(' · ')}</span></span></button></span>`}
 function nxWeek(){let best=null,bt='';for(const a of S.music||[]){const x=nxNext(a);if(!x||!x.h)continue;let t='';for(const g of a.groups)if(g.kind==='Studio album'){const m=S.marks[g.id];if(m&&m.rd&&m.rd>t)t=m.rd}
   if(!best||t>bt){best={a,...x};bt=t}}return best}
 /* 2026.12.01-zb: UNHEARD DISCOGRAPHY. An album or EP on the shelf you haven't heard a song of (and haven't rated) is still sealed:
