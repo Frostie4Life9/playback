@@ -1,5 +1,5 @@
 /* =========================================================
-   Playback — sync  (worker version 37, 2026.12.13)
+   Playback — sync  (worker version 38, 2026.12.13)
    Cloudflare Worker + KV. Same setup pattern as protocol-sync
    and gamelog-sync.
 
@@ -790,7 +790,8 @@ async function bugPost(request, env) {
   const ip = await bugIp(request), now = Date.now();
   const recent = await env.CATALOG.prepare('SELECT COUNT(*) AS n FROM bugs WHERE ip = ?1 AND t > ?2').bind(ip, now - 3600000).first();
   if (recent && recent.n >= 20) return reply({ error: 'too many' }, 429);
-  const kind = b.kind === 'idea' ? 'idea' : 'bug';
+  /* version 38: 'check' = the owner's answer to a Test pressing check (Works / Broken / Skip on a build's changes) */
+  const kind = b.kind === 'idea' ? 'idea' : b.kind === 'check' ? 'check' : 'bug';
   const id = now.toString(36) + Math.random().toString(36).slice(2, 6);
   const who = await bugWho(b.who);
   await env.CATALOG.prepare('INSERT INTO bugs (id, t, ip, name, owner, auto, build, note, report, kind, who) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)')

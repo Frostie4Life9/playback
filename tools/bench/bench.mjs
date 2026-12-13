@@ -5,6 +5,7 @@
 //
 // Options (env): OFFLINE=0 (skip the offline flow)  NORERUN=1 (no automatic second run of a sleeve kind whose only misses are timings)  SMOKE=1 (npm run smoke: the first album flows only, ~1 min)  DXSHELF=1 (just the deluxe shelf stack check, ~25 s; DXLOG=1 prints its measurements)  SCROLL=1 (flows: frames while scrolling the artist page down/up and an era row sideways)  RM=1 (flows with reduced motion on: lists every animation that still moves something anywhere, and what's running with an album open; the checks for motion itself, pool carry-over, color glide and the desktop spark, fail by design there)  DXLOG=1 (flows: what the open album shows before/after each Deluxe switch, and a frame log of the switch)  BOOT=1 (pages: the loader's first frame, lift, frame gaps and main-thread blocks while it's up, and whether its spin is on the compositor in Chrome; BOOTTRACE=file saves the trace)  STARTS=n (restart n times)  WARM=1 (each restart only once all cover colors and library records are done)  TDSTAT=1 (library records kept after each restart)  CHROME=/path/to/chrome   ONLY=album|single   RUNS=2 (best of N per step)   JSON=1 (machine output)
 //                ONLY=desk (laptop sizes, info only; see README: DESKS, DESKCPU, DESKLITE, DESKANIM, DESKCSS)
+//                ONLY=tp (Test pressing: owner label, card, Show me, answers; SHOTS=1 for out/tp-*.png)
 //                ONLY=scoreshot (the artist page Album to album chart at 2/3/8/14 rated albums, phone and 1440, into out/scoreshot-*.png; info only)
 //                ENGINE=webkit (Playwright WebKit, needs PLAYWRIGHT_BROWSERS_PATH; no CPU throttle there, so timings are info only)
 import { chromium, webkit } from 'playwright-core';
@@ -195,6 +196,7 @@ async function scenario(browser, base, kind) {
   if (kind === 'albshot') return albShot(browser, base);
   if (kind === 'scoreshot') return scoreShot(browser, base);
   if (kind === 'yearshot') return yearShot(browser, base);
+  if (kind === 'tp') return tpShot(browser, base);
   const ctx = await browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 3, isMobile: !IS_WK, hasTouch: true, serviceWorkers: 'block',
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.7 Mobile/15E148 Safari/604.1', reducedMotion: 'no-preference' });
   const lib = library(base);
@@ -1868,6 +1870,65 @@ async function yearShot(browser, base) {
   return out;
 }
 
+// ONLY=tp: Test pressing (check this build), owner mode at phone size. The label shows with the right count, the card lists the checks,
+// Show me on the singles-by-year check opens that artist and rings a year heading under the check bar, Works stamps it, saves it in the
+// log and posts kind 'check' to the Suggest box, and the label hides under an open album. Pictures in out/tp-*.png with SHOTS=1.
+async function tpShot(browser, base) {
+  const out = { kind: 'tp', steps: {}, errors: [], fails: [], ok: [] };
+  const ctx = await browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 2, isMobile: !IS_WK, hasTouch: true, serviceWorkers: 'block', reducedMotion: 'no-preference' });
+  const lib = library(base), s = lib.music[2]; let n = 0;
+  s.name = 'Singles Only'; s.groups = []; for (const [y, c] of [[2024, 2], [2025, 2]]) for (let i = 0; i < c; i++) { const gid = 'tpy' + (n++); s.groups.push({ id: gid, title: 'Single ' + gid, year: String(y), kind: 'Single', img: base + '/__art/c' + (n % 24) + '.jpg', items: [{ id: gid + 't0', title: 'Song ' + gid }] }); }
+  await ctx.addInitScript(([st, sel]) => { if (sessionStorage.getItem('__seeded')) return; sessionStorage.setItem('__seeded', '1'); localStorage.clear();
+    localStorage.setItem('playback_v1', st); localStorage.setItem('playback_v1_tab', 'music'); localStorage.setItem('playback_v1_sel_music', sel); localStorage.setItem('playback_v1_tour', '1'); localStorage.setItem('playback_owner', '1'); }, [JSON.stringify(lib), lib.music[0].id]);
+  const posts = [];
+  await ctx.route('**/*', r => { const u = r.request().url();
+    if (/workers\.dev\/bug$/.test(u) && r.request().method() === 'POST') { try { posts.push(JSON.parse(r.request().postData() || '{}')); } catch (e) {} return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); }
+    return u.startsWith(base) || u.startsWith('data:') || u.startsWith('blob:') ? r.continue() : r.abort(); });
+  const page = await ctx.newPage(); page.on('pageerror', e => out.errors.push(String(e.message).slice(0, 160)));
+  const need = (name, c, info) => (c ? out.ok : out.fails).push(name + (c || info === undefined ? '' : ' (' + JSON.stringify(info) + ')'));
+  const shot = async nm => { if (process.env.SHOTS) { await page.waitForTimeout(700); await page.screenshot({ path: path.join(OUT, 'tp-' + nm + '.png') }); } };
+  await page.goto(base + '/index.html', { waitUntil: 'load' }); await page.waitForSelector('.hxsl[data-g]', { timeout: 20000 });
+  const want = await page.evaluate(() => tpItems().length);
+  const pill = await page.waitForSelector('.pbtp-pill.in', { timeout: 9000 }).then(() => page.evaluate(() => document.querySelector('.pbtp-pill').textContent)).catch(() => '');
+  need('label shows with every check waiting', pill.includes(want + ' to check') && want >= 4, { pill, want });
+  await shot('label');
+  await page.click('.pbtp-pill'); await page.waitForTimeout(700);
+  const rows = await page.evaluate(() => [...document.querySelectorAll('.pbtp-i')].map(i => i.dataset.id));
+  need('card lists the checks', rows.length === want, rows);
+  await shot('card');
+  const gid = rows.find(r => r.startsWith('2026.12.13-c'));
+  await page.click(`.pbtp-i[data-id="${gid}"] [data-tp="go"]`); await page.waitForTimeout(2600);
+  const g = await page.evaluate(() => { const r = document.querySelector('.pbtp-ring'), d = document.querySelector('.pbtp-dock'), h = [...document.querySelectorAll('.hxera.loose .hxeh')].map(x => x.textContent.trim());
+    const rb = r && r.getBoundingClientRect(), hb = document.querySelector('.hxera.loose .hxeh') && document.querySelector('.hxera.loose .hxeh').getBoundingClientRect();
+    return { artist: (current() || {}).name, ring: !!r, near: !!(rb && hb && Math.abs(rb.top + 6 - hb.top) < 4), dock: d ? d.textContent.slice(0, 80) : '', card: !!document.querySelector('.pbtp'), heads: h }; });
+  need('Show me opens the singles-only artist', g.artist === 'Singles Only', g);
+  need('Show me rings the year heading and shows the check bar', g.ring && g.near && /Checking/.test(g.dock) && !g.card, g);
+  await shot('showme');
+  await page.click('.pbtp-dock [data-tp="ok"]'); await page.waitForTimeout(900);
+  const a = await page.evaluate(id => ({ saved: (S.chk || {})[id], stamp: (document.querySelector('.pbtp-dock .pbtp-st') || {}).textContent, next: !!document.querySelector('.pbtp-dock [data-tp="next"]'), ring: !!document.querySelector('.pbtp-ring.in') }), gid);
+  need('Works stamps it Passed and offers the next one', a.saved === 'ok' && a.stamp === 'Passed' && a.next && !a.ring, a);
+  await shot('passed');
+  await page.waitForTimeout(800);
+  need('the answer goes to the Suggest box as a check', posts.some(p => p.kind === 'check' && p.build === '2026.12.13-c' && /^Works · 2026\.12\.13-c#1/.test(p.note)), posts.map(p => [p.kind, p.note && p.note.slice(0, 40)]));
+  await page.click('.pbtp-dock [data-tp="later"]'); await page.waitForTimeout(1200);
+  const left = await page.evaluate(() => document.querySelector('.pbtp-pill') ? document.querySelector('.pbtp-pill').textContent : '');
+  need('the label counts one fewer', left.includes((want - 1) + ' to check'), left);
+  await page.click('.pbtp-pill'); await page.waitForTimeout(600);
+  const rid = await page.evaluate(() => document.querySelector('.pbtp-i').dataset.id);
+  await page.click('.pbtp-i [data-tp="bad"]'); await page.fill('.pbtp-i.bad textarea', 'bench note'); await page.click('.pbtp-i.bad [data-tp="send"]'); await page.waitForTimeout(300);
+  const st = await page.evaluate(() => (document.querySelector('.pbtp-i .pbtp-st') || {}).textContent);
+  await shot('flagged'); await page.waitForTimeout(1500);
+  need('Broken from the card stamps Flagged and sends the note', st === 'Flagged' && posts.some(p => /^Broken · /.test(p.note || '') && /bench note/.test(p.note)), { st, n: posts.length });
+  const gone = await page.evaluate(id => !document.querySelector(`.pbtp-i[data-id="${id}"]`), rid);
+  need('an answered check leaves the card', gone);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(800);
+  await page.evaluate(() => tpAct('sel', S.music[0].id)); await page.waitForTimeout(2500);
+  const t = await page.$('.hxsl[data-g]'); if (t) { await t.click(); await page.waitForTimeout(3500); }
+  const hid = await page.evaluate(() => ({ gfsh: document.documentElement.classList.contains('gfsh'), alb: !!UI.alb, vis: (() => { const p = document.querySelector('.pbtp-pill'); return !!(p && p.getBoundingClientRect().width && getComputedStyle(p).display !== 'none'); })() }));
+  need('the label stays off an open album', hid.alb && !hid.vis, hid);
+  await ctx.close();
+  return out;
+}
 async function stress(browser, base) {
   const ctx = await browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 3, isMobile: !IS_WK, hasTouch: true, serviceWorkers: 'block' });
   const lib = library(base);
@@ -1895,6 +1956,7 @@ function check(res) {
   for (const r of res) {
     if (r.err) fails.push(`${r.kind}: ${r.err}`);
     if (r.kind === 'stress') { for (const f of r.fails) fails.push('stress: ' + f); if (r.errors.length) fails.push(`stress: page errors: ${r.errors.join(' | ')}`); continue; }
+    if (r.kind === 'tp') { for (const f of r.fails) fails.push('tp: ' + f); if (r.errors.length) fails.push(`tp: page errors: ${r.errors.join(' | ')}`); continue; }
     if (r.kind === 'flows') { for (const f of r.fails) fails.push('flows: ' + f); if (r.errors.length) fails.push(`flows: page errors: ${r.errors.join(' | ')}`); continue; }
     if (r.kind === 'albshot') { if (r.errors.length) fails.push(`albshot: page errors: ${r.errors.join(' | ')}`); continue; }
     if (r.kind === 'desk') { if (r.errors.length) fails.push(`desk: page errors: ${r.errors.join(' | ')}`); continue; }
@@ -1926,7 +1988,7 @@ const base = 'http://127.0.0.1:' + srv.address().port;
 const browser = await ENGINE.launch(IS_WK ? {} : { executablePath: CHROME, args: ['--enable-gpu-benchmarking', '--disable-background-timer-throttling'] });
 try {
   await makeCovers(browser);
-  const kinds = ONLY ? [ONLY] : ['flows', 'stress', 'album', 'single', 'safe', 'pages'];
+  const kinds = ONLY ? [ONLY] : ['flows', 'tp', 'stress', 'album', 'single', 'safe', 'pages'];
   const res = [];
   for (const k of kinds) res.push(await scenario(browser, base, k));
   // Tap times jitter on this machine (±15–60 ms some nights): a sleeve kind whose only misses are tap/close timings gets one
@@ -1944,6 +2006,7 @@ try {
       if (r.kind === 'albshot') { console.log('\nALBSHOT (info only; pictures in out/albshot-*.png)'); for (const z of r.sizes) console.log(`  ${z.tag.padEnd(6)} details side ${z.side}px tall, scrolls ${z.h}px in a ${z.view}px window, ${z.shots} shots`); continue; }
       if (r.kind === 'desk') { console.log('\nDESK (laptop sizes, info only; the DESK lines above have the detail)'); for (const z of r.sizes) console.log(`  ${z.tag.padEnd(16)} start ${z.start} ms · at rest ${z.rest.endless} endless anims, worst frame ${z.rest.worst} ms, ~${z.restMB} MB · scroll p95 ${z.scroll.p95} ms worst ${z.scroll.worst} ms (${z.scroll.over50} over 50) · hover worst ${z.hover.worst} ms · open ${z.open?.block} ms ~${z.open?.MB} MB · close ${z.close?.block} ms · side ${z.layout.sideScroll}`); continue; }
       if (r.kind === 'stress') { console.log(`\nSTRESS  ${r.ok.length} steps (Deluxe and features albums opened, switched and closed 4 times)${r.fails.length ? ', FAILED' : ''}`); for (const f of r.fails) console.log('  x ' + f); continue; }
+    if (r.kind === 'tp') { console.log(`\nTEST PRESSING  ${r.ok.length} passed${r.fails.length ? ', ' + r.fails.length + ' FAILED' : ''}`); for (const f of r.fails) console.log('  x ' + f); continue; }
     if (r.kind === 'flows') { console.log(`\nFLOWS  ${r.ok.length} passed${r.fails.length ? ', ' + r.fails.length + ' FAILED' : ''}`); for (const f of r.fails) console.log('  x ' + f); if (process.env.OKS) for (const f of r.ok) console.log('  ok ' + f.slice(0, 110)); continue; }
       console.log(`\n${r.kind.toUpperCase()}  (sleeve patchers: ${r.sleeve})`);
       for (const [k, s] of Object.entries(r.steps)) console.log(`  ${k.padEnd(10)}${process.env.TASKS && s.tasks ? " tasks " + JSON.stringify(s.tasks) : ""} tap ${String(s.tap).padStart(6)} ms  block ${String(s.block).padStart(6)} ms  renders ${s.renders} (${s.renderMs} ms)  worst frame ${s.worstFrame} ms${s.layersMB ? `  layers ~${s.layersMB} MB` : ''}${s.lateMB ? ` (after 1.3 s ~${s.lateMB})` : ''}${s.spin ? `  label ${s.spin.turning ? 'turning ' + s.spin.rot : 'still'}${s.spin.old ? ', old score riding out' : ''}` : ''}${s.err ? '  ERR ' + s.err : ''}`);
