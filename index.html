@@ -5757,6 +5757,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+   {v:'2026.12.13-a', note:'Add an artist: Search works again when Playback is quietly bringing in new music in the background. Pressing Search (or Import) used to do nothing at all while that ran; now the background job steps aside, your search goes first, and the new music is fetched again later.'},
    {v:'2026.12.11-l', note:'Fans also spin no longer offers Try again when you’re signed out. Trying again couldn’t help there; it now just says to sign in.'},
    {v:'2026.12.11-k', note:'Links at the bottom of an artist’s page, like Try again under Fans also spin, are white and underlined now. They were dark teal, which almost vanished on the artist’s colors.'},
    {v:'2026.12.11-j', note:'The links on an artist’s Details card (like Rebuild from Apple Music) are a brighter teal, so they stand out on the dark card instead of nearly disappearing into it.'},
@@ -8125,9 +8126,20 @@ function mbReportText(r){
 }
 
 /* ---- the flow ---- */
+/* 2026.12.13-a: a quiet background import (new music filling in, every 20 minutes with the app open) used to make Search and
+   Import do nothing at all: they returned early because an import was "busy", and the button still looked ready. What you ask
+   for now comes first: the background import stops (it is tried again later) and your search or import runs. */
+async function mbBgStop(){
+  if(!MBX.busy)return true;if(MBX.where!=='bg')return false;
+  MBX.cancel=true;MBX.bgStopped=true;
+  for(let i=0;i<120&&MBX.busy;i++)await mbSleep(100);
+  return !MBX.busy}
+const MB_BG_STUCK='Playback is still bringing in new music in the background. Try again in a few seconds.';
 async function mbSearch(q){
-  if(MBX.busy||MBX.searching)return;
+  if(MBX.searching||(MBX.busy&&MBX.where!=='bg'))return;
   Object.assign(MBX,{q,err:'',report:'',results:null,pick:null,searching:true,errWhere:'side'});render();
+  if(MBX.busy&&!(await mbBgStop())){Object.assign(MBX,{searching:false,err:MB_BG_STUCK,errWhere:'side'});render();return}
+  MBX.errWhere='side';
   try{
     /* a better search: the exact name (or one of the artist's other names) counts most, then the words in any order, then a
        forgiving spelling, so a small typo still finds them. The list is then ordered with exact matches first and, among
@@ -8172,7 +8184,7 @@ async function nmAddFromApple(art,a0){
   if(n){nmKeepAlt(a);touch()}
   return n}
 async function mbImport(art,where,forceMb,forceSrc){
-  if(MBX.busy)return;
+  if(MBX.busy&&(where==='bg'||!(await mbBgStop()))){if(where!=='bg'&&MBX.where==='bg'){MBX.err=MB_BG_STUCK;MBX.errWhere=where;render()}return}
   const findExisting=()=>S.music.find(x=>x.mbid===art.id)||S.music.find(x=>x.id===sid('artist',art.name)&&!x.mbid)||S.music.find(x=>!x.mbid&&nArtist(x.name)===nArtist(art.name));
   let existing=findExisting();
   Object.assign(MBX,{busy:true,cancel:false,err:'',report:'',spFallback:null,where,errWhere:where,aid:existing?existing.id:null,keep:new Set([...((existing&&existing.mbKeep)||[]),...nmKeepTitles(existing)]),name:art.name,step:'Asking MusicBrainz',n:0,of:0,note:'',
@@ -8268,17 +8280,18 @@ function mbProgress(){const el=document.getElementById('mbprog');if(!el)return;
   if(bi&&nbi&&no&&nno&&lb&&nlb){bi.style.width=nbi.style.width;if(no.textContent!==nno.textContent)no.textContent=nno.textContent;if(lb.textContent!==nlb.textContent)lb.textContent=nlb.textContent}
   else el.replaceWith(n)}
 function mbSide(){
+  const busy=MBX.busy&&MBX.where!=='bg';   /* a quiet background import never locks the search box (it steps aside when you search) */
   if(MBX.busy&&MBX.where==='side')return mbProgHtml();
   let h=`<form class="add" data-form="mbsearch">
     <label class="label" for="mb-q">Import a discography</label>
-    <div class="row2"><input id="mb-q" name="q" placeholder="Artist name, like Daniel Caesar" value="${esc(MBX.q)}" enterkeyhint="search" autocapitalize="words" required autocomplete="off" ${MBX.busy?'disabled':''}>
-      <button class="btn primary" ${MBX.searching||MBX.busy?'disabled':''}>${MBX.searching?'Searching…':'Search'}</button></div></form>`;
+    <div class="row2"><input id="mb-q" name="q" placeholder="Artist name, like Daniel Caesar" value="${esc(MBX.q)}" enterkeyhint="search" autocapitalize="words" required autocomplete="off" ${busy?'disabled':''}>
+      <button class="btn primary" ${MBX.searching||busy?'disabled':''}>${MBX.searching?'Searching…':'Search'}</button></div></form>`;
   if(MBX.err&&MBX.errWhere==='side')h+=`<p class="mberr" role="alert">${esc(MBX.err)}</p>${mbFallbackBtn()}`;
   if(MBX.pick){const x=MBX.pick,have=S.music.find(a=>a.mbid===x.id)||S.music.find(a=>a.id===sid('artist',x.name)&&!a.mbid)||S.music.find(a=>!a.mbid&&nArtist(a.name)===nArtist(x.name));
     h+=`<div class="mbpick"><div><b>${esc(x.name)}</b><span class="mbsub">${esc([x.aka&&x.aka.length&&'also '+x.aka.slice(0,2).join(', '),x.dis,x.country,x.begin&&'since '+x.begin].filter(Boolean).join(' · '))}</span></div>
-      <label class="tick"><input type="checkbox" id="mb-ver" ${MBX.versions?'checked':''} ${MBX.busy?'disabled':''}> Include live albums, remixes and alternate versions</label>
+      <label class="tick"><input type="checkbox" id="mb-ver" ${MBX.versions?'checked':''} ${busy?'disabled':''}> Include live albums, remixes and alternate versions</label>
       <p class="note">${have?'You already have '+esc(have.name)+'. Missing releases get added and every checkmark and rating stays where it is.':'Every official release, sorted into albums, EPs, singles and the rest.'}${importSource()==='sp'?' Tracklists come from Spotify, so only songs you can play there are listed.':importSource()==='am'?' Tracklists come from Apple Music, so only songs you can play there are listed.':''}</p>
-      <div class="tools"><button type="button" class="btn primary" data-act="mbgo" ${MBX.busy?'disabled':''}>${have?'Update '+esc(have.name):'Import'}</button><button type="button" class="btn" data-act="mbback">Back</button></div></div>`}
+      <div class="tools"><button type="button" class="btn primary" data-act="mbgo" ${busy?'disabled':''}>${have?'Update '+esc(have.name):'Import'}</button><button type="button" class="btn" data-act="mbback">Back</button></div></div>`}
   else if(MBX.results)h+=`<div class="mbres" role="list">${MBX.results.map((x,k)=>`<button type="button" class="mbhit" role="listitem" data-act="mbpick" data-i="${k}"><b>${esc(x.name)}${k===0?'<span class="tag">Best match</span>':''}</b><span class="mbsub">${esc([x.aka&&x.aka.length&&'also '+x.aka.slice(0,2).join(', '),x.dis,x.type,x.country,x.begin&&'since '+x.begin].filter(Boolean).join(' · ')||'No details on MusicBrainz')}</span></button>`).join('')}</div>`;
   return h;
 }
@@ -16522,6 +16535,7 @@ function nmAfterImport(){const w=NM.want;if(!w)return;const a=S.music.find(y=>y.
    doesn't have yet, Playback re-imports that artist quietly in the background, one at a time, a little after it finds it.
    An artist whose source hasn't caught up yet is tried again after 6 hours. Its New tag stays until you open the album. */
 const NMF_KEY='pb_nmfill';let NMF_RUN=false;
+const mbUserBusy=()=>!!(UI.addOpen||MBX.searching||MBX.pick||MBX.results);   /* you're adding an artist: background imports wait */
 async function nmFill(){
   if(NMF_RUN||!READY||!navigator.onLine)return;NMF_RUN=true;
   try{
@@ -16531,13 +16545,14 @@ async function nmFill(){
       const x=nrList().find(y=>{const a=S.music.find(z=>z.id===y.aid);return a&&!done.has(a.id)&&!nrGroup(a,y.t)&&!(nmXtra(a,y.t)&&!mbKeeps(a,y.t))&&!(now-(tries[a.id]||0)<6*3600e3)});
       if(!x)break;
       const a=S.music.find(z=>z.id===x.aid);done.add(a.id);
-      for(let w=0;w<120&&(MBX.busy||document.documentElement.classList.contains('gfsh')||document.querySelector('.group.sleeve.gf'));w++)await mbSleep(5000);   /* never while you are importing or have an album open */
-      if(MBX.busy)break;
+      for(let w=0;w<120&&(MBX.busy||mbUserBusy()||document.documentElement.classList.contains('gfsh')||document.querySelector('.group.sleeve.gf'));w++)await mbSleep(5000);   /* never while you are importing or have an album open */
+      if(MBX.busy||mbUserBusy())break;
       tries[a.id]=Date.now();try{localStorage.setItem(NMF_KEY,JSON.stringify(tries))}catch(e){}
       const mbid=a.mbid||(a.id===sid('artist','radiohead')?RH_MBID:null);
       if(!mbid){Object.assign(MBX,{busy:true,cancel:false,where:'bg',errWhere:'bg',aid:a.id,name:a.name,versions:!!a.mbVersions,composer:!!a.composer});   /* no MusicBrainz id: just the new releases, from Apple Music */
         try{await nmAddFromApple({id:null,name:a.name,aka:a.aka},a)}catch(e){}finally{MBX.busy=false;MBX.cancel=false;renderSoon()}}
-      else{MBX.versions=!!a.mbVersions;await mbImport({id:mbid,name:a.name,composer:!!a.composer},'bg')}
+      else{MBX.versions=!!a.mbVersions;MBX.bgStopped=false;await mbImport({id:mbid,name:a.name,composer:!!a.composer},'bg')}
+      if(MBX.bgStopped){MBX.bgStopped=false;delete tries[a.id];try{localStorage.setItem(NMF_KEY,JSON.stringify(tries))}catch(e){}break}   /* you searched or imported: this artist is tried again on the next pass */
       await mbSleep(4000);
     }
     await nmSpLater(tries);
@@ -16569,8 +16584,8 @@ async function nmSpLater(tries){
   for(const id of ids)if(now-m[id]>7*864e5||!S.music.some(a=>a.id===id&&a.mbid))spLaterSet(id,false);
   if(spResting()||MBX.busy)return;
   const a=S.music.find(x=>m[x.id]&&x.mbid&&now-m[x.id]<7*864e5&&!(now-(tries['sp:'+x.id]||0)<12*3600e3));if(!a)return;
-  for(let w=0;w<120&&(MBX.busy||document.documentElement.classList.contains('gfsh')||document.querySelector('.group.sleeve.gf'));w++)await mbSleep(5000);
-  if(MBX.busy||spResting())return;
+  for(let w=0;w<120&&(MBX.busy||mbUserBusy()||document.documentElement.classList.contains('gfsh')||document.querySelector('.group.sleeve.gf'));w++)await mbSleep(5000);
+  if(MBX.busy||mbUserBusy()||spResting())return;
   tries['sp:'+a.id]=Date.now();try{localStorage.setItem(NMF_KEY,JSON.stringify(tries))}catch(e){}
   MBX.versions=!!a.mbVersions;
   await mbImport({id:a.mbid,name:a.name,composer:!!a.composer},'bg');
