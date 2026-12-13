@@ -4341,6 +4341,52 @@ html.gfsh .sspill{display:none}
 .hxdust.wipe{animation:dustWipe .9s cubic-bezier(.4,0,.2,1) forwards}
 @keyframes dustWipe{0%{opacity:1;transform:none}60%{opacity:.5}100%{opacity:0;transform:translate(60%,-20%) rotate(8deg)}}
 @media (prefers-reduced-motion:reduce){.hxdust.wipe{animation:none;opacity:0}}
+/* 2026.12.13-i: YEAR STORY (F43). Your year in records as a story you tap through, full screen, one slide per moment. */
+.ysx{position:fixed;inset:0;z-index:1470;color:#fff;background:#0b0a0a;display:flex;justify-content:center;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.ysx.in{animation:fxFadeL .3s ease both}.ysx.out{animation:fxFadeL .22s ease reverse both}
+.ys-st{position:relative;width:min(480px,100%);height:100%;overflow:hidden;background:radial-gradient(130% 90% at 50% 20%,color-mix(in srgb,var(--yc) 70%,#1a1616),color-mix(in srgb,var(--yc) 18%,#0a0909) 78%);transition:background .5s}
+.ys-bars{position:absolute;z-index:3;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));display:flex;gap:4px}
+.ys-bars i{flex:1;height:3px;border-radius:2px;background:rgb(255 255 255 / .28);overflow:hidden}
+.ys-bars i b{display:block;height:100%;width:100%;background:#fff;transform-origin:0 50%;transform:scaleX(0)}
+.ys-bars i.done b{transform:none}
+.ys-bars i.cur b{animation:ysBar var(--ysd,6s) linear forwards}
+.ysx.hold .ys-bars i.cur b{animation-play-state:paused}
+@keyframes ysBar{to{transform:none}}
+.ys-x{position:absolute;z-index:4;top:calc(22px + env(safe-area-inset-top,0px));right:10px;width:38px;height:38px;border-radius:50%;border:0;background:rgb(0 0 0 / .25);color:#fff;font:400 22px/1 var(--body);cursor:pointer}
+.ys-s{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(70px + env(safe-area-inset-top,0px)) 28px calc(60px + env(safe-area-inset-bottom,0px));text-align:center}
+.ys-s>*{animation:ysUp .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 140ms)}
+@keyframes ysUp{from{opacity:0;transform:translateY(22px)}}
+.ys-k{font:700 12px var(--body);letter-spacing:.16em;text-transform:uppercase;opacity:.75}
+.ys-big{font:800 clamp(64px,22vw,120px)/.9 Archivo,var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.ys-h{font:800 clamp(26px,7.5vw,38px)/1.08 var(--display);overflow-wrap:anywhere;margin:0}
+.ys-p{font:500 16px/1.4 var(--body);opacity:.85;margin:0;max-width:340px}
+.ys-cov{width:min(62vw,250px);aspect-ratio:1;border-radius:8px;background:var(--yc) center/cover;box-shadow:0 24px 50px rgb(0 0 0 / .5)}
+.ys-cov.sm{width:min(40vw,150px)}
+.ys-sc{display:inline-grid;place-items:center;min-width:64px;height:44px;padding:0 14px;border-radius:999px;background:#f3ede2;color:#1b1511;font:800 22px Archivo,var(--display);font-variant-numeric:tabular-nums;rotate:-4deg}
+.ys-top{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;width:100%;max-width:360px;text-align:left}
+.ys-top li{display:flex;align-items:center;gap:12px;animation:ysUp .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 260ms + 200ms)}
+.ys-top li i{flex:none;width:52px;height:52px;border-radius:5px;background:var(--c,#333) center/cover;box-shadow:0 6px 14px rgb(0 0 0 / .4)}
+.ys-top li em{flex:none;width:22px;font:800 20px Archivo,var(--display);font-style:normal;opacity:.7}
+.ys-top li span{flex:1;min-width:0;display:flex;flex-direction:column}
+.ys-top li b{font:700 15px/1.2 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ys-top li small{font:500 12.5px var(--body);opacity:.75}
+.ys-top li strong{font:800 17px Archivo,var(--display);font-variant-numeric:tabular-nums}
+.ys-bars2{display:flex;align-items:flex-end;gap:5px;height:120px;width:100%;max-width:340px}
+.ys-bars2 i{flex:1;border-radius:4px 4px 1px 1px;background:rgb(255 255 255 / .85);height:calc(var(--h) * 1%);min-height:3px;transform-origin:50% 100%;animation:ysGrow .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 50ms + 300ms)}
+.ys-bars2 i.hi{background:#f3ede2;box-shadow:0 0 0 2px var(--yc)}
+@keyframes ysGrow{from{transform:scaleY(0)}}
+.ys-lb{display:flex;justify-content:space-between;width:100%;max-width:340px;font:600 11px var(--body);opacity:.6;margin-top:-6px}
+.ys-acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;position:relative;z-index:3}
+.ys-acts button{height:44px;padding:0 18px;border-radius:999px;border:1px solid rgb(255 255 255 / .3);background:rgb(0 0 0 / .2);color:#fff;font:700 14px var(--body);cursor:pointer}
+.ys-acts button.pr{background:#fff;color:#141414;border-color:#fff}
+.ys-tap{position:absolute;top:0;bottom:0;z-index:2;border:0;background:none;padding:0;cursor:pointer}
+.ys-tap.l{left:0;width:33%}.ys-tap.r{right:0;width:67%}
+.ys-go{display:flex;align-items:center;gap:16px;margin-top:8px;padding:16px 18px;border-radius:22px;border:0;width:100%;text-align:left;cursor:pointer;color:#fff;background:linear-gradient(120deg,color-mix(in srgb,var(--yc) 70%,#222),color-mix(in srgb,var(--yc) 30%,#111));box-shadow:inset 0 1px 0 rgb(255 255 255 / .12)}
+.ys-go>i{flex:none;width:46px;height:46px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.ys-go>i::after{content:"";margin-left:4px;border-left:14px solid #141414;border-top:9px solid transparent;border-bottom:9px solid transparent}
+.ys-go b{display:block;font:800 18px var(--display)}
+.ys-go small{display:block;font:500 13px var(--body);opacity:.8}
+@media (prefers-reduced-motion:reduce){.ys-s>*,.ys-top li,.ys-bars2 i,.ysx.in,.ysx.out{animation:none}}
 </style>
 <style id="pv-css">
 /* 2026.11.22-b THE PAGE REDESIGN (Account, Friends, Stats, Listen list, History, Settings) in the Sleeve/Crate look:
@@ -5964,6 +6010,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.13-i', note:'Your year as a story: History \u203a Year now opens with Play your 2026 story. It goes through your year in records full screen, one moment at a time: how many you rated, your first record of the year, the artist you kept coming back to, your song of the year, your top five, your album of the year and your busiest month. Tap the right side for the next one, the left to go back, hold to pause. It ends with Share your year.',
+     chk:[{h:'Your year story plays and taps through',w:'On History, Year, tap Play your 2026 story. Tap through it to the end (right side next, left side back) and check the albums and numbers look like your year.',go:'ysgo',sel:['.ys-go']}]},
   {v:'2026.12.13-h', note:'Dust: an album you rated or played but haven\u2019t touched in a year now gathers a little dust on its sleeve on the artist\u2019s page. Opening it wipes the dust off, and you see it brushed away as the album slides back onto the shelf.',
      chk:[{h:'Old albums gather dust, opening wipes it',w:'Find an album you last rated or played more than a year ago: its sleeve should look a little dusty. Open it and close it again; the dust should brush away as it lands back on the shelf.',sel:['.hxsl .hxdust']}]},
   {v:'2026.12.13-g', note:'Turntable mode: the new little turntable button next to All heard in an open album puts that album on a big turntable, full screen. The tonearm swings over and lands, and the record turns at 33 (or 45, if you switch it). Tap the record or Lift the needle to stop it. Where your browser allows it, the screen stays on while it\u2019s up, so you can leave it on while the record plays.',
@@ -6410,6 +6458,7 @@ function tpLeft(){try{if(!window.PB_OWNER||!READY)return [];const d=S.chk||{};re
 const TPLAB='<i class="pbtp-lab" aria-hidden="true"></i>';
 /* where Show me goes first. Each returns a line to show if it can't get there, or nothing. */
 const TPGO={
+  ysgo(){UI.view='history';UI.tab='music';UI.hp='year';UI.hAnim=true;UI.libOpen=false;render();window.scrollTo({top:0})},
   ttgo(){let pick=null;for(const a of S.music||[]){const g=(a.groups||[]).find(g=>g.kind==='Studio album');if(g&&(!pick||a.id===UI.sel.music))pick=[a,g];if(pick&&a.id===UI.sel.music)break}
     if(!pick)return 'You need an album in Music for this one.';UI.view=null;UI.rel=null;UI.tab='music';UI.sel.music=pick[0].id;UI.libOpen=false;UI.rOpen=null;UI.filter='all';UI.toAlb=pick[1].id;render()},
   ssgo(){UI.view='history';UI.tab='music';UI.hp='log';UI.hAnim=true;UI.libOpen=false;render();window.scrollTo({top:0})},
@@ -10968,7 +11017,7 @@ function historyView(){
   return `<section class="pv pvhist${anim?'':' pvnoanim'}" aria-labelledby="hist-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><span class="pvk">${sgs.length?'Albums &amp; singles you rated':'Albums you rated'}</span><h2 id="hist-h" class="pvh">History</h2><p class="pvsub">${esc(line)}</p>
       <div class="pvset-sb">${und?`<button class="pvb pvg" data-act="hsort" data-v="none">+ Add the ${und} missing day${und===1?'':'s'}</button>`:''}<button class="pvb pvg" data-act="hspin">◎ Spin something</button><button class="pvb pvg" data-act="view" data-v="compare">⇆ Compare two albums</button><button class="pvb pvg" data-act="expalbums">↓ Export CSV</button></div></div>
-      ${hSpin()}${pvSeg('hpane',hp,HPANES,'History sections',false).replace('class="pvseg','class="pvseg hpseg')}<div class="hpc" data-p="${hp}">${hp==='year'?hYear(every)+hCal(every)+hYir(every)+hSoty(every)+hGoalYr(every)+hMir(every):hp==='shelves'?hIsland(every)+hShelves(every)+hRank(every)+hTens(every)+hSongs()+hHeavy(every):hp==='crates'?hTags(every)+hDig(every):hp==='insights'?(hInsights(every)||'<p class="hpe">Rate a few more albums and your scores get looked at here.</p>'):hSess()+hOnDay(every)+hFriends()}</div></div>
+      ${hSpin()}${pvSeg('hpane',hp,HPANES,'History sections',false).replace('class="pvseg','class="pvseg hpseg')}<div class="hpc" data-p="${hp}">${hp==='year'?hStory(every)+hYear(every)+hCal(every)+hYir(every)+hSoty(every)+hGoalYr(every)+hMir(every):hp==='shelves'?hIsland(every)+hShelves(every)+hRank(every)+hTens(every)+hSongs()+hHeavy(every):hp==='crates'?hTags(every)+hDig(every):hp==='insights'?(hInsights(every)||'<p class="hpe">Rate a few more albums and your scores get looked at here.</p>'):hSess()+hOnDay(every)+hFriends()}</div></div>
     ${hp!=='log'?'':`<div class="htools pvrise" style="--d:3"><label class="pvin pvg htq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="pvsr">Search rated albums</span><input id="hq" type="search" autocomplete="off" placeholder="Search albums &amp; artists" value="${esc(UI.hq||'')}"></label>
       ${pvSeg('hkind',UI.hk,kinds,'Show',false)}
       <label class="pvb pvg hsel"><span class="pvsr">Sort</span><select id="hsortsel" aria-label="Sort">${[['new','Newest'],['old','Oldest'],['high','Highest'],['none','No day first']].map(([v,t])=>`<option value="${v}"${UI.hs===v?' selected':''}>${t}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></label></div>
@@ -16129,6 +16178,54 @@ function dusty(g){if(!g||!RATEABLE.includes(g.kind)||g.kind==='Single')return fa
    wipe plays; nothing extra runs while the album is open */
 function dustWipe(gid){const g=gid&&lsGrp(gid);if(!g||!dusty(g))return;S.marks[g.id]={...(S.marks[g.id]||{}),op:todayISO()};touch()}
 
+/* 2026.12.13-i: YEAR STORY (F43). History › Year: "Play your <year> story" opens your year in records as slides you tap through
+   (right side = next, left = back, hold to pause; each moves on by itself after a few seconds): how many you rated, the first
+   record of the year, your artist, your song, your top five, the album of the year, how you scored by month, then Share (the
+   Year in records card) or watch again. Uses the same rated log as Year in records (rhAll), drawn over everything. */
+const YS={el:null,k:0,S:[],t:0};
+function ysData(every,Y){const L=every.filter(e=>e.d&&hYmd(e.d)&&+e.d.slice(0,4)===Y),A=L.filter(e=>!e.sg);if(A.length<3)return null;
+  const tops=A.slice().sort((x,y)=>y.r-x.r||(x.d<y.d?-1:1)),first=A.slice().sort((x,y)=>x.d<y.d?-1:1)[0];
+  const by=new Map();for(const e of A){const o=by.get(e.a.id)||{a:e.a,n:0,t:0,e};o.n++;o.t+=e.r;if(e.r>o.e.r)o.e=e;by.set(e.a.id,o)}
+  const ta=[...by.values()].sort((x,y)=>y.n-x.n||y.t/y.n-x.t/x.n)[0];
+  const seen=new Set(),songs=[];for(const e of L){const its=e.dx?(e.g.items||[]):stdItems(e.g);for(const i of its){const r=avgR(i.id),k=canonK(i.id);if(!r||seen.has(k))continue;seen.add(k);songs.push({t:songShow(i).t||i.title,r,e})}}
+  songs.sort((x,y)=>y.r-x.r||y.e.r-x.e.r);
+  const mo=Array.from({length:12},()=>({n:0,t:0}));for(const e of A){const m=+e.d.slice(5,7)-1;mo[m].n++;mo[m].t+=e.r}
+  const busy=mo.reduce((b,m,i)=>m.n>mo[b].n?i:b,0),avg=A.reduce((t,e)=>t+e.r,0)/A.length;
+  return {Y,A,tops,first,ta,song:songs[0]||null,mo,busy,avg}}
+function ysSlides(D){const MN=i=>new Date(2000,i,1).toLocaleDateString([],{month:'long'}),cov=(e,sm)=>`<div class="ys-cov${sm?' sm':''}" style="--yc:${pvECol(e)}${e.art?`;background-image:url('${esc(e.art)}')`:''}"></div>`,S=[];
+  S.push({c:pvECol(D.tops[0]),h:`<span class="ys-k" style="--i:0">Your ${D.Y} in records</span><span class="ys-big" style="--i:1">${D.A.length}</span><p class="ys-h" style="--i:2">records rated</p><p class="ys-p" style="--i:3">An average of ${D.avg.toFixed(1)}. Here’s how it went.</p>`});
+  S.push({c:pvECol(D.first),h:`<span class="ys-k" style="--i:0">It started on ${esc(fmtRd(D.first.d))}</span>${cov(D.first,true)}<p class="ys-h" style="--i:2">${esc(D.first.title)}</p><p class="ys-p" style="--i:3">${esc(D.first.a.name)} · your first record of the year, a ${esc(fmt(D.first.r))}</p>`});
+  if(D.ta&&D.ta.n>1)S.push({c:pvECol(D.ta.e),h:`<span class="ys-k" style="--i:0">You kept coming back to</span><p class="ys-h" style="--i:1;font-size:clamp(34px,10vw,52px)">${esc(D.ta.a.name)}</p><p class="ys-p" style="--i:2">${D.ta.n} records rated, averaging ${(D.ta.t/D.ta.n).toFixed(1)}. The best of them: ${esc(D.ta.e.title)}.</p>${cov(D.ta.e,true)}`});
+  if(D.song)S.push({c:pvECol(D.song.e),h:`<span class="ys-k" style="--i:0">Your song of the year</span>${cov(D.song.e,true)}<p class="ys-h" style="--i:2">${esc(D.song.t)}</p><p class="ys-p" style="--i:3">${esc(D.song.e.a.name)} · from ${esc(D.song.e.title)}</p><span class="ys-sc" style="--i:4">${esc(fmt(D.song.r))}</span>`});
+  const t5=D.tops.slice(0,5);
+  if(t5.length>=3)S.push({c:pvECol(t5[1]||t5[0]),d:8000,h:`<span class="ys-k" style="--i:0">Your top ${t5.length}</span><ol class="ys-top">${t5.slice().reverse().map((e,j)=>`<li style="--i:${j}"><em>${t5.length-j}</em><i style="--c:${pvECol(e)}${e.art?`;background-image:url('${esc(e.art)}')`:''}"></i><span><b>${esc(e.title)}</b><small>${esc(e.a.name)}</small></span><strong>${esc(fmt(e.r))}</strong></li>`).join('')}</ol>`});
+  const one=D.tops[0];S.push({c:pvECol(one),h:`<span class="ys-k" style="--i:0">Album of the year</span>${cov(one)}<p class="ys-h" style="--i:2">${esc(one.title)}</p><p class="ys-p" style="--i:3">${esc(one.a.name)}</p><span class="ys-sc" style="--i:4">${esc(fmt(one.r))}</span>`});
+  const mx=Math.max(1,...D.mo.map(m=>m.n));
+  S.push({c:pvECol(D.tops[Math.min(2,D.tops.length-1)]),h:`<span class="ys-k" style="--i:0">Month by month</span><p class="ys-h" style="--i:1">${esc(MN(D.busy))} was your busiest</p><p class="ys-p" style="--i:2">${D.mo[D.busy].n} records rated, averaging ${(D.mo[D.busy].t/D.mo[D.busy].n).toFixed(1)}.</p><div class="ys-bars2" style="--i:3">${D.mo.map((m,i)=>`<i class="${i===D.busy?'hi':''}" style="--i:${i};--h:${(m.n/mx*100).toFixed(1)}"></i>`).join('')}</div><div class="ys-lb" style="--i:3"><span>Jan</span><span>Dec</span></div>`});
+  S.push({c:pvECol(one),end:1,h:`<span class="ys-k" style="--i:0">That was</span><span class="ys-big" style="--i:1">${D.Y}</span><p class="ys-p" style="--i:2">${D.A.length} records, ${new Set(D.A.map(e=>e.a.id)).size} artists, one ${esc(fmt(one.r))} at the top.</p><div class="ys-acts" style="--i:3"><button type="button" class="pr" data-ys="share">Share your year</button><button type="button" data-ys="again">Watch again</button></div>`});
+  return S}
+function hStory(every){const dated=every.filter(e=>e.d&&hYmd(e.d));if(!dated.length)return '';const yrs=[...new Set(dated.map(e=>+e.d.slice(0,4)))].sort((x,y)=>y-x),Y=yrs.includes(UI.hYr)?UI.hYr:yrs[0];
+  const D=ysData(every,Y);if(!D)return '';
+  return `<button type="button" class="ys-go pvrise" style="--d:2;--yc:${pvECol(D.tops[0])}" data-act="ysgo" data-y="${Y}"><i aria-hidden="true"></i><span><b>Play your ${Y} story</b><small>${D.A.length} records, tap through the year</small></span></button>`}
+function ysOpen(Y){const D=ysData(rhAll(true),+Y);if(!D)return;ysClose(true);YS.S=ysSlides(D);YS.k=0;YS.Y=+Y;
+  const o=document.createElement('div');o.id='ysx';o.className='ysx'+(noMotion()?'':' in');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Your '+Y+' story');
+  o.innerHTML=`<div class="ys-st"><div class="ys-bars" aria-hidden="true">${YS.S.map(()=>'<i><b></b></i>').join('')}</div><button type="button" class="ys-x" data-ys="close" aria-label="Close the story">×</button><div class="ys-s" aria-live="polite"></div><button type="button" class="ys-tap l" data-ys="prev" aria-label="Back"></button><button type="button" class="ys-tap r" data-ys="next" aria-label="Next"></button></div>`;
+  document.body.appendChild(o);YS.el=o;
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-ys]');if(!b)return;const w=b.dataset.ys;if(Date.now()-(YS.held||0)<60)return;
+    if(w==='close')ysClose();else if(w==='next')ysGo(YS.k+1);else if(w==='prev')ysGo(YS.k-1);else if(w==='again')ysGo(0);else if(w==='share'){const y=YS.Y;ysClose(true);yrOpen(String(y))}});
+  let ht=0;o.addEventListener('pointerdown',e=>{if(e.target.closest('.ys-acts,.ys-x'))return;ht=setTimeout(()=>{o.classList.add('hold');clearTimeout(YS.t);YS.hold=1},260)});
+  const up=()=>{clearTimeout(ht);if(YS.hold){YS.hold=0;YS.held=Date.now();o.classList.remove('hold');ysTimer(true)}};o.addEventListener('pointerup',up);o.addEventListener('pointercancel',up);
+  document.addEventListener('keydown',ysKey);ysShow()}
+function ysKey(e){if(!YS.el)return;if(e.key==='Escape')ysClose();else if(e.key==='ArrowRight')ysGo(YS.k+1);else if(e.key==='ArrowLeft')ysGo(YS.k-1)}
+function ysGo(k){if(!YS.el)return;if(k>=YS.S.length){ysTimer(false);return}YS.k=Math.max(0,k);ysShow()}
+function ysShow(){const o=YS.el,s=YS.S[YS.k];if(!o||!s)return;o.querySelector('.ys-st').style.setProperty('--yc',s.c||'#444');
+  const box=o.querySelector('.ys-s');box.innerHTML=s.h;o.querySelectorAll('.ys-tap').forEach(t=>t.hidden=!!s.end&&t.classList.contains('r'));
+  o.querySelectorAll('.ys-bars i').forEach((b,i)=>{b.className=i<YS.k?'done':'';if(i===YS.k){b.style.setProperty('--ysd',(s.d||6000)+'ms');void b.offsetWidth;b.className=s.end?'done':'cur'}});ysTimer(false)}
+function ysTimer(resume){clearTimeout(YS.t);const s=YS.S[YS.k];if(!s||s.end||!YS.el)return;
+  if(resume){const b=YS.el.querySelector('.ys-bars i.cur b');let left=s.d||6000;try{const a=b&&b.getAnimations()[0];if(a&&a.effect)left=Math.max(200,a.effect.getTiming().duration-(a.currentTime||0))}catch(e){}YS.t=setTimeout(()=>ysGo(YS.k+1),left);return}
+  YS.t=setTimeout(()=>ysGo(YS.k+1),s.d||6000)}
+function ysClose(now){const o=YS.el;if(!o)return;YS.el=null;clearTimeout(YS.t);document.removeEventListener('keydown',ysKey);if(now||noMotion()){o.remove();return}o.classList.remove('in');o.classList.add('out');setTimeout(()=>o.remove(),240)}
+
 function hasDx(g){return g.items.some(i=>i.dx)&&g.items.some(i=>!i.dx)}
 function dxItems(g){return hasDx(g)?g.items.filter(i=>i.dx):[]}
 /* ---------- one search box (2026.11.30-b) ----------
@@ -18583,6 +18680,7 @@ document.addEventListener('click',ev=>{
   else if(act==='ssend'){ssEnd()}
   else if(act==='ssall'){UI.ssAll=true}
   else if(act==='ssrow'){const t=+b.dataset.id;UI.ssOpen=UI.ssOpen===t?null:t;UI.ssAnim=UI.ssOpen}
+  else if(act==='ysgo'){ysOpen(b.dataset.y);return}
   else if(act==='ttgo'){ttOpen(b.dataset.a,b.dataset.g);return}
   else if(act==='flgo'){flOpen(b.dataset.a,b.dataset.g);return}
   else if(act==='songplay'){songPlay(b.dataset.a,b.dataset.g,b.dataset.id,b);return}

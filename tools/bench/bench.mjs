@@ -565,6 +565,20 @@ async function flows(browser, base) {
     const after = await page.evaluate(() => ({ op: (S.marks.a0g1 || {}).op === todayISO(), dust: !!document.querySelector('.hxsl[data-g="a0g1"] .hxdust') }));
     need('dust: a two-year-old album wears dust and a recent one doesn\'t; opening wipes it (brushed off as it lands) and it stays clean', before.old && !before.recent && wipe === 1 && after.op && !after.dust, { ...before, wipe, ...after });
     await page.evaluate(() => { if (S.marks.a0g1) delete S.marks.a0g1.op; touch(); render(); }); };
+  // year story (2026.12.13-i): History › Year offers Play your <year> story; it taps through (next/back), moves on by itself, ends on Share, and closes
+  const ysCheck = async () => { await page.evaluate(() => { const Y = new Date().getFullYear(); window.__ys = ['a0g4', 'a0g5', 'a1g0'].map(id => [id, S.marks[id] ? { ...S.marks[id] } : null]);
+      S.marks.a0g4 = { r: 9.5, rd: Y + '-01-05' }; S.marks.a0g5 = { r: 6, rd: Y + '-01-20' }; S.marks.a1g0 = { r: 8, rd: Y + '-02-11' }; touch(); UI.view = 'history'; UI.hp = 'year'; UI.hAnim = true; render(); }); await page.waitForTimeout(500);
+    const go = await click('.ys-go', false); await page.waitForTimeout(500);
+    const r = await page.evaluate(async () => { const w = ms => new Promise(q => setTimeout(q, ms)), o = document.getElementById('ysx'); if (!o) return { open: false };
+      const n = o.querySelectorAll('.ys-bars i').length, s1 = o.querySelector('.ys-big').textContent; o.querySelector('.ys-tap.r').click(); await w(100); const k2 = YS.k, t2 = o.querySelector('.ys-h').textContent;
+      o.querySelector('.ys-tap.l').click(); await w(100); const back = YS.k; const first = t2;
+      for (let i = 0; i < 12 && !o.querySelector('[data-ys="share"]'); i++) { o.querySelector('.ys-tap.r').click(); await w(60); }
+      const aoty = YS.S.find(x => /Album of the year/.test(x.h)), share = !!o.querySelector('[data-ys="share"]'); o.querySelector('[data-ys="close"]').click(); await w(400);
+      return { open: true, n, s1, k2, back, first, aoty: aoty && /Album 5/.test(aoty.h), share, closed: !document.getElementById('ysx') }; });
+    if (process.env.SHOTS) { await page.evaluate(() => { ysOpen(new Date().getFullYear()); ysGo(4); clearTimeout(YS.t); }); await page.waitForTimeout(2200); await page.screenshot({ path: path.join(OUT, 'yearstory-top.png') }); await page.evaluate(() => ysClose(true)); }
+    need('year story: plays from History › Year, taps forward and back, album of the year right, ends on Share, closes', go && r.open && r.n >= 6 && r.s1 === '5' && r.k2 === 1 && r.back === 0 && /Album 5/.test(r.first) && r.aoty && r.share && r.closed, r);
+    await page.evaluate(() => { for (const [id, m] of window.__ys) { if (m) S.marks[id] = m; else delete S.marks[id]; } UI.view = null; touch(); render(); }); await page.waitForTimeout(300); };
+  if (process.env.YS) { await load(); await ysCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.DUST) { await load(); await dustCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.TT) { await load(); await ttCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.SESS) { await load(); await ssCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
@@ -735,6 +749,7 @@ async function flows(browser, base) {
   await ssCheck();
   await ttCheck();
   await dustCheck();
+  await ysCheck();
   // obi strip (2026.12.04-d): More › Favorite in an open album (patched, no full redraw) wraps its shelf sleeve in an obi after close
   { if (await open('a0g5')) { const r = await page.evaluate(async () => { let full = 0; const rf = window.renderFull; window.renderFull = (...x) => { full++; return rf(...x); };
         const b = document.querySelector('.group.sleeve.gf [data-act="gfav"]'); if (!b) { window.renderFull = rf; return { btn: false }; } b.click(); await new Promise(q => setTimeout(q, 300));
