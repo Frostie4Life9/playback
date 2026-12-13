@@ -592,10 +592,23 @@ async function flows(browser, base) {
   // your backlog (2026.12.13-k): This week counts unheard studio albums/EPs, the meter, and lists the closest-to-done artists with their next album
   const blCheck = async () => { await page.evaluate(() => { UI.view = 'week'; UI.wkAnim = true; render(); }); await page.waitForTimeout(600);
     const r = await page.evaluate(() => { const c = document.querySelector('.wk-c.bl'); if (!c) return { card: false }; let all = 0, heard = 0; for (const a of S.music) for (const g of a.groups) { const b = blOf(g); if (b === null) continue; all++; if (b) heard++; }
-      const rows = [...c.querySelectorAll('.bl-l button')]; return { card: true, n: c.querySelector('.bl-h b').textContent, want: String(all - heard), rows: rows.length, first: rows[0] ? rows[0].textContent : '', g: rows[0] ? rows[0].dataset.g : '' }; });
+      const rows = [...c.querySelectorAll('.bl-l button')], a0 = S.music[0], nx = a0.groups.filter(g => blOf(g) === 0).sort((x, y) => String(x.year).localeCompare(String(y.year)))[0]; return { card: true, n: c.querySelector('.bl-h b').textContent, want: String(all - heard), rows: rows.length, first: rows[0] ? rows[0].textContent : '', g: rows[0] ? rows[0].dataset.g : '', wantG: nx ? nx.id : '' }; });
     if (process.env.SHOTS) { await page.evaluate(() => document.querySelector('.wk-c.bl').scrollIntoView({ block: 'center' })); await page.waitForTimeout(1300); await page.screenshot({ path: path.join(OUT, 'backlog-week.png') }); }
-    need('your backlog: This week counts the unheard albums and EPs and lists the closest artist with its next album', r.card && r.n === r.want && r.rows >= 1 && /Bench Artist 1/.test(r.first) && r.g === 'a0g4', r);
+    need('your backlog: This week counts the unheard albums and EPs and lists the closest artist with its next album', r.card && r.n === r.want && r.rows >= 1 && /Bench Artist 1/.test(r.first) && r.g === r.wantG, r);
     await page.evaluate(() => { UI.view = null; render(); }); await page.waitForTimeout(300); };
+  // scratch + secret groove (2026.12.13-l): the turntable record follows a drag and spins on; spinning a 10 backwards 1.5 turns shows its secret groove, a 9 has none; a drag isn't a tap
+  const scrCheck = async () => { await page.evaluate(() => { window.__r2 = S.marks.a0g2 ? { ...S.marks.a0g2 } : null; S.marks.a0g2 = { ...(S.marks.a0g2 || {}), r: 10 }; touch(); render(); }); await page.waitForTimeout(300);
+    let r = { open: false }; if (await open('a0g2')) { r = await page.evaluate(async () => { const w = ms => new Promise(q => setTimeout(q, ms)); document.querySelector('.group.sleeve.gf .ttb').click(); await w(900);
+        const o = document.getElementById('ttm'), rec = o.querySelector('.ttm-rec'), b = rec.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2, R = b.width * .35;
+        const ev = (t, a) => rec.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 7, clientX: cx + R * Math.cos(a * Math.PI / 180), clientY: cy + R * Math.sin(a * Math.PI / 180) }));
+        ev('pointerdown', 0); for (let a = -15; a >= -60; a -= 15) ev('pointermove', a); const mid = rec.style.transform; ev('pointerup', -60); rec.click(); await w(50); const playing = o.classList.contains('play');
+        const egg0 = o.classList.contains('egg'); ev('pointerdown', 0); for (let a = -15; a >= -600; a -= 15) ev('pointermove', a); ev('pointerup', -600); await w(700);
+        const egg = o.classList.contains('egg'), vis = +getComputedStyle(o.querySelector('.ttm-egg')).opacity; ttClose(true); return { open: true, mid, playing, egg0, egg, vis }; });
+      await close(); }
+    await page.evaluate(() => { if (window.__r2) S.marks.a0g2 = window.__r2; else delete S.marks.a0g2; touch(); render(); }); await page.waitForTimeout(200);
+    const nine = (await open('a0g0')) ? await page.evaluate(async () => { document.querySelector('.group.sleeve.gf .ttb').click(); await new Promise(q => setTimeout(q, 700)); const n = !document.querySelector('#ttm .ttm-egg'); ttClose(true); return n; }) : null; if (nine !== null) await close();
+    need('scratch + secret groove: the record follows a drag (not taken as a tap), a 10 spun backwards shows its secret groove, an 8.5 has none', r.open && /rotate\(/.test(r.mid) && r.playing && !r.egg0 && r.egg && r.vis > .5 && nine === true, { ...r, nine }); };
+  if (process.env.SCR) { await load(); await scrCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.BL) { await load(); await blCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.WANT) { await load(); await wantCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.YS) { await load(); await ysCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
@@ -772,6 +785,7 @@ async function flows(browser, base) {
   await ysCheck();
   await wantCheck();
   await blCheck();
+  await scrCheck();
   // obi strip (2026.12.04-d): More › Favorite in an open album (patched, no full redraw) wraps its shelf sleeve in an obi after close
   { if (await open('a0g5')) { const r = await page.evaluate(async () => { let full = 0; const rf = window.renderFull; window.renderFull = (...x) => { full++; return rf(...x); };
         const b = document.querySelector('.group.sleeve.gf [data-act="gfav"]'); if (!b) { window.renderFull = rf; return { btn: false }; } b.click(); await new Promise(q => setTimeout(q, 300));
