@@ -4387,6 +4387,8 @@ html.gfsh .sspill{display:none}
 .ys-go b{display:block;font:800 18px var(--display)}
 .ys-go small{display:block;font:500 13px var(--body);opacity:.8}
 @media (prefers-reduced-motion:reduce){.ys-s>*,.ys-top li,.ys-bars2 i,.ysx.in,.ysx.out{animation:none}}
+.sl-want svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8}
+.gf .sl-hero>.sl-bar{flex-wrap:wrap;row-gap:8px}
 </style>
 <style id="pv-css">
 /* 2026.11.22-b THE PAGE REDESIGN (Account, Friends, Stats, Listen list, History, Settings) in the Sleeve/Crate look:
@@ -6010,6 +6012,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.13-j', note:'Want on vinyl: albums and EPs you rated 8 or more now have a Want on vinyl button on the album\u2019s Details side (at the top on a computer). It puts the record on your Collection wishlist (you can pick the exact pressing later). Once it\u2019s there, the button reads On your wishlist (or On your shelf, once you own it) and takes you to it in Collection.',
+     chk:[{h:'Want on vinyl adds the album to your wishlist',w:'Open an album you rated 8 or more, go to its Details side and tap Want on vinyl. It should change to On your wishlist; tap it to see the record on your Collection wishlist.',go:'wantv',sel:['.sl-want']}]},
   {v:'2026.12.13-i', note:'Your year as a story: History \u203a Year now opens with Play your 2026 story. It goes through your year in records full screen, one moment at a time: how many you rated, your first record of the year, the artist you kept coming back to, your song of the year, your top five, your album of the year and your busiest month. Tap the right side for the next one, the left to go back, hold to pause. It ends with Share your year.',
      chk:[{h:'Your year story plays and taps through',w:'On History, Year, tap Play your 2026 story. Tap through it to the end (right side next, left side back) and check the albums and numbers look like your year.',go:'ysgo',sel:['.ys-go']}]},
   {v:'2026.12.13-h', note:'Dust: an album you rated or played but haven\u2019t touched in a year now gathers a little dust on its sleeve on the artist\u2019s page. Opening it wipes the dust off, and you see it brushed away as the album slides back onto the shelf.',
@@ -6458,6 +6462,8 @@ function tpLeft(){try{if(!window.PB_OWNER||!READY)return [];const d=S.chk||{};re
 const TPLAB='<i class="pbtp-lab" aria-hidden="true"></i>';
 /* where Show me goes first. Each returns a line to show if it can't get there, or nothing. */
 const TPGO={
+  wantv(){let pick=null;for(const a of S.music||[])for(const g of a.groups||[])if(g.kind==='Studio album'&&(rating(g.id)>=8||rating(dxId(g))>=8)){if(!pick||a.id===UI.sel.music)pick=[a,g]}
+    if(!pick)return 'None of your albums is rated 8 or more yet. Skip this one.';UI.view=null;UI.rel=null;UI.tab='music';UI.sel.music=pick[0].id;UI.libOpen=false;UI.rOpen=null;UI.filter='all';UI.toAlb=pick[1].id;render()},
   ysgo(){UI.view='history';UI.tab='music';UI.hp='year';UI.hAnim=true;UI.libOpen=false;render();window.scrollTo({top:0})},
   ttgo(){let pick=null;for(const a of S.music||[]){const g=(a.groups||[]).find(g=>g.kind==='Studio album');if(g&&(!pick||a.id===UI.sel.music))pick=[a,g];if(pick&&a.id===UI.sel.music)break}
     if(!pick)return 'You need an album in Music for this one.';UI.view=null;UI.rel=null;UI.tab='music';UI.sel.music=pick[0].id;UI.libOpen=false;UI.rOpen=null;UI.filter='all';UI.toAlb=pick[1].id;render()},
@@ -16408,7 +16414,19 @@ function listBtn(g,a){
   const on=llOn(a.name,g.title),sg=stdItems(g),heard=(sg.length>0&&sg.every(i=>isDone(i.id)))||!!rating(g.id);
   if(!on&&heard)return '';
   return `<button class="sl-ic sl-lbtn" data-act="lltog" data-a="${a.id}" data-g="${g.id}" aria-pressed="${on}" aria-label="${on?'On your listen list, remove':'Add to listen list'}" title="${on?'On your listen list':'Add to listen list'}">${on?ICO.listOn:ICO.list}<span class="sl-bl">${on?'On the list':'Add to list'}</span></button>`}
-function albBar(g,a){const h=playBtn(g,a)+listBtn(g,a)+relBtn(g);return h?`<div class="sl-bar">${h}</div>`:''}
+/* 2026.12.13-j: WANTLIST (F46). For you (Collection is owner only): an album or EP you rated 8 or more offers "Want on vinyl",
+   which puts it on your Collection's wishlist (artist, title, year; the pressing can be picked later). Once it's on the wishlist
+   or your shelf, the button says so and takes you to it there. */
+function wantOf(a,g){const t=nrm(g.title),n=nrm(a.name);return colAll().find(x=>x&&nrm(x.title||'')===t&&nrm(x.artist||'')===n)||null}
+function wantBtn(g,a){if(!isOwnerUI()||!RATEABLE.includes(g.kind)||g.kind==='Single'||LSV!==null)return '';const x=wantOf(a,g);if(!x&&rating(g.id)<8&&rating(dxId(g))<8)return '';
+  return x?`<button class="sl-ic sl-lbtn sl-want" data-act="sqcol" data-id="${esc(x.id)}" aria-pressed="true" aria-label="${x.wish?'On your vinyl wishlist':'On your vinyl shelf'}, open it in Collection">${ICO_TT}<span class="sl-bl">${x.wish?'On your wishlist':'On your shelf'}</span></button>`
+    :`<button class="sl-ic sl-lbtn sl-want" data-act="wantv" data-a="${a.id}" data-g="${g.id}" aria-pressed="false" aria-label="Want it on vinyl: add to your Collection wishlist">${ICO_TT}<span class="sl-bl">Want on vinyl</span></button>`}
+function wantAdd(aid,gid){const a=S.music.find(x=>x.id===aid),g=a&&a.groups.find(x=>x.id===gid);if(!g||wantOf(a,g))return;
+  const c={id:colNewId(),artist:a.name,title:g.title,year:String(g.year||''),country:'',label:'',catno:'',barcode:'',fmt:'',color:'',discogs:0,thumb:'',edition:'',media:'',sleeve:'',paid:'',bought:'',where:'',notes:'',wish:true,added:Date.now()};
+  S.collection=[c,...colAll()];if(UI.alb)UI.gfQ=true;touch();
+  /* the album's top bar isn't part of the patch, so the button is swapped for its new self here */
+  document.querySelectorAll('.sl-want[data-act="wantv"][data-g="'+rtQ(gid)+'"]').forEach(b=>{const t=document.createElement('template');t.innerHTML=wantBtn(g,a);if(t.content.firstChild)b.replaceWith(t.content.firstChild)})}
+function albBar(g,a){const h=playBtn(g,a)+listBtn(g,a)+wantBtn(g,a)+relBtn(g);return h?`<div class="sl-bar">${h}</div>`:''}
 
 /* ---------- share card ----------
    Share under an album opens a picture of your rating (cover, big number, song average, favorites).
@@ -18680,6 +18698,7 @@ document.addEventListener('click',ev=>{
   else if(act==='ssend'){ssEnd()}
   else if(act==='ssall'){UI.ssAll=true}
   else if(act==='ssrow'){const t=+b.dataset.id;UI.ssOpen=UI.ssOpen===t?null:t;UI.ssAnim=UI.ssOpen}
+  else if(act==='wantv'){wantAdd(b.dataset.a,b.dataset.g)}
   else if(act==='ysgo'){ysOpen(b.dataset.y);return}
   else if(act==='ttgo'){ttOpen(b.dataset.a,b.dataset.g);return}
   else if(act==='flgo'){flOpen(b.dataset.a,b.dataset.g);return}

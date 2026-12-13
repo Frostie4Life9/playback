@@ -578,6 +578,18 @@ async function flows(browser, base) {
     if (process.env.SHOTS) { await page.evaluate(() => { ysOpen(new Date().getFullYear()); ysGo(4); clearTimeout(YS.t); }); await page.waitForTimeout(2200); await page.screenshot({ path: path.join(OUT, 'yearstory-top.png') }); await page.evaluate(() => ysClose(true)); }
     need('year story: plays from History › Year, taps forward and back, album of the year right, ends on Share, closes', go && r.open && r.n >= 6 && r.s1 === '5' && r.k2 === 1 && r.back === 0 && /Album 5/.test(r.first) && r.aoty && r.share && r.closed, r);
     await page.evaluate(() => { for (const [id, m] of window.__ys) { if (m) S.marks[id] = m; else delete S.marks[id]; } UI.view = null; touch(); render(); }); await page.waitForTimeout(300); };
+  // want on vinyl (2026.12.13-j): an album rated 8+ offers Want on vinyl (owner); tapping adds a wishlist copy, patched in the open album (no full redraw), and the button turns to On your wishlist
+  const wantCheck = async () => { await page.evaluate(() => { window.__own = window.PB_OWNER; window.PB_OWNER = 1; window.__col = S.collection; S.collection = []; touch(); render(); }); await page.waitForTimeout(300);
+    let r = { open: false }; if (await open('a0g0')) { r = await page.evaluate(async () => { let full = 0; const rf = window.renderFull; window.renderFull = (...x) => { full++; return rf(...x); };
+        const b = document.querySelector('.group.sleeve.gf .sl-want'); const t0 = b ? b.textContent : ''; if (b) b.click(); await new Promise(q => setTimeout(q, 300));
+        const b2 = document.querySelector('.group.sleeve.gf .sl-want'); window.renderFull = rf; const c = (S.collection || [])[0] || {};
+        return { open: true, t0, t1: b2 ? b2.textContent : '', wish: c.wish === true, title: c.title, n: (S.collection || []).length, full, low: !!document.querySelector('.group.sleeve.gf .sl-want') }; });
+      if (process.env.SHOTS) { await page.evaluate(() => { const t = [...document.querySelectorAll('.group.sleeve.gf button')].find(b => /details/i.test(b.textContent)); if (t) t.click(); }); await page.waitForTimeout(900); await page.screenshot({ path: path.join(OUT, 'want-vinyl.png') }); }
+      await close(); }
+    const lo = (await open('a0g3')) ? await page.evaluate(() => !document.querySelector('.group.sleeve.gf .sl-want')) : null; if (lo !== null) await close();
+    need('want on vinyl: an 8.5 album offers it, a tap puts it on the Collection wishlist without a full redraw, a 6.5 album doesn\'t offer it', r.open && /Want on vinyl/.test(r.t0) && /wishlist/.test(r.t1) && r.wish && r.title === 'Album 1' && r.n === 1 && r.full === 0 && lo === true, { ...r, lo });
+    await page.evaluate(() => { S.collection = window.__col; window.PB_OWNER = window.__own; touch(); render(); }); await page.waitForTimeout(300); };
+  if (process.env.WANT) { await load(); await wantCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.YS) { await load(); await ysCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.DUST) { await load(); await dustCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.TT) { await load(); await ttCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
@@ -750,6 +762,7 @@ async function flows(browser, base) {
   await ttCheck();
   await dustCheck();
   await ysCheck();
+  await wantCheck();
   // obi strip (2026.12.04-d): More › Favorite in an open album (patched, no full redraw) wraps its shelf sleeve in an obi after close
   { if (await open('a0g5')) { const r = await page.evaluate(async () => { let full = 0; const rf = window.renderFull; window.renderFull = (...x) => { full++; return rf(...x); };
         const b = document.querySelector('.group.sleeve.gf [data-act="gfav"]'); if (!b) { window.renderFull = rf; return { btn: false }; } b.click(); await new Promise(q => setTimeout(q, 300));
