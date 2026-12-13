@@ -5757,6 +5757,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+   {v:'2026.12.13-c', note:'Artists who only have singles and EPs now get one heading per year (2026, 2025, 2024…) instead of a single “Singles and EPs 2024–2026” block. It follows Oldest first or Newest first, and the All / EPs / Singles filter and the stacked “N singles” piles still work.'},
    {v:'2026.12.13-b', note:'Add an artist no longer sits on “Spotify asked for a pause” for minutes. A new artist that Spotify can’t answer for comes in from Apple Music after about a minute at most (Rebuild from Spotify swaps in Spotify’s copy later). Spotify’s limit wasn’t actually used up: Playback’s Spotify sign-in was lapsing for a minute or two at the top of every hour, and the server update now renews it early.'},
    {v:'2026.12.13-a', note:'Add an artist: Search works again when Playback is quietly bringing in new music in the background. Pressing Search (or Import) used to do nothing at all while that ran; now the background job steps aside, your search goes first, and the new music is fetched again later.'},
    {v:'2026.12.11-l', note:'Fans also spin no longer offers Try again when you’re signed out. Trying again couldn’t help there; it now just says to sign in.'},
@@ -14004,6 +14005,15 @@ function hxErasOn(a,rl){
     if(e.t==='era'){const items=e.items.filter(g=>keep.has(g)),after=e.after.filter(g=>keep.has(g));if(items.length||after.length)E.push({...e,items,after})}
     else{const items=e.items.filter(g=>keep.has(g));if(items.length)E.push({...e,items})}}
   if(!E.length)return null;
+  /* 2026.12.13: an artist with only singles and EPs (no studio album) gets one heading per year instead of a single
+     "Singles and EPs 2024-2026" block; the sort direction below runs the years the right way round */
+  if(!a.groups.some(g=>g.kind==='Studio album')){const sp=[];
+    for(const e of E){if(e.t!=='loose'){sp.push(e);continue}
+      const by=new Map();for(const g of e.items){const y=parseInt(g.year,10),k=isNaN(y)?'':String(y);if(!by.has(k))by.set(k,[]);by.get(k).push(g)}
+      const ks=[...by.keys()].sort((x,y)=>(x===''?1e9:+x)-(y===''?1e9:+y));
+      if(ks.length<2){sp.push(e);continue}
+      for(const k of ks)sp.push({t:'loose',items:by.get(k),yr:k})}
+    E.length=0;E.push(...sp)}
   if(so==='new'){const box=E.filter(e=>e.t==='box'),rest=E.filter(e=>e.t!=='box').reverse();
     rest.forEach(e=>{if(e.t==='era')e.after=e.after.slice().reverse();else e.items=e.items.slice().reverse()});return [...rest,...box]}
   return E}
@@ -14056,7 +14066,7 @@ function hxEras(a,rl,sleeve,og,NEW){
     if(e.t==='box'){const k='box',o=open(k)||has(e.items),sp=e.items.slice(0,6).map(g=>`<i style="--c:${esc(hxArt(g).col)}"></i>`).join('');
       h+=`<div class="hxera hxera-box${o?' open':''}" data-era="${ix}"><div class="hxyr" aria-hidden="true"></div><div class="hxeb"><div class="hxeh"><b>Extras</b><span>Live, remixes and compilations</span></div><div class="hxer"><button class="hxbox" data-act="hxfold" data-k="${k}"${o?'':` data-gs="${esc(e.items.map(g=>g.id).join(' '))}"`} aria-expanded="${o}" aria-label="${o?'Close':'Open'} the box set: ${e.items.length} releases"><span class="hxbx" aria-hidden="true">${sp}</span><span class="hxt">Box set</span><span class="hxy">${e.items.length} releases</span></button>${o?e.items.map((g,i)=>sleeve(g,NEW===k?i:null)).join(''):''}</div></div></div>`;continue}
     /* releases from before the first album */
-    h+=`<div class="hxera loose" data-era="${ix}"><div class="hxyr" aria-hidden="true"></div><div class="hxeb"><div class="hxeh"><b>${a.groups.some(g=>g.kind==='Studio album')?'Before the first album':'Singles and EPs'}</b>${hxYears(e.items)?`<span>${esc(hxYears(e.items))}</span>`:''}</div><div class="hxer">${looseHtml(e.items)}</div></div></div>`}
+    h+=`<div class="hxera loose" data-era="${ix}"><div class="hxyr" aria-hidden="true"></div><div class="hxeb"><div class="hxeh"><b>${e.yr?esc(e.yr):a.groups.some(g=>g.kind==='Studio album')?'Before the first album':'Singles and EPs'}</b>${hxYears(e.items)&&!e.yr?`<span>${esc(hxYears(e.items))}</span>`:''}</div><div class="hxer">${looseHtml(e.items)}</div></div></div>`}
   return h}
 /* THE OPEN ALBUM FLOATS OVER THE SHELF: the jacket lies on top of the records right under the row (or era) its record is on,
    instead of pushing everything below it down the page. It is moved into the Releases block and pinned there in pixels; the

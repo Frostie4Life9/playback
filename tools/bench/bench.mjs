@@ -194,6 +194,7 @@ async function scenario(browser, base, kind) {
   if (kind === 'desk') return desk(browser, base);
   if (kind === 'albshot') return albShot(browser, base);
   if (kind === 'scoreshot') return scoreShot(browser, base);
+  if (kind === 'yearshot') return yearShot(browser, base);
   const ctx = await browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 3, isMobile: !IS_WK, hasTouch: true, serviceWorkers: 'block',
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.7 Mobile/15E148 Safari/604.1', reducedMotion: 'no-preference' });
   const lib = library(base);
@@ -1840,6 +1841,29 @@ async function scoreShot(browser, base) {
         await page.screenshot({ path: path.join(OUT, `scoreshot-${tag}-${n}-peek.png`), clip: { x: Math.max(0, bb.x - 16), y: Math.max(0, bb.y - 16), width: Math.min(o.viewport.width - Math.max(0, bb.x - 16), bb.width + 32), height: bb.height + 32 } });
         console.log('  SCORESHOT peek ' + tag + ' ' + JSON.stringify(pk)); if (!pk.peek || pk.alb) out.errors.push(tag + ': a dot did not show its cover (or opened the album) ' + JSON.stringify(pk)); }
       console.log('  SCORESHOT ' + tag + ' ' + n + ' ' + JSON.stringify(bb)); await ctx.close();
+    }
+  return out;
+}
+
+// YEAR SHOTS (ONLY=yearshot, info only): an artist with only singles and EPs (2024-2026), Oldest then Newest first, phone and 1440x900,
+// into out/yearshot-<size>-<sort>.png; fails if the headings are not one per year in the sort's order.
+async function yearShot(browser, base) {
+  const out = { kind: 'albshot', sleeve: '-', steps: {}, errors: [], sizes: [] };
+  for (const [tag, o] of [['phone', { viewport: { width: 430, height: 932 }, deviceScaleFactor: 2, isMobile: !IS_WK, hasTouch: true }], ['desk', { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }]])
+    for (const so of ['old', 'new']) {
+      const ctx = await browser.newContext({ ...o, serviceWorkers: 'block', reducedMotion: 'no-preference' });
+      const lib = library(base), a = lib.music[0]; let n = 0;
+      a.groups = []; for (const [y, c] of [[2024, 2], [2025, 4], [2026, 3]]) for (let i = 0; i < c; i++) { const gid = 'y' + (n++); a.groups.push({ id: gid, title: (i === 1 ? 'EP ' : 'Single ') + gid, year: String(y), kind: i === 1 ? 'EP' : 'Single', img: base + '/__art/c' + (n % 24) + '.jpg', items: [{ id: gid + 't0', title: 'Song ' + gid }] }); }
+      await ctx.addInitScript(([st, sel, so]) => { if (sessionStorage.getItem('__seeded')) return; sessionStorage.setItem('__seeded', '1'); localStorage.clear();
+        localStorage.setItem('playback_v1', st); localStorage.setItem('playback_v1_tab', 'music'); localStorage.setItem('playback_v1_sel_music', sel); localStorage.setItem('playback_v1_tour', '1'); localStorage.setItem('playback_v1_relsort', so); }, [JSON.stringify(lib), a.id, so]);
+      await ctx.route('**/*', r => { const u = r.request().url(); return u.startsWith(base) || u.startsWith('data:') || u.startsWith('blob:') ? r.continue() : r.abort(); });
+      const page = await ctx.newPage(); page.on('pageerror', e => out.errors.push(tag + so + ': ' + String(e.message).slice(0, 160)));
+      await page.goto(base + '/index.html', { waitUntil: 'commit' }); await page.waitForSelector('.hxera', { timeout: 30000 }); await page.waitForTimeout(2500);
+      const heads = await page.evaluate(() => [...document.querySelectorAll('.hxera .hxeh')].map(h => h.textContent.trim()));
+      const want = so === 'old' ? ['2024', '2025', '2026'] : ['2026', '2025', '2024'];
+      console.log('  YEARSHOT ' + tag + ' ' + so + ' ' + JSON.stringify(heads)); if (JSON.stringify(heads) !== JSON.stringify(want)) out.errors.push(tag + ' ' + so + ': headings ' + JSON.stringify(heads));
+      await page.evaluate(() => document.querySelector('.hxrel,.hxera').scrollIntoView({ block: 'start' })); await page.waitForTimeout(1500);
+      await page.screenshot({ path: path.join(OUT, `yearshot-${tag}-${so}.png`) }); await ctx.close();
     }
   return out;
 }
