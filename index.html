@@ -4447,6 +4447,7 @@ html.gfsh .sspill{display:none}
 @keyframes fxInL{from{opacity:0;transform:translateY(24px)}}
 @media (prefers-reduced-motion:reduce){.lnp.in .lnp-sh{animation:none}}
 @media print{html.lnpon body>*:not(#lnp){display:none!important}html.lnpon #lnp{position:static;overflow:visible;background:none;padding:0}html.lnpon .lnp-bar{display:none}html.lnpon .lnp-sh{box-shadow:none;max-width:none;border-radius:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.isl .otd-h .shsh{margin-left:auto}
 </style>
 <style id="pv-css">
 /* 2026.11.22-b THE PAGE REDESIGN (Account, Friends, Stats, Listen list, History, Settings) in the Sleeve/Crate look:
@@ -6070,6 +6071,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.13-n', note:'Share a shelf: Desert island 10 and each of your own shelves on History \u203a Shelves have a Share button now. It makes a picture of the shelf, its name and the covers in your order, numbered, with each title, artist and your score, ready to send or save.',
+     chk:[{h:'Share makes a picture of your shelf',w:'On History, Shelves, tap Share on Desert island 10 (or one of your shelves). The picture should show your records in order with their scores; Share sends it.',go:'shgo',sel:['.shsh']}]},
   {v:'2026.12.13-m', note:'Liner notes page: in a rated album\u2019s More menu, Liner notes page opens a printed insert of what you\u2019ve written and scored for it: the cover, your score and the day you rated it, your liner note, review and mood tags, and every song with its score and note. Print it, or save it as a PDF from the print sheet.',
      chk:[{h:'The liner notes page shows your notes and scores',w:'Open an album you rated, open More at the bottom and tap Liner notes page. Your score, notes and song scores should all be there; Print or save as PDF opens the print sheet.',go:'wantv',sel:['details.gmore summary','[data-act="lnpg"]']}]},
   {v:'2026.12.13-l', note:'Turntable mode: you can grab the record and turn it with your finger now. It follows you, then spins on from where you let go (a tap still lifts or drops the needle). And albums you rated 10 have a secret groove: spin one backwards a turn and a half and see what happens.',
@@ -6527,6 +6530,7 @@ function tpLeft(){try{if(!window.PB_OWNER||!READY)return [];const d=S.chk||{};re
 const TPLAB='<i class="pbtp-lab" aria-hidden="true"></i>';
 /* where Show me goes first. Each returns a line to show if it can't get there, or nothing. */
 const TPGO={
+  shgo(){UI.view='history';UI.tab='music';UI.hp='shelves';UI.hAnim=true;UI.libOpen=false;render();window.scrollTo({top:0})},
   tt10(){let pick=null;for(const a of S.music||[])for(const g of a.groups||[])if(RATEABLE.includes(g.kind)&&g.kind!=='Single'&&rating(g.id)>=10&&!pick)pick=[a,g];
     if(!pick)return 'You haven\u2019t rated an album 10 yet, so there\u2019s no secret groove to find. Skip this one.';UI.view=null;UI.rel=null;UI.tab='music';UI.sel.music=pick[0].id;UI.libOpen=false;UI.rOpen=null;UI.filter='all';UI.toAlb=pick[1].id;render()},
   wkgo(){UI.view='week';UI.wkAnim=true;UI.libOpen=false;render();window.scrollTo({top:0})},
@@ -10938,7 +10942,7 @@ function hIsland(every){const by=shBy(every);if(!by.size)return '';SHEV=every;
       <label class="pvb pvg hsel isl-sw"><span aria-hidden="true">Swap for…</span><select class="isl-pick" data-k="${sel}" aria-label="Swap ${esc(s.title)} for another album">${opts}</select></label>
       <button type="button" class="pvb pvg" data-act="islrm">Take off</button></div></div>`:'';
   const log=I.log.slice(-4).reverse().map(x=>`<li><span class="pvmono">${esc(x.d&&hYmd(x.d)?fmtRd(x.d):'')}</span><span>${x.o?`<s>${esc(x.o)}</s>`:''}${x.o&&x.i?' → ':''}${x.i?`<b>${esc(x.i)}</b>`:''}${x.o&&!x.i?' taken off':''}${x.i&&!x.o?' added':''}</span></li>`).join('');
-  return `<div class="pvdg pvcard otd isl pvrise" style="--d:2"><div class="otd-h"><h3 class="pvh3">Desert island 10</h3><span class="pvmono pvmut">${on.size} of 10${I.log.length?` · ${I.log.length} change${I.log.length===1?'':'s'}`:''}</span></div>
+  return `<div class="pvdg pvcard otd isl pvrise" style="--d:2"><div class="otd-h"><h3 class="pvh3">Desert island 10</h3><span class="pvmono pvmut">${on.size} of 10${I.log.length?` · ${I.log.length} change${I.log.length===1?'':'s'}`:''}</span>${on.size?'<button type="button" class="pvb pvg shf-x shsh" data-act="shshare" data-s="isl">↗ Share</button>':''}</div>
     <p class="pvsm isl-sub">Ten records, no more. Fill a slot, and to change your mind, swap one out.</p><div class="otd-r isl-r">${items}</div>${bar}${log?`<ul class="isl-log" aria-label="Recent swaps">${log}</ul>`:''}</div>`}
 function hShelves(every){const by=shBy(every);if(!by.size)return '';SHEV=every;
   const L=shOf(),cur=UI.shS||[];
@@ -10951,7 +10955,7 @@ function hShelves(every){const by=shBy(every);if(!by.size)return '';SHEV=every;
         <button type="button" class="pvb pvg ic" data-act="shmv" data-d="-1" aria-label="Move left"${sel===0?' disabled':''}>‹</button><button type="button" class="pvb pvg ic" data-act="shmv" data-d="1" aria-label="Move right"${sel===its.length-1?' disabled':''}>›</button>
         <button type="button" class="pvb pvg" data-act="shrm">Take off</button></div></div>`:'';
     return `<div class="shf-1" data-s="${esc(sh.id)}"><div class="shf-h"><h4>${esc(sh.n)}</h4><span class="pvmono pvmut">${its.length} record${its.length===1?'':'s'}</span>
-      <button type="button" class="pvb pvg shf-x" data-act="shren" data-s="${esc(sh.id)}">Rename</button><button type="button" class="pvb pvg shf-x" data-act="shdel" data-s="${esc(sh.id)}">Delete</button></div>
+      ${its.length?`<button type="button" class="pvb pvg shf-x shsh" data-act="shshare" data-s="${esc(sh.id)}">↗ Share</button>`:''}<button type="button" class="pvb pvg shf-x" data-act="shren" data-s="${esc(sh.id)}">Rename</button><button type="button" class="pvb pvg shf-x" data-act="shdel" data-s="${esc(sh.id)}">Delete</button></div>
       <div class="otd-r isl-r">${items}</div>${bar}</div>`};
   return `<div class="pvdg pvcard otd shf pvrise" style="--d:2"><div class="otd-h"><h3 class="pvh3">Your shelves</h3><span class="pvmono pvmut">${L.length?L.length+' shel'+(L.length===1?'f':'ves'):'make your own'}</span></div>
     ${L.length?L.map(one).join(''):'<p class="pvsm isl-sub">Name a shelf (Road trip, Sunday morning, Starter pack…), then fill it and put it in your order.</p>'}
@@ -16350,6 +16354,49 @@ function lnpOpen(gid){let a=null,g=null;for(const x of S.music){const y=x.groups
 function lnpKey(e){if(e.key==='Escape')lnpClose()}
 function lnpClose(){const o=document.getElementById('lnp');document.removeEventListener('keydown',lnpKey);document.documentElement.classList.remove('lnpon');if(o)o.remove()}
 
+/* 2026.12.13-n: SHARE A SHELF (F47). Desert island 10 and each of your own shelves get a Share button: a 1080-wide picture of the
+   shelf (its name, the covers in your order, numbered, with each title, artist and your score) to send or save, through the same
+   share sheet as the year card. */
+async function shDraw(name,sub,E,numbered){const cols=3,cw=290,gx=30,mx=(1080-cols*cw-(cols-1)*gx)/2,rows=Math.max(1,Math.ceil(E.length/cols)),rh=cw+120,W=1080,H=300+rows*rh+90;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  try{await Promise.race([Promise.all(['800 40px Archivo','500 40px Archivo','600 40px "JetBrains Mono"'].map(q=>document.fonts.load(q))),new Promise(r=>setTimeout(r,1200))])}catch(e){}
+  const imgs=await Promise.all(E.map(e=>yrLoad(e.art)));const c0=E[0]?pvECol(E[0]):'#3a4a44';
+  const gr=x.createLinearGradient(0,0,W*.3,H);gr.addColorStop(0,c0);gr.addColorStop(.45,'#141212');gr.addColorStop(1,'#0b0a0a');x.fillStyle=gr;x.fillRect(0,0,W,H);
+  x.fillStyle='rgb(0 0 0 / .35)';x.fillRect(0,0,W,H);
+  const mono='600 26px "JetBrains Mono",monospace',soft='rgb(255 255 255 / .7)';x.textBaseline='alphabetic';
+  x.fillStyle=soft;x.font=mono;x.textAlign='left';x.fillText('PLAYBACK  ·  '+sub.toUpperCase(),mx,104);
+  if(ACC.me&&ACC.me.name){x.textAlign='right';x.fillText(shFit(x,ACC.me.name,360),W-mx,104);x.textAlign='left'}
+  x.fillStyle='#fff';x.font='800 92px Archivo,system-ui,sans-serif';x.fillText(shFit(x,name,W-mx*2),mx-4,210);
+  E.forEach((e,i)=>{const col=i%cols,row=Math.floor(i/cols),px=mx+col*(cw+gx),py=270+row*rh;
+    x.save();x.shadowColor='rgb(0 0 0 / .5)';x.shadowBlur=30;x.shadowOffsetY=12;shRound(x,px,py,cw,cw,14);x.fillStyle='#000';x.fill();x.restore();
+    x.save();shRound(x,px,py,cw,cw,14);x.clip();if(imgs[i])x.drawImage(imgs[i],px,py,cw,cw);else{x.fillStyle=pvECol(e);x.fillRect(px,py,cw,cw);x.fillStyle='rgb(255 255 255 / .7)';x.font='800 120px Archivo,sans-serif';x.textAlign='center';x.fillText(String(e.title||'?').trim().charAt(0).toUpperCase(),px+cw/2,py+cw*.64);x.textAlign='left'}x.restore();
+    if(numbered){x.fillStyle='#f3ede2';shRound(x,px+12,py+12,62,44,10);x.fill();x.fillStyle='#1b1511';x.font='800 28px Archivo,sans-serif';x.textAlign='center';x.fillText(String(i+1).padStart(2,'0'),px+43,py+44);x.textAlign='left'}
+    if(e.r){x.fillStyle='#f3ede2';x.font='800 30px Archivo,sans-serif';const t=fmt(e.r),tw=x.measureText(t).width+28;shRound(x,px+cw-tw-12,py+cw-56,tw,44,22);x.fill();x.fillStyle='#1b1511';x.textAlign='center';x.fillText(t,px+cw-tw/2-12,py+cw-23);x.textAlign='left'}
+    x.fillStyle='#fff';x.font='700 30px Archivo,system-ui,sans-serif';x.fillText(shFit(x,e.title,cw),px,py+cw+44);
+    x.fillStyle=soft;x.font='500 25px Archivo,system-ui,sans-serif';x.fillText(shFit(x,e.a.name,cw),px,py+cw+80)});
+  x.fillStyle='rgb(255 255 255 / .45)';x.font=mono;x.textAlign='center';x.fillText(E.length+' RECORD'+(E.length===1?'':'S')+'  ·  '+new Date().toLocaleDateString([],{month:'long',year:'numeric'}).toUpperCase(),W/2,H-44);
+  const blob=await new Promise(r=>c.toBlob(r,'image/png'));return {blob,name:'playback-'+String(name).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.png'}}
+function shShare(sid){const by=shBy(rhAll(true));let name,sub,E,num;
+  if(sid==='isl'){E=islOf().ids.map(id=>id!=null&&by.get(String(id))).filter(Boolean);name='Desert island 10';sub='My desert island records';num=true}
+  else{const sh=shOf().find(x=>x.id===sid);if(!sh)return;E=(sh.ids||[]).map(id=>by.get(String(id))).filter(Boolean);name=sh.n;sub='A shelf of mine';num=true}
+  if(!E.length)return;imgShare('Share '+name,()=>shDraw(name,sub,E.slice(0,12),num),name)}
+/* the year card's share sheet, for any picture: preview, then Share (phone), Copy image or Save */
+function imgShare(label,draw,alt){shareClose();const o=document.createElement('div');o.id='shr';o.className='shr';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label',label);
+  o.innerHTML='<div class="shr-box"><div class="shr-prev" aria-live="polite"><p class="shr-note" style="padding:60px 0">Making your picture…</p></div><div class="shr-acts"><button class="btn" data-sh="close">Close</button><button class="btn" data-sh="save" hidden>Save</button><button class="btn primary" data-sh="send" disabled>Share</button></div><p class="shr-note" hidden></p></div>';
+  document.body.appendChild(o);document.addEventListener('keydown',shareKey);
+  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-sh="close"]'))shareClose()});
+  const prev=o.querySelector('.shr-prev'),send=o.querySelector('[data-sh="send"]'),saveB=o.querySelector('[data-sh="save"]'),note=o.querySelector('.shr-box>.shr-note');
+  (async()=>{let R=null;try{R=await draw()}catch(e){}if(!document.getElementById('shr'))return;
+    if(!R||!R.blob){prev.innerHTML='<p class="shr-note" style="padding:40px 0">The picture could not be made. Try again in a moment.</p>';return}
+    o._url=URL.createObjectURL(R.blob);prev.innerHTML='<img class="yr-img" alt="'+esc(alt)+'" src="'+o._url+'">';
+    const file=new File([R.blob],R.name,{type:R.blob.type}),canFile=!!(navigator.canShare&&navigator.canShare({files:[file]})),canCopy=!!(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write);
+    const say=t=>{note.hidden=false;note.textContent=t};
+    const save=()=>{const l=document.createElement('a');l.href=o._url;l.download=R.name;document.body.appendChild(l);l.click();l.remove();say('Saved. Attach it to a message to send it.')};
+    const share=async()=>{try{await navigator.share({files:[file]})}catch(e){if(e&&e.name==='AbortError')return;say('Sharing did not open. Press and hold the picture to save it.')}};
+    const copy=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':R.blob})]);send.textContent='Copied ✓';say('Copied. Paste it into a message.')}catch(e){say('Copying did not work here. Use Save instead.');saveB.hidden=false;saveB.onclick=save}};
+    send.disabled=false;const phone=matchMedia('(pointer:coarse)').matches;
+    if(phone&&canFile){send.textContent='Share';send.onclick=share}else if(canCopy){send.textContent='Copy image';send.onclick=copy;saveB.hidden=false;saveB.onclick=save}else{send.textContent='Save image';send.onclick=save}})()}
+
 function hasDx(g){return g.items.some(i=>i.dx)&&g.items.some(i=>!i.dx)}
 function dxItems(g){return hasDx(g)?g.items.filter(i=>i.dx):[]}
 /* ---------- one search box (2026.11.30-b) ----------
@@ -18817,6 +18864,7 @@ document.addEventListener('click',ev=>{
   else if(act==='ssall'){UI.ssAll=true}
   else if(act==='ssrow'){const t=+b.dataset.id;UI.ssOpen=UI.ssOpen===t?null:t;UI.ssAnim=UI.ssOpen}
   else if(act==='wantv'){wantAdd(b.dataset.a,b.dataset.g)}
+  else if(act==='shshare'){shShare(b.dataset.s);return}
   else if(act==='lnpg'){lnpOpen(b.dataset.g);return}
   else if(act==='ysgo'){ysOpen(b.dataset.y);return}
   else if(act==='ttgo'){ttOpen(b.dataset.a,b.dataset.g);return}

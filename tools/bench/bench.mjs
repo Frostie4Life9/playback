@@ -617,6 +617,14 @@ async function flows(browser, base) {
         r.closed = await page.evaluate(() => { document.querySelector('#lnp [data-ln="close"]').click(); return !document.getElementById('lnp') && !document.documentElement.classList.contains('lnpon'); }); }
       await page.evaluate(() => { if (S.marks.a0g0t0) delete S.marks.a0g0t0.nt; touch(); }); await close(); }
     need('liner notes page: More opens the printable insert with the album score, every song and its score and note; print shows only it; Close removes it', r.page && r.rows === 14 && /8\.5/.test(r.sc) && r.s1 === '5' && r.nt && r.cls && r.printOnly && r.closed, r); };
+  // share a shelf (2026.12.13-n): Desert island 10's Share makes a 1080-wide picture of the shelf in the share sheet
+  const shshCheck = async () => { await page.evaluate(() => { window.__isl = S.isl; const ids = [...shBy(rhAll(true)).keys()].slice(0, 4); S.isl = { ids: [...ids, ...Array(10 - ids.length).fill(null)], log: [] }; touch(); UI.view = 'history'; UI.hp = 'shelves'; UI.hAnim = true; render(); }); await page.waitForTimeout(500);
+    const go = await click('.isl [data-act="shshare"]', false);
+    const r = await page.evaluate(() => new Promise(res => { const t0 = Date.now(); const f = () => { const im = document.querySelector('#shr img.yr-img'); if (im && im.complete && im.naturalWidth) return res({ w: im.naturalWidth, h: im.naturalHeight }); if (Date.now() - t0 > 8000) return res({ w: 0, err: (document.querySelector('#shr .shr-prev') || {}).textContent }); setTimeout(f, 150); }; f(); }));
+    if (process.env.SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: path.join(OUT, 'share-shelf.png') }); }
+    await page.evaluate(() => { shareClose(); S.isl = window.__isl; UI.view = null; touch(); render(); }); await page.waitForTimeout(300);
+    need('share a shelf: Desert island 10 Share makes a 1080-wide picture in the share sheet', go && r.w === 1080 && r.h > 700, { go, ...r }); };
+  if (process.env.SHSH) { await load(); await shshCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.LNP) { await load(); await lnpCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.SCR) { await load(); await scrCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.BL) { await load(); await blCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
@@ -797,6 +805,7 @@ async function flows(browser, base) {
   await blCheck();
   await scrCheck();
   await lnpCheck();
+  await shshCheck();
   // obi strip (2026.12.04-d): More › Favorite in an open album (patched, no full redraw) wraps its shelf sleeve in an obi after close
   { if (await open('a0g5')) { const r = await page.evaluate(async () => { let full = 0; const rf = window.renderFull; window.renderFull = (...x) => { full++; return rf(...x); };
         const b = document.querySelector('.group.sleeve.gf [data-act="gfav"]'); if (!b) { window.renderFull = rf; return { btn: false }; } b.click(); await new Promise(q => setTimeout(q, 300));
