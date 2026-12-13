@@ -4272,6 +4272,36 @@ html.pbstill .wk-r{animation:none}
 .flgo i{flex:none;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle,var(--ink,#1b1511) 0 3px,color-mix(in srgb,var(--ink,#1b1511) 30%,transparent) 3.5px 8px,var(--ink,#1b1511) 8.5px)}
 .flgo b{display:block;font:700 13.5px var(--body)}
 .flgo small{display:block;font:500 11.5px var(--body);opacity:.7}
+/* 2026.12.13-f: LISTENING SESSION (F37). The History card, its rows, and the small pill that shows while one runs. */
+.ss-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ss-go{align-self:flex-start;margin-top:8px;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;border:0;background:#fff;color:#141414;font:700 14px var(--body);cursor:pointer}
+.ss-go.end{background:rgb(255 255 255 / .12);color:#fff;border:1px solid rgb(255 255 255 / .3)}
+.ss-dot{width:9px;height:9px;border-radius:50%;background:#e2483d;flex:none}
+.ss-live .ss-dot,.sspill .ss-dot{animation:ssPulse 1.6s ease-in-out infinite}
+@keyframes ssPulse{50%{opacity:.35}}
+.ss-live{display:flex;align-items:center;gap:10px;margin-top:6px;font:600 15px var(--body);color:#fff}
+.ss-live b{font:800 22px Archivo,var(--display);font-variant-numeric:tabular-nums}
+.ss-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.ss-row{border-radius:16px;background:rgb(0 0 0 / .18);border:1px solid rgb(255 255 255 / .1);overflow:hidden}
+.ss-row>button{width:100%;display:flex;align-items:center;gap:12px;padding:10px 12px;border:0;background:none;color:#fff;text-align:left;cursor:pointer;font:inherit}
+.ss-covers{display:flex;flex:none}
+.ss-covers i{width:34px;height:34px;border-radius:5px;background:var(--c,#444) center/cover;box-shadow:0 2px 6px rgb(0 0 0 / .35);margin-left:-14px;border:1px solid rgb(0 0 0 / .3)}
+.ss-covers i:first-child{margin-left:0}
+.ss-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.ss-t b{font:700 14px/1.25 var(--body)}
+.ss-avg{flex:none;font:800 18px Archivo,var(--display);font-variant-numeric:tabular-nums}
+.ss-det{padding:0 12px 10px;display:flex;flex-direction:column;gap:4px}
+.ss-det.in{animation:ssIn .28s ease both}
+@keyframes ssIn{from{opacity:0;transform:translateY(-6px)}}
+.ss-det button{display:flex;align-items:baseline;gap:8px;border:0;background:none;color:#fff;text-align:left;padding:3px 0;cursor:pointer;font:500 13px/1.35 var(--body)}
+.ss-det button span{flex:1;min-width:0}
+.ss-det button em{font-style:normal;opacity:.7}
+.ss-det button b{font:800 14px Archivo,var(--display);font-variant-numeric:tabular-nums}
+.sspill{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:1300;display:flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 12px;border-radius:999px;border:1px solid rgb(255 255 255 / .18);background:rgb(20 20 20 / .9);color:#fff;font:600 13px var(--body);font-variant-numeric:tabular-nums;box-shadow:0 8px 22px rgb(0 0 0 / .35);cursor:pointer;transform:translateX(-50%);animation:ssPill .4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes ssPill{from{opacity:0;transform:translate(-50%,16px)}}
+@media (max-width:760px){.sspill{bottom:calc(92px + env(safe-area-inset-bottom,0px))}}
+html.gfsh .sspill{display:none}
+@media (prefers-reduced-motion:reduce){.ss-live .ss-dot,.sspill .ss-dot,.sspill,.ss-det.in{animation:none}}
 </style>
 <style id="pv-css">
 /* 2026.11.22-b THE PAGE REDESIGN (Account, Friends, Stats, Listen list, History, Settings) in the Sleeve/Crate look:
@@ -5895,6 +5925,9 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.13-f', note:'Listening sessions: on History \u203a Log, tap Start a session before you put a record on. Everything you rate until you end it, songs and album scores, is kept together as one evening, with how long it ran and your songs average; tap a session to see what you rated and jump back to an album. While one runs, a small pill at the bottom of the screen shows the time and how many you\u2019ve rated. It ends on its own four hours after your last rating.',
+     chk:[{h:'A session keeps what you rated together',w:'On History, Log, tap Start a session, rate a couple of songs on any album, then come back and tap End session. The session should list exactly what you rated.',go:'ssgo',sel:['.ss .ss-go']},
+          {h:'The session pill shows while one runs',w:'With a session running, look at the bottom of any page: a small pill shows the time and how many you\u2019ve rated. It hides while an album is open.',go:'ssgo',sel:['.sspill','.ss .ss-go']}]},
   {v:'2026.12.13-e', note:'First listen: an album you haven\u2019t heard any of now offers First listen when you open it. It takes you through the album one song at a time on a turning record: tap a number to rate the song (tap the same number again for half a point less), Next moves on, and after the last song it asks for the album\u2019s own score. Your ratings land on the album behind it as you go.',
      chk:[{h:'First listen walks you through an unheard album',w:'Open an album you haven\u2019t heard, tap First listen, rate a couple of songs, then close it. The songs you rated should show on the album.',go:'flgo',sel:['.flgo']},
           {h:'Half points work in First listen',w:'In First listen, tap 8 and then tap 8 again. It should read 7.5, with the 8 half filled.',go:'flgo',sel:['.flgo']}]},
@@ -6334,6 +6367,7 @@ function tpLeft(){try{if(!window.PB_OWNER||!READY)return [];const d=S.chk||{};re
 const TPLAB='<i class="pbtp-lab" aria-hidden="true"></i>';
 /* where Show me goes first. Each returns a line to show if it can't get there, or nothing. */
 const TPGO={
+  ssgo(){UI.view='history';UI.tab='music';UI.hp='log';UI.hAnim=true;UI.libOpen=false;render();window.scrollTo({top:0})},
   flgo(){const C=[];for(const a of S.music||[])for(const g of a.groups||[])if(g.kind==='Studio album'&&flCan(g))C.push([a,g]);
     if(!C.length)return 'Every album you have has at least one song heard, so there is nothing for a first listen. Skip this one.';
     const cur=C.find(([a])=>a.id===UI.sel.music)||C[0];UI.view=null;UI.rel=null;UI.tab='music';UI.sel.music=cur[0].id;UI.libOpen=false;UI.rOpen=null;UI.filter='all';UI.toAlb=cur[1].id;render()},
@@ -10889,7 +10923,7 @@ function historyView(){
   return `<section class="pv pvhist${anim?'':' pvnoanim'}" aria-labelledby="hist-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><span class="pvk">${sgs.length?'Albums &amp; singles you rated':'Albums you rated'}</span><h2 id="hist-h" class="pvh">History</h2><p class="pvsub">${esc(line)}</p>
       <div class="pvset-sb">${und?`<button class="pvb pvg" data-act="hsort" data-v="none">+ Add the ${und} missing day${und===1?'':'s'}</button>`:''}<button class="pvb pvg" data-act="hspin">◎ Spin something</button><button class="pvb pvg" data-act="view" data-v="compare">⇆ Compare two albums</button><button class="pvb pvg" data-act="expalbums">↓ Export CSV</button></div></div>
-      ${hSpin()}${pvSeg('hpane',hp,HPANES,'History sections',false).replace('class="pvseg','class="pvseg hpseg')}<div class="hpc" data-p="${hp}">${hp==='year'?hYear(every)+hCal(every)+hYir(every)+hSoty(every)+hGoalYr(every)+hMir(every):hp==='shelves'?hIsland(every)+hShelves(every)+hRank(every)+hTens(every)+hSongs()+hHeavy(every):hp==='crates'?hTags(every)+hDig(every):hp==='insights'?(hInsights(every)||'<p class="hpe">Rate a few more albums and your scores get looked at here.</p>'):hOnDay(every)+hFriends()}</div></div>
+      ${hSpin()}${pvSeg('hpane',hp,HPANES,'History sections',false).replace('class="pvseg','class="pvseg hpseg')}<div class="hpc" data-p="${hp}">${hp==='year'?hYear(every)+hCal(every)+hYir(every)+hSoty(every)+hGoalYr(every)+hMir(every):hp==='shelves'?hIsland(every)+hShelves(every)+hRank(every)+hTens(every)+hSongs()+hHeavy(every):hp==='crates'?hTags(every)+hDig(every):hp==='insights'?(hInsights(every)||'<p class="hpe">Rate a few more albums and your scores get looked at here.</p>'):hSess()+hOnDay(every)+hFriends()}</div></div>
     ${hp!=='log'?'':`<div class="htools pvrise" style="--d:3"><label class="pvin pvg htq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="pvsr">Search rated albums</span><input id="hq" type="search" autocomplete="off" placeholder="Search albums &amp; artists" value="${esc(UI.hq||'')}"></label>
       ${pvSeg('hkind',UI.hk,kinds,'Show',false)}
       <label class="pvb pvg hsel"><span class="pvsr">Sort</span><select id="hsortsel" aria-label="Sort">${[['new','Newest'],['old','Oldest'],['high','Highest'],['none','No day first']].map(([v,t])=>`<option value="${v}"${UI.hs===v?' selected':''}>${t}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></label></div>
@@ -15918,7 +15952,7 @@ function rateCommit(el){const id=el.dataset.rate,v=+el.value;if(!id||!v)return;
   const wasC=lsOwn(id),isGroup=S.music.some(a=>a.groups.some(g=>g.id===id||dxId(g)===id));
   if(v===rating(id)){if(wasC){if(isGroup)S.marks[id]={...S.marks[id],rd:todayISO()};else{const g0=grpOfItem(id);if(g0)slLitAsk(g0,id)}lsFromMark(id);touch();heroPaint();{const h=rtHost(id);if(h)h.classList.remove('carry')}}return}
   const first=!rating(id);
-  S.marks[id]={...lsBase(id),r:v,...(isGroup&&(!lsRaw(id).length||first||wasC)?{rd:todayISO()}:{}),...(isGroup||isDone(id)?{}:{done:true})};lsFromMark(id);if(!isGroup)sgStamp(id);touch();heroPaint();tdSoon();
+  S.marks[id]={...lsBase(id),r:v,...(isGroup&&(!lsRaw(id).length||first||wasC)?{rd:todayISO()}:{}),...(isGroup||isDone(id)?{}:{done:true})};lsFromMark(id);if(!isGroup)sgStamp(id);try{ssNote(id,v)}catch(e){}touch();heroPaint();tdSoon();
   if((first||wasC)&&!isGroup){const g=grpOfItem(id);if(g)slLitAsk(g,id)}
   const n=document.querySelector('.rt-s');if(n)n.focus({preventScroll:true})}
 
@@ -15970,6 +16004,43 @@ function flRate(v){if(!FL.el)return;const id=flId(),cur=rating(id),nv=cur===v?v-
   if(UI.alb)UI.gfQ=true;rateCommit({dataset:{rate:id},value:nv});
   if(UI.alb)render();else renderSoon();
   flShow(false);flMarks(rating(id),true)}
+
+/* 2026.12.13-f: LISTENING SESSION (F37). Start one on History › Log before you put a record on; everything you rate until you
+   end it (songs and album scores, First listen too, through rateCommit) is kept together as one evening, shown as a row on
+   History that opens to what you rated. While one runs, a small pill sits at the bottom of the screen (hidden under an open
+   album); it ends on its own four hours after the last rating. Kept in the log as S.sess {on:{t0,L},past:[{t0,t1,L}]},
+   L = [{id,v,t}], latest score per id; the last 40 sessions are kept. */
+const SS_IDLE=4*36e5;
+function ssOf(){const o=S.sess&&typeof S.sess==='object'?S.sess:{};return {on:o.on&&o.on.t0?o.on:null,past:Array.isArray(o.past)?o.past:[]}}
+function ssStart(){const s=ssOf();if(s.on)return;S.sess={on:{t0:Date.now(),L:[]},past:s.past};UI.ssOpen=null;touch();ssSync()}
+function ssEnd(at){const s=ssOf();if(!s.on)return;const L=s.on.L||[];
+  S.sess={on:null,past:L.length?[{t0:s.on.t0,t1:at||Date.now(),L},...s.past].slice(0,40):s.past};if(L.length)UI.ssOpen=s.on.t0;touch();ssSync()}
+function ssNote(id,v){const s=ssOf();if(!s.on||!id)return;const L=(s.on.L||[]).filter(x=>x.id!==id);if(v)L.push({id,v,t:Date.now()});S.sess={on:{...s.on,L},past:s.past};ssSync()}
+function ssWhat(id){for(const a of S.music)for(const g of a.groups){if(g.id===id||dxId(g)===id)return {a,g,alb:true,t:g.id===id?g.title:dxName(g)};
+    const i=g.items.find(x=>x.id===id);if(i)return {a,g,alb:false,t:songShow(i).t}}return null}
+const ssDur=ms=>{const m=Math.max(1,Math.round(ms/6e4));return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')};
+const ssClock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+function ssRow(x,open){const W=x.L.map(e=>({...e,w:ssWhat(e.id)})).filter(e=>e.w),sg=W.filter(e=>!e.w.alb),al=W.filter(e=>e.w.alb);
+  const gs=[...new Map(W.map(e=>[e.w.g.id,e.w])).values()],av=sg.length?sg.reduce((t,e)=>t+e.v,0)/sg.length:0;
+  const day=new Date(x.t0).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
+  const what=[sg.length?sg.length+' song'+(sg.length===1?'':'s'):'',al.length?al.length+' album score'+(al.length===1?'':'s'):''].filter(Boolean).join(' · ');
+  const cov=gs.slice(0,3).map(w=>{const {sArt,col}=hxArt(w.g);return `<i style="--c:${col}${sArt?`;background-image:url('${esc(sArt)}')`:''}"></i>`}).join('');
+  const det=open?`<div class="ss-det${UI.ssAnim===x.t0?' in':''}">${W.sort((p,q)=>p.t-q.t).map(e=>`<button type="button" data-act="hgo" data-a="${esc(e.w.a.id)}" data-g="${esc(e.w.g.id)}"><span>${esc(e.w.t)} <em>${e.w.alb?'album · ':''}${esc(e.w.alb?e.w.a.name:e.w.g.title)}</em></span><b>${esc(fmt(e.v))}</b></button>`).join('')}</div>`:'';
+  return `<div class="ss-row"><button type="button" data-act="ssrow" data-id="${x.t0}" aria-expanded="${open}"><span class="ss-covers" aria-hidden="true">${cov}</span><span class="ss-t"><b>${esc(day)} · ${esc(ssClock(x.t0))}</b><span class="pvsm">${esc(ssDur((x.t1||Date.now())-x.t0))} · ${esc(what||'nothing rated yet')}${gs.length===1?' · '+esc(gs[0].g.title):''}</span></span>${av?`<span class="ss-avg" title="Songs average">${av.toFixed(1)}</span>`:''}</button>${det}</div>`}
+function hSess(){const s=ssOf(),an=UI.ssAnim;
+  const live=s.on?`<div class="ss-live"><span class="ss-dot" aria-hidden="true"></span>Running since ${esc(ssClock(s.on.t0))} · <b>${(s.on.L||[]).length}</b> rated</div>${(s.on.L||[]).length?`<div class="ss-list">${ssRow({t0:s.on.t0,L:s.on.L},true)}</div>`:''}<button type="button" class="ss-go end" data-act="ssend">End session</button>`
+    :`<p class="pvsm">Start one before you put a record on. Everything you rate until you end it is kept together here as one listening session.</p><button type="button" class="ss-go" data-act="ssgo"><span class="ss-dot" aria-hidden="true"></span>Start a session</button>`;
+  const past=s.past.slice(0,UI.ssAll?40:4);UI.ssAnim=null;
+  return `<div class="pvdg pvcard pvrise ss" style="--d:2"><div class="ss-h"><h3 class="pvh3">Listening sessions</h3>${s.past.length?`<span class="pvmono pvmut">${s.past.length} so far</span>`:''}</div>${live}
+    ${past.length?`<div class="ss-list">${past.map(x=>ssRow(x,UI.ssOpen===x.t0)).join('')}</div>`:''}${s.past.length>4&&!UI.ssAll?`<button type="button" class="link" data-act="ssall" style="color:#fff;align-self:flex-start;margin-top:6px">Show all ${s.past.length}</button>`:''}</div>`}
+let SSP=null;
+function ssSync(){if(!READY)return;let s=ssOf();
+  if(s.on){const last=Math.max(s.on.t0,...(s.on.L||[]).map(x=>x.t));if(Date.now()-last>SS_IDLE){ssEnd(last);return}}
+  if(!s.on){if(SSP){SSP.remove();SSP=null}return}
+  if(!SSP){SSP=document.createElement('button');SSP.type='button';SSP.className='sspill';SSP.addEventListener('click',()=>{UI.view='history';UI.tab='music';UI.hp='log';UI.hAnim=true;UI.libOpen=false;render();window.scrollTo({top:0})});document.body.appendChild(SSP)}
+  const n=(s.on.L||[]).length,txt='Session · '+ssDur(Date.now()-s.on.t0)+' · '+n+' rated';
+  if(SSP.dataset.t!==txt){SSP.dataset.t=txt;SSP.innerHTML='<span class="ss-dot" aria-hidden="true"></span>'+esc(txt);SSP.setAttribute('aria-label','Listening session running, '+n+' rated. Open History')}}
+setTimeout(function ssTick(){if(!READY){setTimeout(ssTick,3000);return}ssSync();setInterval(ssSync,30000)},3500);
 
 function hasDx(g){return g.items.some(i=>i.dx)&&g.items.some(i=>!i.dx)}
 function dxItems(g){return hasDx(g)?g.items.filter(i=>i.dx):[]}
@@ -18420,6 +18491,10 @@ document.addEventListener('click',ev=>{
   else if(act==='hback'){UI.libOpen=true;liveNote('library');UI.libAnim=true;UI.addOpen=false;if(lxPreGo())return;lxFlyHome()}
   else if(act==='litepick'){liteSet(b.dataset.v);heroPaint()}
   else if(act==='alplay'){albPlay(b.dataset.a,b.dataset.g,b);return}
+  else if(act==='ssgo'){ssStart()}
+  else if(act==='ssend'){ssEnd()}
+  else if(act==='ssall'){UI.ssAll=true}
+  else if(act==='ssrow'){const t=+b.dataset.id;UI.ssOpen=UI.ssOpen===t?null:t;UI.ssAnim=UI.ssOpen}
   else if(act==='flgo'){flOpen(b.dataset.a,b.dataset.g);return}
   else if(act==='songplay'){songPlay(b.dataset.a,b.dataset.g,b.dataset.id,b);return}
   else if(act==='plsrc'){try{localStorage.setItem('pb_playsrc',b.dataset.v==='am'?'am':'sp')}catch(e){}}

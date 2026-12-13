@@ -537,6 +537,18 @@ async function flows(browser, base) {
         await page.evaluate(() => { document.querySelector('.group.sleeve.gf .flgo').click(); }); await page.waitForTimeout(900); await page.evaluate(() => { document.querySelector('#flx .flx-sc button[data-v="8"]').click(); document.querySelector('#flx .flx-sc button[data-v="8"]').click(); }); await page.waitForTimeout(700); await page.screenshot({ path: path.join(OUT, 'firstlisten-card.png') }); await page.evaluate(() => flClose(true)); }
       await close(); }
     await page.evaluate(() => { for (const i of S.music[0].groups[6].items) delete S.marks[i.id]; delete S.marks.a0g6; touch(); render(); }); };
+  // listening session (2026.12.13-f): Start on History › Log, ratings in an album land in the session, the pill shows (and hides under an open album), End keeps it as one History row listing them
+  const ssCheck = async () => { await page.evaluate(() => { delete S.sess; UI.view = 'history'; UI.hp = 'log'; UI.hAnim = true; render(); }); await page.waitForTimeout(500);
+    const go = await click('.ss [data-act="ssgo"]'); const pill = await page.evaluate(() => { ssSync(); const p = document.querySelector('.sspill'); return p ? p.textContent : ''; });
+    await page.evaluate(() => { UI.view = null; render(); }); await page.waitForTimeout(500);
+    let hid = null; if (await open('a0g5')) { hid = await page.evaluate(() => { const p = document.querySelector('.sspill'); return !p || getComputedStyle(p).display === 'none'; }); await rate('a0g5t0', 7); await rate('a0g5t1', 8.5); await close(); }
+    const mid = await page.evaluate(() => (ssOf().on || {}).L || []);
+    await page.evaluate(() => { UI.view = 'history'; UI.hp = 'log'; UI.hAnim = true; render(); }); await page.waitForTimeout(400); await click('.ss [data-act="ssend"]');
+    const r = await page.evaluate(() => { const s = ssOf(), row = document.querySelector('.ss .ss-row'); return { on: !!s.on, past: s.past.length, n: s.past[0] ? s.past[0].L.length : 0, rows: row ? row.querySelectorAll('.ss-det button').length : 0, avg: row && row.querySelector('.ss-avg') ? row.querySelector('.ss-avg').textContent : '', pill: !!document.querySelector('.sspill') }; });
+    if (process.env.SHOTS) { await page.evaluate(() => document.querySelector('.ss').scrollIntoView({ block: 'center' })); await page.waitForTimeout(500); await page.screenshot({ path: path.join(OUT, 'session-history.png') }); }
+    need('listening session: start, ratings in an album are kept, pill shows and hides under the album, End keeps one History row listing them', go && /Session/.test(pill) && hid === true && mid.length === 2 && !r.on && r.past === 1 && r.n === 2 && r.rows === 2 && r.avg === '7.8' && !r.pill, { go, pill, hid, mid: mid.length, ...r });
+    await page.evaluate(() => { delete S.sess; delete S.marks.a0g5t0; delete S.marks.a0g5t1; UI.view = null; touch(); render(); }); await page.waitForTimeout(300); };
+  if (process.env.SESS) { await load(); await ssCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.FL) { await load(); await flCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.NMGO) { await nmPiece(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.VERBOX) { await verBox(); const e = new Error('smoke'); e.smoke = 1; throw e; }   // VERBOX=1: only the live/remix box check (with SHOTS=1, its phone and desktop pictures)
@@ -701,6 +713,7 @@ async function flows(browser, base) {
       need('inner sleeve: song notes listed in track order, patched when one is added', r.first.length === 2 && /cold open/.test(r.first[0]) && /the drop/.test(r.first[1]) && r.next.length === 3 && /outro/.test(r.next[2]) && r.full === 0, r); await close(); }
     await page.evaluate(() => { for (const [id, m] of window.__isc) { if (m) S.marks[id] = m; else delete S.marks[id]; } touch(); render(); }); }
   await flCheck();
+  await ssCheck();
   // obi strip (2026.12.04-d): More › Favorite in an open album (patched, no full redraw) wraps its shelf sleeve in an obi after close
   { if (await open('a0g5')) { const r = await page.evaluate(async () => { let full = 0; const rf = window.renderFull; window.renderFull = (...x) => { full++; return rf(...x); };
         const b = document.querySelector('.group.sleeve.gf [data-act="gfav"]'); if (!b) { window.renderFull = rf; return { btn: false }; } b.click(); await new Promise(q => setTimeout(q, 300));
