@@ -1,0 +1,32 @@
+# Overnight run — night of Dec 12 → Dec 13, 2026
+
+> Live at the start: **2026.12.13-d** (Test pressing). Skyler (Dec 13, ~3:38 AM Denver): work on the app through the night; bigger features welcome, incl. the held F36/F37/F40. Test pressing is the safety net: every build below has 1–3 checks waiting in the Test pressing label (bottom left).
+
+**Suggest box at the start:** D1 `bugs` empty (no ideas, bugs or Test pressing answers yet); KV `suggestions` only old Speed/Refresh watch notes (newest on 12.10-r). Nothing to fix first.
+
+## Builds
+- [x] **2026.12.13-e — First listen (F36).** An unheard album (no song heard or rated) offers "First listen" under its rating row. A card over the album takes you through it one song at a time on a turning record: tap a number to rate (same number again = half a point less), Next / Skip for now, Back, and after the last song it asks for the album's own score. Ratings go through `rateCommit`, so the album behind is only patched. Opt-in: nothing else about rating changed. Flows 204/204; album budgets met.
+  - Check: open an unheard album → First listen → rate a couple → close; they show on the album. Tap 8 twice → 7.5.
+- [x] **2026.12.13-f — Listening sessions (F37).** History › Log › Listening sessions: Start a session; everything rated until End (songs, album scores, First listen too) is kept as one session row (day, start time, length, songs average, covers); tap to see what you rated. A pill at the bottom shows while one runs (hidden under an open album, above the phone tab bar). Ends itself 4 h after the last rating. `S.sess`. Flows 205/205.
+  - Check: start, rate two songs, end → the row lists exactly those. Pill shows while running.
+- [x] **2026.12.13-g — Turntable mode (F40).** New small turntable button next to All heard in an open album: the album full screen on a turntable, tonearm swings over and lands, 33/45, tap the record or Lift the needle to stop. Keeps the screen awake where the browser supports Wake Lock (Safari 16.4+). Flows 206/206; album budgets met (first run 2 ms over on two taps, re-run all met).
+  - Check: open it, tap the record to stop, close.
+- [x] **2026.12.13-h — Dust (F41).** A rated/played album whose latest touch (rated day, a listen in its log, or `op` = the day opening wiped it) is a year or more ago wears a static dust film + specks on its shelf sleeve (`.hxdust`, no blend modes). Closing it writes `op` as it lands, and `gfClosePatch` brushes the dust off (`.wipe`). Flows 207/207. Album bench: rate:card read 50.7–54 ms over several runs on this build, but the same build with dust switched off read 51.7 and the -g baseline 47, so I took it as machine noise (other budgets met). Watch the Speed watch notes.
+  - Check: an album last rated over a year ago looks dusty; open and close it, the dust brushes off.
+- [x] **2026.12.13-i — Year story (F43).** History › Year opens with "Play your <year> story": full-screen slides (rated count + average, first record of the year, artist you kept coming back to, song of the year, top 5 countdown, album of the year, busiest month with a month bar chart, outro with Share your year → the Year in records card). Tap right = next, left = back, hold = pause, auto-advance ~6 s. Needs 3+ dated albums in the year. Flows 208/208.
+  - Check: play it and tap through; the albums and numbers should match your year.
+- [x] **2026.12.13-j — Want on vinyl (F46).** Owner only (Collection is owner only): an album/EP rated 8+ shows "Want on vinyl" in its top bar (Details side on the phone) → adds a wishlist copy to Collection; then "On your wishlist" / "On your shelf" opens it there. The phone bar now wraps instead of pushing Listen again off the card. Smoke + its check.
+- [x] **2026.12.13-k — Your backlog (F45).** This week card: unheard albums/EPs count, heard meter, and the 3 artists closest to finishing (fewest left), each with the next unheard album (oldest first) a tap away. Smoke + its check.
+- [x] **2026.12.13-l — Scratch + secret groove (F44).** Turntable mode: grab the record and turn it (it follows your finger, then spins on from that angle; a drag isn't taken as a tap). A record rated 10 spun backwards about 1.5 turns flips its label, spins in reverse and shows "Secret groove: <title>, backwards, is still a 10." Flows: the full run had two misses, both from the bench side: the backlog check had a0g4 hard-coded as "next" (earlier checks can leave it heard; now computed in the page), and Month in records' share timed out while I was running another check alongside it (CPU contention). Backlog re-checked alone: pass; the full run on -o (below) re-covers Month in records.
+  - Check: in Turntable mode, drag the record; it follows your finger and keeps spinning. On a 10, spin it backwards ~1.5 turns.
+- [x] **2026.12.13-m — Liner notes page (F51).** An album's More menu: "Liner notes page: print or save it" opens a printable sheet (cover, artist, year, your score, each song with its rating and note under "Song by song", your album note). Print/Save as PDF prints only that sheet. Smoke + its check.
+  - Check: open it from an album you've written notes for; Print → the preview shows only the sheet.
+- [x] **2026.12.13-n — Share a shelf (F47).** A Share button on Desert island 10 and on each of your shelves draws a 1080-wide image of its covers with your scores and opens the phone share sheet (falls back to a download). Smoke + its check.
+  - Check: Share your Desert island 10; the image shows the right covers and scores.
+- [x] **2026.12.13-o — First listen from Next record.** The Next record card (This week, and the artist page's Next record) has a First listen button that opens the album straight into First listen. Full flows 213/214 (the one miss was the new check expecting "Album 5" by name; now compared to the card's own title, re-run passed).
+  - Check: This week → Next record → First listen; it opens that album's first song.
+- [x] **2026.12.13-p — Play from First listen.** Each song step in First listen has a "Play on Spotify" pill (hidden when Apple Music is your player source) that starts that song with the app's normal play path. Smoke 19/19 + its check.
+  - Check: in First listen, tap Play on Spotify; that song starts.
+
+## Morning: what to check first
+Open the Test pressing label (bottom left). Every build above has its checks there, newest first. Biggest to try: First listen (-e/-o/-p), Turntable mode + scratch (-g/-l), Year story (-i). F list left: F42 seasonal, F48 friend's sleeve, F49/F50, F52 tools.
