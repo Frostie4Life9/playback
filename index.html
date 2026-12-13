@@ -5757,6 +5757,7 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+   {v:'2026.12.13-b', note:'Add an artist no longer sits on “Spotify asked for a pause” for minutes. A new artist that Spotify can’t answer for comes in from Apple Music after about a minute at most (Rebuild from Spotify swaps in Spotify’s copy later). Spotify’s limit wasn’t actually used up: Playback’s Spotify sign-in was lapsing for a minute or two at the top of every hour, and the server update now renews it early.'},
    {v:'2026.12.13-a', note:'Add an artist: Search works again when Playback is quietly bringing in new music in the background. Pressing Search (or Import) used to do nothing at all while that ran; now the background job steps aside, your search goes first, and the new music is fetched again later.'},
    {v:'2026.12.11-l', note:'Fans also spin no longer offers Try again when you’re signed out. Trying again couldn’t help there; it now just says to sign in.'},
    {v:'2026.12.11-k', note:'Links at the bottom of an artist’s page, like Try again under Fans also spin, are white and underlined now. They were dark teal, which almost vanished on the artist’s colors.'},
@@ -8193,7 +8194,7 @@ async function mbImport(art,where,forceMb,forceSrc){
   /* 2026.12.11-b: Check for new releases on an artist with something on Fresh pressings counts too: when Spotify is out, the new release comes from Apple Music */
   const nmP=bg||!!NM.want||!!(existing&&nrList().some(x=>x.aid===existing.id&&!nrGroup(existing,x.t)));if(bg)MBX.errWhere='bg';else render();   /* 2026.12.04-m: 'bg' brings an artist's list up to date quietly (new music found by the daily check): no progress sheet, no page change, no report */
   const want=importSource(),pick=forceMb?'mb':(forceSrc||want);
-  let phase='mb',hint=forceMb?' This one came from MusicBrainz because '+SRC_NAME[want==='mb'?'sp':want]+' was not available. Tap Rebuild from '+SRC_NAME[want==='mb'?'sp':want]+' later for its covers and exact tracklists.':forceSrc==='am'?' This one came from Apple Music because Spotify was not available. Tap Rebuild from Spotify later for Spotify\u2019s own tracklists and covers.':'';
+  let autoAm=false,phase='mb',hint=forceMb?' This one came from MusicBrainz because '+SRC_NAME[want==='mb'?'sp':want]+' was not available. Tap Rebuild from '+SRC_NAME[want==='mb'?'sp':want]+' later for its covers and exact tracklists.':forceSrc==='am'?' This one came from Apple Music because Spotify was not available. Tap Rebuild from Spotify later for Spotify\u2019s own tracklists and covers.':'';
   try{
     let groups=null,sp=null;
     if(!art.aka){try{const x=await mbGet('artist/'+art.id,{inc:'aliases'});art.aka=mbAkas(x);if(/\bcomposer\b/i.test(x.disambiguation||''))MBX.composer=true}catch(e){if(e.code==='cancel')throw e;art.aka=(existing&&existing.aka)||[]}}   /* the MusicBrainz note also tells a composer apart, for artists imported before composers were */   /* his other names, so Spotify and your RYM list land on the same artist */
@@ -8253,9 +8254,14 @@ async function mbImport(art,where,forceMb,forceSrc){
       /* 2026.12.11-b: a New chip whose release Apple Music can't add either says so beside the chip, not as a Spotify error in Details */
       if(!bg&&NM.want){const w=NM.want;MBX.err='';MBX.spFallback=null;NM.note={aid:w.aid,t:'Spotify is out for now and Apple Music doesn\u2019t list '+w.t+' yet. Playback tries again by itself every few hours.'};return}}
       catch(e2){if(!bg&&NM.want&&e2.code!=='cancel'){const w=NM.want;MBX.err='';MBX.spFallback=null;NM.note={aid:w.aid,t:'Spotify is out for now and Playback couldn\u2019t reach Apple Music to add '+w.t+'. Check your connection and tap it again.'};return}}}
-    if(bg){MBX.bgAdded=-1;return}MBX.err=phase==='sp'&&e.code!=='cancel'?spImportMessage(e):phase==='am'&&e.code!=='cancel'?amImportMessage(e):mbMessage(e,art.name);
+    if(bg){MBX.bgAdded=-1;return}
+    /* 2026.12.13-b: a new artist from Add an artist doesn't stop on a Spotify limit: it comes in from Apple Music straight away
+       (Rebuild from Spotify swaps in Spotify's copy later). An artist already in the library still asks first, since that replaces its list. */
+    if(phase==='sp'&&!nmP&&['quota','limited','busy'].includes(e.code)&&!findExisting()){autoAm=true;MBX.err='';MBX.spFallback=null;return}
+    MBX.err=phase==='sp'&&e.code!=='cancel'?spImportMessage(e):phase==='am'&&e.code!=='cancel'?amImportMessage(e):mbMessage(e,art.name);
     MBX.fbFrom=phase;MBX.spFallback=(phase==='sp'||phase==='am')&&['quota','limited','busy','network'].includes(e.code)?art:null}   /* offer the other source */
-  finally{MBX.busy=false;MBX.cancel=false;if(bg)renderSoon();else render()}
+  finally{MBX.busy=false;MBX.cancel=false;if(autoAm)mbImport(art,where,false,'am');else if(bg)renderSoon();else render()}
+  if(autoAm)return;
   /* on a phone the sheet sits below the sidebar: bring the result into view */
   if(MBX.errWhere==='sheet'&&window.innerWidth<=760){const el=document.querySelector('.mbok,.sheet .mberr');if(el)el.scrollIntoView({behavior:'smooth',block:'center'})}
 }
@@ -9072,6 +9078,7 @@ const spLaterGet=()=>{try{return JSON.parse(localStorage.getItem(SPL8_KEY)||'{}'
 function spLaterSet(aid,on){const m=spLaterGet();if(on)m[aid]=Date.now();else delete m[aid];try{localStorage.setItem(SPL8_KEY,JSON.stringify(m))}catch(e){}}
 const spRel=u=>String(u||'').replace(/^https:\/\/api\.spotify\.com\/v1\//,'');
 async function spApi(path){
+  let paused=0;   /* 2026.12.13-b: seconds spent waiting in this request; a request never waits more than about a minute in all */
   for(let tries=0;;tries++){
     const wait=spLast+spGap-Date.now();if(wait>0)await mbSleep(wait);
     if(MBX.cancel)throw MBError('cancel');
@@ -9084,14 +9091,16 @@ async function spApi(path){
     spuCount(spuKind(path),viaW&&r.headers.get('x-pb-cache')==='hit');
     if(r.status===429||r.status===503||r.status===502){
       const ra=parseInt(r.headers.get('retry-after'),10);
-      let quota=false;if(r.status===429){try{quota=/QUOTA_EXCEEDED/i.test(await r.text())}catch(e){}}   /* Spotify marks a used-up quota in the reply */
+      let quota=false,renew=false;try{const tx=await r.text();if(r.status===429)quota=/QUOTA_EXCEEDED/i.test(tx);else renew=r.status===503&&/"token"/.test(tx)}catch(e){}   /* Spotify marks a used-up quota in the reply; the Worker's 503 "token" means its Spotify sign-in is being renewed */
       if(r.status===429)spuEvent(quota?'quota':'rl');
       if(r.status===429)spGap=Math.min(1500,spGap+250);          /* it asked for a break: go slower for the rest of this run */
       if(quota||ra>90){spRestSet(ra,quota);throw Object.assign(SPError(quota?'quota':'limited',r.status),{wait:ra>0?ra:0})}   /* a long penalty: stop, don't keep knocking */
-      if(tries>=5)throw SPError('busy',r.status);
-      for(let left=ra>0?ra:2+tries*3;left>0;left--){            /* a short pause: count it down so it never looks stuck */
+      const pause=ra>0?ra:2+tries*3;
+      if(tries>=4||paused+pause>60)throw SPError('busy',r.status);
+      paused+=pause;
+      for(let left=pause;left>0;left--){                         /* a short pause: count it down so it never looks stuck */
         if(MBX.cancel)throw MBError('cancel');
-        MBX.note='Spotify asked for a pause \u00b7 retrying in '+left+'s';mbProgress();await mbSleep(1000);
+        MBX.note=(renew?'Spotify sign-in is renewing':'Spotify asked for a pause')+' \u00b7 retrying in '+left+'s';mbProgress();await mbSleep(1000);
       }
       MBX.note='';continue;
     }

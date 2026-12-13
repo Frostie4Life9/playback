@@ -1,5 +1,5 @@
 /* =========================================================
-   Playback — sync  (worker version 36, 2026.12.10)
+   Playback — sync  (worker version 37, 2026.12.13)
    Cloudflare Worker + KV. Same setup pattern as protocol-sync
    and gamelog-sync.
 
@@ -623,6 +623,14 @@ async function spCheck(env, mayRefresh, fromCron) {
   return done();
 }
 
+async function spEarlyRenew(env) {
+  const auth = await getJSON(env, SP_AUTH);
+  if (!auth || !auth.rt || Date.now() < (auth.exp || 0) - 20 * 60000) return;
+  const meta = (await getJSON(env, SP_META)) || {};
+  if (meta.err === 'reconnect') return;
+  const t = await spRefresh(env, auth);
+  if (t.err === 'reconnect') { meta.err = 'reconnect'; await env.STATE.put(SP_META, JSON.stringify(meta)); }
+}
 /* a fresh access token from the stored sign-in, or a reply to send back instead */
 async function spAccess(env) {
   const auth = await getJSON(env, SP_AUTH);
@@ -1724,6 +1732,10 @@ export default {
     /* the cron runs every 15 minutes (version 25): Spotify on the hour as before, new music every time */
     const at = new Date(event.scheduledTime);
     const nm = () => env.CATALOG ? nmRun(env).catch(e => console.log('nm ' + (e && e.message))) : null;
+    /* version 37: the hourly renewal lands about a minute after the hour (the cron fires late), so the Spotify sign-in used to lapse
+       for a minute or two every hour and catalog requests got 503 "token" until it caught up (an import looked stuck). At :45 a sign-in
+       with under 20 minutes left is renewed first, so it never runs out; it's one sign-in request, not a catalog call. */
+    if (at.getUTCMinutes() >= 45 && env.STATE) { ctx.waitUntil(spEarlyRenew(env).catch(() => {}).then(nm)); return; }
     if (at.getUTCMinutes() >= 15) { ctx.waitUntil(nm()); return; }
     /* on the hour the Spotify check renews the sign-in first, so the new-music step never refreshes it at the same time */
     if (env.STATE) ctx.waitUntil(spCheck(env, true, true).catch(() => {}).then(nm)); else ctx.waitUntil(nm());
