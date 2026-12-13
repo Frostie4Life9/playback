@@ -4413,6 +4413,40 @@ html.gfsh .sspill{display:none}
 .ttm.egg .ttm-lab{transform:scaleX(-1);transition:transform .6s}
 .ttm.egg .ttm-spin{animation-direction:reverse}
 @media (prefers-reduced-motion:reduce){.ttm-egg,.ttm.egg .ttm-lab{transition:none}}
+/* 2026.12.13-m: Liner notes page: a printed insert, cream card stock, the album's color as the ink accent */
+.lnp{position:fixed;inset:0;z-index:1480;overflow:auto;overscroll-behavior:contain;background:rgb(12 10 10 / .78);padding:calc(14px + env(safe-area-inset-top,0px)) 12px calc(30px + env(safe-area-inset-bottom,0px))}
+.lnp.in .lnp-sh{animation:fxInL .45s cubic-bezier(.2,.8,.2,1) both}
+.lnp-bar{position:sticky;top:0;z-index:2;display:flex;gap:8px;justify-content:center;margin:0 auto 12px;max-width:640px}
+.lnp-b{height:42px;padding:0 18px;border-radius:999px;border:1px solid rgb(255 255 255 / .3);background:rgb(20 18 18 / .9);color:#fff;font:700 14px var(--body);cursor:pointer}
+.lnp-b.pr{background:#fff;color:#141414;border-color:#fff}
+.lnp-sh{max-width:640px;margin:0 auto;background:#f4eee2;color:#1d1814;border-radius:6px;padding:28px 26px 22px;box-shadow:0 30px 60px rgb(0 0 0 / .45);font:400 15px/1.5 var(--body)}
+.lnp-hd{display:flex;gap:18px;align-items:flex-start;padding-bottom:18px;border-bottom:2px solid var(--lc)}
+.lnp-hd img,.lnp-nc{width:min(34vw,170px);aspect-ratio:1;object-fit:cover;border-radius:3px;flex:none;box-shadow:0 8px 18px rgb(0 0 0 / .25);background:var(--lc)}
+.lnp-hd>div{min-width:0;display:flex;flex-direction:column;gap:4px}
+.lnp-k{font:700 11px var(--body);letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb,var(--lc) 70%,#1d1814)}
+.lnp-hd h1{margin:0;font:800 clamp(24px,6vw,36px)/1.05 var(--display);overflow-wrap:anywhere}
+.lnp-a{margin:0;font:600 16px var(--body);opacity:.8}
+.lnp-st{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px;font:500 13px var(--body);opacity:.85}
+.lnp-sc{font:800 34px/1 Archivo,var(--display);color:color-mix(in srgb,var(--lc) 75%,#1d1814)}
+.lnp-sc small{font-size:14px;opacity:.6}
+.lnp-ln{margin:18px 0 0;font:italic 500 19px/1.4 var(--display)}
+.lnp-rv h2,.lnp-sh section h2{margin:20px 0 6px;font:700 11px var(--body);letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb,var(--lc) 70%,#1d1814)}
+.lnp-rv p{margin:0;white-space:pre-wrap}
+.lnp-tg{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0}
+.lnp-tg span{padding:3px 10px;border:1px solid currentColor;border-radius:999px;font:600 12px var(--body);opacity:.75}
+.lnp-tr{list-style:none;margin:0;padding:0}
+.lnp-tr li{display:flex;gap:12px;align-items:baseline;padding:7px 0;border-bottom:1px dashed rgb(29 24 20 / .2)}
+.lnp-tr li.lo{opacity:.55}
+.lnp-tr .n{flex:none;width:20px;font:600 12px var(--body);opacity:.55;text-align:right}
+.lnp-tr .t{flex:1;min-width:0;display:flex;flex-direction:column}
+.lnp-tr .t b{font:600 15px/1.3 var(--body)}
+.lnp-tr .t small{font-size:12px;opacity:.65}
+.lnp-tr .t em{font-size:13px;opacity:.8}
+.lnp-tr .s{flex:none;font:800 16px Archivo,var(--display);font-variant-numeric:tabular-nums}
+.lnp-ft{margin-top:18px;font:600 10.5px var(--body);letter-spacing:.12em;text-transform:uppercase;opacity:.5;text-align:center}
+@keyframes fxInL{from{opacity:0;transform:translateY(24px)}}
+@media (prefers-reduced-motion:reduce){.lnp.in .lnp-sh{animation:none}}
+@media print{html.lnpon body>*:not(#lnp){display:none!important}html.lnpon #lnp{position:static;overflow:visible;background:none;padding:0}html.lnpon .lnp-bar{display:none}html.lnpon .lnp-sh{box-shadow:none;max-width:none;border-radius:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 <style id="pv-css">
 /* 2026.11.22-b THE PAGE REDESIGN (Account, Friends, Stats, Listen list, History, Settings) in the Sleeve/Crate look:
@@ -6036,6 +6070,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.13-m', note:'Liner notes page: in a rated album\u2019s More menu, Liner notes page opens a printed insert of what you\u2019ve written and scored for it: the cover, your score and the day you rated it, your liner note, review and mood tags, and every song with its score and note. Print it, or save it as a PDF from the print sheet.',
+     chk:[{h:'The liner notes page shows your notes and scores',w:'Open an album you rated, open More at the bottom and tap Liner notes page. Your score, notes and song scores should all be there; Print or save as PDF opens the print sheet.',go:'wantv',sel:['details.gmore summary','[data-act="lnpg"]']}]},
   {v:'2026.12.13-l', note:'Turntable mode: you can grab the record and turn it with your finger now. It follows you, then spins on from where you let go (a tap still lifts or drops the needle). And albums you rated 10 have a secret groove: spin one backwards a turn and a half and see what happens.',
      chk:[{h:'You can scratch the turntable record',w:'Open Turntable mode on any album and drag the record around in a circle. It should follow your finger and keep spinning from there when you let go.',go:'ttgo',sel:['.ttb']},
           {h:'A 10 has a secret groove',w:'Open Turntable mode on an album you rated 10 and spin the record backwards (against the way it turns) about a turn and a half.',go:'tt10',sel:['.ttb']}]},
@@ -15858,7 +15894,8 @@ function moreBtns(g,dx){
   const id=dx?dxId(g):g.id,sg=g.kind==='Single',rated=sg?sgDone(g):RATEABLE.includes(g.kind)&&rating(id);
   return `<button class="btn" data-act="wedit" data-g="${g.id}">${g.w&&g.w.length?'Edit collab credit':'Add collab credit'}</button><button class="btn" data-act="oedit" data-g="${g.id}">${g.ed?'Change original release date':'Set original release date'}</button>`
     +(rated?`<button class="btn" data-act="dedit" data-g="${g.id}">${(sg?sgDate(g):ratedDate(id))?'Change date rated':'Add date rated'}</button>`:'')
-    +(RATEABLE.includes(g.kind)&&!sg?`<button class="btn" data-act="gfav" data-g="${g.id}" aria-pressed="${favOf(g.id)}">${favOf(g.id)?'Take off the favorite obi strip':'Favorite: wrap it in an obi strip'}</button>`:'')}
+    +(RATEABLE.includes(g.kind)&&!sg?`<button class="btn" data-act="gfav" data-g="${g.id}" aria-pressed="${favOf(g.id)}">${favOf(g.id)?'Take off the favorite obi strip':'Favorite: wrap it in an obi strip'}</button>`:'')
+    +(RATEABLE.includes(g.kind)&&!sg&&(rated||linerOf(id))?`<button class="btn" data-act="lnpg" data-g="${g.id}">Liner notes page: print or save it</button>`:'')}
 function formUp(){setTimeout(()=>{const i=document.querySelector('.sl-wf input');if(i){i.scrollIntoView({block:'center',behavior:'smooth'});i.focus({preventScroll:true})}},60)}
 function delGBtn(g,a){const armed=UI.armed===g.id;return `<button class="btn danger ${armed?'armed':''}" data-act="delg" data-g="${g.id}" data-a="${a.id}">${armed?'Tap again to delete this album':'Delete album'}</button>`}
 function delBtn(id,label){const armed=UI.armed===id;return `<button class="btn danger ${armed?'armed':''}" data-act="del" data-id="${id}">${armed?'Tap again to delete':label}</button>`}
@@ -16292,6 +16329,26 @@ function ttScratch(o,rec,isTen){let st=null;
   const up=e=>{if(!st)return;const moved=st.moved,ang=((st.ang%360)+360)%360;st=null;if(!noMotion())rec.style.transform='';
     rec.style.animation='';rec.style.animationDelay=(-(ang/360)*(o.classList.contains('r45')?1.333:1.8)).toFixed(3)+'s';if(moved>12)TT.noTap=Date.now()};
   rec.addEventListener('pointerup',up);rec.addEventListener('pointercancel',up)}
+
+/* 2026.12.13-m: LINER NOTES PAGE (F51). An album's More menu has "Liner notes page": a printed-insert page of what you've written
+   and scored for it (cover, your score and rated day, listens, liner note, review, mood tags, every song with its score and
+   note). Print it or save it as a PDF from the print sheet. Drawn over everything; printing shows only the page. */
+function lnpOpen(gid){let a=null,g=null;for(const x of S.music){const y=x.groups.find(z=>z.id===gid);if(y){a=x;g=y;break}}if(!g)return;lnpClose();
+  const dx=dxOn(g),rid=dx?dxId(g):g.id,its=dx?g.items:stdItems(g),r=rating(rid),{sArt,col}=hxArt(g),ls=lsList(rid),rd=ratedDate(rid),tg=tagsOf(rid),ln=linerOf(rid),rv=reviewOf(rid);
+  const rs=its.map(i=>avgR(i.id)).filter(Boolean),av=rs.length?rs.reduce((x,y)=>x+y,0)/rs.length:0;
+  const rows=its.map((i,k)=>{const s=songShow(i),sr=rating(i.id),nt=sntOf(i.id);return `<li${sr&&sr<=4?' class="lo"':''}><span class="n">${k+1}</span><span class="t"><b>${esc(s.t)}</b>${s.f&&s.f.length?`<small>feat. ${esc(s.f.join(', '))}</small>`:''}${nt?`<em>“${esc(nt)}”</em>`:''}</span><span class="s">${sr?esc(fmt(sr)):'–'}</span></li>`}).join('');
+  const o=document.createElement('div');o.id='lnp';o.className='lnp'+(noMotion()?'':' in');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Liner notes: '+g.title);o.style.setProperty('--lc',col||'#5a4a3a');
+  o.innerHTML=`<div class="lnp-bar"><button type="button" class="lnp-b pr" data-ln="print">Print or save as PDF</button><button type="button" class="lnp-b" data-ln="close">Close</button></div>
+    <article class="lnp-sh"><header class="lnp-hd">${sArt?`<img src="${esc(sArt)}" alt="">`:'<i class="lnp-nc"></i>'}<div><span class="lnp-k">Liner notes · ${esc(g.kind||'Album')}${g.year?' · '+esc(g.year):''}</span><h1>${esc(dx?dxName(g):g.title)}</h1><p class="lnp-a">${esc(a.name)}</p>
+      <div class="lnp-st">${r?`<span class="lnp-sc">${esc(fmt(r))}<small>/10</small></span>`:''}<span>${rd?'Rated '+esc(fmtRd(rd)):r?'Rated':'Not rated yet'}${ls.length>1?' · '+ls.length+' listens':''}${rs.length?' · songs '+av.toFixed(1)+' avg':''}</span></div></div></header>
+      ${ln?`<p class="lnp-ln">“${esc(ln)}”</p>`:''}${rv?`<section class="lnp-rv"><h2>Review</h2><p>${esc(rv)}</p></section>`:''}${tg.length?`<p class="lnp-tg">${tg.map(t=>`<span>${esc(t)}</span>`).join('')}</p>`:''}
+      <section><h2>Song by song</h2><ol class="lnp-tr">${rows}</ol></section>
+      <footer class="lnp-ft">Pressed by Playback · ${esc(new Date().toLocaleDateString([],{year:'numeric',month:'long',day:'numeric'}))}</footer></article>`;
+  document.body.appendChild(o);document.documentElement.classList.add('lnpon');
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-ln]');if(!b){if(e.target===o)lnpClose();return}if(b.dataset.ln==='close')lnpClose();else window.print()});
+  document.addEventListener('keydown',lnpKey)}
+function lnpKey(e){if(e.key==='Escape')lnpClose()}
+function lnpClose(){const o=document.getElementById('lnp');document.removeEventListener('keydown',lnpKey);document.documentElement.classList.remove('lnpon');if(o)o.remove()}
 
 function hasDx(g){return g.items.some(i=>i.dx)&&g.items.some(i=>!i.dx)}
 function dxItems(g){return hasDx(g)?g.items.filter(i=>i.dx):[]}
@@ -18760,6 +18817,7 @@ document.addEventListener('click',ev=>{
   else if(act==='ssall'){UI.ssAll=true}
   else if(act==='ssrow'){const t=+b.dataset.id;UI.ssOpen=UI.ssOpen===t?null:t;UI.ssAnim=UI.ssOpen}
   else if(act==='wantv'){wantAdd(b.dataset.a,b.dataset.g)}
+  else if(act==='lnpg'){lnpOpen(b.dataset.g);return}
   else if(act==='ysgo'){ysOpen(b.dataset.y);return}
   else if(act==='ttgo'){ttOpen(b.dataset.a,b.dataset.g);return}
   else if(act==='flgo'){flOpen(b.dataset.a,b.dataset.g);return}

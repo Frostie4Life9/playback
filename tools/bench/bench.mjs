@@ -608,6 +608,16 @@ async function flows(browser, base) {
     await page.evaluate(() => { if (window.__r2) S.marks.a0g2 = window.__r2; else delete S.marks.a0g2; touch(); render(); }); await page.waitForTimeout(200);
     const nine = (await open('a0g0')) ? await page.evaluate(async () => { document.querySelector('.group.sleeve.gf .ttb').click(); await new Promise(q => setTimeout(q, 700)); const n = !document.querySelector('#ttm .ttm-egg'); ttClose(true); return n; }) : null; if (nine !== null) await close();
     need('scratch + secret groove: the record follows a drag (not taken as a tap), a 10 spun backwards shows its secret groove, an 8.5 has none', r.open && /rotate\(/.test(r.mid) && r.playing && !r.egg0 && r.egg && r.vis > .5 && nine === true, { ...r, nine }); };
+  // liner notes page (2026.12.13-m): More › Liner notes page opens a printable insert with the score, song rows and their scores; print hides everything else; Close removes it
+  const lnpCheck = async () => { let r = { open: false }; if (await open('a0g0')) { r = await page.evaluate(async () => { S.marks.a0g0t0 = { ...(S.marks.a0g0t0 || {}), nt: 'the opener' }; const b = document.querySelector('.group.sleeve.gf [data-act="lnpg"]'); if (!b) return { open: true, btn: false }; b.click(); await new Promise(q => setTimeout(q, 400));
+        const o = document.getElementById('lnp'); if (!o) return { open: true, btn: true, page: false }; const rows = o.querySelectorAll('.lnp-tr li').length, sc = (o.querySelector('.lnp-sc') || {}).textContent || '', s1 = o.querySelector('.lnp-tr li .s').textContent, nt = !!o.querySelector('.lnp-tr li em');
+        const ok = { open: true, btn: true, page: true, rows, sc, s1, nt, cls: document.documentElement.classList.contains('lnpon') }; return ok; });
+      if (process.env.SHOTS && r.page) { await page.waitForTimeout(600); await page.screenshot({ path: path.join(OUT, 'liner-notes-page.png') }); }
+      if (r.page) { await page.emulateMedia({ media: 'print' }); r.printOnly = await page.evaluate(() => [...document.body.children].filter(x => x.id !== 'lnp' && !/^(SCRIPT|STYLE)$/.test(x.tagName)).every(x => getComputedStyle(x).display === 'none') && getComputedStyle(document.getElementById('lnp')).display !== 'none'); await page.emulateMedia({ media: 'screen' });
+        r.closed = await page.evaluate(() => { document.querySelector('#lnp [data-ln="close"]').click(); return !document.getElementById('lnp') && !document.documentElement.classList.contains('lnpon'); }); }
+      await page.evaluate(() => { if (S.marks.a0g0t0) delete S.marks.a0g0t0.nt; touch(); }); await close(); }
+    need('liner notes page: More opens the printable insert with the album score, every song and its score and note; print shows only it; Close removes it', r.page && r.rows === 14 && /8\.5/.test(r.sc) && r.s1 === '5' && r.nt && r.cls && r.printOnly && r.closed, r); };
+  if (process.env.LNP) { await load(); await lnpCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.SCR) { await load(); await scrCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.BL) { await load(); await blCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.WANT) { await load(); await wantCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
@@ -786,6 +796,7 @@ async function flows(browser, base) {
   await wantCheck();
   await blCheck();
   await scrCheck();
+  await lnpCheck();
   // obi strip (2026.12.04-d): More › Favorite in an open album (patched, no full redraw) wraps its shelf sleeve in an obi after close
   { if (await open('a0g5')) { const r = await page.evaluate(async () => { let full = 0; const rf = window.renderFull; window.renderFull = (...x) => { full++; return rf(...x); };
         const b = document.querySelector('.group.sleeve.gf [data-act="gfav"]'); if (!b) { window.renderFull = rf; return { btn: false }; } b.click(); await new Promise(q => setTimeout(q, 300));
