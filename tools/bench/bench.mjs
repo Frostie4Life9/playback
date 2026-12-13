@@ -548,6 +548,16 @@ async function flows(browser, base) {
     if (process.env.SHOTS) { await page.evaluate(() => document.querySelector('.ss').scrollIntoView({ block: 'center' })); await page.waitForTimeout(500); await page.screenshot({ path: path.join(OUT, 'session-history.png') }); }
     need('listening session: start, ratings in an album are kept, pill shows and hides under the album, End keeps one History row listing them', go && /Session/.test(pill) && hid === true && mid.length === 2 && !r.on && r.past === 1 && r.n === 2 && r.rows === 2 && r.avg === '7.8' && !r.pill, { go, pill, hid, mid: mid.length, ...r });
     await page.evaluate(() => { delete S.sess; delete S.marks.a0g5t0; delete S.marks.a0g5t1; UI.view = null; touch(); render(); }); await page.waitForTimeout(300); };
+  // turntable mode (2026.12.13-g): the button in an open album opens the full-screen turntable, the record turns (and stops on a tap), close leaves the album as it was, no full redraw
+  const ttCheck = async () => { if (await open('a0g2')) { const r = await page.evaluate(async () => { const w = ms => new Promise(q => setTimeout(q, ms)); let full = 0; const rf = window.renderFull; window.renderFull = (...x) => { full++; return rf(...x); };
+        const b = document.querySelector('.group.sleeve.gf .ttb'); if (!b) { window.renderFull = rf; return { btn: false }; } b.click(); await w(900);
+        const o = document.getElementById('ttm'), rec = o && o.querySelector('.ttm-rec'), run = rec ? getComputedStyle(rec).animationPlayState : '', t = o ? o.querySelector('.ttm-t').textContent : '';
+        rec.click(); await w(100); const stop = getComputedStyle(rec).animationPlayState; o.querySelector('[data-tt="45"]').click(); const r45 = o.classList.contains('r45');
+        o.querySelector('[data-tt="close"]').click(); await w(400); window.renderFull = rf; return { btn: true, run, stop, t, r45, closed: !document.getElementById('ttm'), alb: !!document.querySelector('.group.sleeve.gf'), full }; });
+      need('turntable mode: opens over the album, the record turns and stops on a tap, 45 works, closes back to the album, no full redraw', r.btn && r.run === 'running' && r.stop === 'paused' && r.t === 'Album 3' && r.r45 && r.closed && r.alb && r.full === 0, r);
+      if (process.env.SHOTS) { await page.evaluate(() => { document.querySelector('.group.sleeve.gf').scrollIntoView({ block: 'start' }); }); await page.waitForTimeout(300); await page.screenshot({ path: path.join(OUT, 'turntable-button.png') }); await page.evaluate(() => document.querySelector('.group.sleeve.gf .ttb').click()); await page.waitForTimeout(1600); await page.screenshot({ path: path.join(OUT, 'turntable-mode.png') }); await page.evaluate(() => ttClose(true)); }
+      await close(); } };
+  if (process.env.TT) { await load(); await ttCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.SESS) { await load(); await ssCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.FL) { await load(); await flCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.NMGO) { await nmPiece(); const e = new Error('smoke'); e.smoke = 1; throw e; }
@@ -714,6 +724,7 @@ async function flows(browser, base) {
     await page.evaluate(() => { for (const [id, m] of window.__isc) { if (m) S.marks[id] = m; else delete S.marks[id]; } touch(); render(); }); }
   await flCheck();
   await ssCheck();
+  await ttCheck();
   // obi strip (2026.12.04-d): More › Favorite in an open album (patched, no full redraw) wraps its shelf sleeve in an obi after close
   { if (await open('a0g5')) { const r = await page.evaluate(async () => { let full = 0; const rf = window.renderFull; window.renderFull = (...x) => { full++; return rf(...x); };
         const b = document.querySelector('.group.sleeve.gf [data-act="gfav"]'); if (!b) { window.renderFull = rf; return { btn: false }; } b.click(); await new Promise(q => setTimeout(q, 300));
