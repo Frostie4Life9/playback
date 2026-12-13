@@ -624,6 +624,18 @@ async function flows(browser, base) {
     if (process.env.SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: path.join(OUT, 'share-shelf.png') }); }
     await page.evaluate(() => { shareClose(); S.isl = window.__isl; UI.view = null; touch(); render(); }); await page.waitForTimeout(300);
     need('share a shelf: Desert island 10 Share makes a 1080-wide picture in the share sheet', go && r.w === 1080 && r.h > 700, { go, ...r }); };
+  // first listen from Next record (2026.12.13-o): the artist page's Next record (unheard) offers First listen; it opens the album and starts First listen; This week's card does too
+  const flnxCheck = async () => { await page.evaluate(() => { UI.view = null; render(); window.scrollTo(0, 0); }); await page.waitForTimeout(500);
+    if (process.env.SHOTS) { await page.evaluate(() => { const e = document.querySelector('.hxnxw'); if (e) e.scrollIntoView({ block: 'center' }); }); await page.waitForTimeout(400); await page.screenshot({ path: path.join(OUT, 'flnx-artist.png') }); }
+    const nxT = await page.evaluate(() => { const b = document.querySelector('.hxnxw .hxnx b'); return b ? b.textContent : ''; });
+    const go = await click('.hxnxw .flnx', false); await page.waitForTimeout(2600);
+    const r1 = await page.evaluate(() => { const o = document.getElementById('flx'); return { alb: !!document.querySelector('.group.sleeve.gf'), fl: !!o, t: o ? o.querySelector('.flx-al').textContent : '' }; });
+    await page.evaluate(() => flClose(true)); if (r1.alb) await close();
+    await page.evaluate(() => { UI.view = 'week'; UI.wkAnim = true; render(); }); await page.waitForTimeout(500); const go2 = await click('.wk-c .flnx', false); await page.waitForTimeout(3000);
+    const r2 = await page.evaluate(() => { const o = document.getElementById('flx'); return { alb: !!document.querySelector('.group.sleeve.gf'), fl: !!o }; });
+    await page.evaluate(() => flClose(true)); if (r2.alb) await close();
+    need('first listen from Next record: the artist page and This week cards open the album and start First listen', go && r1.fl && !!nxT && r1.t.startsWith(nxT + ' ·') && go2 && r2.fl, { go, nxT, r1, go2, r2 }); };
+  if (process.env.FLNX) { await load(); await flnxCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.SHSH) { await load(); await shshCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.LNP) { await load(); await lnpCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.SCR) { await load(); await scrCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
@@ -806,6 +818,7 @@ async function flows(browser, base) {
   await scrCheck();
   await lnpCheck();
   await shshCheck();
+  await flnxCheck();
   // obi strip (2026.12.04-d): More › Favorite in an open album (patched, no full redraw) wraps its shelf sleeve in an obi after close
   { if (await open('a0g5')) { const r = await page.evaluate(async () => { let full = 0; const rf = window.renderFull; window.renderFull = (...x) => { full++; return rf(...x); };
         const b = document.querySelector('.group.sleeve.gf [data-act="gfav"]'); if (!b) { window.renderFull = rf; return { btn: false }; } b.click(); await new Promise(q => setTimeout(q, 300));

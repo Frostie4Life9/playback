@@ -4448,6 +4448,10 @@ html.gfsh .sspill{display:none}
 @media (prefers-reduced-motion:reduce){.lnp.in .lnp-sh{animation:none}}
 @media print{html.lnpon body>*:not(#lnp){display:none!important}html.lnpon #lnp{position:static;overflow:visible;background:none;padding:0}html.lnpon .lnp-bar{display:none}html.lnpon .lnp-sh{box-shadow:none;max-width:none;border-radius:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .isl .otd-h .shsh{margin-left:auto}
+/* 2026.12.13-o: First listen from the Next record cards */
+.flnx{display:inline-flex;align-items:center;gap:7px;margin-top:8px;height:32px;padding:0 12px 0 8px;border-radius:999px;border:1px dashed rgb(255 255 255 / .45);background:rgb(255 255 255 / .08);color:#fff;font:600 12.5px var(--body);cursor:pointer}
+.flnx i{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,#fff 0 2px,rgb(255 255 255 / .35) 2.5px 5px,#fff 5.5px)}
+.flnx.hx{margin:6px 0 0 0;height:28px;font-size:12px}
 </style>
 <style id="pv-css">
 /* 2026.11.22-b THE PAGE REDESIGN (Account, Friends, Stats, Listen list, History, Settings) in the Sleeve/Crate look:
@@ -6071,6 +6075,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.13-o', note:'When Next record (on an artist\u2019s page or on This week) is an album you haven\u2019t heard any of, it now has a First listen button: it takes you to the album and starts First listen right away.',
+     chk:[{h:'Next record can start a First listen',w:'On an artist you\u2019re partway through, tap First listen under Next record. The album should open and First listen start on its own.',sel:['.flnx']}]},
   {v:'2026.12.13-n', note:'Share a shelf: Desert island 10 and each of your own shelves on History \u203a Shelves have a Share button now. It makes a picture of the shelf, its name and the covers in your order, numbered, with each title, artist and your score, ready to send or save.',
      chk:[{h:'Share makes a picture of your shelf',w:'On History, Shelves, tap Share on Desert island 10 (or one of your shelves). The picture should show your records in order with their scores; Share sends it.',go:'shgo',sel:['.shsh']}]},
   {v:'2026.12.13-m', note:'Liner notes page: in a rated album\u2019s More menu, Liner notes page opens a printed insert of what you\u2019ve written and scored for it: the cover, your score and the day you rated it, your liner note, review and mood tags, and every song with its score and note. Print it, or save it as a PDF from the print sheet.',
@@ -11906,7 +11912,7 @@ function nxWhy(x,sep){const rest=x.left>1?(x.src==='pop'?'most played of ':'top 
   return x.src==='rym'?'RYM '+x.val[0].toFixed(2)+' · '+rest:x.src==='crit'?'critics '+x.val[0].toFixed(1)+'/10 · '+rest:x.src==='pop'?rest:'album '+x.pos+' of '+x.n+sep+x.left+' to go'}
 function hxNext(a){const x=nxNext(a);if(!x)return '';const g=x.g,lab=x.h?'Next record':'Start here',why=nxWhy(x,' · ');
   const e=rcvFor(a);if((!e||!e.s||!e.c||e.cm)&&!RCV.tried.has(a.id))setTimeout(()=>rcvLoad(a),600);   /* after the page has settled, never in the draw */
-  return `<span class="hxnxw"><span class="hxsct">${lab}</span><button type="button" class="hxnx" data-act="hxnx" data-g="${esc(g.id)}" aria-label="${lab}: ${esc(g.title)}, ${esc(why)}. Go to it">${pvPack(40,gArt(g),gCol(g,gArt(g),true),g.title,null,true)}<span><b>${esc(g.title)}</b><span class="pvsm">${[g.year||'',...why.split(' · ')].filter(Boolean).map(t=>'<span class="hxnw">'+esc(t)+'</span>').join(' · ')}</span></span></button></span>`}
+  return `<span class="hxnxw"><span class="hxsct">${lab}</span><button type="button" class="hxnx" data-act="hxnx" data-g="${esc(g.id)}" aria-label="${lab}: ${esc(g.title)}, ${esc(why)}. Go to it">${pvPack(40,gArt(g),gCol(g,gArt(g),true),g.title,null,true)}<span><b>${esc(g.title)}</b><span class="pvsm">${[g.year||'',...why.split(' · ')].filter(Boolean).map(t=>'<span class="hxnw">'+esc(t)+'</span>').join(' · ')}</span></span></button>${flCan(g)?`<button type="button" class="flnx hx" data-act="flnx" data-g="${esc(g.id)}"><i aria-hidden="true"></i>First listen</button>`:''}</span>`}
 function nxWeek(){let best=null,bt='';for(const a of S.music||[]){const x=nxNext(a);if(!x||!x.h)continue;let t='';for(const g of a.groups)if(g.kind==='Studio album'){const m=S.marks[g.id];if(m&&m.rd&&m.rd>t)t=m.rd}
   if(!best||t>bt){best={a,...x};bt=t}}return best}
 /* 2026.12.01-zb: UNHEARD DISCOGRAPHY. An album or EP on the shelf you haven't heard a song of (and haven't rated) is still sealed:
@@ -16397,6 +16403,13 @@ function imgShare(label,draw,alt){shareClose();const o=document.createElement('d
     send.disabled=false;const phone=matchMedia('(pointer:coarse)').matches;
     if(phone&&canFile){send.textContent='Share';send.onclick=share}else if(canCopy){send.textContent='Copy image';send.onclick=copy;saveB.hidden=false;saveB.onclick=save}else{send.textContent='Save image';send.onclick=save}})()}
 
+/* 2026.12.13-o: the Next record cards (artist page and This week) offer "First listen" when that record is unheard: it goes to the
+   album the usual way (the card's own path) and opens First listen once the album is open. */
+function flAfter(gid){let n=0;const t=()=>{const b=document.querySelector('.group.sleeve.gf .flgo[data-g="'+rtQ(gid)+'"]');if(b){setTimeout(()=>{if(b.isConnected)b.click()},noMotion()?50:450);return}if(++n<50)setTimeout(t,100)};setTimeout(t,200)}
+function flNext(b){const gid=b.dataset.g;if(b.classList.contains('hx')){const nx=b.parentElement&&b.parentElement.querySelector('.hxnx');if(nx)nx.click()}
+  else{const h=document.createElement('button');h.type='button';h.dataset.act='hgo';h.dataset.a=b.dataset.a;h.dataset.g=gid;h.style.cssText='position:fixed;left:-99px;top:0;opacity:0';document.body.appendChild(h);try{h.click()}finally{h.remove()}}
+  flAfter(gid)}
+
 function hasDx(g){return g.items.some(i=>i.dx)&&g.items.some(i=>!i.dx)}
 function dxItems(g){return hasDx(g)?g.items.filter(i=>i.dx):[]}
 /* ---------- one search box (2026.11.30-b) ----------
@@ -16558,7 +16571,7 @@ function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
   const nx=listenAll().map(llResolve).filter(r=>!r.heard).sort((p,q)=>(q.x.added||0)-(p.x.added||0))[0];
   const df=isOwnerUI()?(dfPick(D,ks)||(off?null:(()=>{const all=Object.keys(D).filter(k=>k<ks[0]).sort().reverse().slice(0,400);for(const k of all){const x=dfPick(D,[k]);if(x)return x}return null})())):null;
   const dfH=df?`<div class="pvcard wk-c wk-df pvrise" style="--d:5"><span class="pvlab">Double feature${ks.includes(df.k)?'':' · '+esc(hYmd(df.k).toLocaleDateString([],{month:'short',day:'numeric'}))}</span><div class="df-p"><button type="button" class="df-t" data-act="sqfilm" data-id="${esc(df.f.id)}" aria-label="${esc(df.f.title)}"><span class="df-k">ADMIT ONE</span><b>${esc(df.f.title)}</b><span class="pvsm">${df.fr?'Seat '+fmt(df.fr):'Film'}</span></button><span class="df-x" aria-hidden="true">+</span><button type="button" class="df-a" data-act="hgo" data-a="${esc(df.a.a.id)}" data-g="${esc(df.a.g.id)}" aria-label="${esc(df.a.title)} by ${esc(df.a.a.name)}">${pvPack(64,df.a.art,pvECol(df.a),df.a.title,null,true)}<span><b>${esc(df.a.title)}</b><span class="pvsm">${esc(df.a.a.name)} · ${fmt(df.a.r)}</span></span></button></div></div>`:'';
-  const nr=off?null:nxWeek(),nrH=nr?card('Next record',`<button type="button" class="wk-b" data-act="hgo" data-a="${esc(nr.a.id)}" data-g="${esc(nr.g.id)}">${pvPack(72,gArt(nr.g),gCol(nr.g,gArt(nr.g),true),nr.g.title,null,true)}<span><b>${esc(nr.g.title)}</b><span class="pvsm">${esc(nr.a.name)} · ${esc(nxWhy(nr,', '))}</span></span></button>`,5):'';
+  const nr=off?null:nxWeek(),nrH=nr?card('Next record',`<button type="button" class="wk-b" data-act="hgo" data-a="${esc(nr.a.id)}" data-g="${esc(nr.g.id)}">${pvPack(72,gArt(nr.g),gCol(nr.g,gArt(nr.g),true),nr.g.title,null,true)}<span><b>${esc(nr.g.title)}</b><span class="pvsm">${esc(nr.a.name)} · ${esc(nxWhy(nr,', '))}</span></span></button>${flCan(nr.g)?`<button type="button" class="flnx" data-act="flnx" data-a="${esc(nr.a.id)}" data-g="${esc(nr.g.id)}"><i aria-hidden="true"></i>Start it as a first listen</button>`:''}`,5):'';
   const nxH=nx&&!off?card('Up next in the crate',`<button type="button" class="wk-b" ${nx.a?`data-act="llgo" data-a="${nx.a.id}"${nx.g?` data-g="${nx.g.id}"`:''}`:'disabled'}>${pvSleeve(72,nx.art,llCol(nx),nx.x.title)}<span><b>${esc(nx.x.title)}</b><span class="pvsm">${esc(nx.x.artist||'')}${nx.n?' · '+nx.d+' of '+nx.n+' heard':''}</span></span></button>`,5):'';
   UI.wkTxt=[(off===0?'My week':off===1?'Last week':'Week of '+rng)+' in Playback ('+rng+')',line,best?'Best album: '+best.e.title+' by '+best.e.a.name+' ('+fmt(best.r)+')':'',bf?'Film of the week: '+bf.f.title+' ('+fmt(bf.r)+')':'',!off&&stk?'Streak: '+stk+' day'+(stk===1?'':'s')+' in a row':'',so?'Song of the day: '+so.i.title+' by '+so.a.name:''].filter(Boolean).join('\n');
   const home=!navigator.standalone&&!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
@@ -18864,6 +18877,7 @@ document.addEventListener('click',ev=>{
   else if(act==='ssall'){UI.ssAll=true}
   else if(act==='ssrow'){const t=+b.dataset.id;UI.ssOpen=UI.ssOpen===t?null:t;UI.ssAnim=UI.ssOpen}
   else if(act==='wantv'){wantAdd(b.dataset.a,b.dataset.g)}
+  else if(act==='flnx'){flNext(b);return}
   else if(act==='shshare'){shShare(b.dataset.s);return}
   else if(act==='lnpg'){lnpOpen(b.dataset.g);return}
   else if(act==='ysgo'){ysOpen(b.dataset.y);return}
