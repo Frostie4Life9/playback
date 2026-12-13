@@ -4333,6 +4333,14 @@ html.gfsh .sspill{display:none}
 .ttm-acts button{height:40px;padding:0 16px;border-radius:999px;border:1px solid rgb(255 255 255 / .22);background:rgb(0 0 0 / .2);color:#fff;font:600 13.5px var(--body);cursor:pointer}
 .ttm-acts button[aria-pressed="true"]{background:#fff;color:#141414}
 @media (prefers-reduced-motion:reduce){.ttm-spin{animation:none}.ttm-arm{transition:none}.ttm.in,.ttm.out{animation:none}}
+/* 2026.12.13-h: DUST (F41). An album you rated or played but haven't touched in a year gathers a little dust on its shelf sleeve
+   (a static speckle and a grey film, no blend modes); opening it wipes it, and the wipe plays on the sleeve as the album lands back. */
+.hxdust{position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
+  background:radial-gradient(circle at 18% 22%,rgb(235 230 220 / .55) 0 1px,transparent 1.6px),radial-gradient(circle at 63% 14%,rgb(235 230 220 / .5) 0 .8px,transparent 1.4px),radial-gradient(circle at 82% 57%,rgb(235 230 220 / .5) 0 1.2px,transparent 1.8px),radial-gradient(circle at 34% 71%,rgb(235 230 220 / .45) 0 .9px,transparent 1.5px),radial-gradient(circle at 71% 86%,rgb(235 230 220 / .5) 0 1px,transparent 1.6px),radial-gradient(circle at 9% 90%,rgb(235 230 220 / .4) 0 .8px,transparent 1.4px),radial-gradient(circle at 48% 41%,rgb(235 230 220 / .35) 0 .7px,transparent 1.3px),
+    radial-gradient(ellipse at 30% 20%,rgb(214 208 196 / .26),transparent 60%),linear-gradient(160deg,rgb(200 195 185 / .28),rgb(170 165 155 / .36));background-size:38px 38px,46px 46px,52px 52px,41px 41px,57px 57px,33px 33px,29px 29px,100% 100%,100% 100%}
+.hxdust.wipe{animation:dustWipe .9s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes dustWipe{0%{opacity:1;transform:none}60%{opacity:.5}100%{opacity:0;transform:translate(60%,-20%) rotate(8deg)}}
+@media (prefers-reduced-motion:reduce){.hxdust.wipe{animation:none;opacity:0}}
 </style>
 <style id="pv-css">
 /* 2026.11.22-b THE PAGE REDESIGN (Account, Friends, Stats, Listen list, History, Settings) in the Sleeve/Crate look:
@@ -5956,6 +5964,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.13-h', note:'Dust: an album you rated or played but haven\u2019t touched in a year now gathers a little dust on its sleeve on the artist\u2019s page. Opening it wipes the dust off, and you see it brushed away as the album slides back onto the shelf.',
+     chk:[{h:'Old albums gather dust, opening wipes it',w:'Find an album you last rated or played more than a year ago: its sleeve should look a little dusty. Open it and close it again; the dust should brush away as it lands back on the shelf.',sel:['.hxsl .hxdust']}]},
   {v:'2026.12.13-g', note:'Turntable mode: the new little turntable button next to All heard in an open album puts that album on a big turntable, full screen. The tonearm swings over and lands, and the record turns at 33 (or 45, if you switch it). Tap the record or Lift the needle to stop it. Where your browser allows it, the screen stays on while it\u2019s up, so you can leave it on while the record plays.',
      chk:[{h:'Turntable mode spins the album full screen',w:'Open any album and tap the small turntable button next to All heard. The record should land under the tonearm and turn; tap the record to stop it, then close it with the ×.',go:'ttgo',sel:['.ttb']}]},
   {v:'2026.12.13-f', note:'Listening sessions: on History \u203a Log, tap Start a session before you put a record on. Everything you rate until you end it, songs and album scores, is kept together as one evening, with how long it ran and your songs average; tap a session to see what you rated and jump back to an album. While one runs, a small pill at the bottom of the screen shows the time and how many you\u2019ve rated. It ends on its own four hours after your last rating.',
@@ -11829,6 +11839,7 @@ function gfClosePatch(el){
   for(const x of live){const y=tl.get(x.dataset.g),a=x.querySelector('.hxv.vgr'),b=y.querySelector('.hxv.vgr');if(a&&b&&a.innerHTML!==b.innerHTML)a.innerHTML=b.innerHTML}
   /* 2026.12.04-d: the obi strip goes on (or comes off) a favorite's sleeve */
   for(const x of live){const y=tl.get(x.dataset.g),a=x.querySelector('.hxc>.hxobi'),b=y.querySelector('.hxc>.hxobi'),c=x.querySelector('.hxc');
+    {const dA=x.querySelector('.hxc>.hxdust');if(dA&&!y.querySelector('.hxc>.hxdust')&&!dA.classList.contains('wipe')){if(noMotion())dA.remove();else{dA.classList.add('wipe');setTimeout(()=>dA.remove(),1000)}}}   /* 2026.12.13-h: the dust is wiped off as the album lands */
     if(a&&!b)a.remove();else if(b&&c&&(!a||a.textContent!==b.textContent)){if(a)a.remove();const im=c.querySelector(':scope>img');if(im)im.after(b);else c.prepend(b)}
     const l=y.getAttribute('aria-label');if(l&&x.getAttribute('aria-label')!==l)x.setAttribute('aria-label',l)}
   UI.gfM0=CHG;return gfCloseQuick(el)}
@@ -15030,7 +15041,7 @@ function heroX(a,all,done,rated,p,phUrl,more,addP){
        edition you have picked is the one in front: its cover, its color */
     const dxs=kind!=='Single'&&hasDx(g),dxo=dxs&&dxOn(g),dA=dxs?(g.dxImg||sA):'',dC=dxs?(g.dxImg&&g.dxImg!==sA?acolFor(g.id+'~dx',g.dxImg,{title:dxName(g),id:g.id}):cA):'';
     const sArt=dxo?dA:sA,col=dxo?dC:cA,bArt=dxo?sA:dA,bCol=dxo?cA:dC;
-    const on=String(g.id)===og,sc=scoreOf?scoreOf(g):'',fut=!!(g.dt&&g.dt.length>=10&&g.dt>T0);return `<button class="hxsl${fut?' soonin':''}${ni!=null?' hxin':''}${kind==='Single'?' sg':''}${dxs?' hasdx':''}${on?' on':''}${on&&HXSINK===String(g.id)?' sink':''}${hxSealed(g,dxo)?' seal':''}" data-act="hjump" data-g="${esc(g.id)}" style="--c:${esc(col)}${dxs?';--c2:'+esc(bCol):''}${ni!=null?';--i:'+ni:''}" aria-pressed="${on}" aria-label="${on?'Close':'Open'} ${esc(dxo?dxName(g):g.title)}${PK.has(String(g.id))?', your top album by '+esc(a.name):''}${favOf(g.id)?', a favorite':''}">${PK.has(String(g.id))?'<span class="hxcrown" aria-hidden="true"><svg viewBox="0 0 24 18"><path d="M2 15 L3.5 4 L8.5 9 L12 2 L15.5 9 L20.5 4 L22 15 Z"/><rect x="2" y="15" width="20" height="2.4" rx="1"/></svg></span>':''}${dxs?`<span class="hxv hxvd" aria-hidden="true"></span><span class="hxdx" aria-hidden="true">${bArt?`<img src="${esc(bArt)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}<em>${dxo?'Standard':'Deluxe'}</em></span>`:''}${(()=>{const r=RATEABLE.includes(g.kind)?rating(dxo?dxId(g):g.id):0,pd=r>=10&&sArt;return `<span class="hxv vgr${pd?' pd':r>=9?' cv':''}" aria-hidden="true"${pd?` style="--pa:url(&quot;${esc(sArt)}&quot;)"`:''}>${hxRings(g)}</span>`})()}<span class="hxc" aria-hidden="true">${sArt?`<img src="${esc(sArt)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}${obiHtml(g)}${(n=>n>=3?`<i class="hxw${n>=6?' w2':''}"></i>`:'')(lsList(g.id).length)}${hxSealed(g,dxo)?'<i class="hxsw"></i>':''}${esc((g.title||'?').trim().charAt(0).toUpperCase())}${fut?`<i class="hxstamp">Out ${esc(nmDay(g.dt))}</i>`:''}</span>${sc?`<b class="hxscore${/%$/.test(sc)?' pct':''}" aria-hidden="true">${esc(sc)}</b>`:''}<span class="hxt">${esc(g.title)}</span><span class="hxy">${esc(fut?kind+' · Upcoming':[kind,dtShow(g)].filter(Boolean).join(' · '))}</span></button>`};
+    const on=String(g.id)===og,sc=scoreOf?scoreOf(g):'',fut=!!(g.dt&&g.dt.length>=10&&g.dt>T0);return `<button class="hxsl${fut?' soonin':''}${ni!=null?' hxin':''}${kind==='Single'?' sg':''}${dxs?' hasdx':''}${on?' on':''}${on&&HXSINK===String(g.id)?' sink':''}${hxSealed(g,dxo)?' seal':''}" data-act="hjump" data-g="${esc(g.id)}" style="--c:${esc(col)}${dxs?';--c2:'+esc(bCol):''}${ni!=null?';--i:'+ni:''}" aria-pressed="${on}" aria-label="${on?'Close':'Open'} ${esc(dxo?dxName(g):g.title)}${PK.has(String(g.id))?', your top album by '+esc(a.name):''}${favOf(g.id)?', a favorite':''}">${PK.has(String(g.id))?'<span class="hxcrown" aria-hidden="true"><svg viewBox="0 0 24 18"><path d="M2 15 L3.5 4 L8.5 9 L12 2 L15.5 9 L20.5 4 L22 15 Z"/><rect x="2" y="15" width="20" height="2.4" rx="1"/></svg></span>':''}${dxs?`<span class="hxv hxvd" aria-hidden="true"></span><span class="hxdx" aria-hidden="true">${bArt?`<img src="${esc(bArt)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}<em>${dxo?'Standard':'Deluxe'}</em></span>`:''}${(()=>{const r=RATEABLE.includes(g.kind)?rating(dxo?dxId(g):g.id):0,pd=r>=10&&sArt;return `<span class="hxv vgr${pd?' pd':r>=9?' cv':''}" aria-hidden="true"${pd?` style="--pa:url(&quot;${esc(sArt)}&quot;)"`:''}>${hxRings(g)}</span>`})()}<span class="hxc" aria-hidden="true">${sArt?`<img src="${esc(sArt)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}${obiHtml(g)}${(n=>n>=3?`<i class="hxw${n>=6?' w2':''}"></i>`:'')(lsList(g.id).length)}${dusty(g)?'<i class="hxdust"></i>':''}${hxSealed(g,dxo)?'<i class="hxsw"></i>':''}${esc((g.title||'?').trim().charAt(0).toUpperCase())}${fut?`<i class="hxstamp">Out ${esc(nmDay(g.dt))}</i>`:''}</span>${sc?`<b class="hxscore${/%$/.test(sc)?' pct':''}" aria-hidden="true">${esc(sc)}</b>`:''}<span class="hxt">${esc(g.title)}</span><span class="hxy">${esc(fut?kind+' · Upcoming':[kind,dtShow(g)].filter(Boolean).join(' · '))}</span></button>`};
   const eras=hxErasOn(a,rl),grp=!eras&&(so==='rhi'||so==='rlo')&&relKind(a)==='all'&&new Set(rl.map(relKindOf)).size>1;
   let lastK=null;const rel=eras?hxEras(a,rl,sleeve,og,NEW):rl.map(g=>{const k=relKindOf(g),h=grp&&k!==lastK?`<div class="hxgrp${lastK?'':' first'}" role="heading" aria-level="4"><b>${esc(REL_KINDS[k])}</b><span>${rl.filter(x=>relKindOf(x)===k).length}</span></div>`:'';lastK=k;return h+sleeve(g)}).join('');
   /* announced releases: their own "Coming soon" stop on the timeline (first under Newest first, last otherwise), or at the end of a plain grid */
@@ -16106,6 +16117,17 @@ function ttKey(e){if(!TT.el)return;if(e.key==='Escape')ttClose();else if(e.key==
 function ttClose(now){const o=TT.el;if(!o)return;TT.el=null;document.removeEventListener('keydown',ttKey);if(TT.lock){const l=TT.lock;TT.lock=null;l.release().catch(()=>{})}
   if(now||noMotion()){o.remove();return}o.classList.remove('in');o.classList.add('out');setTimeout(()=>o.remove(),260)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&TT.el&&!TT.lock){const b=TT.el.querySelector('[data-tt="wake"]');if(b&&TT.wantWake!==false)ttWake(true)}});
+
+/* 2026.12.13-h: DUST (F41). The latest day you touched an album: rated it (either edition), a listen in its log, or opened it
+   (mark op, written only when opening wipes dust). A year without any of those, and its shelf sleeve gathers dust. */
+const DUST_DAYS=365;
+function dustLast(g){let L='';for(const id of [g.id,dxId(g)]){const m=S.marks[id];if(!m)continue;if(m.op&&m.op>L)L=m.op;if(m.r&&m.rd&&m.rd>L)L=m.rd;
+    for(const e of lsRaw(id))if(e.d&&e.d>L)L=e.d}return L}
+function dusty(g){if(!g||!RATEABLE.includes(g.kind)||g.kind==='Single')return false;const L=dustLast(g);if(!/^\d{4}-\d\d-\d\d$/.test(L))return false;
+  return (Date.parse(todayISO())-Date.parse(L))/864e5>=DUST_DAYS}
+/* written as the opened album lands back on the shelf (gfClose), so the close sees a change and patches the shelf, where the
+   wipe plays; nothing extra runs while the album is open */
+function dustWipe(gid){const g=gid&&lsGrp(gid);if(!g||!dusty(g))return;S.marks[g.id]={...(S.marks[g.id]||{}),op:todayISO()};touch()}
 
 function hasDx(g){return g.items.some(i=>i.dx)&&g.items.some(i=>!i.dx)}
 function dxItems(g){return hasDx(g)?g.items.filter(i=>i.dx):[]}
@@ -18160,6 +18182,7 @@ function gfClose(keep){const el=document.querySelector('.group.sleeve.gf');
        sleeves trade places (same motion as switching edition, gfDxReopen with stay), so it reads as a move, not a cover swap.
        Still a full redraw (gfDxReopen renders), as -v needs. Switching edition (dxSw) and closing to open another album skip the trade. */
     const dxBack=wasDx&&!UI.dxSw?UI.alb.g:null;
+    try{if(UI.alb)dustWipe(UI.alb.g)}catch(e){}   /* 2026.12.13-h */
     UI.alb=null;UI.gfClosing=false;
     if(dxBack&&!UI.gfNext)gfDxReopen({gid:dxBack,to:false,stay:true});
     else{if(dxBack)delete UI.dxOpen[dxBack];if(wasDx||(!gfCloseQuick(el)&&!gfClosePatch(el)))render()}requestAnimationFrame(()=>setTimeout(placeSave,0));   /* 2026.11.27-y: noted after the next frame, when reading the scroll no longer forces a layout (~25 ms on the close) */

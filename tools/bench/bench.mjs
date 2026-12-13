@@ -557,6 +557,15 @@ async function flows(browser, base) {
       need('turntable mode: opens over the album, the record turns and stops on a tap, 45 works, closes back to the album, no full redraw', r.btn && r.run === 'running' && r.stop === 'paused' && r.t === 'Album 3' && r.r45 && r.closed && r.alb && r.full === 0, r);
       if (process.env.SHOTS) { await page.evaluate(() => { document.querySelector('.group.sleeve.gf').scrollIntoView({ block: 'start' }); }); await page.waitForTimeout(300); await page.screenshot({ path: path.join(OUT, 'turntable-button.png') }); await page.evaluate(() => document.querySelector('.group.sleeve.gf .ttb').click()); await page.waitForTimeout(1600); await page.screenshot({ path: path.join(OUT, 'turntable-mode.png') }); await page.evaluate(() => ttClose(true)); }
       await close(); } };
+  // dust (2026.12.13-h): an album last rated two years ago wears dust on its shelf sleeve, a recent one doesn't; opening wipes it (op mark) and the dust brushes off as it lands
+  const dustCheck = async () => { await page.evaluate(() => { delete (S.marks.a0g1 || {}).op; touch(); render(); }); await page.waitForTimeout(400);
+    const before = await page.evaluate(() => ({ old: !!document.querySelector('.hxsl[data-g="a0g1"] .hxdust'), recent: !!document.querySelector('.hxsl[data-g="a0g2"] .hxdust') }));
+    if (process.env.SHOTS) { await page.evaluate(() => document.querySelector('.hxsl[data-g="a0g1"]').scrollIntoView({ block: 'center' })); await page.waitForTimeout(500); await page.screenshot({ path: path.join(OUT, 'dust-shelf.png') }); }
+    let wipe = null; if (await open('a0g1')) { await page.evaluate(() => { window.__dw = 0; new MutationObserver(m => { for (const r of m) if (r.target.classList && r.target.classList.contains('hxdust') && r.target.classList.contains('wipe')) window.__dw = 1; }).observe(document.querySelector('.hx'), { subtree: true, attributes: true, attributeFilter: ['class'] }); }); await close(); await page.waitForTimeout(1300); wipe = await page.evaluate(() => window.__dw); }
+    const after = await page.evaluate(() => ({ op: (S.marks.a0g1 || {}).op === todayISO(), dust: !!document.querySelector('.hxsl[data-g="a0g1"] .hxdust') }));
+    need('dust: a two-year-old album wears dust and a recent one doesn\'t; opening wipes it (brushed off as it lands) and it stays clean', before.old && !before.recent && wipe === 1 && after.op && !after.dust, { ...before, wipe, ...after });
+    await page.evaluate(() => { if (S.marks.a0g1) delete S.marks.a0g1.op; touch(); render(); }); };
+  if (process.env.DUST) { await load(); await dustCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.TT) { await load(); await ttCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.SESS) { await load(); await ssCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.FL) { await load(); await flCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
@@ -725,6 +734,7 @@ async function flows(browser, base) {
   await flCheck();
   await ssCheck();
   await ttCheck();
+  await dustCheck();
   // obi strip (2026.12.04-d): More › Favorite in an open album (patched, no full redraw) wraps its shelf sleeve in an obi after close
   { if (await open('a0g5')) { const r = await page.evaluate(async () => { let full = 0; const rf = window.renderFull; window.renderFull = (...x) => { full++; return rf(...x); };
         const b = document.querySelector('.group.sleeve.gf [data-act="gfav"]'); if (!b) { window.renderFull = rf; return { btn: false }; } b.click(); await new Promise(q => setTimeout(q, 300));
