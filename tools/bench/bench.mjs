@@ -589,6 +589,14 @@ async function flows(browser, base) {
     const lo = (await open('a0g3')) ? await page.evaluate(() => !document.querySelector('.group.sleeve.gf .sl-want')) : null; if (lo !== null) await close();
     need('want on vinyl: an 8.5 album offers it, a tap puts it on the Collection wishlist without a full redraw, a 6.5 album doesn\'t offer it', r.open && /Want on vinyl/.test(r.t0) && /wishlist/.test(r.t1) && r.wish && r.title === 'Album 1' && r.n === 1 && r.full === 0 && lo === true, { ...r, lo });
     await page.evaluate(() => { S.collection = window.__col; window.PB_OWNER = window.__own; touch(); render(); }); await page.waitForTimeout(300); };
+  // your backlog (2026.12.13-k): This week counts unheard studio albums/EPs, the meter, and lists the closest-to-done artists with their next album
+  const blCheck = async () => { await page.evaluate(() => { UI.view = 'week'; UI.wkAnim = true; render(); }); await page.waitForTimeout(600);
+    const r = await page.evaluate(() => { const c = document.querySelector('.wk-c.bl'); if (!c) return { card: false }; let all = 0, heard = 0; for (const a of S.music) for (const g of a.groups) { const b = blOf(g); if (b === null) continue; all++; if (b) heard++; }
+      const rows = [...c.querySelectorAll('.bl-l button')]; return { card: true, n: c.querySelector('.bl-h b').textContent, want: String(all - heard), rows: rows.length, first: rows[0] ? rows[0].textContent : '', g: rows[0] ? rows[0].dataset.g : '' }; });
+    if (process.env.SHOTS) { await page.evaluate(() => document.querySelector('.wk-c.bl').scrollIntoView({ block: 'center' })); await page.waitForTimeout(1300); await page.screenshot({ path: path.join(OUT, 'backlog-week.png') }); }
+    need('your backlog: This week counts the unheard albums and EPs and lists the closest artist with its next album', r.card && r.n === r.want && r.rows >= 1 && /Bench Artist 1/.test(r.first) && r.g === 'a0g4', r);
+    await page.evaluate(() => { UI.view = null; render(); }); await page.waitForTimeout(300); };
+  if (process.env.BL) { await load(); await blCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.WANT) { await load(); await wantCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.YS) { await load(); await ysCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.DUST) { await load(); await dustCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
@@ -763,6 +771,7 @@ async function flows(browser, base) {
   await dustCheck();
   await ysCheck();
   await wantCheck();
+  await blCheck();
   // obi strip (2026.12.04-d): More › Favorite in an open album (patched, no full redraw) wraps its shelf sleeve in an obi after close
   { if (await open('a0g5')) { const r = await page.evaluate(async () => { let full = 0; const rf = window.renderFull; window.renderFull = (...x) => { full++; return rf(...x); };
         const b = document.querySelector('.group.sleeve.gf [data-act="gfav"]'); if (!b) { window.renderFull = rf; return { btn: false }; } b.click(); await new Promise(q => setTimeout(q, 300));

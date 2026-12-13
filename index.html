@@ -4389,6 +4389,21 @@ html.gfsh .sspill{display:none}
 @media (prefers-reduced-motion:reduce){.ys-s>*,.ys-top li,.ys-bars2 i,.ysx.in,.ysx.out{animation:none}}
 .sl-want svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8}
 .gf .sl-hero>.sl-bar{flex-wrap:wrap;row-gap:8px}
+/* 2026.12.13-k: Your backlog (This week) */
+.bl-h{display:flex;align-items:center;gap:12px;margin-top:4px}
+.bl-h>b{font:800 40px/1 Archivo,var(--display);color:#fff;font-variant-numeric:tabular-nums}
+.bl-bar{height:8px;border-radius:4px;background:rgb(255 255 255 / .15);overflow:hidden;margin:10px 0 4px}
+.bl-bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#7ad6a0,#e8c45a);transform-origin:0 50%;animation:blGrow 1s cubic-bezier(.2,.8,.2,1) .3s both}
+@keyframes blGrow{from{transform:scaleX(0)}}
+.bl-k{margin-top:10px}
+.bl-l{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.bl-l button{width:100%;display:flex;align-items:center;gap:10px;border:0;background:none;color:#fff;text-align:left;padding:4px 0;cursor:pointer}
+.bl-l button>span:not(.pvslv){flex:1;min-width:0;display:flex;flex-direction:column}
+.bl-l .pvslv{flex:none;width:40px;height:40px}
+.bl-l b{font:700 14px/1.2 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bl-l .pvsm{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bl-m{flex:none;width:34px;height:34px;border-radius:50%;background:conic-gradient(#7ad6a0 var(--p),rgb(255 255 255 / .15) 0);-webkit-mask:radial-gradient(circle,transparent 11px,#000 11.5px);mask:radial-gradient(circle,transparent 11px,#000 11.5px)}
+@media (prefers-reduced-motion:reduce){.bl-bar i{animation:none}}
 </style>
 <style id="pv-css">
 /* 2026.11.22-b THE PAGE REDESIGN (Account, Friends, Stats, Listen list, History, Settings) in the Sleeve/Crate look:
@@ -6012,6 +6027,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.13-k', note:'This week has a Your backlog card: how many albums and EPs in your library you haven\u2019t heard a song of yet, a bar of how much you\u2019ve heard, and the three artists you\u2019re closest to finishing (fewest left first), each with the next one to hear a tap away.',
+     chk:[{h:'Your backlog shows on This week',w:'Open This week and scroll to Your backlog. The count and the three closest-to-done artists should look right; tap one to jump to that album.',go:'wkgo',sel:['.wk-c.bl']}]},
   {v:'2026.12.13-j', note:'Want on vinyl: albums and EPs you rated 8 or more now have a Want on vinyl button on the album\u2019s Details side (at the top on a computer). It puts the record on your Collection wishlist (you can pick the exact pressing later). Once it\u2019s there, the button reads On your wishlist (or On your shelf, once you own it) and takes you to it in Collection.',
      chk:[{h:'Want on vinyl adds the album to your wishlist',w:'Open an album you rated 8 or more, go to its Details side and tap Want on vinyl. It should change to On your wishlist; tap it to see the record on your Collection wishlist.',go:'wantv',sel:['.sl-want']}]},
   {v:'2026.12.13-i', note:'Your year as a story: History \u203a Year now opens with Play your 2026 story. It goes through your year in records full screen, one moment at a time: how many you rated, your first record of the year, the artist you kept coming back to, your song of the year, your top five, your album of the year and your busiest month. Tap the right side for the next one, the left to go back, hold to pause. It ends with Share your year.',
@@ -6462,6 +6479,7 @@ function tpLeft(){try{if(!window.PB_OWNER||!READY)return [];const d=S.chk||{};re
 const TPLAB='<i class="pbtp-lab" aria-hidden="true"></i>';
 /* where Show me goes first. Each returns a line to show if it can't get there, or nothing. */
 const TPGO={
+  wkgo(){UI.view='week';UI.wkAnim=true;UI.libOpen=false;render();window.scrollTo({top:0})},
   wantv(){let pick=null;for(const a of S.music||[])for(const g of a.groups||[])if(g.kind==='Studio album'&&(rating(g.id)>=8||rating(dxId(g))>=8)){if(!pick||a.id===UI.sel.music)pick=[a,g]}
     if(!pick)return 'None of your albums is rated 8 or more yet. Skip this one.';UI.view=null;UI.rel=null;UI.tab='music';UI.sel.music=pick[0].id;UI.libOpen=false;UI.rOpen=null;UI.filter='all';UI.toAlb=pick[1].id;render()},
   ysgo(){UI.view='history';UI.tab='music';UI.hp='year';UI.hAnim=true;UI.libOpen=false;render();window.scrollTo({top:0})},
@@ -16232,6 +16250,19 @@ function ysTimer(resume){clearTimeout(YS.t);const s=YS.S[YS.k];if(!s||s.end||!YS
   YS.t=setTimeout(()=>ysGo(YS.k+1),s.d||6000)}
 function ysClose(now){const o=YS.el;if(!o)return;YS.el=null;clearTimeout(YS.t);document.removeEventListener('keydown',ysKey);if(now||noMotion()){o.remove();return}o.classList.remove('in');o.classList.add('out');setTimeout(()=>o.remove(),240)}
 
+/* 2026.12.13-k: BACKLOG + DISCOGRAPHY CHALLENGES (F45). This week's "Your backlog" card: how many studio albums and EPs in your
+   library you haven't heard a song of yet, a meter of heard vs all, and the three artists closest to finishing their discography
+   (fewest left first), each a tap away from the next one to hear. */
+function blOf(g){if(!g||!['Studio album','EP'].includes(g.kind))return null;const its=stdItems(g);if(!its.length)return null;return its.some(i=>isDone(i.id)||rating(i.id))||rating(g.id)||rating(dxId(g))?1:0}
+function wkBacklog(){let all=0,heard=0;const A=[];
+  for(const a of S.music||[]){let n=0,h=0,next=null;for(const g of a.groups||[]){const b=blOf(g);if(b===null)continue;n++;if(b)h++;else if(!next||String(g.year||'9999')<String(next.year||'9999'))next=g}
+    all+=n;heard+=h;if(n>=2&&h>=1&&next)A.push({a,n,h,left:n-h,next})}
+  if(all<2||heard===all)return '';const left=all-heard,pc=heard/all*100;
+  const C=A.sort((x,y)=>x.left-y.left||y.h/y.n-x.h/x.n).slice(0,3);
+  const rows=C.map((c,i)=>{const {sArt,col}=hxArt(c.next);return `<li style="--i:${i}"><button type="button" data-act="hgo" data-a="${esc(c.a.id)}" data-g="${esc(c.next.id)}">${pvSleeve(40,sArt,col,c.next.title)}<span><b>${esc(c.a.name)}</b><span class="pvsm">${c.left===1?'One left: ':c.left+' left, next: '}${esc(c.next.title)}</span></span><i class="bl-m" style="--p:${(c.h/c.n*100).toFixed(1)}%" aria-label="${c.h} of ${c.n} heard"></i></button></li>`}).join('');
+  return `<div class="pvcard wk-c bl pvrise" style="--d:4"><span class="pvlab">Your backlog</span><div class="bl-h"><b>${left}</b><span class="pvsm">album${left===1?'':'s'} and EPs you haven\u2019t heard yet<br>${heard} of ${all} heard</span></div>
+    <div class="bl-bar" aria-hidden="true"><i style="width:${pc.toFixed(1)}%"></i></div>${rows?`<span class="pvlab bl-k">Closest to done</span><ol class="bl-l">${rows}</ol>`:''}</div>`}
+
 function hasDx(g){return g.items.some(i=>i.dx)&&g.items.some(i=>!i.dx)}
 function dxItems(g){return hasDx(g)?g.items.filter(i=>i.dx):[]}
 /* ---------- one search box (2026.11.30-b) ----------
@@ -16401,7 +16432,7 @@ function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
     <div class="pvhero"><div class="pvht pvrise"><div class="wk-nav"><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="1" aria-label="Earlier week"${more?'':' disabled'}>‹</button><span class="pvk">${off===0?'This week':off===1?'Last week':off+' weeks ago'}</span><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="-1" aria-label="Later week"${off?'':' disabled'}>›</button></div><h2 id="wk-h" class="pvh">${esc(rng)}</h2><p class="pvsub">${esc(line)}</p></div>
       <div class="pvcard wk-wk pvrise" style="--d:2"><div class="wk-g">${days}</div>${list}</div>${strH}${off?'':hOnDay(EV)}
       ${wkAnniv(EV,ks)}
-      <div class="wk-cs">${glH}${soH}${bestH}${filmH}${dfH}${nxH}${nrH}${rrH}</div>
+      <div class="wk-cs">${glH}${soH}${bestH}${filmH}${dfH}${nxH}${nrH}${rrH}${off?'':wkBacklog()}</div>
       <div class="pvset-sb pvrise" style="--d:6"><button class="pvb w" data-act="wkout">Open Playback</button><button class="pvb pvg" data-act="wkshare">↗ Share the week</button><button class="pvb pvg" data-act="mmgo" data-v="history">History</button></div>
       ${home?`<p class="pvsm wk-hint pvrise" style="--d:7">Keep this on your iPhone: in Safari tap Share, then Add to Home Screen. The icon opens straight to this week.</p>`:''}</div></section>`}
 function stdItems(g){return hasDx(g)?g.items.filter(i=>!i.dx):g.items}
