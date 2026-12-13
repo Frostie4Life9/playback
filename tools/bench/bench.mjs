@@ -522,6 +522,22 @@ async function flows(browser, base) {
     } };
   try {
   await load();
+  // first listen (2026.12.13-e): an unheard album offers First listen; rating in it (tap, tap again = half lower) lands on the album without a full redraw, Next/album step work, and the offer goes once a song is rated
+  const flCheck = async () => { if (await open('a0g6')) { const r = await page.evaluate(async () => { const w = ms => new Promise(q => setTimeout(q, ms)); let full = 0; const rf = window.renderFull; window.renderFull = (...x) => { full++; return rf(...x); };
+        const b = document.querySelector('.group.sleeve.gf .flgo'); if (!b) { window.renderFull = rf; return { btn: false }; } b.click(); await w(500);
+        const o = document.getElementById('flx'), t1 = o && o.querySelector('.flx-t').textContent, tap = v => o.querySelector('.flx-sc button[data-v="' + v + '"]').click();
+        tap(8); await w(200); const r1 = (S.marks.a0g6t0 || {}).r; tap(8); await w(200); const r2 = (S.marks.a0g6t0 || {}).r, half = !!o.querySelector('.flx-sc button.half'), st = o.querySelector('.flx-st').textContent;
+        o.querySelector('[data-fl="next"]').click(); await w(150); const t2 = o.querySelector('.flx-t').textContent; tap(6); await w(200); const r3 = (S.marks.a0g6t1 || {}).r;
+        const row = document.querySelector('.group.sleeve.gf .track.sl-t[data-id="a0g6t0"]'), rowRated = !!(row && row.classList.contains('rated')), gone = !document.querySelector('.group.sleeve.gf .flgo');
+        for (let k = 0; k < 14; k++) { const n = o.querySelector('[data-fl="next"]'); if (/Done/.test(n.textContent)) break; n.click(); await w(30); }
+        const endTxt = o.querySelector('.flx-t').textContent; tap(9); await w(200); const ar = (S.marks.a0g6 || {}).r; o.querySelector('[data-fl="next"]').click(); await w(400);
+        window.renderFull = rf; return { btn: true, t1, t2, r1, r2, half, st, r3, rowRated, gone, endTxt, ar, closed: !document.getElementById('flx'), full }; });
+      need('first listen: rates song by song on the album (tap again = half lower), steps on, asks for the album score, no full redraw', r.btn && r.r1 === 8 && r.r2 === 7.5 && r.half && r.st === '7.5' && r.t1 !== r.t2 && r.r3 === 6 && r.rowRated && r.gone && /album itself/.test(r.endTxt) && r.ar === 9 && r.closed && r.full === 0, r);
+      if (process.env.SHOTS) { await page.evaluate(() => { for (const i of S.music[0].groups[6].items) delete S.marks[i.id]; delete S.marks.a0g6; touch(); UI.gfQ = true; render(); }); await page.waitForTimeout(400); await page.screenshot({ path: path.join(OUT, 'firstlisten-offer.png') });
+        await page.evaluate(() => { document.querySelector('.group.sleeve.gf .flgo').click(); }); await page.waitForTimeout(900); await page.evaluate(() => { document.querySelector('#flx .flx-sc button[data-v="8"]').click(); document.querySelector('#flx .flx-sc button[data-v="8"]').click(); }); await page.waitForTimeout(700); await page.screenshot({ path: path.join(OUT, 'firstlisten-card.png') }); await page.evaluate(() => flClose(true)); }
+      await close(); }
+    await page.evaluate(() => { for (const i of S.music[0].groups[6].items) delete S.marks[i.id]; delete S.marks.a0g6; touch(); render(); }); };
+  if (process.env.FL) { await load(); await flCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.NMGO) { await nmPiece(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.VERBOX) { await verBox(); const e = new Error('smoke'); e.smoke = 1; throw e; }   // VERBOX=1: only the live/remix box check (with SHOTS=1, its phone and desktop pictures)
   if (process.env.DXSHELF) { await dxShelf(); const e = new Error('smoke'); e.smoke = 1; throw e; }
@@ -684,6 +700,7 @@ async function flows(browser, base) {
         S.marks[g.items[5].id] = { nt: 'outro' }; touch(); UI.gfQ = true; render(); await new Promise(q => setTimeout(q, 300)); const next = li(); window.renderFull = rf; return { first, next, full }; });
       need('inner sleeve: song notes listed in track order, patched when one is added', r.first.length === 2 && /cold open/.test(r.first[0]) && /the drop/.test(r.first[1]) && r.next.length === 3 && /outro/.test(r.next[2]) && r.full === 0, r); await close(); }
     await page.evaluate(() => { for (const [id, m] of window.__isc) { if (m) S.marks[id] = m; else delete S.marks[id]; } touch(); render(); }); }
+  await flCheck();
   // obi strip (2026.12.04-d): More › Favorite in an open album (patched, no full redraw) wraps its shelf sleeve in an obi after close
   { if (await open('a0g5')) { const r = await page.evaluate(async () => { let full = 0; const rf = window.renderFull; window.renderFull = (...x) => { full++; return rf(...x); };
         const b = document.querySelector('.group.sleeve.gf [data-act="gfav"]'); if (!b) { window.renderFull = rf; return { btn: false }; } b.click(); await new Promise(q => setTimeout(q, 300));

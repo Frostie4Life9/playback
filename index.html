@@ -4206,6 +4206,72 @@ html.pbstill .wk-r{animation:none}
 .sqchip{border:1px solid var(--line);background:color-mix(in srgb,var(--ink) 6%,transparent);color:inherit;font:600 14px var(--body);padding:7px 13px;border-radius:999px;cursor:pointer;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:sqRow .24s calc(var(--i,0) * 25ms) ease both}
 .sq.still .sqchip{animation:none}
 @media (prefers-reduced-motion:reduce){.sqchip{animation:none}}
+/* 2026.12.13-e: FIRST LISTEN (F36). A focused card over the album for going through it the first time: one song at a time
+   on a turning record, tap a number to rate it (tap the same number again for half a point less), Next moves on, and the
+   last step asks for the album's own score. Plain dark card in the album's color, no blur; the record's spin pauses with reduced motion. */
+.flx{position:fixed;inset:0;z-index:1450;display:flex;align-items:flex-end;justify-content:center;padding:calc(12px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px));background:rgb(6 8 8 / .62);--flc:#5a4a3a}
+@media (min-width:761px){.flx{align-items:center}}
+.flx-box{position:relative;width:min(430px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;padding:14px 16px 16px;border-radius:26px;color:#fff;
+  background:linear-gradient(172deg,color-mix(in srgb,var(--flc) 52%,#151313),color-mix(in srgb,var(--flc) 20%,#0d0c0c) 70%);border:1px solid color-mix(in srgb,var(--flc) 50%,rgb(255 255 255 / .14));box-shadow:0 30px 70px rgb(0 0 0 / .5),inset 0 1px 0 rgb(255 255 255 / .08)}
+.flx.in .flx-box{animation:fxInL .42s cubic-bezier(.2,.8,.2,1) both}
+.flx.out .flx-box{animation:fxOutL .22s cubic-bezier(.5,0,.75,0) both}
+.flx.in{animation:fxFadeL .3s ease both}.flx.out{animation:fxFadeL .22s ease reverse both}
+@keyframes fxInL{from{transform:translateY(40px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+@keyframes fxOutL{to{transform:translateY(30px) scale(.97);opacity:0}}
+@keyframes fxFadeL{from{opacity:0}to{opacity:1}}
+.flx-top{display:flex;align-items:center;gap:10px}
+.flx-top img{width:38px;height:38px;border-radius:6px;object-fit:cover;flex:none;box-shadow:0 3px 10px rgb(0 0 0 / .35)}
+.flx-hd{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.flx-k{font:700 10.5px var(--body);letter-spacing:.12em;text-transform:uppercase;color:color-mix(in srgb,var(--flc) 30%,#fff);opacity:.85}
+.flx-al{font:600 14px/1.25 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.flx-x{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid rgb(255 255 255 / .18);background:rgb(255 255 255 / .06);color:#fff;font:400 20px/1 var(--body);display:grid;place-items:center;cursor:pointer}
+.flx-dots{display:flex;gap:3px;margin:0;padding:0;list-style:none}
+.flx-dots li{flex:1;height:4px;border-radius:2px;background:rgb(255 255 255 / .14);transition:background .25s}
+.flx-dots li.on{background:color-mix(in srgb,var(--flc) 40%,#fff)}
+.flx-dots li.cur{background:#fff}
+.flx-stage{position:relative;height:178px;display:grid;place-items:center;margin-top:2px}
+.flx-rec{width:166px;height:166px;border-radius:50%;position:relative;
+  background:radial-gradient(circle at 50% 50%,transparent 0 31%,rgb(255 255 255 / .05) 31.5% 32%,transparent 32.5%),repeating-radial-gradient(circle at 50% 50%,#121212 0 2px,#1b1b1b 2.5px 3.5px),#151515;
+  box-shadow:0 14px 34px rgb(0 0 0 / .5),inset 0 0 0 2px rgb(255 255 255 / .04)}
+.flx-rec::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 30deg,transparent 0 10%,rgb(255 255 255 / .09) 14%,transparent 20% 60%,rgb(255 255 255 / .06) 64%,transparent 70%)}
+.flx-lab{position:absolute;inset:33%;border-radius:50%;background:var(--flc) center/cover no-repeat;box-shadow:0 0 0 2px rgb(0 0 0 / .25)}
+.flx-lab::after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:#0d0d0d}
+.flx-spin{animation:fxSpinL 1.8s linear infinite}
+.flx.still .flx-spin,.flx.out .flx-spin{animation-play-state:paused}
+@keyframes fxSpinL{to{transform:rotate(360deg)}}
+.flx-arm{position:absolute;left:calc(50% + 62px);top:4px;width:12px;height:118px;transform-origin:6px 8px;transform:rotate(26deg);transition:transform .7s cubic-bezier(.3,.7,.2,1)}
+.flx.on .flx-arm{transform:rotate(9deg)}
+.flx-arm::before{content:"";position:absolute;left:0;top:0;width:12px;height:12px;border-radius:50%;background:#cfcac2;box-shadow:0 2px 5px rgb(0 0 0 / .4)}
+.flx-arm i{position:absolute;left:4.5px;top:6px;width:3px;height:104px;border-radius:2px;background:linear-gradient(90deg,#bdb7ad,#eeeae3)}
+.flx-arm b{position:absolute;left:1px;bottom:-4px;width:10px;height:16px;border-radius:2px;background:#d8d3ca;transform:rotate(-18deg)}
+.flx-st{position:absolute;right:calc(50% - 106px);bottom:6px;min-width:46px;padding:5px 9px;border-radius:999px;background:#f3ede2;color:#1b1511;font:800 17px/1 Archivo,var(--display);text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 6px 16px rgb(0 0 0 / .35);opacity:0;transform:scale(.6) rotate(-8deg)}
+.flx-st.set{opacity:1;transform:rotate(-6deg)}
+.flx-st.pop{animation:fxPopL .42s cubic-bezier(.2,1.4,.4,1)}
+@keyframes fxPopL{from{opacity:0;transform:scale(1.7) rotate(-14deg)}to{opacity:1;transform:rotate(-6deg)}}
+.flx-song{text-align:center;display:flex;flex-direction:column;gap:3px;min-height:58px}
+.flx-n{font:600 11.5px var(--body);letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+.flx-t{font:700 21px/1.18 var(--display);overflow-wrap:anywhere}
+.flx-f{font:500 12.5px var(--body);opacity:.75}
+.flx-song.swap{animation:fxSwapL .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes fxSwapL{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+.flx-sc{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.flx-sc button{height:46px;border-radius:14px;border:1px solid rgb(255 255 255 / .16);background:rgb(255 255 255 / .07);color:#fff;font:700 18px Archivo,var(--display);font-variant-numeric:tabular-nums;cursor:pointer;touch-action:manipulation;transition:background .15s,transform .15s}
+.flx-sc button:active{transform:scale(.94)}
+.flx-sc button.on{background:#f3ede2;color:#1b1511;border-color:#f3ede2}
+.flx-sc button.half{background:linear-gradient(90deg,#f3ede2 50%,rgb(255 255 255 / .12) 50%);color:#1b1511}
+.flx-hint{margin:-4px 0 0;text-align:center;font:500 12px var(--body);opacity:.6}
+.flx-nav{display:flex;gap:8px;align-items:center}
+.flx-nav button{height:44px;border-radius:999px;font:700 14px var(--body);cursor:pointer;border:1px solid rgb(255 255 255 / .18);background:rgb(255 255 255 / .06);color:#fff;padding:0 16px}
+.flx-nav .flx-go{flex:1;background:#fff;color:#141212;border-color:#fff}
+.flx-nav button:disabled{opacity:.35}
+.flx-sum{text-align:center;font:500 13px var(--body);opacity:.8;margin:0}
+.flx-sum b{font:800 16px Archivo,var(--display);opacity:1}
+@media (prefers-reduced-motion:reduce){.flx-spin{animation:none}.flx.in .flx-box,.flx.out .flx-box,.flx.in,.flx.out,.flx-song.swap,.flx-st.pop{animation:none}.flx-arm{transition:none}}
+.flgo{display:flex;align-items:center;gap:10px;width:calc(100% - 52px);margin:10px 22px 2px 30px;padding:9px 14px 9px 10px;border-radius:16px;border:1px dashed color-mix(in srgb,var(--ink,#1b1511) 34%,transparent);background:color-mix(in srgb,var(--ink,#1b1511) 5%,transparent);color:var(--ink,#1b1511);text-align:left;cursor:pointer;font:inherit}
+@media (max-width:1099px){.flgo{width:calc(100% - 32px);margin:8px 14px 2px 18px}}
+.flgo i{flex:none;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle,var(--ink,#1b1511) 0 3px,color-mix(in srgb,var(--ink,#1b1511) 30%,transparent) 3.5px 8px,var(--ink,#1b1511) 8.5px)}
+.flgo b{display:block;font:700 13.5px var(--body)}
+.flgo small{display:block;font:500 11.5px var(--body);opacity:.7}
 </style>
 <style id="pv-css">
 /* 2026.11.22-b THE PAGE REDESIGN (Account, Friends, Stats, Listen list, History, Settings) in the Sleeve/Crate look:
@@ -5829,6 +5895,9 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.13-e', note:'First listen: an album you haven\u2019t heard any of now offers First listen when you open it. It takes you through the album one song at a time on a turning record: tap a number to rate the song (tap the same number again for half a point less), Next moves on, and after the last song it asks for the album\u2019s own score. Your ratings land on the album behind it as you go.',
+     chk:[{h:'First listen walks you through an unheard album',w:'Open an album you haven\u2019t heard, tap First listen, rate a couple of songs, then close it. The songs you rated should show on the album.',go:'flgo',sel:['.flgo']},
+          {h:'Half points work in First listen',w:'In First listen, tap 8 and then tap 8 again. It should read 7.5, with the 8 half filled.',go:'flgo',sel:['.flgo']}]},
    {v:'2026.12.13-d', note:'Test pressing: a little white-label record at the bottom left lists the few things the latest builds changed, for you to try. Show me takes you there and rings the spot; Works, Broken (with an optional note) or Skip stamps it and sends it to your Suggest box, so the next build knows what held up. It only shows while something is waiting, and only for you.',
      chk:[{h:'Answer one check from the Test pressing card',w:'Tap Show me on another check, answer it from the bar at the top, and see the count at the bottom left drop. The label and bar should stay out of your way.'}]},
    {v:'2026.12.13-c', note:'Artists who only have singles and EPs now get one heading per year (2026, 2025, 2024…) instead of a single “Singles and EPs 2024–2026” block. It follows Oldest first or Newest first, and the All / EPs / Singles filter and the stacked “N singles” piles still work.',
@@ -6265,6 +6334,9 @@ function tpLeft(){try{if(!window.PB_OWNER||!READY)return [];const d=S.chk||{};re
 const TPLAB='<i class="pbtp-lab" aria-hidden="true"></i>';
 /* where Show me goes first. Each returns a line to show if it can't get there, or nothing. */
 const TPGO={
+  flgo(){const C=[];for(const a of S.music||[])for(const g of a.groups||[])if(g.kind==='Studio album'&&flCan(g))C.push([a,g]);
+    if(!C.length)return 'Every album you have has at least one song heard, so there is nothing for a first listen. Skip this one.';
+    const cur=C.find(([a])=>a.id===UI.sel.music)||C[0];UI.view=null;UI.rel=null;UI.tab='music';UI.sel.music=cur[0].id;UI.libOpen=false;UI.rOpen=null;UI.filter='all';UI.toAlb=cur[1].id;render()},
   addart(){tpAct('mmgo');setTimeout(()=>tpAct('addart'),60)},
   sgyr(){const a=(S.music||[]).find(a=>(a.groups||[]).length&&!a.groups.some(g=>g.kind==='Studio album')&&new Set(a.groups.map(g=>parseInt(g.year,10)).filter(y=>y===y)).size>1);
     if(!a)return 'None of your artists has only singles and EPs right now. Skip this one, or answer it once one does.';
@@ -15850,6 +15922,55 @@ function rateCommit(el){const id=el.dataset.rate,v=+el.value;if(!id||!v)return;
   if((first||wasC)&&!isGroup){const g=grpOfItem(id);if(g)slLitAsk(g,id)}
   const n=document.querySelector('.rt-s');if(n)n.focus({preventScroll:true})}
 
+/* 2026.12.13-e: FIRST LISTEN (F36). An unheard album's open sleeve offers "First listen": a card over the album that takes
+   you through it one song at a time on a turning record. Tap a number to rate the song (tap it again for half a point less);
+   each rating goes through rateCommit like the song's own card, so the album behind is only patched (UI.gfQ). Next moves on
+   (unrated songs stay unrated), and after the last song the card asks for the album's own score. Nothing else changes how
+   rating works: the album's own rows and card are still there. */
+const FL={el:null,a:null,g:null,its:[],k:0,rid:''};
+function flCan(g){if(!g||!RATEABLE.includes(g.kind)||g.kind==='Single'||LSV!==null)return false;const its=viewItems(g);
+  return its.length>1&&!its.some(i=>isDone(i.id)||rating(i.id))}
+function flOpen(aid,gid){const a=S.music.find(x=>x.id===aid),g=a&&a.groups.find(x=>x.id===gid);if(!g)return;
+  FL.a=a;FL.g=g;FL.its=viewItems(g);FL.rid=dxOn(g)?dxId(g):g.id;const k=FL.its.findIndex(i=>!rating(i.id));FL.k=k<0?FL.its.length:k;
+  const {sArt,col}=hxArt(g);flClose(true);
+  const o=document.createElement('div');o.id='flx';o.className='flx'+(noMotion()?' still':' in');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','First listen: '+g.title);
+  o.style.setProperty('--flc',col||'#5a4a3a');
+  o.innerHTML=`<div class="flx-box"><div class="flx-top">${sArt?`<img src="${esc(sArt)}" alt="">`:''}<div class="flx-hd"><span class="flx-k">First listen</span><span class="flx-al">${esc(dxOn(g)?dxName(g):g.title)} · ${esc(a.name)}</span></div><button type="button" class="flx-x" data-fl="close" aria-label="Close first listen">×</button></div>
+    <ol class="flx-dots" aria-hidden="true">${FL.its.map(()=>'<li></li>').join('')}<li class="alb"></li></ol>
+    <div class="flx-stage" aria-hidden="true"><div class="flx-rec flx-spin"><i class="flx-lab"${sArt?` style="background-image:url('${esc(sArt)}')"`:''}></i></div><div class="flx-arm"><i></i><b></b></div><span class="flx-st"></span></div>
+    <div class="flx-song" aria-live="polite"></div>
+    <div class="flx-sc" role="group" aria-label="Rate it out of 10">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button type="button" data-fl="r" data-v="${n}">${n}</button>`).join('')}</div>
+    <p class="flx-hint">Tap a number to rate. Tap it again for half a point less.</p>
+    <div class="flx-nav"><button type="button" data-fl="back" aria-label="Back a song">Back</button><button type="button" class="flx-go" data-fl="next"></button></div></div>`;
+  document.body.appendChild(o);FL.el=o;
+  o.addEventListener('click',e=>{if(e.target===o){flClose();return}const b=e.target.closest('[data-fl]');if(!b)return;const w=b.dataset.fl;
+    if(w==='close')flClose();else if(w==='next'){if(FL.k>=FL.its.length)flClose();else flGo(FL.k+1)}else if(w==='back')flGo(FL.k-1);else if(w==='r')flRate(+b.dataset.v)});
+  document.addEventListener('keydown',flKey);
+  flShow(false);requestAnimationFrame(()=>requestAnimationFrame(()=>{if(FL.el===o)o.classList.add('on')}));
+  if(!matchMedia('(pointer:coarse)').matches)setTimeout(()=>{const f=o.querySelector('.flx-sc button');if(f)f.focus({preventScroll:true})},60)}
+function flKey(e){if(!FL.el)return;if(e.key==='Escape')flClose();else if(e.key==='ArrowRight'&&FL.k<FL.its.length)flGo(FL.k+1);else if(e.key==='ArrowLeft')flGo(FL.k-1)}
+function flClose(now){const o=FL.el;if(!o)return;FL.el=null;document.removeEventListener('keydown',flKey);
+  if(now||noMotion()){o.remove();return}o.classList.remove('in','on');o.classList.add('out');setTimeout(()=>o.remove(),230)}
+function flId(){return FL.k>=FL.its.length?FL.rid:FL.its[FL.k].id}
+function flGo(k){if(k<0||k>FL.its.length||k===FL.k)return;FL.k=k;flShow(true)}
+function flShow(swap){const o=FL.el;if(!o)return;const end=FL.k>=FL.its.length,id=flId(),r=rating(id),what=FL.g.kind==='EP'?'EP':'album';
+  o.querySelectorAll('.flx-dots li').forEach((li,n)=>{const it=FL.its[n];li.className=(n===FL.k?'cur':'')+(it&&rating(it.id)?' on':'')+(n===FL.its.length?' alb':'')});
+  const sg=o.querySelector('.flx-song');
+  if(end){const rs=FL.its.map(i=>avgR(i.id)).filter(Boolean),av=rs.length?rs.reduce((x,y)=>x+y,0)/rs.length:0;
+    sg.innerHTML=`<span class="flx-n">That's the ${what}</span><b class="flx-t">Now the ${what} itself</b><p class="flx-sum">${rs.length?`Songs <b>${av.toFixed(1)}</b> avg · ${rs.length} of ${FL.its.length} rated`:'No songs rated'}</p>`}
+  else{const it=FL.its[FL.k],s=songShow(it);sg.innerHTML=`<span class="flx-n">Track ${FL.k+1} of ${FL.its.length}</span><b class="flx-t">${esc(s.t)}</b>${s.f&&s.f.length?`<span class="flx-f">feat. ${esc(s.f.join(', '))}</span>`:''}`}
+  if(swap&&!noMotion()){sg.classList.remove('swap');void sg.offsetWidth;sg.classList.add('swap')}
+  flMarks(r,false);
+  const go=o.querySelector('[data-fl="next"]');go.textContent=end?'Done':FL.k===FL.its.length-1?(r?'On to the '+what:'Skip to the '+what):(r?'Next song':'Skip for now');
+  o.querySelector('[data-fl="back"]').disabled=FL.k===0;
+  o.querySelector('.flx-sc').setAttribute('aria-label',end?'Rate the '+what+' out of 10':'Rate this song out of 10')}
+function flMarks(r,pop){const o=FL.el;if(!o)return;o.querySelectorAll('.flx-sc button').forEach(b=>{const v=+b.dataset.v;b.className=r===v?'on':r===v-.5?'half':'';b.setAttribute('aria-pressed',String(r===v||r===v-.5))});
+  const st=o.querySelector('.flx-st');st.textContent=r?fmt(r):'';st.classList.toggle('set',!!r);if(pop&&r&&!noMotion()){st.classList.remove('pop');void st.offsetWidth;st.classList.add('pop')}}
+function flRate(v){if(!FL.el)return;const id=flId(),cur=rating(id),nv=cur===v?v-.5:v;if(nv<1)return;
+  if(UI.alb)UI.gfQ=true;rateCommit({dataset:{rate:id},value:nv});
+  if(UI.alb)render();else renderSoon();
+  flShow(false);flMarks(rating(id),true)}
+
 function hasDx(g){return g.items.some(i=>i.dx)&&g.items.some(i=>!i.dx)}
 function dxItems(g){return hasDx(g)?g.items.filter(i=>i.dx):[]}
 /* ---------- one search box (2026.11.30-b) ----------
@@ -17385,6 +17506,7 @@ function gfRateBar(g,a,full,n,v){const {dx,its,rid,rn,r,avg,d,what}=v,f1=x=>x.to
   </div>
   ${/* 2026.11.21-m: the song average moved out of the album pill (where it read like the album's own score) to its own line
        heading the song list, with how many are rated and how the album compares */''}
+  ${flCan(g)?`<button type="button" class="flgo" data-act="flgo" data-a="${a.id}" data-g="${g.id}"><i aria-hidden="true"></i><span><b>First listen</b><small>One song at a time on the turntable, rating as you go</small></span></button>`:''}
   <div class="gfr-songs" aria-label="Songs: ${rn?'average '+f1(avg):'none rated yet'}"><span class="gfr-sl">Songs</span>${rn?`<b>${f1(avg)}</b><span class="gfr-sa">avg</span>`:''}<span class="gfr-sn">${(()=>{const om=its.filter(i=>isOmit(i.id)).length;return (rn?rn+' of '+(its.length-om)+' rated':'None rated yet')+(om?' \u00b7 '+om+' left out':'')})()}</span>${dl?`<em class="${dir}">${arr}album ${dl}</em>`:'<em class="gfr-nil" aria-hidden="true">album +0.0 vs songs</em>'}</div>
   ${UI.rOpen===rid?rateMeter(rid,(dx?dxName(g):g.title),'',null,frRowsG(a,g,dx)):''}`}
 /* THE INSIDE LEFT OF THE OPEN ALBUM: what the album has been to you. Plays, where it ranks among this artist's records,
@@ -18298,6 +18420,7 @@ document.addEventListener('click',ev=>{
   else if(act==='hback'){UI.libOpen=true;liveNote('library');UI.libAnim=true;UI.addOpen=false;if(lxPreGo())return;lxFlyHome()}
   else if(act==='litepick'){liteSet(b.dataset.v);heroPaint()}
   else if(act==='alplay'){albPlay(b.dataset.a,b.dataset.g,b);return}
+  else if(act==='flgo'){flOpen(b.dataset.a,b.dataset.g);return}
   else if(act==='songplay'){songPlay(b.dataset.a,b.dataset.g,b.dataset.id,b);return}
   else if(act==='plsrc'){try{localStorage.setItem('pb_playsrc',b.dataset.v==='am'?'am':'sp')}catch(e){}}
   else if(act==='pvmore'){UI.pvOpen=UI.pvOpen||{};const k=b.dataset.v,o=!(UI.pvOpen[k]||(k==='sync'&&UI.syncOpen));UI.pvOpen[k]=o;if(k==='sync')UI.syncOpen=o}
