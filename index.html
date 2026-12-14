@@ -4326,6 +4326,9 @@ html.pbstill .wk-r{animation:none}
 .flx-tl li.cur button{background:rgb(255 255 255 / .15)}
 .flx-tl li.cur .t{opacity:1;font-weight:700}
 .flx-tl li.cur .n{opacity:1;color:color-mix(in srgb,var(--flc) 30%,#fff)}
+.flx-nt{width:100%;box-sizing:border-box;height:42px;margin-top:-2px;border-radius:12px;border:1px solid rgb(255 255 255 / .16);background:rgb(0 0 0 / .2);color:#fff;font:500 16px var(--body);padding:0 12px}
+.flx-nt::placeholder{color:rgb(255 255 255 / .5)}
+.flx-nt:focus{outline:none;border-color:rgb(255 255 255 / .5)}
 .flx-tl li.alb{margin-top:4px;padding-top:4px;border-top:1px dashed rgb(255 255 255 / .14)}
 .flx-tl li.alb .t{font-weight:700}
 .rc-l{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column}
@@ -6209,6 +6212,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.14-k', note:'First listen has a note box now. On each song there’s a one-line box for a note on that song (the same note that shows on the song’s row in the album), and on the last step it’s the album’s liner note. It saves when you move on or close.',
+     chk:[{h:'Notes from First listen land on the album',dev:'Either',w:'In First listen, type a note on a song and tap Next song. Close First listen: the note should be on that song’s row in the album.',go:'flgo',sel:['.flx-nt','.flgo']}]},
   {v:'2026.12.14-j', note:'You can pick up a First listen you stopped partway. Until the album has its own score, its First listen button stays and says Pick up your first listen, with how many songs you’ve rated, and it opens on the next song you haven’t rated. Scoring the album at the end finishes it.',
      chk:[{h:'Pick up your first listen',dev:'Either',w:'Start a First listen, rate two songs and close it. The button on the album should now say Pick up your first listen (2 of …). Tap it: it should open on the third song.',go:'flgo',sel:['.flgo']}]},
   {v:'2026.12.14-i', note:'Send a friend an album. Any album’s More menu has Send it to a friend: pick who, add a line if you like, and it lands at the top of their Friends › Activity as Picked for you (with a count on their Friends button). They can open it, or put it on their Listen list if they don’t have it, and tell you what they thought: Loved it, Not for me or Saving it. You see their answer under You sent.',
@@ -16388,19 +16393,26 @@ function flOpen(aid,gid){const a=S.music.find(x=>x.id===aid),g=a&&a.groups.find(
     <ol class="flx-tl" aria-label="Tracklist">${FL.its.map((i,n)=>`<li><button type="button" data-fl="to" data-k="${n}"><span class="n">${n+1}</span><span class="t">${esc(songShow(i).t)}</span>${i.ms?`<span class="d">${flDur(i.ms)}</span>`:''}<b class="s"></b></button></li>`).join('')}<li class="alb"><button type="button" data-fl="to" data-k="${FL.its.length}"><span class="n">\u25CE</span><span class="t">The ${g.kind==='EP'?'EP':'album'} itself</span><b class="s"></b></button></li></ol>
     <div class="flx-sc" role="group" aria-label="Rate it out of 10">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button type="button" data-fl="r" data-v="${n}">${n}</button>`).join('')}</div>
     <p class="flx-hint">Tap a number to rate. Tap it again for half a point less.</p>
+    <input class="flx-nt" type="text" autocomplete="off" enterkeyhint="done" aria-label="Note">
     <div class="flx-nav"><button type="button" data-fl="back" aria-label="Back a song">Back</button><button type="button" class="flx-go" data-fl="next"></button></div></div>`;
   document.body.appendChild(o);FL.el=o;
   o.addEventListener('click',e=>{if(e.target===o){flClose();return}const b=e.target.closest('[data-fl]');if(!b)return;const w=b.dataset.fl;
     if(w==='close')flClose();else if(w==='next'){if(FL.k>=FL.its.length)flClose();else flGo(FL.k+1)}else if(w==='back')flGo(FL.k-1);else if(w==='r')flRate(+b.dataset.v);else if(w==='to')flGo(+b.dataset.k);else if(w==='play'&&FL.its[FL.k])songPlay(FL.a.id,FL.g.id,FL.its[FL.k].id,b)});
-  document.addEventListener('keydown',flKey);
+  document.addEventListener('keydown',flKey);o.querySelector('.flx-nt').addEventListener('change',flNote);
   flShow(false);requestAnimationFrame(()=>requestAnimationFrame(()=>{if(FL.el===o)o.classList.add('on')}));
   if(!matchMedia('(pointer:coarse)').matches)setTimeout(()=>{const f=o.querySelector('.flx-sc button');if(f)f.focus({preventScroll:true})},60)}
-function flKey(e){if(!FL.el)return;if(e.key==='Escape')flClose();else if(e.key==='ArrowRight'&&FL.k<FL.its.length)flGo(FL.k+1);else if(e.key==='ArrowLeft')flGo(FL.k-1)}
-function flClose(now){const o=FL.el;if(!o)return;FL.el=null;document.removeEventListener('keydown',flKey);
+function flKey(e){if(!FL.el)return;if(e.target&&e.target.classList&&e.target.classList.contains('flx-nt')){if(e.key==='Enter'){e.preventDefault();e.target.blur()}return}if(e.key==='Escape')flClose();else if(e.key==='ArrowRight'&&FL.k<FL.its.length)flGo(FL.k+1);else if(e.key==='ArrowLeft')flGo(FL.k-1)}
+function flClose(now){const o=FL.el;if(!o)return;flNote();FL.el=null;document.removeEventListener('keydown',flKey);
   if(now||noMotion()){o.remove();return}o.classList.remove('in','on');o.classList.add('out');setTimeout(()=>o.remove(),230)}
 const flDur=ms=>{const t=Math.round(ms/1e3);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 function flId(){return FL.k>=FL.its.length?FL.rid:FL.its[FL.k].id}
-function flGo(k){if(k<0||k>FL.its.length||k===FL.k)return;FL.k=k;flShow(true)}
+function flGo(k){if(k<0||k>FL.its.length||k===FL.k)return;flNote();FL.k=k;flShow(true)}
+/* 2026.12.14-k: a note as you listen. Each song step has a one-line note box (the song's own note, the same one on its row);
+   the album step's box is the album's liner note. Saved when you leave the box, move on or close. */
+function flNote(){const o=FL.el;if(!o)return;const i=o.querySelector('.flx-nt');if(!i)return;const id=i.dataset.id,v=i.value;if(!id)return;let ch=false;
+  if(i.dataset.k==='ln'){const t=String(v||'').replace(/\s+/g,' ').trim().slice(0,LNMAX),m0={...(S.marks[id]||{})};if(t!==(m0.ln||'')){if(t)m0.ln=t;else delete m0.ln;S.marks[id]=m0;touch();ch=true}}
+  else ch=sntSave(id,v);
+  if(ch){if(UI.alb){UI.gfQ=true;render()}else renderSoon()}}
 function flShow(swap){const o=FL.el;if(!o)return;const end=FL.k>=FL.its.length,id=flId(),r=rating(id),what=FL.g.kind==='EP'?'EP':'album';
   let cur=null;o.querySelectorAll('.flx-tl li').forEach((li,n)=>{const it=FL.its[n],v=rating(it?it.id:FL.rid);li.className=(n===FL.k?'cur':'')+(v?' on':'')+(n===FL.its.length?' alb':'');li.querySelector('.s').textContent=v?fmt(v):'';
     const b=li.querySelector('button');b.setAttribute('aria-current',String(n===FL.k));if(n===FL.k)cur=li});
@@ -16410,6 +16422,7 @@ function flShow(swap){const o=FL.el;if(!o)return;const end=FL.k>=FL.its.length,i
     sg.innerHTML=`<span class="flx-n">That's the ${what}</span><b class="flx-t">Now the ${what} itself</b><p class="flx-sum">${rs.length?`Songs <b>${av.toFixed(1)}</b> avg · ${rs.length} of ${FL.its.length} rated`:'No songs rated'}</p>`}
   else{const it=FL.its[FL.k],s=songShow(it);sg.innerHTML=`<span class="flx-n">Track ${FL.k+1} of ${FL.its.length}${it.ms?' \u00B7 '+flDur(it.ms):''}</span><b class="flx-t">${esc(s.t)}</b>${s.f&&s.f.length?`<span class="flx-f">feat. ${esc(s.f.join(', '))}</span>`:''}${plSrc()!=='am'?`<button type="button" class="flx-play" data-fl="play" aria-label="Play ${esc(s.t)} on Spotify">${ICO_PLAY}<span>Play on Spotify</span></button>`:''}`}
   o.querySelector('.flx-stage').classList.toggle('alb',end);
+  {const ni=o.querySelector('.flx-nt');ni.dataset.id=id;ni.dataset.k=end?'ln':'nt';ni.maxLength=end?LNMAX:SNTMAX;ni.value=end?linerOf(id):sntOf(id);ni.placeholder=end?'Liner note: the album in a line (optional)':'A note on this song (optional)'}
   if(swap&&!noMotion()){sg.classList.remove('swap');void sg.offsetWidth;sg.classList.add('swap')}
   flMarks(r,false);
   const go=o.querySelector('[data-fl="next"]');go.textContent=end?'Done':FL.k===FL.its.length-1?(r?'On to the '+what:'Skip to the '+what):(r?'Next song':'Skip for now');
