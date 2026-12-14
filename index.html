@@ -4307,6 +4307,13 @@ html.pbstill .wk-r{animation:none}
 .flx-tl li.cur .n{opacity:1;color:color-mix(in srgb,var(--flc) 30%,#fff)}
 .flx-tl li.alb{margin-top:4px;padding-top:4px;border-top:1px dashed rgb(255 255 255 / .14)}
 .flx-tl li.alb .t{font-weight:700}
+.rc-l{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column}
+.rc-l li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid color-mix(in srgb,currentColor 10%,transparent)}
+.rc-l li.u{opacity:.55}
+.rc-c{flex:none;width:36px;height:36px;border-radius:4px;background:var(--c) center/cover no-repeat;box-shadow:0 2px 6px rgb(0 0 0 / .25)}
+.rc-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.rc-t b{font:650 13.5px/1.25 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rc-t .pvsm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-v{flex:none;display:inline-flex;align-items:center;gap:5px;font:800 13px Archivo,var(--display);font-variant-numeric:tabular-nums}.rc-v i{font-style:normal;opacity:.5}
+.rc-d{flex:none}
 /* 2026.12.14-f: Side by side with a friend (F48), built on the First listen card */
 .fsb{position:fixed;inset:0;z-index:1450;display:flex;align-items:flex-end;justify-content:center;padding:calc(12px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px));background:rgb(6 8 8 / .62);--th:hsl(var(--fh,30) 70% 66%)}
 @media (min-width:761px){.fsb{align-items:center}}
@@ -6159,6 +6166,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.14-g', note:'Recent changes, with Undo. Every score you set, change or clear is remembered for a week on this device. Settings › Your data › Recent changes lists them newest first (what it was, what it is now, when), and Undo puts a score back exactly the way it was, listen history included. Handy after a mis-tap.',
+     chk:[{h:'Undo puts a score back',dev:'Either',w:'Rate a song (or change a score), then go to Settings › Your data › Recent changes › Show. The change should be at the top; tap Undo and check the song has its old score again.',go:'rcgo',sel:['.rc-l','[data-v="rc"]']}]},
   {v:'2026.12.14-f', note:'Side by side with a friend. On an album a friend has rated song by song, their name in the Friends strip now has a Side by side button: a card with your score and theirs, every song with both scores on one line so you can see where you agree and where you split, the song you both love most, the biggest split, and their review.',
      chk:[{h:'Side by side shows both scores per song',dev:'Either',w:'Open an album a friend rated song by song (their row in the Friends strip has a Side by side button). Tap it: each song should show your score and theirs, and the line at the top should say how often you agree.',sel:['.frcb','.frs']}]},
   {v:'2026.12.14-e', note:'Two dated touches. A record whose release birthday is today wears a small gold tag on its shelf sleeve (\u201c7 today\u201d). And in the ten days before Record Store Day (April, and the Black Friday one in November), This week shows your list for the shop: your Want on vinyl wishlist first, then the 9s and 10s you don\u2019t own yet.',
@@ -6643,6 +6652,7 @@ const TPGO={
   tt10(){let pick=null;for(const a of S.music||[])for(const g of a.groups||[])if(RATEABLE.includes(g.kind)&&g.kind!=='Single'&&rating(g.id)>=10&&!pick)pick=[a,g];
     if(!pick)return 'You haven\u2019t rated an album 10 yet, so there\u2019s no secret groove to find. Skip this one.';UI.view=null;UI.rel=null;UI.tab='music';UI.sel.music=pick[0].id;UI.libOpen=false;UI.rOpen=null;UI.filter='all';UI.toAlb=pick[1].id;render()},
   rsdgo(){UI.rsdFake=true;UI.view='week';UI.wkOff=0;UI.wkAnim=true;UI.libOpen=false;render();window.scrollTo({top:0});setTimeout(()=>{const c=document.querySelector('.wk-rsd');if(c)c.scrollIntoView({block:'center'})},500)},
+  rcgo(){UI.view='settings';UI.libOpen=false;render();setTimeout(()=>{const m=document.querySelector('[data-act="pvmore"][data-v="rc"]');if(m&&m.getAttribute('aria-expanded')!=='true')m.click();setTimeout(()=>{const l=document.querySelector('.rc-l,.rc-none');if(l)l.scrollIntoView({block:'center'})},300)},300)},
   wkgo(){UI.view='week';UI.wkAnim=true;UI.libOpen=false;render();window.scrollTo({top:0})},
   wantv(){let pick=null;for(const a of S.music||[])for(const g of a.groups||[])if(g.kind==='Studio album'&&(rating(g.id)>=8||rating(dxId(g))>=8)){if(!pick||a.id===UI.sel.music)pick=[a,g]}
     if(!pick)return 'None of your albums is rated 8 or more yet. Skip this one.';UI.view=null;UI.rel=null;UI.tab='music';UI.sel.music=pick[0].id;UI.libOpen=false;UI.rOpen=null;UI.filter='all';UI.toAlb=pick[1].id;render()},
@@ -13954,6 +13964,7 @@ function settingsView(){
   const data=`<section id="pvs-data" class="pvcard pvdg pvrise" data-sec="data" style="--d:4"><div class="pvch"><h2 class="pvh2">Your data</h2><span class="pvmono pvmut">the numbers behind your log</span></div>
     ${pvRow('offline plane flight art covers photos download','Ready for a flight','Ratings save on this device and sync when you land. This saves every cover and artist photo so your whole library looks right with no connection',offRow())}
     <div class="pvset-num">${[[L.n,'artists'],[L.rel,'releases'],[L.heard,'songs rated'],[plays,'plays kept']].map(([n,t],i)=>`<div class="pvtile pvrise" style="--d:${i}"><b>${stN(n||0)}</b><span class="pvsm">${t}</span></div>`).join('')}</div>
+    ${pvRow('undo recent changes scores ratings cleared mistake','Recent changes','Every score you set, change or clear this week, newest first. Undo puts one back the way it was',pvMoreBtn('rc','Show'),pvPanel('rc',rcHtml))}
     ${pvRow('export ratings csv spreadsheet','Export ratings','Spreadsheets (CSV). They double as a backup, since RYM has no import',`<button class="pvb sm" data-act="expalbums">Albums</button><button class="pvb sm" data-act="expsongs">Songs</button>${own?'<button class="pvb sm" data-act="expscreen">Shows &amp; films</button>':''}${pvMoreBtn('exp','More')}`,pvPanel('exp',()=>(EXP.open=true,sfe('expSide',expSide))))}
     ${pvRow('original release dates reissue mixtape streaming year era','Original release dates',ORF.all&&ORF.busy?`Checking ${ORF.n} of ${ORF.of} artists on MusicBrainz\u2026`:'Moves records that reached streaming years later (like a free mixtape) back to the year they first came out. Each artist page also checks itself once a month',
       `<button class="pvb sm" data-act="origall"${ORF.busy?' disabled':''}>${ORF.busy&&ORF.all?'Checking\u2026':'Check all artists'}</button>`,
@@ -16233,12 +16244,33 @@ function rtFlyGo(p){
     p.el.animate([{transform:'translate(0,-6px) scale(1.14)'},{transform:'translate('+dx+'px,'+dy+'px) scale('+sc+')'}],{duration:380,easing:'cubic-bezier(.6,0,.2,1)',fill:'forwards'}).finished.then(done,done)
   },done)}
 function rateCommit(el){const id=el.dataset.rate,v=+el.value;if(!id||!v)return;
+  if(v!==rating(id))rcPre(id);
   const wasC=lsOwn(id),isGroup=S.music.some(a=>a.groups.some(g=>g.id===id||dxId(g)===id));
   if(v===rating(id)){if(wasC){if(isGroup)S.marks[id]={...S.marks[id],rd:todayISO()};else{const g0=grpOfItem(id);if(g0)slLitAsk(g0,id)}lsFromMark(id);touch();heroPaint();{const h=rtHost(id);if(h)h.classList.remove('carry')}}return}
   const first=!rating(id);
   S.marks[id]={...lsBase(id),r:v,...(isGroup&&(!lsRaw(id).length||first||wasC)?{rd:todayISO()}:{}),...(isGroup||isDone(id)?{}:{done:true})};lsFromMark(id);if(!isGroup)sgStamp(id);try{ssNote(id,v)}catch(e){}touch();heroPaint();tdSoon();
   if((first||wasC)&&!isGroup){const g=grpOfItem(id);if(g)slLitAsk(g,id)}
+  rcPost(id);
   const n=document.querySelector('.rt-s');if(n)n.focus({preventScroll:true})}
+
+/* 2026.12.14-g: RECENT CHANGES (F52, undo). Every score you set, change or clear is remembered with what it was before (the
+   last 40, on this device, kept a week). Settings › Your data › Recent changes lists them newest first with Undo, which puts
+   the score (and its listen history) back exactly as it was. Re-rating the same thing within two minutes is one change. The
+   tap only copies two small objects; saving the list waits for idle time. */
+const RC={L:null,pre:null,t:0};
+function rcList(){if(!RC.L){try{RC.L=JSON.parse(localStorage.getItem('pb_rc')||'[]')}catch(e){RC.L=[]}if(!Array.isArray(RC.L))RC.L=[];const old=Date.now()-7*864e5;RC.L=RC.L.filter(x=>x&&x.t>old)}return RC.L}
+function rcPre(id){if(LSV!==null)return;RC.pre={id,m:S.marks[id]?JSON.parse(JSON.stringify(S.marks[id])):null}}
+function rcPost(id){const p=RC.pre;RC.pre=null;if(!p||p.id!==id)return;const L=rcList(),now=Date.now(),last=L[0];
+  if(last&&last.id===id&&!last.u&&now-last.t<12e4){last.t=now;last.to=rating(id)}else L.unshift({id,m:p.m,from:(p.m&&p.m.r)||0,to:rating(id),t:now});
+  if(L.length>40)L.length=40;clearTimeout(RC.t);RC.t=setTimeout(rcSave,1500)}
+function rcSave(){const go=()=>{try{localStorage.setItem('pb_rc',JSON.stringify(rcList()))}catch(e){}};if(window.requestIdleCallback)requestIdleCallback(go,{timeout:3000});else go()}
+function rcUndo(k){const x=rcList()[k];if(!x||x.u)return;if(rating(x.id)!==x.to){x.u=2;rcSave();return}
+  if(x.m)S.marks[x.id]=JSON.parse(JSON.stringify(x.m));else delete S.marks[x.id];x.u=1;rcSave();touch();heroPaint();tdSoon()}
+function rcHtml(){const L=rcList();if(!L.length)return '<p class="pvsm rc-none">Nothing yet. Scores you set, change or clear show here for a week, with Undo.</p>';
+  const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+  return `<ol class="rc-l">${L.map((x,k)=>{const w=ssWhat(x.id);if(!w)return '';const {sArt,col}=hxArt(w.g);
+    return `<li class="${x.u?'u':''}"><i class="rc-c" style="--c:${esc(col||'#5a4a3a')}${sArt?`;background-image:url('${esc(sArt)}')`:''}"></i><span class="rc-t"><b>${esc(w.t)}</b><span class="pvsm">${w.alb?'Album \u00b7 '+esc(w.a.name):esc(w.g.title)} \u00b7 ${esc(ago(x.t))}</span></span>
+      <span class="rc-v">${x.from?esc(fmt(x.from)):'\u2013'}<i aria-hidden="true">\u2192</i>${x.to?esc(fmt(x.to)):'cleared'}</span>${x.u===1?'<span class="pvsm rc-d">Undone</span>':x.u===2?'<span class="pvsm rc-d">Changed since</span>':`<button type="button" class="pvb sm" data-act="rcundo" data-k="${k}" aria-label="Undo: put ${esc(w.t)} back to ${x.from?esc(fmt(x.from)):'no score'}">Undo</button>`}</li>`}).join('')}</ol>`}
 
 /* 2026.12.13-e: FIRST LISTEN (F36). An unheard album's open sleeve offers "First listen": a card over the album that takes
    you through it one song at a time on a turning record. Tap a number to rate the song (tap it again for half a point less);
@@ -19243,8 +19275,8 @@ document.addEventListener('click',ev=>{
     if(g){if(b.dataset.dx)UI.dxOpen[g.id]=true;else delete UI.dxOpen[g.id]}}
   else if(act==='rymadd'){const r=rymAddWaiting();RYX.report={total:r.albums,zero:0,filled:0,same:0,kept:[],waiting:[],notFound:[],dups:[],added:r};touch()}
   else if(act==='romit'){UI.gfQ=true;const m={...(S.marks[id]||{})};if(m.x)delete m.x;else m.x=1;S.marks[id]=m;touch();heroPaint()}
-  else if(act==='rclear'){UI.gfQ=true;const cl=clrBegin(id);
-    {const ck=document.querySelector('.gf.jk2 .track.sl-t[data-id="'+rtQ(id)+'"] .check');if(ck&&ck.querySelector('.rg-n')){const lc=getComputedStyle(ck,'::after').backgroundColor;UI.jkFx={kind:'clear',id,lc,old:[...ck.children].filter(c=>c.tagName.toLowerCase()==='svg'||c.classList.contains('rg-n')).map(c=>c.outerHTML).join('')}}}lsOwn(id);if(lsRevert(id)){}else if(lsRaw(id).length>1){S.marks[id]={...S.marks[id],r:0};lsFromMark(id)}else{const m0={...(S.marks[id]||{}),r:0};delete m0.rd;delete m0.ls;S.marks[id]=m0}clrEnd(cl);touch();heroPaint()}
+  else if(act==='rclear'){UI.gfQ=true;rcPre(id);const cl=clrBegin(id);
+    {const ck=document.querySelector('.gf.jk2 .track.sl-t[data-id="'+rtQ(id)+'"] .check');if(ck&&ck.querySelector('.rg-n')){const lc=getComputedStyle(ck,'::after').backgroundColor;UI.jkFx={kind:'clear',id,lc,old:[...ck.children].filter(c=>c.tagName.toLowerCase()==='svg'||c.classList.contains('rg-n')).map(c=>c.outerHTML).join('')}}}lsOwn(id);if(lsRevert(id)){}else if(lsRaw(id).length>1){S.marks[id]={...S.marks[id],r:0};lsFromMark(id)}else{const m0={...(S.marks[id]||{}),r:0};delete m0.rd;delete m0.ls;S.marks[id]=m0}clrEnd(cl);touch();heroPaint();rcPost(id)}
   else if(act==='grpall'){const a=S.music.find(x=>x.id===b.dataset.a),g=a.groups.find(x=>x.id===b.dataset.g),its=viewItems(g),full=its.every(i=>isDone(i.id))&&!its.some(i=>lsCar(g,i.id));
     if(gfPhOpen()){UI.gfQ=true;UI.jkFx={kind:full?'unheard':'heard',ids:its.filter(i=>full||!isDone(i.id)||lsCar(g,i.id)).map(i=>i.id)}}   /* 2026.11.27-s: on the phone jacket the records drop on (or lift off) one after another, and only the album is patched */
     its.forEach(i=>lsOwn(i.id));its.forEach(i=>S.marks[i.id]={...(S.marks[i.id]||{}),done:!full});if(!full){slLitAsk(g);slPulseAsk(g.id,0)}touch()}
@@ -19333,6 +19365,7 @@ document.addEventListener('click',ev=>{
   else if(act==='unsync'){SY={url:'',key:'',last:0,at:0};saveSync();SYS.status='off';SYS.msg='';if(accSync()){accSyncBind();SYS.status='idle';setTimeout(pull,0)}}
   else if(act==='offgo'){offGo();return}
   else if(act==='offstop'){OFF.stop=true;return}
+  else if(act==='rcundo'){rcUndo(+b.dataset.k)}
   else if(act==='expalbums'){dlCSV('playback-albums.csv',csvAlbums());return}
   else if(act==='expsongs'){dlCSV('playback-songs.csv',csvSongs());return}
   else if(act==='expscreen'){dlCSV('playback-shows-films.csv',csvScreen());return}

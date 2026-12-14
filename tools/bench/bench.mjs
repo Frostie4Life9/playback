@@ -611,6 +611,13 @@ async function flows(browser, base) {
       await close(); }
     await page.evaluate(() => { ACC.token = __acc2.token; ACC.me = __acc2.me; ACX.rows = __acc2.rows; S.marks = __acc2.m; touch(); render(); });
     need("friend's sleeve: Side by side shows both scores per song, the split and their review, and closes without a full redraw", r.btn && r.rows === 3 && r.sc[0] === '8' && r.sc[1] === '7' && /2 of 3/.test(r.sum) && /Biggest split/.test(r.sum) && r.rv && r.gone && r.full === 0, r); };
+  // recent changes (2026.12.14-g): scores you set are listed in Settings › Your data › Recent changes with Undo, which puts the old score back
+  const rcCheck = async () => { await page.evaluate(() => { RC.L = []; delete S.marks.a0g5t0; delete S.marks.a0g5t1; touch(); render(); });
+    if (await open('a0g5')) { await rate('a0g5t0', 7); await rate('a0g5t1', 8.5); await close(); }
+    const r = await page.evaluate(async () => { const w = ms => new Promise(q => setTimeout(q, ms)); UI.view = 'settings'; render(); await w(500); const mb = document.querySelector('[data-act="pvmore"][data-v="rc"]'); if (mb) mb.click(); await w(400);
+      const rows = [...document.querySelectorAll('.rc-l li')].map(li => li.textContent.replace(/\s+/g, ' ')), u = document.querySelector('.rc-l [data-act="rcundo"]'); if (u) u.click(); await w(400);
+      const after = (S.marks.a0g5t1 || {}).r || 0, keep = (S.marks.a0g5t0 || {}).r || 0, done = !!document.querySelector('.rc-l li.u'); delete S.marks.a0g5t0; delete S.marks.a0g5t1; touch(); UI.view = null; render(); await w(300); return { rows, after, keep, done }; });
+    need('recent changes: your score changes are listed newest first and Undo puts the old score back', r.rows.length === 2 && /8\.5/.test(r.rows[0]) && r.after === 0 && r.keep === 7 && r.done, r); };
   const blCheck = async () => { await page.evaluate(() => { UI.view = 'week'; UI.wkAnim = true; render(); }); await page.waitForTimeout(600);
     const r = await page.evaluate(() => { const c = document.querySelector('.wk-c.bl'); if (!c) return { card: false }; let all = 0, heard = 0; for (const a of S.music) for (const g of a.groups) { const b = blOf(g); if (b === null) continue; all++; if (b) heard++; }
       const rows = [...c.querySelectorAll('.bl-l button')], a0 = S.music[0], nx = a0.groups.filter(g => blOf(g) === 0).sort((x, y) => String(x.year).localeCompare(String(y.year)))[0]; return { card: true, n: c.querySelector('.bl-h b').textContent, want: String(all - heard), rows: rows.length, first: rows[0] ? rows[0].textContent : '', g: rows[0] ? rows[0].dataset.g : '', wantG: nx ? nx.id : '' }; });
@@ -662,6 +669,7 @@ async function flows(browser, base) {
   if (process.env.SCR) { await load(); await scrCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.RSD) { await load(); await rsdCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.FRC) { await load(); await frcCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
+  if (process.env.RCU) { await load(); await rcCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.BL) { await load(); await blCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.WANT) { await load(); await wantCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.YS) { await load(); await ysCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
@@ -840,6 +848,7 @@ async function flows(browser, base) {
   await blCheck();
   await rsdCheck();
   await frcCheck();
+  await rcCheck();
   await scrCheck();
   await lnpCheck();
   await shshCheck();
