@@ -6209,6 +6209,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.14-j', note:'You can pick up a First listen you stopped partway. Until the album has its own score, its First listen button stays and says Pick up your first listen, with how many songs you’ve rated, and it opens on the next song you haven’t rated. Scoring the album at the end finishes it.',
+     chk:[{h:'Pick up your first listen',dev:'Either',w:'Start a First listen, rate two songs and close it. The button on the album should now say Pick up your first listen (2 of …). Tap it: it should open on the third song.',go:'flgo',sel:['.flgo']}]},
   {v:'2026.12.14-i', note:'Send a friend an album. Any album’s More menu has Send it to a friend: pick who, add a line if you like, and it lands at the top of their Friends › Activity as Picked for you (with a count on their Friends button). They can open it, or put it on their Listen list if they don’t have it, and tell you what they thought: Loved it, Not for me or Saving it. You see their answer under You sent.',
      chk:[{h:'Send it to a friend reaches them',dev:'Either',w:'Open an album, tap More at the bottom, then Send it to a friend. Pick a friend and send. Ask them to look under Friends › Activity; it should be there under Picked for you.',sel:['details.gmore summary','[data-act="pksend"]']},
           {h:'Their reaction comes back to you',dev:'Either',w:'Once they tap Loved it (or another answer), open Friends › Activity. Under You sent, their answer should show next to the album.',sel:['.pk-o','.tfr']}]},
@@ -16368,9 +16370,15 @@ function rcHtml(){const L=rcList();if(!L.length)return '<p class="pvsm rc-none">
    rating works: the album's own rows and card are still there. */
 const FL={el:null,a:null,g:null,its:[],k:0,rid:''};
 function flCan(g){if(!g||!RATEABLE.includes(g.kind)||g.kind==='Single'||LSV!==null)return false;const its=viewItems(g);
-  return its.length>1&&!its.some(i=>isDone(i.id)||rating(i.id))}
+  return its.length>1&&(!its.some(i=>isDone(i.id)||rating(i.id))||flResume(g)>0)}
+/* 2026.12.14-j: a First listen you stopped partway can be picked up again. Starting one remembers the album on this device
+   (pb_flr, 60 days); while some of its songs are still unrated and the album has no score, the offer stays, reads "Pick up
+   your first listen" with how far you got, and opens on the first song you haven't rated. Scoring the album ends it. */
+function flrGet(){try{const o=JSON.parse(localStorage.getItem('pb_flr')||'{}');return o&&typeof o==='object'?o:{}}catch(e){return {}}}
+function flrSet(gid,on){const o=flrGet();if(on)o[gid]=Date.now();else delete o[gid];const old=Date.now()-60*864e5;for(const k in o)if(o[k]<old)delete o[k];try{localStorage.setItem('pb_flr',JSON.stringify(o))}catch(e){}}
+function flResume(g){const t=flrGet()[g.id];if(!t||t<Date.now()-60*864e5)return 0;if(rating(g.id)||(hasDx(g)&&rating(dxId(g))))return 0;const its=viewItems(g),n=its.filter(i=>rating(i.id)).length;return n&&n<its.length?n:0}
 function flOpen(aid,gid){const a=S.music.find(x=>x.id===aid),g=a&&a.groups.find(x=>x.id===gid);if(!g)return;
-  FL.a=a;FL.g=g;FL.its=viewItems(g);FL.rid=dxOn(g)?dxId(g):g.id;const k=FL.its.findIndex(i=>!rating(i.id));FL.k=k<0?FL.its.length:k;
+  flrSet(g.id,true);FL.a=a;FL.g=g;FL.its=viewItems(g);FL.rid=dxOn(g)?dxId(g):g.id;const k=FL.its.findIndex(i=>!rating(i.id));FL.k=k<0?FL.its.length:k;
   const {sArt,col}=hxArt(g);flClose(true);
   const o=document.createElement('div');o.id='flx';o.className='flx'+(noMotion()?' still':' in');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','First listen: '+g.title);
   o.style.setProperty('--flc',col||'#5a4a3a');
@@ -16410,7 +16418,7 @@ function flShow(swap){const o=FL.el;if(!o)return;const end=FL.k>=FL.its.length,i
 function flMarks(r,pop){const o=FL.el;if(!o)return;o.querySelectorAll('.flx-sc button').forEach(b=>{const v=+b.dataset.v;b.className=r===v?'on':r===v-.5?'half':'';b.setAttribute('aria-pressed',String(r===v||r===v-.5))});
   const st=o.querySelector('.flx-st');st.textContent=r?fmt(r):'';st.classList.toggle('set',!!r);if(pop&&r&&!noMotion()){st.classList.remove('pop');void st.offsetWidth;st.classList.add('pop')}}
 function flRate(v){if(!FL.el)return;const id=flId(),cur=rating(id),nv=cur===v?v-.5:v;if(nv<1)return;
-  if(UI.alb)UI.gfQ=true;rateCommit({dataset:{rate:id},value:nv});
+  if(UI.alb)UI.gfQ=true;rateCommit({dataset:{rate:id},value:nv});if(FL.k>=FL.its.length)flrSet(FL.g.id,false);
   if(UI.alb)render();else renderSoon();
   FL.noScroll=true;flShow(false);FL.noScroll=false;flMarks(rating(id),true)}
 
@@ -18266,7 +18274,7 @@ function gfRateBar(g,a,full,n,v){const {dx,its,rid,rn,r,avg,d,what}=v,f1=x=>x.to
   </div>
   ${/* 2026.11.21-m: the song average moved out of the album pill (where it read like the album's own score) to its own line
        heading the song list, with how many are rated and how the album compares */''}
-  ${flCan(g)?`<button type="button" class="flgo" data-act="flgo" data-a="${a.id}" data-g="${g.id}"><i aria-hidden="true"></i><span><b>First listen</b><small>One song at a time on the turntable, rating as you go</small></span></button>`:''}
+  ${flCan(g)?(n=>`<button type="button" class="flgo" data-act="flgo" data-a="${a.id}" data-g="${g.id}"><i aria-hidden="true"></i><span><b>${n?'Pick up your first listen':'First listen'}</b><small>${n?`You\u2019ve rated ${n} of ${viewItems(g).length} songs. It opens on the next one`:'One song at a time, rating as you go'}</small></span></button>`)(flResume(g)):''}
   <div class="gfr-songs" aria-label="Songs: ${rn?'average '+f1(avg):'none rated yet'}"><span class="gfr-sl">Songs</span>${rn?`<b>${f1(avg)}</b><span class="gfr-sa">avg</span>`:''}<span class="gfr-sn">${(()=>{const om=its.filter(i=>isOmit(i.id)).length;return (rn?rn+' of '+(its.length-om)+' rated':'None rated yet')+(om?' \u00b7 '+om+' left out':'')})()}</span>${dl?`<em class="${dir}">${arr}album ${dl}</em>`:'<em class="gfr-nil" aria-hidden="true">album +0.0 vs songs</em>'}</div>
   ${UI.rOpen===rid?rateMeter(rid,(dx?dxName(g):g.title),'',null,frRowsG(a,g,dx)):''}`}
 /* THE INSIDE LEFT OF THE OPEN ALBUM: what the album has been to you. Plays, where it ranks among this artist's records,
