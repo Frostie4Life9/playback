@@ -1644,6 +1644,9 @@ body:has(.head.hero.hx) #app>.banner{position:relative;z-index:3;box-shadow:0 10
 .hxsoon .hxc img{opacity:.42;filter:grayscale(.55)}
 .hxstamp{position:absolute;z-index:2;left:50%;top:50%;translate:-50% -50%;rotate:-8deg;padding:4px 9px;border:2px solid #fff;border-radius:4px;background:rgb(10 12 14 / .55);color:#fff;font:800 12px/1.1 var(--body);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;font-style:normal}
 .hxsl.soonin .hxc img{opacity:.6}
+.hxbday{position:absolute;z-index:2;left:5px;top:5px;rotate:-6deg;padding:3px 7px;border-radius:999px;background:#e8c45a;color:#2a1f08;font:800 10.5px/1.1 var(--body);letter-spacing:.04em;font-style:normal;white-space:nowrap;box-shadow:0 2px 6px rgb(0 0 0 / .35);pointer-events:none}
+.hxsl.sg .hxbday{font-size:9px;padding:2px 5px}
+.wk-rsd .rsd-t{font:700 11px var(--body);opacity:.8}
 .hxsoon.sg .hxstamp,.hxsl.sg.soonin .hxstamp{font-size:10px;padding:3px 6px}
 .hxsoon .hxt{opacity:.85}
 .hxsoon .hxy{color:rgb(255 255 255 / .6)}
@@ -6125,6 +6128,9 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.14-e', note:'Two dated touches. A record whose release birthday is today wears a small gold tag on its shelf sleeve (\u201c7 today\u201d). And in the ten days before Record Store Day (April, and the Black Friday one in November), This week shows your list for the shop: your Want on vinyl wishlist first, then the 9s and 10s you don\u2019t own yet.',
+     chk:[{h:'Record Store Day card lists your records',dev:'Either',w:'Show me pretends Record Store Day is three days away and opens This week. The card should list your wishlist and your 9s and 10s, and tapping one opens it.',go:'rsdgo',sel:['.wk-rsd']},
+          {h:'A birthday tag shows on today\u2019s releases',dev:'Either',w:'This only shows on a day one of your records came out. If you spot a gold \u201cN today\u201d tag on a sleeve, check the year is right; otherwise Skip.',sel:['.hxbday']}]},
   {v:'2026.12.14-d', note:'The secret groove now says what it\u2019s for. Real records sometimes hide a message etched in the run-out groove, and your 10s hide one too: spin a 10 backwards in Turntable mode and it shows the day you gave it the 10, how many times you\u2019ve logged it, and your liner note for it (or your favourite song on it). The turntable tells you when a record has one, and tapping the message puts it away.',
      chk:[{h:'The secret groove explains itself',dev:'Phone',w:'Open Turntable mode on an album you rated 10. Under the title it should say it has a secret groove. Spin the record backwards about a turn and a half: the message should say when you gave it the 10 and show your note or favourite song.',go:'tt10',sel:['.ttm-hint','.ttb']},
           {h:'Tapping the message puts it away',dev:'Phone',w:'With the secret groove showing, tap it. It should go away and leave the record turning.',go:'tt10',sel:['.ttm-egg','.ttb']}]},
@@ -6603,6 +6609,7 @@ const TPGO={
   shgo(){UI.view='history';UI.tab='music';UI.hp='shelves';UI.hAnim=true;UI.libOpen=false;render();window.scrollTo({top:0})},
   tt10(){let pick=null;for(const a of S.music||[])for(const g of a.groups||[])if(RATEABLE.includes(g.kind)&&g.kind!=='Single'&&rating(g.id)>=10&&!pick)pick=[a,g];
     if(!pick)return 'You haven\u2019t rated an album 10 yet, so there\u2019s no secret groove to find. Skip this one.';UI.view=null;UI.rel=null;UI.tab='music';UI.sel.music=pick[0].id;UI.libOpen=false;UI.rOpen=null;UI.filter='all';UI.toAlb=pick[1].id;render()},
+  rsdgo(){UI.rsdFake=true;UI.view='week';UI.wkOff=0;UI.wkAnim=true;UI.libOpen=false;render();window.scrollTo({top:0});setTimeout(()=>{const c=document.querySelector('.wk-rsd');if(c)c.scrollIntoView({block:'center'})},500)},
   wkgo(){UI.view='week';UI.wkAnim=true;UI.libOpen=false;render();window.scrollTo({top:0})},
   wantv(){let pick=null;for(const a of S.music||[])for(const g of a.groups||[])if(g.kind==='Studio album'&&(rating(g.id)>=8||rating(dxId(g))>=8)){if(!pick||a.id===UI.sel.music)pick=[a,g]}
     if(!pick)return 'None of your albums is rated 8 or more yet. Skip this one.';UI.view=null;UI.rel=null;UI.tab='music';UI.sel.music=pick[0].id;UI.libOpen=false;UI.rOpen=null;UI.filter='all';UI.toAlb=pick[1].id;render()},
@@ -15238,7 +15245,7 @@ function heroX(a,all,done,rated,p,phUrl,more,addP){
        edition you have picked is the one in front: its cover, its color */
     const dxs=kind!=='Single'&&hasDx(g),dxo=dxs&&dxOn(g),dA=dxs?(g.dxImg||sA):'',dC=dxs?(g.dxImg&&g.dxImg!==sA?acolFor(g.id+'~dx',g.dxImg,{title:dxName(g),id:g.id}):cA):'';
     const sArt=dxo?dA:sA,col=dxo?dC:cA,bArt=dxo?sA:dA,bCol=dxo?cA:dC;
-    const on=String(g.id)===og,sc=scoreOf?scoreOf(g):'',fut=!!(g.dt&&g.dt.length>=10&&g.dt>T0);return `<button class="hxsl${fut?' soonin':''}${ni!=null?' hxin':''}${kind==='Single'?' sg':''}${dxs?' hasdx':''}${on?' on':''}${on&&HXSINK===String(g.id)?' sink':''}${hxSealed(g,dxo)?' seal':''}" data-act="hjump" data-g="${esc(g.id)}" style="--c:${esc(col)}${dxs?';--c2:'+esc(bCol):''}${ni!=null?';--i:'+ni:''}" aria-pressed="${on}" aria-label="${on?'Close':'Open'} ${esc(dxo?dxName(g):g.title)}${PK.has(String(g.id))?', your top album by '+esc(a.name):''}${favOf(g.id)?', a favorite':''}">${PK.has(String(g.id))?'<span class="hxcrown" aria-hidden="true"><svg viewBox="0 0 24 18"><path d="M2 15 L3.5 4 L8.5 9 L12 2 L15.5 9 L20.5 4 L22 15 Z"/><rect x="2" y="15" width="20" height="2.4" rx="1"/></svg></span>':''}${dxs?`<span class="hxv hxvd" aria-hidden="true"></span><span class="hxdx" aria-hidden="true">${bArt?`<img src="${esc(bArt)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}<em>${dxo?'Standard':'Deluxe'}</em></span>`:''}${(()=>{const r=RATEABLE.includes(g.kind)?rating(dxo?dxId(g):g.id):0,pd=r>=10&&sArt;return `<span class="hxv vgr${pd?' pd':r>=9?' cv':''}" aria-hidden="true"${pd?` style="--pa:url(&quot;${esc(sArt)}&quot;)"`:''}>${hxRings(g)}</span>`})()}<span class="hxc" aria-hidden="true">${sArt?`<img src="${esc(sArt)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}${obiHtml(g)}${(n=>n>=3?`<i class="hxw${n>=6?' w2':''}"></i>`:'')(lsList(g.id).length)}${dusty(g)?'<i class="hxdust"></i>':''}${hxSealed(g,dxo)?'<i class="hxsw"></i>':''}${esc((g.title||'?').trim().charAt(0).toUpperCase())}${fut?`<i class="hxstamp">Out ${esc(nmDay(g.dt))}</i>`:''}</span>${sc?`<b class="hxscore${/%$/.test(sc)?' pct':''}" aria-hidden="true">${esc(sc)}</b>`:''}<span class="hxt">${esc(g.title)}</span><span class="hxy">${esc(fut?kind+' · Upcoming':[kind,dtShow(g)].filter(Boolean).join(' · '))}</span></button>`};
+    const on=String(g.id)===og,sc=scoreOf?scoreOf(g):'',fut=!!(g.dt&&g.dt.length>=10&&g.dt>T0);return `<button class="hxsl${fut?' soonin':''}${ni!=null?' hxin':''}${kind==='Single'?' sg':''}${dxs?' hasdx':''}${on?' on':''}${on&&HXSINK===String(g.id)?' sink':''}${hxSealed(g,dxo)?' seal':''}" data-act="hjump" data-g="${esc(g.id)}" style="--c:${esc(col)}${dxs?';--c2:'+esc(bCol):''}${ni!=null?';--i:'+ni:''}" aria-pressed="${on}" aria-label="${on?'Close':'Open'} ${esc(dxo?dxName(g):g.title)}${PK.has(String(g.id))?', your top album by '+esc(a.name):''}${favOf(g.id)?', a favorite':''}">${PK.has(String(g.id))?'<span class="hxcrown" aria-hidden="true"><svg viewBox="0 0 24 18"><path d="M2 15 L3.5 4 L8.5 9 L12 2 L15.5 9 L20.5 4 L22 15 Z"/><rect x="2" y="15" width="20" height="2.4" rx="1"/></svg></span>':''}${dxs?`<span class="hxv hxvd" aria-hidden="true"></span><span class="hxdx" aria-hidden="true">${bArt?`<img src="${esc(bArt)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}<em>${dxo?'Standard':'Deluxe'}</em></span>`:''}${(()=>{const r=RATEABLE.includes(g.kind)?rating(dxo?dxId(g):g.id):0,pd=r>=10&&sArt;return `<span class="hxv vgr${pd?' pd':r>=9?' cv':''}" aria-hidden="true"${pd?` style="--pa:url(&quot;${esc(sArt)}&quot;)"`:''}>${hxRings(g)}</span>`})()}<span class="hxc" aria-hidden="true">${sArt?`<img src="${esc(sArt)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}${obiHtml(g)}${(n=>n>=3?`<i class="hxw${n>=6?' w2':''}"></i>`:'')(lsList(g.id).length)}${dusty(g)?'<i class="hxdust"></i>':''}${hxSealed(g,dxo)?'<i class="hxsw"></i>':''}${esc((g.title||'?').trim().charAt(0).toUpperCase())}${fut?`<i class="hxstamp">Out ${esc(nmDay(g.dt))}</i>`:hxBday(g,T0)}</span>${sc?`<b class="hxscore${/%$/.test(sc)?' pct':''}" aria-hidden="true">${esc(sc)}</b>`:''}<span class="hxt">${esc(g.title)}</span><span class="hxy">${esc(fut?kind+' · Upcoming':[kind,dtShow(g)].filter(Boolean).join(' · '))}</span></button>`};
   const eras=hxErasOn(a,rl),grp=!eras&&(so==='rhi'||so==='rlo')&&relKind(a)==='all'&&new Set(rl.map(relKindOf)).size>1;
   let lastK=null;const rel=eras?hxEras(a,rl,sleeve,og,NEW):rl.map(g=>{const k=relKindOf(g),h=grp&&k!==lastK?`<div class="hxgrp${lastK?'':' first'}" role="heading" aria-level="4"><b>${esc(REL_KINDS[k])}</b><span>${rl.filter(x=>relKindOf(x)===k).length}</span></div>`:'';lastK=k;return h+sleeve(g)}).join('');
   /* announced releases: their own "Coming soon" stop on the timeline (first under Newest first, last otherwise), or at the end of a plain grid */
@@ -16578,6 +16585,30 @@ function sotdList(){const L=[],seen=new Set();for(const a of S.music||[])for(con
     const nk=nrm(a.name)+'|'+nrm(i.title);if(seen.has(nk))continue;seen.add(nk);L.push({a,g,i,r})}return L}
 /* 2026.12.04-f: ANNIVERSARY SHELF (F38). Records you've rated whose release date falls in the week shown, in a year that makes
    a round number (5, 10, 15, 20…), each with how old it turns and the day. Uses the release's original date (g.dt), full dates only. */
+/* 2026.12.14-e: DATED TOUCHES (F42). A release whose birthday is today wears a small gold "N today" tag on its shelf sleeve,
+   and in the ten days before Record Store Day (April, and the Black Friday one in November) This week carries a card with your
+   list for the shop: your Want on vinyl wishlist first, then your 9s and 10s you don't own yet. The April date is Record Store
+   Day's own when it has been announced (kept in RSD_KNOWN), otherwise the third Saturday of April, marked "expected". */
+function hxBday(g,T0){const d=String(g.dt||'');if(d.length<10||d.slice(5)!==T0.slice(5))return '';const n=+T0.slice(0,4)-+d.slice(0,4);
+  return n>=1?`<i class="hxbday">${n} today</i>`:''}
+const RSD_KNOWN={2025:'2025-04-12',2026:'2026-04-18'};
+const isoOf=t=>t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+function rsdDays(y){const nth=(m,wd,n)=>{const t=new Date(y,m,1);t.setDate(1+((wd-t.getDay()+7)%7)+7*(n-1));return t};
+  const bf=nth(10,4,4);bf.setDate(bf.getDate()+1);
+  return [{k:RSD_KNOWN[y]||isoOf(nth(3,6,3)),est:!RSD_KNOWN[y],bf:false},{k:isoOf(bf),est:false,bf:true}]}
+function rsdNext(){const t=new Date();t.setHours(0,0,0,0);
+  if(UI.rsdFake){const f=new Date(t);f.setDate(f.getDate()+3);return {k:isoOf(f),est:false,bf:false,n:3}}
+  for(const y of [t.getFullYear(),t.getFullYear()+1])for(const d of rsdDays(y)){const p=d.k.split('-').map(Number),n=Math.round((new Date(p[0],p[1]-1,p[2])-t)/864e5);if(n>=0&&n<=10)return {...d,n}}
+  return null}
+function wkRsd(){const r=rsdNext();if(!r)return '';const L=[],seen=new Set();
+  if(isOwnerUI())for(const x of colAll()){if(!x||!x.wish)continue;const {a,g}=colMatch(x),key=nrm(x.artist||'')+'|'+nrm(x.title||'');if(seen.has(key))continue;seen.add(key);L.push({a,g,t:x.title,ar:x.artist,tag:'Wishlist'})}
+  const top=[];for(const a of S.music||[])for(const g of a.groups||[]){if(!RATEABLE.includes(g.kind)||g.kind==='Single')continue;const v=Math.max(rating(g.id),hasDx(g)?rating(dxId(g)):0);if(v>=9&&!wantOf(a,g))top.push({a,g,v})}
+  top.sort((p,q)=>q.v-p.v);for(const x of top){const key=nrm(x.a.name)+'|'+nrm(x.g.title);if(seen.has(key))continue;seen.add(key);L.push({a:x.a,g:x.g,t:x.g.title,ar:x.a.name,tag:'Your '+fmt(x.v)})}
+  if(!L.length)return '';
+  const p=r.k.split('-').map(Number),day=new Date(p[0],p[1]-1,p[2]).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'}),when=r.n===0?'is today':r.n===1?'is tomorrow':'is '+day;
+  const items=L.slice(0,8).map((x,i)=>{const art=x.g?gArt(x.g):'',c=x.g?gCol(x.g,art,true):'#6a5a4a';
+    return `<button type="button" class="otd-i" style="--i:${i}"${x.g?` data-act="hgo" data-a="${esc(x.a.id)}" data-g="${esc(x.g.id)}"`:' disabled'} aria-label="${esc(x.t)} by ${esc(x.ar)}, ${esc(x.tag)}">${pvPack(118,art,c,x.t,null,true)}<b>${esc(x.t)}</b><span class="pvsm">${esc(x.ar)}</span><span class="otd-y rsd-t">${esc(x.tag)}</span></button>`}).join('');
+  return `<div class="pvdg pvcard otd wk-rsd pvrise" style="--d:3"><div class="otd-h"><h3 class="pvh3">${r.bf?'Black Friday Record Store Day':'Record Store Day'} ${esc(when)}${r.est?' (expected)':''}</h3><span class="pvmono pvmut">Your list for the shop</span></div><div class="otd-r">${items}</div></div>`}
 function wkAnniv(EV,ks){const L=[],seen=new Set();
   for(const e of EV){if(e.dx)continue;const d=String(e.g.dt||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||seen.has(String(e.g.id)))continue;
     for(const k of ks){if(k.slice(5)!==d.slice(5))continue;const n=+k.slice(0,4)-+d.slice(0,4);if(n>=5&&n%5===0){seen.add(String(e.g.id));L.push({e,n,k})}}}
@@ -16654,7 +16685,7 @@ function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
   return `<section class="pv pvweek${anim?'':' pvnoanim'}" aria-labelledby="wk-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><div class="wk-nav"><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="1" aria-label="Earlier week"${more?'':' disabled'}>‹</button><span class="pvk">${off===0?'This week':off===1?'Last week':off+' weeks ago'}</span><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="-1" aria-label="Later week"${off?'':' disabled'}>›</button></div><h2 id="wk-h" class="pvh">${esc(rng)}</h2><p class="pvsub">${esc(line)}</p></div>
       <div class="pvcard wk-wk pvrise" style="--d:2"><div class="wk-g">${days}</div>${list}</div>${strH}${off?'':hOnDay(EV)}
-      ${wkAnniv(EV,ks)}
+      ${off?'':wkRsd()}${wkAnniv(EV,ks)}
       <div class="wk-cs">${glH}${soH}${bestH}${filmH}${dfH}${nxH}${nrH}${rrH}${off?'':wkBacklog()}</div>
       <div class="pvset-sb pvrise" style="--d:6"><button class="pvb w" data-act="wkout">Open Playback</button><button class="pvb pvg" data-act="wkshare">↗ Share the week</button><button class="pvb pvg" data-act="mmgo" data-v="history">History</button></div>
       ${home?`<p class="pvsm wk-hint pvrise" style="--d:7">Keep this on your iPhone: in Safari tap Share, then Add to Home Screen. The icon opens straight to this week.</p>`:''}</div></section>`}

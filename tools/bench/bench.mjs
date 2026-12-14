@@ -591,6 +591,14 @@ async function flows(browser, base) {
     need('want on vinyl: an 8.5 album offers it, a tap puts it on the Collection wishlist without a full redraw, a 6.5 album doesn\'t offer it', r.open && /Want on vinyl/.test(r.t0) && /wishlist/.test(r.t1) && r.wish && r.title === 'Album 1' && r.n === 1 && r.full === 0 && lo === true, { ...r, lo });
     await page.evaluate(() => { S.collection = window.__col; window.PB_OWNER = window.__own; touch(); render(); }); await page.waitForTimeout(300); };
   // your backlog (2026.12.13-k): This week counts unheard studio albums/EPs, the meter, and lists the closest-to-done artists with their next album
+  // dated touches (2026.12.14-e): a release whose birthday is today wears an "N today" tag on its shelf sleeve; near Record Store Day, This week lists your 9s and 10s for the shop
+  const rsdCheck = async () => { const r = await page.evaluate(async () => { const w = ms => new Promise(q => setTimeout(q, ms)); const g = S.music[0].groups[3], dt0 = g.dt, sv = S.marks.a0g4 ? { ...S.marks.a0g4 } : null;
+      const t = new Date(); g.dt = (t.getFullYear() - 7) + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); S.marks.a0g4 = { ...(S.marks.a0g4 || {}), r: 9.5 }; touch();
+      UI.view = null; UI.sel.music = S.music[0].id; render(); await w(500); const tag = document.querySelector('.hxsl[data-g="' + g.id + '"] .hxbday'), bday = tag ? tag.textContent : '';
+      UI.view = 'week'; UI.wkAnim = true; render(); await w(400); const none = !document.querySelector('.wk-rsd'); UI.rsdFake = true; render(); await w(500);
+      const c = document.querySelector('.wk-rsd'), h = c ? c.querySelector('.pvh3').textContent : '', has = !!(c && [...c.querySelectorAll('.otd-i b')].some(b => b.textContent === S.music[0].groups[4].title));
+      UI.rsdFake = false; g.dt = dt0; if (sv) S.marks.a0g4 = sv; else delete S.marks.a0g4; touch(); UI.view = null; render(); await w(200); return { bday, none, h, has }; });
+    need('dated touches: a birthday tag on the shelf sleeve, and the Record Store Day card lists your 9s', r.bday === '7 today' && /Record Store Day/.test(r.h) && r.has, r); };
   const blCheck = async () => { await page.evaluate(() => { UI.view = 'week'; UI.wkAnim = true; render(); }); await page.waitForTimeout(600);
     const r = await page.evaluate(() => { const c = document.querySelector('.wk-c.bl'); if (!c) return { card: false }; let all = 0, heard = 0; for (const a of S.music) for (const g of a.groups) { const b = blOf(g); if (b === null) continue; all++; if (b) heard++; }
       const rows = [...c.querySelectorAll('.bl-l button')], a0 = S.music[0], nx = a0.groups.filter(g => blOf(g) === 0).sort((x, y) => String(x.year).localeCompare(String(y.year)))[0]; return { card: true, n: c.querySelector('.bl-h b').textContent, want: String(all - heard), rows: rows.length, first: rows[0] ? rows[0].textContent : '', g: rows[0] ? rows[0].dataset.g : '', wantG: nx ? nx.id : '' }; });
@@ -640,6 +648,7 @@ async function flows(browser, base) {
   if (process.env.SHSH) { await load(); await shshCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.LNP) { await load(); await lnpCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.SCR) { await load(); await scrCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
+  if (process.env.RSD) { await load(); await rsdCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.BL) { await load(); await blCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.WANT) { await load(); await wantCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.YS) { await load(); await ysCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
@@ -816,6 +825,7 @@ async function flows(browser, base) {
   await ysCheck();
   await wantCheck();
   await blCheck();
+  await rsdCheck();
   await scrCheck();
   await lnpCheck();
   await shshCheck();
