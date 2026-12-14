@@ -17,6 +17,9 @@
 - [x] **2026.12.14-j — Pick up a First listen.** A First listen you stop partway (remembered on the device, 60 days) keeps its button as "Pick up your first listen" with how far you got, and opens on the next unrated song; scoring the album ends it.
 - [x] **2026.12.14-k — Notes in First listen.** A one-line note box per song (the song's own note) and the album's liner note on the last step; saved on move, close or leaving the box.
 - [x] **2026.12.14-l — Friends' picks on This week.** Picks you haven't answered yet also show on This week under Picked for you (newest 3); This week now loads friends/picks too.
+- [x] **2026.12.14-m — Who they work with on computers.** Keeps its round shape (max 620 px wide, 380 px tall) instead of stretching into a flat oval at 1440+, and the guest heading is white on the color field. Found with the new `PCSHOT=1 SHOTS=1` bench option.
+- [x] **2026.12.14-n — Friends sheet fixes.** Under You sent the friend's face no longer stretches into an oval; the sheet's notes (Loading…, Nothing yet…, Sign in) were caught by the friend-row `.frp` grid and wrapped a word per line (older bug, now `display:block` inside `.frsheet`); pick card spacing.
+- [x] **2026.12.14-o — Record Store Day heading on one line** (date on the right, "?" while only expected).
 
 **Full flow run:** 218/218 on -l (Chrome, OFFLINE=0). One earlier run on -k had a single miss (desktop 1920: last album still open after Close); it passed alone (new `DLAST=1` option) and in the full re-run, so I read it as timing. Note: with Who they work with below the shelf, scrolling to the bottom now leaves the last album above the window at 1280/1440, so that check is gentler than it was.
 
@@ -24,4 +27,4 @@
 F50's other two parts: artist timeline (the era timeline on the artist page already covers it) and live/covers shelves (live is the Details box from 12.10-m; covers can't be detected reliably from titles). F52's last.fm import is skipped: Last.fm now needs Pro for the calls we'd use. Merge duplicates: not started.
 
 ## Morning: what to check first
-Open the Test pressing label. Biggest to try: First listen redesign + pick up + notes (-c/-j/-k), Send a friend an album (-i/-l, needs a friend), Who they work with (-h), Recent changes (-g).
+Open the Test pressing label (13 builds, -c to -o). Biggest to try: First listen redesign + pick up + notes (-c/-j/-k), Send a friend an album (-i/-l, needs a friend), Who they work with (-h), Recent changes (-g).
