@@ -6214,6 +6214,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.14-o', note:'The Record Store Day card\u2019s heading fits on one line now: Record Store Day, with its date on the right (a question mark while the date is only expected).', note:'The Record Store Day card’s heading fits on one line now: Record Store Day, with the day and “your list” on the right.',
+     chk:[{h:'Record Store Day heading on one line',dev:'Phone',w:'Show me pretends Record Store Day is in three days. The card’s heading should be one line, with the day on the right.',go:'rsdgo',sel:['.wk-rsd']}]},
   {v:'2026.12.14-n', note:'Two small fixes in Friends: under You sent, your friend’s face is a circle again (it stretched into a long oval), and the sheet’s notes (Loading what your friends rated, Nothing yet) run across the sheet instead of wrapping one word to a line.',
      chk:[{h:'Friends sheet notes read normally',dev:'Either',w:'Open Friends right after starting the app. While it loads, the Loading what your friends rated line should run across the sheet, not one word per line.',sel:['.frsheet']}]},
   {v:'2026.12.14-m', note:'On a computer, Who they work with keeps its round shape instead of stretching across the whole window, and the heading over a guest\u2019s songs is white like the rest (it was dark on the color field).',
@@ -16814,10 +16816,10 @@ function wkRsd(){const r=rsdNext();if(!r)return '';const L=[],seen=new Set();
   const top=[];for(const a of S.music||[])for(const g of a.groups||[]){if(!RATEABLE.includes(g.kind)||g.kind==='Single')continue;const v=Math.max(rating(g.id),hasDx(g)?rating(dxId(g)):0);if(v>=9&&!wantOf(a,g))top.push({a,g,v})}
   top.sort((p,q)=>q.v-p.v);for(const x of top){const key=nrm(x.a.name)+'|'+nrm(x.g.title);if(seen.has(key))continue;seen.add(key);L.push({a:x.a,g:x.g,t:x.g.title,ar:x.a.name,tag:'Your '+fmt(x.v)})}
   if(!L.length)return '';
-  const p=r.k.split('-').map(Number),day=new Date(p[0],p[1]-1,p[2]).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'}),when=r.n===0?'is today':r.n===1?'is tomorrow':'is '+day;
+  const p=r.k.split('-').map(Number),day=new Date(p[0],p[1]-1,p[2]).toLocaleDateString([],{month:'short',day:'numeric'});
   const items=L.slice(0,8).map((x,i)=>{const art=x.g?gArt(x.g):'',c=x.g?gCol(x.g,art,true):'#6a5a4a';
     return `<button type="button" class="otd-i" style="--i:${i}"${x.g?` data-act="hgo" data-a="${esc(x.a.id)}" data-g="${esc(x.g.id)}"`:' disabled'} aria-label="${esc(x.t)} by ${esc(x.ar)}, ${esc(x.tag)}">${pvPack(118,art,c,x.t,null,true)}<b>${esc(x.t)}</b><span class="pvsm">${esc(x.ar)}</span><span class="otd-y rsd-t">${esc(x.tag)}</span></button>`}).join('');
-  return `<div class="pvdg pvcard otd wk-rsd pvrise" style="--d:3"><div class="otd-h"><h3 class="pvh3">${r.bf?'Black Friday Record Store Day':'Record Store Day'} ${esc(when)}${r.est?' (expected)':''}</h3><span class="pvmono pvmut">Your list for the shop</span></div><div class="otd-r">${items}</div></div>`}
+  return `<div class="pvdg pvcard otd wk-rsd pvrise" style="--d:3"><div class="otd-h"><h3 class="pvh3">${r.bf?'Black Friday RSD':'Record Store Day'}</h3><span class="pvmono pvmut">${r.n===0?'Today':r.n===1?'Tomorrow':esc(day)}${r.est?'?':''}</span></div><div class="otd-r">${items}</div></div>`}
 /* 2026.12.14-l: picks from friends you haven't answered yet also wait on This week (the newest three), so a pick isn't only
    behind the Friends button. Open it from here; answering stays in Friends › Activity. */
 function wkPicks(){if(!accOn())return '';const L=(PK.inc||[]).filter(x=>!x.re).slice(0,3);if(!L.length)return '';
