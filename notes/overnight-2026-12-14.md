@@ -16,9 +16,12 @@
 - [x] **2026.12.14-i — Send a friend an album (F49) + Worker 39.** Album More menu › Send it to a friend (friend, optional line). It shows at the top of their Friends › Activity as Picked for you (counted on the Friends button until seen), with Open it / Add to Listen list and reactions Loved it, Not for me, Saving it; the sender sees the reaction under You sent. Worker: `/acct/picks` (GET, POST friends only, 30/day), `/picks/react`, `/picks/seen`; D1 table `acct_picks` (90 days; Spotify CDN covers are not stored). Deployed and checked live (version 39). New flow PK (Worker mocked).
 - [x] **2026.12.14-j — Pick up a First listen.** A First listen you stop partway (remembered on the device, 60 days) keeps its button as "Pick up your first listen" with how far you got, and opens on the next unrated song; scoring the album ends it.
 - [x] **2026.12.14-k — Notes in First listen.** A one-line note box per song (the song's own note) and the album's liner note on the last step; saved on move, close or leaving the box.
+- [x] **2026.12.14-l — Friends' picks on This week.** Picks you haven't answered yet also show on This week under Picked for you (newest 3); This week now loads friends/picks too.
+
+**Full flow run:** 218/218 on -l (Chrome, OFFLINE=0). One earlier run on -k had a single miss (desktop 1920: last album still open after Close); it passed alone (new `DLAST=1` option) and in the full re-run, so I read it as timing. Note: with Who they work with below the shelf, scrolling to the bottom now leaves the last album above the window at 1280/1440, so that check is gentler than it was.
 
 ## Left on the F list
 F50's other two parts: artist timeline (the era timeline on the artist page already covers it) and live/covers shelves (live is the Details box from 12.10-m; covers can't be detected reliably from titles). F52's last.fm import is skipped: Last.fm now needs Pro for the calls we'd use. Merge duplicates: not started.
 
 ## Morning: what to check first
-Open the Test pressing label. Biggest to try: First listen redesign + pick up + notes (-c/-j/-k), Send a friend an album (-i, needs a friend), Who they work with (-h), Recent changes (-g).
+Open the Test pressing label. Biggest to try: First listen redesign + pick up + notes (-c/-j/-k), Send a friend an album (-i/-l, needs a friend), Who they work with (-h), Recent changes (-g).
