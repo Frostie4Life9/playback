@@ -6212,6 +6212,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.14-l', note:'Albums friends send you also wait on This week, under Picked for you, until you’ve told them what you thought. Tap one to open it.',
+     chk:[{h:'Friends’ picks show on This week',dev:'Either',w:'Once a friend has sent you an album, open This week. It should be under Picked for you until you react to it in Friends › Activity.',go:'wkgo',sel:['.wk-pk']}]},
   {v:'2026.12.14-k', note:'First listen has a note box now. On each song there’s a one-line box for a note on that song (the same note that shows on the song’s row in the album), and on the last step it’s the album’s liner note. It saves when you move on or close.',
      chk:[{h:'Notes from First listen land on the album',dev:'Either',w:'In First listen, type a note on a song and tap Next song. Close First listen: the note should be on that song’s row in the album.',go:'flgo',sel:['.flx-nt','.flgo']}]},
   {v:'2026.12.14-j', note:'You can pick up a First listen you stopped partway. Until the album has its own score, its First listen button stays and says Pick up your first listen, with how many songs you’ve rated, and it opens on the next song you haven’t rated. Scoring the album at the end finishes it.',
@@ -13144,6 +13146,7 @@ function accAfter(){
     else if(UI.view==='account'){if(accOn())accFriends(false);else accMount()}
     else if(UI.view==='friend'){if(accOn()&&UI.fid){accFriends(false);accProfile(UI.fid,false)}}
     else if(!UI.view&&accOn()){accWant();accFriends(false)}
+    else if(UI.view==='week'&&accOn())accFriends(false);   /* 2026.12.14-l: friends' picks show on This week */
   }catch(e){}
 }
 const accMsg=(ok,t)=>{ACX.ok=ok;ACX.msg=t;render()};
@@ -16809,6 +16812,12 @@ function wkRsd(){const r=rsdNext();if(!r)return '';const L=[],seen=new Set();
   const items=L.slice(0,8).map((x,i)=>{const art=x.g?gArt(x.g):'',c=x.g?gCol(x.g,art,true):'#6a5a4a';
     return `<button type="button" class="otd-i" style="--i:${i}"${x.g?` data-act="hgo" data-a="${esc(x.a.id)}" data-g="${esc(x.g.id)}"`:' disabled'} aria-label="${esc(x.t)} by ${esc(x.ar)}, ${esc(x.tag)}">${pvPack(118,art,c,x.t,null,true)}<b>${esc(x.t)}</b><span class="pvsm">${esc(x.ar)}</span><span class="otd-y rsd-t">${esc(x.tag)}</span></button>`}).join('');
   return `<div class="pvdg pvcard otd wk-rsd pvrise" style="--d:3"><div class="otd-h"><h3 class="pvh3">${r.bf?'Black Friday Record Store Day':'Record Store Day'} ${esc(when)}${r.est?' (expected)':''}</h3><span class="pvmono pvmut">Your list for the shop</span></div><div class="otd-r">${items}</div></div>`}
+/* 2026.12.14-l: picks from friends you haven't answered yet also wait on This week (the newest three), so a pick isn't only
+   behind the Friends button. Open it from here; answering stays in Friends › Activity. */
+function wkPicks(){if(!accOn())return '';const L=(PK.inc||[]).filter(x=>!x.re).slice(0,3);if(!L.length)return '';
+  const items=L.map((x,i)=>{const A=rtArtist([x.a]),g=A&&rtGroup(A,x.t),art=pkArt(x),c=g?gCol(g,art,true):'#5a4a3a';
+    return `<button type="button" class="otd-i" style="--i:${i}"${g?` data-act="hgo" data-a="${esc(A.id)}" data-g="${esc(g.id)}"`:' data-act="fropen"'} aria-label="${esc(x.t)} by ${esc(x.a)}, picked by ${esc(x.name)}">${pvPack(118,art,c,x.t,null,true)}<b>${esc(x.t)}</b><span class="pvsm">${esc(x.a)}</span><span class="otd-y rsd-t">from ${esc(x.name)}</span></button>`}).join('');
+  return `<div class="pvdg pvcard otd wk-pk pvrise" style="--d:3"><div class="otd-h"><h3 class="pvh3">Picked for you</h3><span class="pvmono pvmut">${L.length===1?'a friend thinks you\u2019ll like it':'friends think you\u2019ll like these'}</span></div><div class="otd-r">${items}</div></div>`}
 function wkAnniv(EV,ks){const L=[],seen=new Set();
   for(const e of EV){if(e.dx)continue;const d=String(e.g.dt||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||seen.has(String(e.g.id)))continue;
     for(const k of ks){if(k.slice(5)!==d.slice(5))continue;const n=+k.slice(0,4)-+d.slice(0,4);if(n>=5&&n%5===0){seen.add(String(e.g.id));L.push({e,n,k})}}}
@@ -16885,7 +16894,7 @@ function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
   return `<section class="pv pvweek${anim?'':' pvnoanim'}" aria-labelledby="wk-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><div class="wk-nav"><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="1" aria-label="Earlier week"${more?'':' disabled'}>‹</button><span class="pvk">${off===0?'This week':off===1?'Last week':off+' weeks ago'}</span><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="-1" aria-label="Later week"${off?'':' disabled'}>›</button></div><h2 id="wk-h" class="pvh">${esc(rng)}</h2><p class="pvsub">${esc(line)}</p></div>
       <div class="pvcard wk-wk pvrise" style="--d:2"><div class="wk-g">${days}</div>${list}</div>${strH}${off?'':hOnDay(EV)}
-      ${off?'':wkRsd()}${wkAnniv(EV,ks)}
+      ${off?'':wkPicks()}${off?'':wkRsd()}${wkAnniv(EV,ks)}
       <div class="wk-cs">${glH}${soH}${bestH}${filmH}${dfH}${nxH}${nrH}${rrH}${off?'':wkBacklog()}</div>
       <div class="pvset-sb pvrise" style="--d:6"><button class="pvb w" data-act="wkout">Open Playback</button><button class="pvb pvg" data-act="wkshare">↗ Share the week</button><button class="pvb pvg" data-act="mmgo" data-v="history">History</button></div>
       ${home?`<p class="pvsm wk-hint pvrise" style="--d:7">Keep this on your iPhone: in Safari tap Share, then Add to Home Screen. The icon opens straight to this week.</p>`:''}</div></section>`}

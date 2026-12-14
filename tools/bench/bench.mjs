@@ -633,14 +633,23 @@ async function flows(browser, base) {
       ACC.token = 'bench'; ACC.me = { uid: 'me', name: 'Me' }; ACX.fr = { friends: [{ uid: '0123456789abcdef', name: 'Mia', rated: 3 }], incoming: [], outgoing: [] }; ACX.frAt = Date.now();
       PK.inc = [{ id: 'p1', uid: '0123456789abcdef', name: 'Mia', t: g.title, a: a.name, note: 'Track 3!', at: Date.now() }]; PK.out = [{ id: 'p2', uid: '0123456789abcdef', name: 'Mia', t: 'Album 1', a: a.name, re: 'love', at: Date.now() }];
       const badge = (() => { render(); const b = document.querySelector('.tfr .tbadge'); return b ? b.textContent : ''; })();
+      UI.view = 'week'; UI.wkAnim = true; render(); await w(500); const wk = !!document.querySelector('.wk-pk .otd-i[data-act="hgo"]'); UI.view = null; render(); await w(300);
       UI.frOpen = true; UI.frTab = 'feed'; render(); await w(600); const c = document.querySelector('.pk-c'), open = !!(c && c.querySelector('[data-act="hgo"]')), sent = (document.querySelector('.pk-o .pk-st') || {}).textContent || '';
       const rb = c && c.querySelector('[data-act="pkre"][data-v="love"]'); if (rb) rb.click(); await w(300); const re = PK.inc[0].re, reCall = calls.some(x => x[1] === '/picks/react' && x[2].re === 'love');
       await w(1300); const seenCall = calls.some(x => x[1] === '/picks/seen');
       UI.frOpen = false; render(); await w(300); pkSendOpen(g.id, false); await w(200); const o = document.getElementById('pks'); o.querySelector('[data-pk="who"]').click(); o.querySelector('#pks-n').value = 'Hear this'; o.querySelector('[data-pk="send"]').click(); await w(300);
       const post = calls.find(x => x[0] === 'POST' && x[1] === '/picks'), msg = o.querySelector('.pks-m').textContent; await w(1500); const closed = !document.getElementById('pks');
       window.accApi = __pk.api; ACC.token = __pk.token; ACC.me = __pk.me; ACX.fr = __pk.fr; ACX.frAt = __pk.frAt; PK.inc = []; PK.out = []; render(); await w(200);
-      return { badge, card: !!c, open, sent, re, reCall, seenCall, post: post ? post[2] : null, msg, closed }; });
-    need("a friend's pick: shows under Activity with Open and reactions (sent to the Worker), the Friends button counts it, and Send it to a friend posts the album", r.card && r.open && r.badge === '1' && /Loved it/.test(r.sent) && r.re === 'love' && r.reCall && r.seenCall && r.post && r.post.to === '0123456789abcdef' && r.post.note === 'Hear this' && /Sent to Mia/.test(r.msg) && r.closed, r); };
+      return { badge, wk, card: !!c, open, sent, re, reCall, seenCall, post: post ? post[2] : null, msg, closed }; });
+    need("a friend's pick: shows under Activity with Open and reactions (sent to the Worker), the Friends button counts it, This week shows it, and Send it to a friend posts the album", r.card && r.wk && r.open && r.badge === '1' && /Loved it/.test(r.sent) && r.re === 'love' && r.reCall && r.seenCall && r.post && r.post.to === '0123456789abcdef' && r.post.note === 'Hear this' && /Sent to Mia/.test(r.msg) && r.closed, r); };
+  // desktop: the page stays put through an open/close of the shelf's last album (12.01-ze); DLAST=1 runs just this at 1280 and 1920
+  const lastAlbClose = async W => { const last = await page.evaluate(() => { const L = [...document.querySelectorAll('.hx .hxrow .hxsl[data-g]:not(.sg)')]; const e = L[L.length - 1]; if (!e) return ''; scrollTo(0, document.scrollingElement.scrollHeight); return e.dataset.g; });
+    if (last) { await page.waitForTimeout(500); const y0 = await page.evaluate(g => ({ y: Math.round(scrollY), t: Math.round(document.querySelector('.hxsl[data-g="' + g + '"]').getBoundingClientRect().top) }), last);
+      await page.evaluate(g => document.querySelector('.hxsl[data-g="' + g + '"]').click(), last); await page.waitForTimeout(1800); const y1 = await page.evaluate(() => Math.round(scrollY));
+      const mid = await page.evaluate(async g => { const b = document.querySelector('.group.sleeve.gf [data-act="gfclose"]'); if (b) b.click(); const T = []; for (let i = 0; i < 8; i++) { await new Promise(r => setTimeout(r, 90)); const e = document.querySelector('.hxsl[data-g="' + g + '"]'); T.push(e ? Math.round(e.getBoundingClientRect().top) : null); } return T; }, last); await page.waitForTimeout(1200);
+      const y2 = await page.evaluate(g => ({ y: Math.round(scrollY), t: Math.round(document.querySelector('.hxsl[data-g="' + g + '"]').getBoundingClientRect().top), gf: !!document.querySelector('.group.sleeve.gf') }), last);
+      if (process.env.DFILM) console.log("  last-album close", W, JSON.stringify({ last, y0, y1, y2, mid }));
+      need(`desktop ${W}: closing the last album leaves the page where it was`, !y2.gf && Math.abs(y2.t - y0.t) <= 24 && mid.every(t => t != null && Math.abs(t - mid[0]) <= 4), { last, y0, y1, y2, mid }); } };
   const blCheck = async () => { await page.evaluate(() => { UI.view = 'week'; UI.wkAnim = true; render(); }); await page.waitForTimeout(600);
     const r = await page.evaluate(() => { const c = document.querySelector('.wk-c.bl'); if (!c) return { card: false }; let all = 0, heard = 0; for (const a of S.music) for (const g of a.groups) { const b = blOf(g); if (b === null) continue; all++; if (b) heard++; }
       const rows = [...c.querySelectorAll('.bl-l button')], a0 = S.music[0], nx = a0.groups.filter(g => blOf(g) === 0).sort((x, y) => String(x.year).localeCompare(String(y.year)))[0]; return { card: true, n: c.querySelector('.bl-h b').textContent, want: String(all - heard), rows: rows.length, first: rows[0] ? rows[0].textContent : '', g: rows[0] ? rows[0].dataset.g : '', wantG: nx ? nx.id : '' }; });
@@ -695,6 +704,7 @@ async function flows(browser, base) {
   if (process.env.RCU) { await load(); await rcCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.FM) { await load(); await fmCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.PK) { await load(); await pkCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
+  if (process.env.DLAST) { for (const [W, H] of [[1280, 800], [1920, 1080]]) { await page.setViewportSize({ width: W, height: H }); await page.evaluate(() => sessionStorage.setItem('__seeded', '1')); await load(); await lastAlbClose(W); } const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.BL) { await load(); await blCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.WANT) { await load(); await wantCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.YS) { await load(); await ysCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
@@ -1654,13 +1664,7 @@ async function flows(browser, base) {
   for (const [W, H] of [[1280, 800], [1440, 900], [1920, 1080]]) {
   await page.setViewportSize({ width: W, height: H }); await page.evaluate(() => sessionStorage.setItem('__seeded', '1')); await load();
   // the page stays put through a desktop open/close of the shelf's last album (12.01-ze: Skyler's page jumped up on close, so the jacket flew off low)
-  { const last = await page.evaluate(() => { const L = [...document.querySelectorAll('.hx .hxrow .hxsl[data-g]:not(.sg)')]; const e = L[L.length - 1]; if (!e) return ''; scrollTo(0, document.scrollingElement.scrollHeight); return e.dataset.g; });
-    if (last) { await page.waitForTimeout(500); const y0 = await page.evaluate(g => ({ y: Math.round(scrollY), t: Math.round(document.querySelector('.hxsl[data-g="' + g + '"]').getBoundingClientRect().top) }), last);
-      await page.evaluate(g => document.querySelector('.hxsl[data-g="' + g + '"]').click(), last); await page.waitForTimeout(1800); const y1 = await page.evaluate(() => Math.round(scrollY));
-      const mid = await page.evaluate(async g => { const b = document.querySelector('.group.sleeve.gf [data-act="gfclose"]'); if (b) b.click(); const T = []; for (let i = 0; i < 8; i++) { await new Promise(r => setTimeout(r, 90)); const e = document.querySelector('.hxsl[data-g="' + g + '"]'); T.push(e ? Math.round(e.getBoundingClientRect().top) : null); } return T; }, last); await page.waitForTimeout(1200);
-      const y2 = await page.evaluate(g => ({ y: Math.round(scrollY), t: Math.round(document.querySelector('.hxsl[data-g="' + g + '"]').getBoundingClientRect().top), gf: !!document.querySelector('.group.sleeve.gf') }), last);
-      if (process.env.DFILM) console.log("  last-album close", W, JSON.stringify({ last, y0, y1, y2, mid }));
-      need(`desktop ${W}: closing the last album leaves the page where it was`, !y2.gf && Math.abs(y2.t - y0.t) <= 24 && mid.every(t => t != null && Math.abs(t - mid[0]) <= 4), { last, y0, y1, y2, mid }); } }
+  await lastAlbClose(W);
   // a single opens on desktop too (12.01-zd: Skyler couldn't open any singles on the desktop)
   { const sg = await page.evaluate(() => { const a = current(), g = a && a.groups.find(g => g.kind === 'Single'); return g ? String(g.id) : ''; });
     if (sg) { const errs = []; const onErr = e => errs.push(String(e.message || e).slice(0, 160)); page.on('pageerror', onErr);
