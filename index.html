@@ -4335,6 +4335,28 @@ html.pbstill .wk-r{animation:none}
 .rc-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.rc-t b{font:650 13.5px/1.25 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rc-t .pvsm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rc-v{flex:none;display:inline-flex;align-items:center;gap:5px;font:800 13px Archivo,var(--display);font-variant-numeric:tabular-nums}.rc-v i{font-style:normal;opacity:.5}
 .rc-d{flex:none}
+/* 2026.12.14-i: a friend's pick for you (F49) */
+.pk{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.pk-h{margin:4px 0 0;font-size:16px}
+.pk-l{display:flex;flex-direction:column;gap:10px}
+.pk-c{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:rgb(255 255 255 / .07);border:1px solid rgb(255 255 255 / .1)}
+.pk-c.new{border-color:#e8c45a;box-shadow:0 0 0 1px rgb(232 196 90 / .35)}
+.pk-top{display:flex;gap:12px;align-items:center}
+.pk-w{min-width:0;display:flex;flex-direction:column;gap:2px}.pk-w b{font:700 15px/1.25 var(--display)}
+.pk-fr{display:inline-flex;align-items:center;gap:6px;font:600 12px var(--body);opacity:.85}
+.pk-n{margin:0;font:italic 500 14px/1.4 var(--display)}
+.pk-a{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pk-re{display:inline-flex;flex-wrap:wrap;gap:6px}
+.pk-re [aria-pressed="true"]{background:#f3ede2;color:#1b1511}
+.pk-o{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.pk-o li{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid rgb(255 255 255 / .08)}.pk-o li>span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
+.pk-st{flex:none;font:600 12px var(--body);font-style:normal;opacity:.6}.pk-st.on{opacity:1;color:#e8c45a}
+.pks-f{display:flex;flex-wrap:wrap;gap:8px}
+.pks-f button{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:999px;border:1px solid rgb(255 255 255 / .18);background:rgb(255 255 255 / .06);color:#fff;font:600 13.5px var(--body);cursor:pointer}
+.pks-f button[aria-checked="true"]{background:#f3ede2;color:#1b1511;border-color:#f3ede2}
+.pks-l{font:600 12px var(--body);opacity:.75}
+#pks textarea{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid rgb(255 255 255 / .18);background:rgb(0 0 0 / .2);color:#fff;font:500 15px/1.4 var(--body);padding:10px 12px;resize:none}
+.pks-m{margin:0;min-height:1.2em;font:500 13px var(--body);opacity:.85}.pks-m.ok{color:#9be3b5}
 /* 2026.12.14-f: Side by side with a friend (F48), built on the First listen card */
 .fsb{position:fixed;inset:0;z-index:1450;display:flex;align-items:flex-end;justify-content:center;padding:calc(12px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px));background:rgb(6 8 8 / .62);--th:hsl(var(--fh,30) 70% 66%)}
 @media (min-width:761px){.fsb{align-items:center}}
@@ -6187,6 +6209,9 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.14-i', note:'Send a friend an album. Any album’s More menu has Send it to a friend: pick who, add a line if you like, and it lands at the top of their Friends › Activity as Picked for you (with a count on their Friends button). They can open it, or put it on their Listen list if they don’t have it, and tell you what they thought: Loved it, Not for me or Saving it. You see their answer under You sent.',
+     chk:[{h:'Send it to a friend reaches them',dev:'Either',w:'Open an album, tap More at the bottom, then Send it to a friend. Pick a friend and send. Ask them to look under Friends › Activity; it should be there under Picked for you.',sel:['details.gmore summary','[data-act="pksend"]']},
+          {h:'Their reaction comes back to you',dev:'Either',w:'Once they tap Loved it (or another answer), open Friends › Activity. Under You sent, their answer should show next to the album.',sel:['.pk-o','.tfr']}]},
   {v:'2026.12.14-h', note:'Artist pages have a new map under Appears on: Who they work with. The artist sits in the middle and every guest featured on their songs is a bubble around them, bigger the more songs they share and gold the better you’ve rated those songs. Tap a guest to see the songs together (each opens its album), with a button to the guest’s own page if they’re in your library.',
      chk:[{h:'Who they work with maps the guests',dev:'Either',w:'Open an artist with a few features (a rapper is a good bet) and scroll down past Appears on. Tap a guest bubble: the songs with them should list underneath, and tapping one should open its album.',sel:['.fmbox']}]},
   {v:'2026.12.14-g', note:'Recent changes, with Undo. Every score you set, change or clear is remembered for a week on this device. Settings › Your data › Recent changes lists them newest first (what it was, what it is now, when), and Undo puts a score back exactly the way it was, listen history included. Handy after a mis-tap.',
@@ -13036,6 +13061,7 @@ async function accFriends(force){
   if(!force&&Date.now()-ACX.frAt<30000)return;
   ACX.loading=true;
   try{const{status,j}=await accApi('GET','/friends');if(status===200){if(!ACX.fr)ACX.anim=true;ACX.fr=j}}catch(e){}
+  try{const{status,j}=await accApi('GET','/picks');if(status===200)PK.inc=j.inc||[],PK.out=j.out||[]}catch(e){}
   ACX.frAt=Date.now();ACX.loading=false;renderSoon();
 }
 /* what friends rated, for the artist or title on screen; asked for once every five minutes */
@@ -13615,8 +13641,8 @@ function albumSheet(){
 /* the Friends shortcut in the top bar: one tap to the friends list, with a count of requests waiting for you */
 function friendsBtn(){
   if(!GCID||!accOn())return '';
-  const n=ACX.fr?ACX.fr.incoming.length:0,cur=!!UI.frOpen;
-  return `<button class="tact tlab tfr${cur?' cur':''}" data-l="Friends" data-act="fropen" aria-haspopup="dialog" aria-expanded="${cur}" aria-label="Friends${n?', '+n+' request'+(n===1?'':'s')+' waiting':''}">${ICO.friends}${n?`<i class="tbadge" aria-hidden="true">${n}</i>`:''}</button>`;
+  const n=(ACX.fr?ACX.fr.incoming.length:0)+pkUnseen(),cur=!!UI.frOpen;
+  return `<button class="tact tlab tfr${cur?' cur':''}" data-l="Friends" data-act="fropen" aria-haspopup="dialog" aria-expanded="${cur}" aria-label="Friends${n?', '+n+' waiting':''}">${ICO.friends}${n?`<i class="tbadge" aria-hidden="true">${n}</i>`:''}</button>`;
 }
 /* the Friends sheet: slides up over whatever you are on (music, screen, collection...) so closing it puts you right back */
 /* 2026.11.22-b THE FRIENDS SHEET: a glass drawer on the right over whatever page you're on (a full-height sheet on a phone),
@@ -13629,6 +13655,45 @@ function frAv(x,s){return `<span class="pvav" style="--s:${s}px;--h:${accHueOf(x
 function frDayGroup(d){const dd=hYmd(d);if(!dd)return 'Earlier';const t=new Date();t.setHours(0,0,0,0);const n=Math.round((t-dd)/864e5);return n<=0?'Today':n===1?'Yesterday':n<7?'This week':n<31?'This month':'Earlier'}
 function frReq(F,b){if(!F||!F.incoming.length)return '';
   return `<div class="fxq pvrise"><div class="fxq-h"><span class="fxq-dot"></span><b>${F.incoming.length} want${F.incoming.length===1?'s':''} to be friends</b></div>${F.incoming.map(x=>`<div class="fxq-r">${frAv(x,42)}<div class="fxq-t"><b>${esc(x.name)}</b>${x.rated!=null?`<div class="pvsm">${x.rated} rated</div>`:''}</div><button class="pvb sm w" data-act="accaccept" data-u="${esc(x.uid)}"${b}>Accept</button><button class="pvb sm ic" data-act="accremove" data-u="${esc(x.uid)}" aria-label="Decline ${esc(x.name)}"${b}>${ICO.close}</button></div>`).join('')}</div>`}
+/* 2026.12.14-i: A FRIEND'S PICK FOR YOU (F49). An album's More menu has "Send it to a friend": pick a friend, add a line,
+   send (Worker 39, /acct/picks; friends only, 30 a day). It lands at the top of their Friends › Activity as "Picked for you"
+   (a dot on the Friends button until they look), where they can open it (or put it on their Listen list if they don't have
+   it) and react: Loved it, Not for me, Saving it. The sender sees the reaction under "You sent". */
+const PK={inc:[],out:[],busy:false,seenAsk:0};
+const PK_RE={love:'Loved it',meh:'Not for me',later:'Saving it'};
+const pkUnseen=()=>(PK.inc||[]).filter(x=>!x.seen).length;
+function pkArt(x){if(x.img)return x.img;const A=rtArtist([x.a]),g=A&&rtGroup(A,x.t);return g?gArt(g):''}
+function pkSection(){const I=PK.inc||[],O=PK.out||[];if(!I.length&&!O.length)return '';
+  if(pkUnseen()&&Date.now()-PK.seenAsk>6e4){PK.seenAsk=Date.now();setTimeout(()=>{accApi('POST','/picks/seen',{}).then(r=>{if(r.status===200){for(const x of PK.inc)if(!x.seen)x.seen=Date.now();const fb=document.querySelector('.tfr .tbadge');if(fb){const n=(ACX.fr?ACX.fr.incoming.length:0);if(n)fb.textContent=n;else fb.remove()}}}).catch(()=>{})},1200)}
+  const card=x=>{const A=rtArtist([x.a]),g=A&&rtGroup(A,x.t),art=pkArt(x),c=g?gCol(g,art,true):'#5a4a3a',w={uid:x.uid,name:x.name,hue:x.hue,pic:x.pic};
+    return `<div class="pk-c${x.seen?'':' new'}"><div class="pk-top">${pvPack(76,art,c,x.t,null,true)}<div class="pk-w"><span class="pk-fr">${frAv(w,22)}<span>${esc(x.name)} picked</span></span><b>${esc(x.t)}</b><span class="pvsm">${esc(x.a)}</span></div></div>
+      ${x.note?`<p class="pk-n">\u201c${esc(x.note)}\u201d</p>`:''}
+      <div class="pk-a">${g?`<button type="button" class="pvb sm" data-act="hgo" data-a="${esc(A.id)}" data-g="${esc(g.id)}">Open it</button>`:x.ll||llOn(x.a,x.t)?'<span class="pvsm">On your Listen list</span>':`<button type="button" class="pvb sm" data-act="pkll" data-id="${esc(x.id)}">Add to Listen list</button>`}
+        <span class="pk-re" role="group" aria-label="Tell ${esc(x.name)} what you thought">${Object.entries(PK_RE).map(([k,l])=>`<button type="button" class="pvb sm pvg" data-act="pkre" data-id="${esc(x.id)}" data-v="${k}" aria-pressed="${x.re===k}">${l}</button>`).join('')}</span></div></div>`};
+  const sent=O.slice(0,8).map(x=>`<li>${frAv({uid:x.uid,name:x.name,hue:x.hue,pic:x.pic},22)}<span><b>${esc(x.t)}</b> <span class="pvsm">to ${esc(x.name)}</span></span><em class="pk-st${x.re?' on':''}">${x.re?esc(PK_RE[x.re]||'Heard it'):'Not yet'}</em></li>`).join('');
+  return `<div class="pk">${I.length?`<h3 class="pvh3 pk-h">Picked for you</h3><div class="pk-l">${I.slice(0,10).map(card).join('')}</div>`:''}${O.length?`<h3 class="pvh3 pk-h">You sent</h3><ul class="pk-o">${sent}</ul>`:''}</div>`}
+async function pkReact(id,v){const x=(PK.inc||[]).find(y=>y.id===id);if(!x)return;const re=x.re===v?null:v,old=x.re;x.re=re;render();
+  try{const r=await accApi('POST','/picks/react',{id,re});if(r.status!==200){x.re=old;renderSoon()}}catch(e){x.re=old;renderSoon()}}
+function pkSendOpen(gid,dx){let a=null,g=null;for(const y of S.music){const z=y.groups.find(q=>q.id===gid);if(z){a=y;g=z;break}}if(!g||!ACX.fr)return;pkSendClose();
+  const {sArt,col}=hxArt(g),t=dx?dxName(g):g.title,F=ACX.fr.friends;
+  const o=document.createElement('div');o.id='pks';o.className='fsb'+(noMotion()?'':' in');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Send '+t+' to a friend');o.style.setProperty('--flc',col||'#5a4a3a');
+  o.innerHTML=`<div class="flx-box"><div class="flx-top">${sArt?`<img src="${esc(sArt)}" alt="">`:''}<div class="flx-hd"><span class="flx-k">Send it to a friend</span><span class="flx-al">${esc(t)} · ${esc(a.name)}</span></div><button type="button" class="flx-x" data-pk="close" aria-label="Close">×</button></div>
+    <div class="pks-f" role="radiogroup" aria-label="Who to send it to">${F.map(f=>`<button type="button" role="radio" aria-checked="false" data-pk="who" data-u="${esc(f.uid)}">${frAv(f,34)}<span>${esc(f.name)}</span></button>`).join('')}</div>
+    <label class="pks-l" for="pks-n">Add a line (optional)</label><textarea id="pks-n" maxlength="280" rows="2" placeholder="Why they should hear it"></textarea>
+    <p class="pks-m" role="status"></p><div class="flx-nav"><button type="button" class="flx-go" data-pk="send" disabled>Send</button></div></div>`;
+  document.body.appendChild(o);let who='';const go=o.querySelector('[data-pk="send"]'),msg=o.querySelector('.pks-m');
+  o.addEventListener('click',async e=>{if(e.target===o){pkSendClose();return}const b=e.target.closest('[data-pk]');if(!b)return;const w=b.dataset.pk;
+    if(w==='close')pkSendClose();
+    else if(w==='who'){who=b.dataset.u;o.querySelectorAll('[data-pk="who"]').forEach(x=>x.setAttribute('aria-checked',String(x===b)));go.disabled=false}
+    else if(w==='send'&&who&&!go.dataset.busy){go.dataset.busy='1';go.textContent='Sending\u2026';msg.textContent='';
+      const art=accImg?accImg(g):sArt;
+      try{const r=await accApi('POST','/picks',{to:who,t,a:a.name,img:art||'',note:o.querySelector('#pks-n').value});
+        if(r.status===200){const f=F.find(x=>x.uid===who);msg.textContent='Sent to '+(f?f.name:'your friend')+'.';msg.classList.add('ok');go.textContent='Sent';PK.out=[{id:r.j.id,uid:who,t,a:a.name,at:Date.now(),name:f?f.name:'',hue:f?f.hue:null,pic:f?f.pic:''},...(PK.out||[])];setTimeout(pkSendClose,1100)}
+        else{msg.textContent=(r.j&&r.j.error)||'That didn\u2019t send. Try again in a moment.';go.textContent='Send';delete go.dataset.busy}}
+      catch(x){msg.textContent='That didn\u2019t send. Check your connection.';go.textContent='Send';delete go.dataset.busy}}});
+  document.addEventListener('keydown',pkKey)}
+function pkKey(e){if(e.key==='Escape')pkSendClose()}
+function pkSendClose(){const o=document.getElementById('pks');document.removeEventListener('keydown',pkKey);if(!o)return;if(noMotion()){o.remove();return}o.classList.remove('in');o.classList.add('out');o.id='';setTimeout(()=>o.remove(),230)}
 function frFeed(){
   if(!FEED.rows)return FEED.err?`<p class="pvsm frp">${esc(FEED.err)}</p>`:'<p class="pvsm frp">Loading what your friends rated…</p>';
   if(!FEED.rows.length)return `<p class="pvsm frp">Nothing yet. When a friend who shares their page rates an album, it shows up here, newest first.</p>`;
@@ -13669,7 +13734,7 @@ function friendsSheet(){
     head=`<div class="frh-avs">${(F?F.friends:[]).slice(0,4).map(x=>frAv(x,34)).join('')}</div>`;
     const tabs=`<div class="pvseg pvg frtabs" role="group" aria-label="Friends view"><button type="button" data-act="frtab" data-v="feed" aria-pressed="${tab==='feed'}">Activity</button><button type="button" data-act="frtab" data-v="list" aria-pressed="${tab==='list'}">Friends${nf?`<span>${nf}</span>`:''}</button><button type="button" data-act="frtab" data-v="add" aria-pressed="${tab==='add'}">+ Add</button></div>`;
     const msg=ACX.msg?`<p class="msg ${ACX.ok?'ok':'err'} frp" role="status">${esc(ACX.msg)}</p>`:'';
-    body=tabs+`<div class="frb">${msg}${tab==='add'?frAdd(F,b):(frReq(F,b)+(tab==='feed'?frFeed():frList(F,b)))}</div>`}
+    body=tabs+`<div class="frb">${msg}${tab==='add'?frAdd(F,b):(frReq(F,b)+(tab==='feed'?pkSection()+frFeed():frList(F,b)))}</div>`}
   ACX.anim=false;
   return `<div class="llover frover pvfr${fin}"><button class="llbk" data-act="frclose" aria-label="Close friends"></button><section class="llsheet frsheet" role="dialog" aria-modal="true" aria-labelledby="fr-h"><div class="frh"><h2 id="fr-h">Friends</h2>${head}<button class="pvb ic" data-act="frclose" aria-label="Close friends">${ICO.close}</button></div>${body}</section></div>`;
 }
@@ -16043,7 +16108,8 @@ function moreBtns(g,dx){
   return `<button class="btn" data-act="wedit" data-g="${g.id}">${g.w&&g.w.length?'Edit collab credit':'Add collab credit'}</button><button class="btn" data-act="oedit" data-g="${g.id}">${g.ed?'Change original release date':'Set original release date'}</button>`
     +(rated?`<button class="btn" data-act="dedit" data-g="${g.id}">${(sg?sgDate(g):ratedDate(id))?'Change date rated':'Add date rated'}</button>`:'')
     +(RATEABLE.includes(g.kind)&&!sg?`<button class="btn" data-act="gfav" data-g="${g.id}" aria-pressed="${favOf(g.id)}">${favOf(g.id)?'Take off the favorite obi strip':'Favorite: wrap it in an obi strip'}</button>`:'')
-    +(RATEABLE.includes(g.kind)&&!sg&&(rated||linerOf(id))?`<button class="btn" data-act="lnpg" data-g="${g.id}">Liner notes page: print or save it</button>`:'')}
+    +(RATEABLE.includes(g.kind)&&!sg&&(rated||linerOf(id))?`<button class="btn" data-act="lnpg" data-g="${g.id}">Liner notes page: print or save it</button>`:'')
+    +(RATEABLE.includes(g.kind)&&!sg&&accOn()&&ACX.fr&&ACX.fr.friends.length?`<button class="btn" data-act="pksend" data-g="${g.id}" data-dx="${dx?1:''}">Send it to a friend</button>`:'')}
 function formUp(){setTimeout(()=>{const i=document.querySelector('.sl-wf input');if(i){i.scrollIntoView({block:'center',behavior:'smooth'});i.focus({preventScroll:true})}},60)}
 function delGBtn(g,a){const armed=UI.armed===g.id;return `<button class="btn danger ${armed?'armed':''}" data-act="delg" data-g="${g.id}" data-a="${a.id}">${armed?'Tap again to delete this album':'Delete album'}</button>`}
 function delBtn(id,label){const armed=UI.armed===id;return `<button class="btn danger ${armed?'armed':''}" data-act="del" data-id="${id}">${armed?'Tap again to delete':label}</button>`}
@@ -19124,6 +19190,9 @@ document.addEventListener('click',ev=>{
   else if(act==='flnx'){flNext(b);return}
   else if(act==='shshare'){shShare(b.dataset.s);return}
   else if(act==='lnpg'){lnpOpen(b.dataset.g);return}
+  else if(act==='pksend'){pkSendOpen(b.dataset.g,!!b.dataset.dx);return}
+  else if(act==='pkre'){pkReact(b.dataset.id,b.dataset.v);return}
+  else if(act==='pkll'){const x=(PK.inc||[]).find(y=>y.id===b.dataset.id);if(x&&llAdd(x.a,x.t,'','From '+x.name)){touch();x.ll=1}}
   else if(act==='frcmp'){frcOpen(b.dataset.a,b.dataset.g,!!b.dataset.dx,b.dataset.u);return}
   else if(act==='ysgo'){ysOpen(b.dataset.y);return}
   else if(act==='ttgo'){ttOpen(b.dataset.a,b.dataset.g);return}

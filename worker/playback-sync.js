@@ -1,5 +1,5 @@
 /* =========================================================
-   Playback — sync  (worker version 38, 2026.12.13)
+   Playback — sync  (worker version 39, 2026.12.14)
    Cloudflare Worker + KV. Same setup pattern as protocol-sync
    and gamelog-sync.
 
@@ -1024,6 +1024,51 @@ async function readBody(request, max) {
   try { return { j: JSON.parse(t || '{}') }; } catch (e) { return { err: reply({ error: 'body is not valid JSON' }, 400) }; }
 }
 
+let picksReady = false;
+const PICK_RE = ['love', 'meh', 'later', 'heard'];
+async function picksRoute(request, env, url, me, now) {
+  const M = request.method, path = url.pathname.slice(5);
+  if (!picksReady) {
+    await env.CATALOG.batch([
+      env.CATALOG.prepare('CREATE TABLE IF NOT EXISTS acct_picks (id TEXT PRIMARY KEY, fr TEXT NOT NULL, to_uid TEXT NOT NULL, t TEXT NOT NULL, a TEXT NOT NULL, img TEXT, note TEXT, at INTEGER NOT NULL, seen INTEGER, re TEXT, re_at INTEGER)'),
+      env.CATALOG.prepare('CREATE INDEX IF NOT EXISTS acct_picks_to ON acct_picks (to_uid, at)'),
+      env.CATALOG.prepare('CREATE INDEX IF NOT EXISTS acct_picks_fr ON acct_picks (fr, at)')
+    ]);
+    picksReady = true;
+  }
+  const since = now - 90 * 864e5;
+  if (path === '/picks' && M === 'GET') {
+    if (Math.random() < .05) await env.CATALOG.prepare('DELETE FROM acct_picks WHERE at < ?1').bind(since).run();
+    const inc = (await env.CATALOG.prepare('SELECT p.id, p.fr AS uid, p.t, p.a, p.img, p.note, p.at, p.seen, p.re, u.name, u.hue, u.pic FROM acct_picks p JOIN acct_users u ON u.uid = p.fr WHERE p.to_uid = ?1 AND p.at > ?2 ORDER BY p.at DESC LIMIT 40').bind(me.uid, since).all()).results || [];
+    const out = (await env.CATALOG.prepare('SELECT p.id, p.to_uid AS uid, p.t, p.a, p.img, p.note, p.at, p.re, p.re_at, u.name, u.hue, u.pic FROM acct_picks p JOIN acct_users u ON u.uid = p.to_uid WHERE p.fr = ?1 AND p.at > ?2 ORDER BY p.at DESC LIMIT 40').bind(me.uid, since).all()).results || [];
+    return reply({ inc, out });
+  }
+  if (path === '/picks' && M === 'POST') {
+    const { j, err } = await readBody(request); if (err) return err;
+    const to = String(j.to || '').replace(/[^0-9a-f]/g, ''), t = String(j.t || '').trim().slice(0, 200), a = String(j.a || '').trim().slice(0, 200), note = String(j.note || '').trim().slice(0, 280);
+    let img = String(j.img || '').trim().slice(0, 400);
+    if (!/^https:\/\//.test(img) || /scdn\.co|spotifycdn/i.test(img)) img = '';
+    if (to.length !== 16 || !t || !a) return reply({ error: 'Pick a friend and an album.' }, 400);
+    const fr = await env.CATALOG.prepare("SELECT st FROM acct_friends WHERE ((a = ?1 AND b = ?2) OR (a = ?2 AND b = ?1)) AND st = 'ok'").bind(me.uid, to).first();
+    if (!fr) return reply({ error: 'You can only send picks to friends.' }, 403);
+    if (!(await rlHit(env, 'pick:' + me.uid, 30, 86400))) return reply({ error: 'That is a lot of picks for one day. Try again tomorrow.' }, 429);
+    const id = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+    await env.CATALOG.prepare('INSERT INTO acct_picks (id, fr, to_uid, t, a, img, note, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)').bind(id, me.uid, to, t, a, img, note, now).run();
+    return reply({ ok: true, id });
+  }
+  if (path === '/picks/react' && M === 'POST') {
+    const { j, err } = await readBody(request); if (err) return err;
+    const id = String(j.id || '').replace(/[^0-9a-f]/g, ''), re = PICK_RE.includes(j.re) ? j.re : null;
+    const r = await env.CATALOG.prepare('UPDATE acct_picks SET re = ?3, re_at = ?4, seen = COALESCE(seen, ?4) WHERE id = ?1 AND to_uid = ?2').bind(id, me.uid, re, now).run();
+    return r.meta && r.meta.changes ? reply({ ok: true }) : reply({ error: 'That pick is gone.' }, 404);
+  }
+  if (path === '/picks/seen' && M === 'POST') {
+    await env.CATALOG.prepare('UPDATE acct_picks SET seen = ?2 WHERE to_uid = ?1 AND seen IS NULL').bind(me.uid, now).run();
+    return reply({ ok: true });
+  }
+  return reply({ error: 'not found' }, 404);
+}
+
 async function acct(request, env, url) {
   if (!env.CATALOG) return reply({ error: 'accounts need the CATALOG database' }, 409);
   if (!env.GOOGLE_CLIENT_ID) return reply({ error: 'accounts are not set up yet' }, 409);
@@ -1203,6 +1248,10 @@ async function acct(request, env, url) {
     }
     return reply({ error: 'method not allowed' }, 405);
   }
+
+  /* a friend's pick for you (version 39): send a friend an album with a note; they see it under Friends and can react
+     (loved it / not for me / saving it), which the sender sees. Only between friends; covers from Spotify's CDN are not kept. */
+  if (path === '/picks' || path.startsWith('/picks/')) return picksRoute(request, env, url, me, now);
 
   if (path === '/friends/accept' && M === 'POST') {
     const { j, err } = await readBody(request); if (err) return err;

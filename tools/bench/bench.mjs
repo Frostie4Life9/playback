@@ -627,6 +627,20 @@ async function flows(browser, base) {
     let opened = false; if (r.songs) { await page.evaluate(() => document.querySelector('.fmbox .fm-l button').click()); await page.waitForTimeout(1500); opened = await page.evaluate(() => !!document.querySelector('.group.sleeve.gf')); if (opened) await close(); }
     await page.evaluate(() => { UI.fmSel = null; render(); });
     need('who they work with: the guests show as a map, a tap lists the songs you share, and a song opens its album', r.box && r.n >= 2 && r.songs === r.want && r.on && opened, { ...r, opened }); };
+  // a friend's pick (2026.12.14-i): a pick shows under Friends › Activity with Open / reactions (sent to the Worker), and Send it to a friend posts the album to the chosen friend
+  const pkCheck = async () => { const r = await page.evaluate(async () => { const w = ms => new Promise(q => setTimeout(q, ms)); const a = S.music[0], g = a.groups[4];
+      window.__pk = { token: ACC.token, me: ACC.me, fr: ACX.fr, api: window.accApi, frAt: ACX.frAt }; const calls = []; window.accApi = async (m, p, b) => { calls.push([m, p, b]); return p === '/picks' && m === 'POST' ? { status: 200, j: { ok: true, id: 'abc' } } : { status: 200, j: { ok: true, friends: ACX.fr ? ACX.fr.friends : [], incoming: [], outgoing: [], inc: PK.inc, out: PK.out } }; };
+      ACC.token = 'bench'; ACC.me = { uid: 'me', name: 'Me' }; ACX.fr = { friends: [{ uid: '0123456789abcdef', name: 'Mia', rated: 3 }], incoming: [], outgoing: [] }; ACX.frAt = Date.now();
+      PK.inc = [{ id: 'p1', uid: '0123456789abcdef', name: 'Mia', t: g.title, a: a.name, note: 'Track 3!', at: Date.now() }]; PK.out = [{ id: 'p2', uid: '0123456789abcdef', name: 'Mia', t: 'Album 1', a: a.name, re: 'love', at: Date.now() }];
+      const badge = (() => { render(); const b = document.querySelector('.tfr .tbadge'); return b ? b.textContent : ''; })();
+      UI.frOpen = true; UI.frTab = 'feed'; render(); await w(600); const c = document.querySelector('.pk-c'), open = !!(c && c.querySelector('[data-act="hgo"]')), sent = (document.querySelector('.pk-o .pk-st') || {}).textContent || '';
+      const rb = c && c.querySelector('[data-act="pkre"][data-v="love"]'); if (rb) rb.click(); await w(300); const re = PK.inc[0].re, reCall = calls.some(x => x[1] === '/picks/react' && x[2].re === 'love');
+      await w(1300); const seenCall = calls.some(x => x[1] === '/picks/seen');
+      UI.frOpen = false; render(); await w(300); pkSendOpen(g.id, false); await w(200); const o = document.getElementById('pks'); o.querySelector('[data-pk="who"]').click(); o.querySelector('#pks-n').value = 'Hear this'; o.querySelector('[data-pk="send"]').click(); await w(300);
+      const post = calls.find(x => x[0] === 'POST' && x[1] === '/picks'), msg = o.querySelector('.pks-m').textContent; await w(1500); const closed = !document.getElementById('pks');
+      window.accApi = __pk.api; ACC.token = __pk.token; ACC.me = __pk.me; ACX.fr = __pk.fr; ACX.frAt = __pk.frAt; PK.inc = []; PK.out = []; render(); await w(200);
+      return { badge, card: !!c, open, sent, re, reCall, seenCall, post: post ? post[2] : null, msg, closed }; });
+    need("a friend's pick: shows under Activity with Open and reactions (sent to the Worker), the Friends button counts it, and Send it to a friend posts the album", r.card && r.open && r.badge === '1' && /Loved it/.test(r.sent) && r.re === 'love' && r.reCall && r.seenCall && r.post && r.post.to === '0123456789abcdef' && r.post.note === 'Hear this' && /Sent to Mia/.test(r.msg) && r.closed, r); };
   const blCheck = async () => { await page.evaluate(() => { UI.view = 'week'; UI.wkAnim = true; render(); }); await page.waitForTimeout(600);
     const r = await page.evaluate(() => { const c = document.querySelector('.wk-c.bl'); if (!c) return { card: false }; let all = 0, heard = 0; for (const a of S.music) for (const g of a.groups) { const b = blOf(g); if (b === null) continue; all++; if (b) heard++; }
       const rows = [...c.querySelectorAll('.bl-l button')], a0 = S.music[0], nx = a0.groups.filter(g => blOf(g) === 0).sort((x, y) => String(x.year).localeCompare(String(y.year)))[0]; return { card: true, n: c.querySelector('.bl-h b').textContent, want: String(all - heard), rows: rows.length, first: rows[0] ? rows[0].textContent : '', g: rows[0] ? rows[0].dataset.g : '', wantG: nx ? nx.id : '' }; });
@@ -680,6 +694,7 @@ async function flows(browser, base) {
   if (process.env.FRC) { await load(); await frcCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.RCU) { await load(); await rcCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.FM) { await load(); await fmCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
+  if (process.env.PK) { await load(); await pkCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.BL) { await load(); await blCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.WANT) { await load(); await wantCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.YS) { await load(); await ysCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
@@ -860,6 +875,7 @@ async function flows(browser, base) {
   await frcCheck();
   await rcCheck();
   await fmCheck();
+  await pkCheck();
   await scrCheck();
   await lnpCheck();
   await shshCheck();
