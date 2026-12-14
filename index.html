@@ -4340,12 +4340,13 @@ html.pbstill .wk-r{animation:none}
 .rc-v{flex:none;display:inline-flex;align-items:center;gap:5px;font:800 13px Archivo,var(--display);font-variant-numeric:tabular-nums}.rc-v i{font-style:normal;opacity:.5}
 .rc-d{flex:none}
 /* 2026.12.14-i: a friend's pick for you (F49) */
+.frsheet p.frp,.frsheet div.frp{display:block}   /* 2026.12.14-n: the sheet's notes (Loading…, Nothing yet…, Sign in) were caught by the friend-row grid and wrapped a word a line */
 .pk{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
 .pk-h{margin:4px 0 0;font-size:16px}
 .pk-l{display:flex;flex-direction:column;gap:10px}
 .pk-c{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:rgb(255 255 255 / .07);border:1px solid rgb(255 255 255 / .1)}
 .pk-c.new{border-color:#e8c45a;box-shadow:0 0 0 1px rgb(232 196 90 / .35)}
-.pk-top{display:flex;gap:12px;align-items:center}
+.pk-top{display:flex;gap:12px;align-items:center}.pk-top .pvpack{flex:none;margin-right:24px}
 .pk-w{min-width:0;display:flex;flex-direction:column;gap:2px}.pk-w b{font:700 15px/1.25 var(--display)}
 .pk-fr{display:inline-flex;align-items:center;gap:6px;font:600 12px var(--body);opacity:.85}
 .pk-n{margin:0;font:italic 500 14px/1.4 var(--display)}
@@ -4353,7 +4354,7 @@ html.pbstill .wk-r{animation:none}
 .pk-re{display:inline-flex;flex-wrap:wrap;gap:6px}
 .pk-re [aria-pressed="true"]{background:#f3ede2;color:#1b1511}
 .pk-o{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.pk-o li{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid rgb(255 255 255 / .08)}.pk-o li>span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
+.pk-o li{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid rgb(255 255 255 / .08)}.pk-o li>span:not(.pvav){flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
 .pk-st{flex:none;font:600 12px var(--body);font-style:normal;opacity:.6}.pk-st.on{opacity:1;color:#e8c45a}
 .pks-f{display:flex;flex-wrap:wrap;gap:8px}
 .pks-f button{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:999px;border:1px solid rgb(255 255 255 / .18);background:rgb(255 255 255 / .06);color:#fff;font:600 13.5px var(--body);cursor:pointer}
@@ -6213,6 +6214,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.14-n', note:'Two small fixes in Friends: under You sent, your friend’s face is a circle again (it stretched into a long oval), and the sheet’s notes (Loading what your friends rated, Nothing yet) run across the sheet instead of wrapping one word to a line.',
+     chk:[{h:'Friends sheet notes read normally',dev:'Either',w:'Open Friends right after starting the app. While it loads, the Loading what your friends rated line should run across the sheet, not one word per line.',sel:['.frsheet']}]},
   {v:'2026.12.14-m', note:'On a computer, Who they work with keeps its round shape instead of stretching across the whole window, and the heading over a guest\u2019s songs is white like the rest (it was dark on the color field).',
      chk:[{h:'Who they work with stays round on a computer',dev:'PC',w:'Open an artist with a few features on your computer and scroll to Who they work with. The guests should sit in a circle around the artist, not a long flat oval.',sel:['.fmbox']}]},
   {v:'2026.12.14-l', note:'Albums friends send you also wait on This week, under Picked for you, until you’ve told them what you thought. Tap one to open it.',
