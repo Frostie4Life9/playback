@@ -4450,7 +4450,13 @@ html.gfsh .sspill{display:none}
 .ttm-egg{position:absolute;left:50%;top:50%;width:62%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;text-align:center;display:flex;flex-direction:column;gap:6px;padding:14px 12px;border-radius:14px;background:rgb(10 10 10 / .82);border:1px solid #e8c45a;color:#f6e7b5;transition:opacity .4s,transform .5s cubic-bezier(.2,1.4,.4,1)}
 .ttm-egg b{font:800 12px var(--body);letter-spacing:.18em;text-transform:uppercase;color:#e8c45a}
 .ttm-egg span{font:600 15px/1.3 var(--display)}
-.ttm.egg .ttm-egg{opacity:1;transform:translate(-50%,-50%)}
+.ttm.egg .ttm-egg{opacity:1;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;z-index:4}
+.ttm-egg small{font:500 11.5px/1.35 var(--body);opacity:.75}
+.ttm-egg .ttm-eg-h{font:700 15px/1.3 var(--display)}
+.ttm-egg q,.ttm-egg span em{font:italic 500 14px/1.35 var(--display)}
+.ttm-egg>span:not(.ttm-eg-h){font:500 13px/1.35 var(--body)}
+.ttm-egg q{display:block;max-height:7.5em;overflow:hidden}
+.ttm-hint{display:block;margin-top:4px;font:500 12px var(--body);opacity:.6}
 .ttm.egg .ttm-lab{transform:scaleX(-1);transition:transform .6s}
 .ttm.egg .ttm-spin{animation-direction:reverse}
 @media (prefers-reduced-motion:reduce){.ttm-egg,.ttm.egg .ttm-lab{transition:none}}
@@ -6119,6 +6125,9 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.14-d', note:'The secret groove now says what it\u2019s for. Real records sometimes hide a message etched in the run-out groove, and your 10s hide one too: spin a 10 backwards in Turntable mode and it shows the day you gave it the 10, how many times you\u2019ve logged it, and your liner note for it (or your favourite song on it). The turntable tells you when a record has one, and tapping the message puts it away.',
+     chk:[{h:'The secret groove explains itself',dev:'Phone',w:'Open Turntable mode on an album you rated 10. Under the title it should say it has a secret groove. Spin the record backwards about a turn and a half: the message should say when you gave it the 10 and show your note or favourite song.',go:'tt10',sel:['.ttm-hint','.ttb']},
+          {h:'Tapping the message puts it away',dev:'Phone',w:'With the secret groove showing, tap it. It should go away and leave the record turning.',go:'tt10',sel:['.ttm-egg','.ttb']}]},
   {v:'2026.12.14-c', note:'First listen is about the songs and the album now, not the turntable. The album cover sits in front the whole time with the record peeking out of its sleeve, and the whole tracklist is right under the song: the one you\u2019re on is lit, your scores fill in next to each song as you go (with how long each song is, when the app knows), and tapping any song jumps straight to it.',
      chk:[{h:'The cover and tracklist are there the whole time',dev:'Either',w:'Start a First listen. The album cover should be in front with the record peeking out, and every song should be listed under the song you\u2019re on.',go:'flgo',sel:['.flx-tl','.flgo']},
           {h:'Scores fill in on the list, and rows jump',dev:'Either',w:'Rate a song, then tap a song further down the list. Your score should show next to the first one, and the card should move to the song you tapped.',go:'flgo',sel:['.flx-tl','.flgo']}]},
@@ -16290,13 +16299,13 @@ function ttOpen(aid,gid){const a=S.music.find(x=>x.id===aid),g=a&&a.groups.find(
   const {sArt,col}=hxArt(g),dx=dxOn(g),rid=dx?dxId(g):g.id,r=RATEABLE.includes(g.kind)?rating(rid):0,nm=noMotion();
   const o=document.createElement('div');o.id='ttm';o.className='ttm'+(nm?' play':' in');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Turntable: '+g.title);o.style.setProperty('--ttc',col||'#5a4a3a');
   o.innerHTML=`<button type="button" class="ttm-x" data-tt="close" aria-label="Close the turntable">×</button>
-    <div class="ttm-plinth"><div class="ttm-plat"><div class="ttm-rec ttm-spin" data-tt="play" role="button" aria-label="Start or stop the record"><i class="ttm-lab"${sArt?` style="background-image:url('${esc(sArt)}')"`:''}></i></div></div>${r>=10?`<div class="ttm-egg" aria-live="polite"><b>Secret groove</b><span>${esc(dx?dxName(g):g.title)}, backwards, is still a 10.</span></div>`:''}
+    <div class="ttm-plinth"><div class="ttm-plat"><div class="ttm-rec ttm-spin" data-tt="play" role="button" aria-label="Start or stop the record"><i class="ttm-lab"${sArt?` style="background-image:url('${esc(sArt)}')"`:''}></i></div></div>${r>=10?ttEgg(g,rid,dx):''}
       <div class="ttm-arm" aria-hidden="true"><i></i><b></b></div>
       <div class="ttm-sp" role="group" aria-label="Speed"><button type="button" data-tt="33" aria-pressed="true">33</button><button type="button" data-tt="45" aria-pressed="false">45</button></div></div>
-    <div class="ttm-meta"><span class="ttm-k">On the turntable</span><b class="ttm-t">${esc(dx?dxName(g):g.title)}</b><span class="ttm-a">${esc(a.name)}${g.year?' · '+esc(g.year):''}${r?' · your score '+esc(fmt(r)):''}</span></div>
+    <div class="ttm-meta"><span class="ttm-k">On the turntable</span><b class="ttm-t">${esc(dx?dxName(g):g.title)}</b><span class="ttm-a">${esc(a.name)}${g.year?' · '+esc(g.year):''}${r?' · your score '+esc(fmt(r)):''}</span>${r>=10?'<span class="ttm-hint">A 10 has a secret groove. Spin the record backwards to read it.</span>':''}</div>
     <div class="ttm-acts"><button type="button" data-tt="play" class="ttm-pl">Lift the needle</button>${flCan(g)?'<button type="button" data-tt="fl">First listen</button>':''}${'wakeLock' in navigator?'<button type="button" data-tt="wake" aria-pressed="false">Keep screen on</button>':''}</div>`;
   document.body.appendChild(o);TT.el=o;TT.a=aid;TT.g=gid;TT.wantWake=true;TT.egg=0;try{ttScratch(o,o.querySelector('.ttm-rec'),r>=10)}catch(e){}
-  o.addEventListener('click',e=>{const b=e.target.closest('[data-tt]');if(!b)return;const w=b.dataset.tt;
+  o.addEventListener('click',e=>{if(e.target.closest('.ttm-egg')){o.classList.remove('egg');return}const b=e.target.closest('[data-tt]');if(!b)return;const w=b.dataset.tt;
     if(w==='play'&&b.classList.contains('ttm-rec')&&Date.now()-(TT.noTap||0)<400)return;
     if(w==='close')ttClose();else if(w==='play')ttPlay(!o.classList.contains('play'));else if(w==='33'||w==='45'){o.classList.toggle('r45',w==='45');o.querySelectorAll('.ttm-sp button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}
     else if(w==='wake'){TT.wantWake=!TT.lock;ttWake(!TT.lock)}else if(w==='fl'){ttClose(true);flOpen(TT.a,TT.g)}});
@@ -16387,6 +16396,14 @@ function wkBacklog(){let all=0,heard=0;const A=[];
 /* 2026.12.13-l: SCRATCH + SECRET GROOVE (F44). In Turntable mode you can grab the record and turn it with your finger (it follows
    you, then spins on from where you let go). Spin a record you rated 10 backwards a turn and a half and its secret groove
    plays: the label flips and a hidden line etched in the run-out shows. A tap still lifts or drops the needle. */
+/* 2026.12.14-d: the secret groove says what it is. Real records sometimes hide a message etched in the run-out groove; a 10's
+   secret groove is your own: when you gave it the 10, your liner note for it (or your favourite song on it), and how many
+   times you've logged it. The turntable tells you a 10 has one, and tapping the message puts it away. */
+function ttEgg(g,rid,dx){const rd=ratedDate(rid),ln=linerOf(rid),ls=lsList(rid),its=dx?g.items:stdItems(g);
+  let best=null;for(const i of its){const v=rating(i.id);if(v&&(!best||v>best.v))best={v,t:songShow(i).t}}
+  const msg=ln?`<q>${esc(ln)}</q>`:best?`<span>Your favourite song on it: <em>${esc(best.t)}</em> (${esc(fmt(best.v))}).</span>`:'';
+  return `<div class="ttm-egg" role="button" tabindex="0" aria-live="polite" aria-label="Secret groove. Tap to put it away"><b>Secret groove</b><small>Real records sometimes hide a message in the run-out groove. Here\u2019s the one in yours.</small>
+    <span class="ttm-eg-h">${esc(dx?dxName(g):g.title)}: a 10${rd?' since '+esc(fmtRd(rd)):''}${ls.length>1?' \u00B7 '+ls.length+' listens':''}</span>${msg}</div>`}
 function ttAng(el){const m=getComputedStyle(el).transform;if(!m||m==='none')return 0;const v=m.match(/matrix\(([^)]+)\)/);if(!v)return 0;const p=v[1].split(',').map(Number);return Math.atan2(p[1],p[0])*180/Math.PI}
 function ttScratch(o,rec,isTen){let st=null;
   rec.addEventListener('pointerdown',e=>{const r=rec.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,a0=ttAng(rec);
