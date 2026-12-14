@@ -704,6 +704,7 @@ async function flows(browser, base) {
   if (process.env.RCU) { await load(); await rcCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.FM) { await load(); await fmCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.PK) { await load(); await pkCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
+  if (process.env.PCSHOT) { await page.setViewportSize({ width: 1440, height: 900 }); await page.evaluate(() => sessionStorage.setItem('__seeded', '1')); await load(); await fmCheck(); await frcCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }   // PCSHOT=1 SHOTS=1: Who they work with and Side by side at 1440 wide (FL=1 isn't here: its no-full-redraw part is phone only)
   if (process.env.DLAST) { for (const [W, H] of [[1280, 800], [1920, 1080]]) { await page.setViewportSize({ width: W, height: H }); await page.evaluate(() => sessionStorage.setItem('__seeded', '1')); await load(); await lastAlbClose(W); } const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.BL) { await load(); await blCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.WANT) { await load(); await wantCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }

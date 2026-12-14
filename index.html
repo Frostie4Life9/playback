@@ -1852,7 +1852,8 @@ body:has(.head.hero.hx) #app>.banner{position:relative;z-index:3;box-shadow:0 10
 /* 2026.12.05-d: Appears on. Songs the artist is on from other artists' releases: a row of their sleeves (square, unlike the
    Fans also spin records) under the discography, each with its score on a little label once rated. Tap one for its card. */
 /* 2026.12.14-h: Who they work with (feature map) */
-.fm-map{position:relative;height:min(78vw,340px);margin:8px 0 4px}
+.fm-map{position:relative;height:min(78vw,340px);max-width:620px;margin:8px auto 4px}
+@media (min-width:761px){.fm-map{height:380px}.fm-d{max-width:620px;margin-inline:auto}}
 .fm-ln{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .fm-ln line{stroke:rgb(255 255 255 / .22);vector-effect:non-scaling-stroke;stroke-linecap:round}
 .fm-ln line.on{stroke:#e8c45a}
@@ -1865,7 +1866,7 @@ body:has(.head.hero.hx) #app>.banner{position:relative;z-index:3;box-shadow:0 10
 @media (hover:hover){.fm-b:hover{scale:1.06;z-index:2}}
 .fm-in .fm-b{animation:fmIn .5s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(var(--i) * 45ms)}
 @keyframes fmIn{from{opacity:0;scale:.4}}
-.fm-d{margin-top:6px;padding:12px 14px;border-radius:14px;background:rgb(0 0 0 / .22)}
+.fm-d{margin-top:6px;padding:12px 14px;border-radius:14px;background:rgb(0 0 0 / .22);color:#fff}
 .fm-dh{margin:0 0 6px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.fm-dh b{font:700 15px var(--display)}.fm-dh span{font:500 12.5px var(--body);opacity:.75}.fm-dh .simtg{margin-left:auto}
 .fm-l{list-style:none;margin:0;padding:0}
 .fm-l button{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t s" "o s";align-items:center;column-gap:10px;width:100%;padding:7px 0;border:0;border-top:1px solid rgb(255 255 255 / .08);background:none;color:#fff;text-align:left;cursor:pointer;font:inherit}
@@ -6212,6 +6213,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.14-m', note:'On a computer, Who they work with keeps its round shape instead of stretching across the whole window, and the heading over a guest\u2019s songs is white like the rest (it was dark on the color field).',
+     chk:[{h:'Who they work with stays round on a computer',dev:'PC',w:'Open an artist with a few features on your computer and scroll to Who they work with. The guests should sit in a circle around the artist, not a long flat oval.',sel:['.fmbox']}]},
   {v:'2026.12.14-l', note:'Albums friends send you also wait on This week, under Picked for you, until you’ve told them what you thought. Tap one to open it.',
      chk:[{h:'Friends’ picks show on This week',dev:'Either',w:'Once a friend has sent you an album, open This week. It should be under Picked for you until you react to it in Friends › Activity.',go:'wkgo',sel:['.wk-pk']}]},
   {v:'2026.12.14-k', note:'First listen has a note box now. On each song there’s a one-line box for a note on that song (the same note that shows on the song’s row in the album), and on the last step it’s the album’s liner note. It saves when you move on or close.',
