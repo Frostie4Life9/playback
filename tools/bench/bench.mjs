@@ -618,6 +618,15 @@ async function flows(browser, base) {
       const rows = [...document.querySelectorAll('.rc-l li')].map(li => li.textContent.replace(/\s+/g, ' ')), u = document.querySelector('.rc-l [data-act="rcundo"]'); if (u) u.click(); await w(400);
       const after = (S.marks.a0g5t1 || {}).r || 0, keep = (S.marks.a0g5t0 || {}).r || 0, done = !!document.querySelector('.rc-l li.u'); delete S.marks.a0g5t0; delete S.marks.a0g5t1; touch(); UI.view = null; render(); await w(300); return { rows, after, keep, done }; });
     need('recent changes: your score changes are listed newest first and Undo puts the old score back', r.rows.length === 2 && /8\.5/.test(r.rows[0]) && r.after === 0 && r.keep === 7 && r.done, r); };
+  // who they work with (2026.12.14-h): the artist page maps the guests on the artist's songs; tapping one lists the shared songs, and a song opens its album
+  const fmCheck = async () => { const r = await page.evaluate(async () => { const w = ms => new Promise(q => setTimeout(q, ms)); UI.view = null; UI.sel.music = S.music[0].id; UI.fmSel = null; render(); await w(500);
+      const box = document.querySelector('.fmbox'); if (!box) return { box: false }; const bs = [...box.querySelectorAll('.fm-b')], n = bs.length; bs[0].click(); await w(400);
+      const d = document.querySelector('.fmbox .fm-d'), songs = d ? d.querySelectorAll('.fm-l li').length : 0, want = parseInt(bs[0].querySelector('span').textContent);
+      return { box: true, n, songs, want, on: !!document.querySelector('.fm-b.on') }; });
+    if (process.env.SHOTS) { await page.evaluate(() => document.querySelector('.fmbox').scrollIntoView({ block: 'start' })); await page.waitForTimeout(500); await page.screenshot({ path: path.join(OUT, 'who-they-work-with.png') }); }
+    let opened = false; if (r.songs) { await page.evaluate(() => document.querySelector('.fmbox .fm-l button').click()); await page.waitForTimeout(1500); opened = await page.evaluate(() => !!document.querySelector('.group.sleeve.gf')); if (opened) await close(); }
+    await page.evaluate(() => { UI.fmSel = null; render(); });
+    need('who they work with: the guests show as a map, a tap lists the songs you share, and a song opens its album', r.box && r.n >= 2 && r.songs === r.want && r.on && opened, { ...r, opened }); };
   const blCheck = async () => { await page.evaluate(() => { UI.view = 'week'; UI.wkAnim = true; render(); }); await page.waitForTimeout(600);
     const r = await page.evaluate(() => { const c = document.querySelector('.wk-c.bl'); if (!c) return { card: false }; let all = 0, heard = 0; for (const a of S.music) for (const g of a.groups) { const b = blOf(g); if (b === null) continue; all++; if (b) heard++; }
       const rows = [...c.querySelectorAll('.bl-l button')], a0 = S.music[0], nx = a0.groups.filter(g => blOf(g) === 0).sort((x, y) => String(x.year).localeCompare(String(y.year)))[0]; return { card: true, n: c.querySelector('.bl-h b').textContent, want: String(all - heard), rows: rows.length, first: rows[0] ? rows[0].textContent : '', g: rows[0] ? rows[0].dataset.g : '', wantG: nx ? nx.id : '' }; });
@@ -670,6 +679,7 @@ async function flows(browser, base) {
   if (process.env.RSD) { await load(); await rsdCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.FRC) { await load(); await frcCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.RCU) { await load(); await rcCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
+  if (process.env.FM) { await load(); await fmCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.BL) { await load(); await blCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.WANT) { await load(); await wantCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.YS) { await load(); await ysCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
@@ -849,6 +859,7 @@ async function flows(browser, base) {
   await rsdCheck();
   await frcCheck();
   await rcCheck();
+  await fmCheck();
   await scrCheck();
   await lnpCheck();
   await shshCheck();

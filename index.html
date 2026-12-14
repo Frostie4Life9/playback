@@ -1851,6 +1851,27 @@ body:has(.head.hero.hx) #app>.banner{position:relative;z-index:3;box-shadow:0 10
 @keyframes simSpin{from{transform:rotate(-120deg)}}
 /* 2026.12.05-d: Appears on. Songs the artist is on from other artists' releases: a row of their sleeves (square, unlike the
    Fans also spin records) under the discography, each with its score on a little label once rated. Tap one for its card. */
+/* 2026.12.14-h: Who they work with (feature map) */
+.fm-map{position:relative;height:min(78vw,340px);margin:8px 0 4px}
+.fm-ln{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fm-ln line{stroke:rgb(255 255 255 / .22);vector-effect:non-scaling-stroke;stroke-linecap:round}
+.fm-ln line.on{stroke:#e8c45a}
+.fm-me{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;display:grid;place-items:center;font:800 26px var(--display);color:#fff;background:radial-gradient(circle,rgb(255 255 255 / .1) 0 30%,transparent 31%),repeating-radial-gradient(circle,#161616 0 2px,#222 2.5px 3.5px);box-shadow:0 8px 20px rgb(0 0 0 / .4)}
+.fm-b{position:absolute;width:var(--s);height:var(--s);translate:-50% -50%;border-radius:50%;border:1.5px solid rgb(255 255 255 / .3);background:color-mix(in srgb,#e8c45a var(--gd),color-mix(in srgb,var(--ac,#333) 30%,#161616));color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px;cursor:pointer;font:inherit;text-align:center;box-shadow:0 6px 16px rgb(0 0 0 / .3);transition:scale .2s,border-color .2s}
+.fm-b.r{border-color:color-mix(in srgb,#e8c45a calc(var(--gd) + 20%),rgb(255 255 255 / .3))}
+.fm-b b{font:700 10.5px/1.1 var(--body);max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.fm-b span{font:700 10px/1 Archivo,var(--display);opacity:.8;font-variant-numeric:tabular-nums}
+.fm-b.on{border-color:#fff;scale:1.08;z-index:2}
+@media (hover:hover){.fm-b:hover{scale:1.06;z-index:2}}
+.fm-in .fm-b{animation:fmIn .5s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(var(--i) * 45ms)}
+@keyframes fmIn{from{opacity:0;scale:.4}}
+.fm-d{margin-top:6px;padding:12px 14px;border-radius:14px;background:rgb(0 0 0 / .22)}
+.fm-dh{margin:0 0 6px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.fm-dh b{font:700 15px var(--display)}.fm-dh span{font:500 12.5px var(--body);opacity:.75}.fm-dh .simtg{margin-left:auto}
+.fm-l{list-style:none;margin:0;padding:0}
+.fm-l button{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t s" "o s";align-items:center;column-gap:10px;width:100%;padding:7px 0;border:0;border-top:1px solid rgb(255 255 255 / .08);background:none;color:#fff;text-align:left;cursor:pointer;font:inherit}
+.fm-l .t{grid-area:t;font:600 13.5px/1.25 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fm-l .o{grid-area:o;font:500 12px var(--body);opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fm-l b{grid-area:s;font:800 13px Archivo,var(--display);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.fm-in .fm-b{animation:none}}
 .gst{flex:none;width:128px;border:0;background:none;padding:0;color:#fff;font:inherit;text-align:left;cursor:pointer;scroll-snap-align:start}
 .gsc{position:relative;display:grid;place-items:center;width:128px;height:128px;border-radius:5px;overflow:hidden;background:linear-gradient(150deg,color-mix(in srgb,var(--sc) 82%,#fff),var(--sc));box-shadow:0 12px 24px rgb(0 0 0 / .3),inset 0 0 0 1px rgb(255 255 255 / .08);transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
 .gsc>b{font:800 34px/1 var(--display);color:rgb(255 255 255 / .85)}
@@ -6166,6 +6187,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.14-h', note:'Artist pages have a new map under Appears on: Who they work with. The artist sits in the middle and every guest featured on their songs is a bubble around them, bigger the more songs they share and gold the better you’ve rated those songs. Tap a guest to see the songs together (each opens its album), with a button to the guest’s own page if they’re in your library.',
+     chk:[{h:'Who they work with maps the guests',dev:'Either',w:'Open an artist with a few features (a rapper is a good bet) and scroll down past Appears on. Tap a guest bubble: the songs with them should list underneath, and tapping one should open its album.',sel:['.fmbox']}]},
   {v:'2026.12.14-g', note:'Recent changes, with Undo. Every score you set, change or clear is remembered for a week on this device. Settings › Your data › Recent changes lists them newest first (what it was, what it is now, when), and Undo puts a score back exactly the way it was, listen history included. Handy after a mis-tap.',
      chk:[{h:'Undo puts a score back',dev:'Either',w:'Rate a song (or change a score), then go to Settings › Your data › Recent changes › Show. The change should be at the top; tap Undo and check the song has its old score again.',go:'rcgo',sel:['.rc-l','[data-v="rc"]']}]},
   {v:'2026.12.14-f', note:'Side by side with a friend. On an album a friend has rated song by song, their name in the Friends strip now has a Side by side button: a card with your score and theirs, every song with both scores on one line so you can see where you agree and where you split, the song you both love most, the biggest split, and their review.',
@@ -17965,6 +17988,29 @@ function gsDetail(a,x){
    normalized title against every song and every release title of theirs; only hides the tile, ratings are untouched */
 function gsMine(a){const k=new Set();for(const g of a.groups){const t=nTitle(g.title);if(t)k.add(t);for(const i of g.items){const u=nTitle(songShow(i).t);if(u)k.add(u)}}return k}
 function gsRows(a,e){const k=gsMine(a);return e.rows.filter(x=>!k.has(nTitle(x.t)))}
+/* 2026.12.14-h: WHO THEY WORK WITH (F50, feature map). The guests credited on an artist's own songs (feat. tags), drawn as a
+   map: the artist in the middle, each guest a bubble around them, bigger the more songs they share, and gold the better
+   you've rated those songs. Tap a guest for the songs you share with them (each opens its album); a guest who's in your
+   library has a button to their page. Built from the artist's own releases only; no network. */
+const FMC={k:'',v:null};
+function fmData(a){const its=[];for(const g of a.groups){if(!RATEABLE.includes(g.kind)&&g.kind!=='Compilation')continue;for(const i of stdItems(g))its.push([g,i])}
+  const key=a.id+'|'+its.length;if(FMC.k===key)return FMC.v;
+  const me=nArtist(a.name),M=new Map();
+  for(const [g,i] of its){const s=songShow(i);for(const nm of (s.f||[]))for(const one of String(nm).split(/\s*(?:,|&|\band\b|\bx\b)\s*/i)){const n=one.trim(),k=nArtist(n);if(!n||!k||k===me)continue;
+      let e=M.get(k);if(!e){e={n,k,L:[],seen:new Set()};M.set(k,e)}const sk=nTitle(s.t);if(e.seen.has(sk))continue;e.seen.add(sk);e.L.push({g,i,t:s.t})}}
+  const v=[...M.values()].filter(e=>e.L.length).sort((x,y)=>y.L.length-x.L.length||x.n.localeCompare(y.n)).slice(0,12);FMC.k=key;FMC.v=v;return v}
+function fmBox(a){let G;try{G=fmData(a)}catch(e){return ''}if(G.length<2)return '';
+  const max=G[0].L.length,sel=UI.fmSel&&UI.fmSel.a===a.id?G.find(e=>e.k===UI.fmSel.k):null,an=UI.fmAnim===a.id?' fm-in':'';UI.fmAnim=null;
+  const avg=e=>{const r=e.L.map(x=>rating(x.i.id)).filter(Boolean);return r.length?r.reduce((p,q)=>p+q,0)/r.length:0};
+  const N=G.length,bub=G.map((e,j)=>{const ang=-Math.PI/2+j*2*Math.PI/N,rx=N>6?40:36,ry=N>6?38:34,x=50+rx*Math.cos(ang),y=50+ry*Math.sin(ang),sz=Math.round(46+34*Math.sqrt(e.L.length/max)),v=avg(e),gold=v?Math.max(0,Math.min(100,Math.round((v-5)/5*100))):0;
+    return `<button type="button" class="fm-b${v?' r':''}${sel===e?' on':''}" data-act="fmsel" data-a="${esc(a.id)}" data-k="${esc(e.k)}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;--s:${sz}px;--gd:${gold}%;--i:${j}" aria-pressed="${sel===e}" aria-label="${esc(e.n)}: ${e.L.length} song${e.L.length===1?'':'s'}${v?', your average '+v.toFixed(1):''}"><b>${esc(e.n)}</b><span>${e.L.length} song${e.L.length===1?'':'s'}${v?' \u00b7 '+v.toFixed(1):''}</span></button>`}).join('');
+  const lines=G.map((e,j)=>{const ang=-Math.PI/2+j*2*Math.PI/N,rx=N>6?40:36,ry=N>6?38:34;return `<line x1="50" y1="50" x2="${(50+rx*Math.cos(ang)).toFixed(1)}" y2="${(50+ry*Math.sin(ang)).toFixed(1)}" style="stroke-width:${(.3+1.2*e.L.length/max).toFixed(2)}"${sel===e?' class="on"':''}/>`}).join('');
+  let det='';if(sel){const H=rtArtist([sel.n]),v=avg(sel);
+    det=`<div class="fm-d"><p class="fm-dh"><b>${esc(a.name)} \u00d7 ${esc(sel.n)}</b><span>${sel.L.length} song${sel.L.length===1?'':'s'}${v?' \u00b7 your average '+v.toFixed(1):''}</span>${H&&H.id!==a.id?`<button type="button" class="simtg" data-act="llgo" data-a="${esc(H.id)}">Open ${esc(H.name)}</button>`:''}</p>
+      <ol class="fm-l">${sel.L.map(x=>{const r=rating(x.i.id);return `<li><button type="button" data-act="hjump" data-g="${esc(x.g.id)}"><span class="t">${esc(x.t)}</span><span class="o">${esc(x.g.title)}${x.g.year?' \u00b7 '+esc(x.g.year):''}</span><b>${r?esc(fmt(r)):'\u2013'}</b></button></li>`}).join('')}</ol></div>`}
+  return `<section class="fmbox simbox crate open" data-a="${esc(a.id)}"><div class="simh"><h3 class="hxlbl">Who they work with</h3></div>
+    <small class="simsub">The guests on ${esc(a.name)}\u2019s own songs. Bigger means more songs together; gold means you rate those songs highly.</small>
+    <div class="fm-map${an}" role="group" aria-label="Guests on ${esc(a.name)}\u2019s songs"><svg class="fm-ln" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg><span class="fm-me" aria-hidden="true">${esc((a.name||'?').trim().charAt(0).toUpperCase())}</span>${bub}</div>${det}</section>`}
 function gsBox(a){
   if(!GS.m){gsLoadAll().then(()=>gsPatch(a.id));return `<section class="gsbox simbox crate open" data-a="${esc(a.id)}" aria-busy="true"></section>`}
   const e=GS.m[a.id];
@@ -18488,6 +18534,7 @@ function artistView(a){heroLook(a.id);
       </form></details></div>`:'';
   const more=`${gf}
     ${gsBox(a)}
+    ${fmBox(a)}
     ${simBox(a)}`;
   return heroX(a,all,done,rated,p,phUrl,more,addP);
 }
@@ -19365,6 +19412,7 @@ document.addEventListener('click',ev=>{
   else if(act==='unsync'){SY={url:'',key:'',last:0,at:0};saveSync();SYS.status='off';SYS.msg='';if(accSync()){accSyncBind();SYS.status='idle';setTimeout(pull,0)}}
   else if(act==='offgo'){offGo();return}
   else if(act==='offstop'){OFF.stop=true;return}
+  else if(act==='fmsel'){const k=b.dataset.k,a0=b.dataset.a;UI.fmSel=UI.fmSel&&UI.fmSel.a===a0&&UI.fmSel.k===k?null:{a:a0,k}}
   else if(act==='rcundo'){rcUndo(+b.dataset.k)}
   else if(act==='expalbums'){dlCSV('playback-albums.csv',csvAlbums());return}
   else if(act==='expsongs'){dlCSV('playback-songs.csv',csvSongs());return}
