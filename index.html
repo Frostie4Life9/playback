@@ -4307,6 +4307,37 @@ html.pbstill .wk-r{animation:none}
 .flx-tl li.cur .n{opacity:1;color:color-mix(in srgb,var(--flc) 30%,#fff)}
 .flx-tl li.alb{margin-top:4px;padding-top:4px;border-top:1px dashed rgb(255 255 255 / .14)}
 .flx-tl li.alb .t{font-weight:700}
+/* 2026.12.14-f: Side by side with a friend (F48), built on the First listen card */
+.fsb{position:fixed;inset:0;z-index:1450;display:flex;align-items:flex-end;justify-content:center;padding:calc(12px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px));background:rgb(6 8 8 / .62);--th:hsl(var(--fh,30) 70% 66%)}
+@media (min-width:761px){.fsb{align-items:center}}
+.fsb.in .flx-box{animation:fxInL .42s cubic-bezier(.2,.8,.2,1) both}.fsb.in{animation:fxFadeL .3s ease both}
+.fsb.out .flx-box{animation:fxOutL .22s cubic-bezier(.5,0,.75,0) both}.fsb.out{animation:fxFadeL .22s ease reverse both}
+.fsb-sc{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:8px;padding:4px 2px}
+.fsb-sc>div:not(.mid){display:flex;flex-direction:column;gap:2px}.fsb-sc .th{text-align:right;align-items:flex-end}
+.fsb-sc span{display:inline-flex;align-items:center;gap:6px;font:600 12.5px var(--body);opacity:.8}
+.fsb-sc b{font:800 40px/1 Archivo,var(--display);font-variant-numeric:tabular-nums}
+.fsb-sc .me b{color:#f3ede2}.fsb-sc .th b{color:var(--th)}
+.fsb-sc .mid{font:700 11px var(--body);letter-spacing:.08em;text-transform:uppercase;opacity:.65;padding-bottom:8px;text-align:center}
+.fsb-sc .fav{width:20px;height:20px;font-size:10px}
+.fsb-sum{margin:0;font:500 13px/1.45 var(--body);opacity:.88}
+.fsb-key{display:flex;gap:14px;font:600 11.5px var(--body);opacity:.7}
+.fsb-key span{display:inline-flex;align-items:center;gap:6px}
+.fsb-key i{width:10px;height:10px;border-radius:50%}
+.fsb-key i.me,.fsb-ln i.me{background:#f3ede2}.fsb-key i.th,.fsb-ln i.th{background:none;box-shadow:inset 0 0 0 2.5px var(--th)}
+.fsb-l{list-style:none;margin:0;padding:4px;border-radius:16px;background:rgb(0 0 0 / .2);display:flex;flex-direction:column}
+.fsb-l li{display:grid;grid-template-columns:20px minmax(0,1fr) 34px 34px;grid-template-areas:"n t me th" ". ln ln ln";align-items:center;column-gap:8px;row-gap:5px;padding:7px 8px 8px 4px;border-radius:10px}
+.fsb-l li+li{border-top:1px solid rgb(255 255 255 / .06)}
+.fsb-l .n{grid-area:n;text-align:right;opacity:.5;font:600 12px var(--body);font-variant-numeric:tabular-nums}
+.fsb-l .t{grid-area:t;font:500 13.5px/1.25 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fsb-l b{font:800 13px Archivo,var(--display);text-align:center;font-variant-numeric:tabular-nums}
+.fsb-l b.me{grid-area:me}.fsb-l b.th{grid-area:th;color:var(--th)}
+.fsb-ln{grid-area:ln;position:relative;height:10px;margin:0 5px}
+.fsb-ln::before{content:"";position:absolute;left:0;right:0;top:4px;height:2px;border-radius:1px;background:rgb(255 255 255 / .12)}
+.fsb-ln u{position:absolute;top:4px;height:2px;background:rgb(255 255 255 / .45)}
+.fsb-ln i{position:absolute;top:0;width:10px;height:10px;margin-left:-5px;border-radius:50%}
+.fsb-rv{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:14px;background:rgb(255 255 255 / .06)}
+.fsb-rv p{margin:0;font:500 14px/1.45 var(--display);white-space:pre-wrap}
+@media (prefers-reduced-motion:reduce){.fsb.in .flx-box,.fsb.out .flx-box,.fsb.in,.fsb.out{animation:none}}
 @media (hover:hover){.flx-tl button:hover{background:rgb(255 255 255 / .09)}}
 .flx-sum{text-align:center;font:500 13px var(--body);opacity:.8;margin:0}
 .flx-sum b{font:800 16px Archivo,var(--display);opacity:1}
@@ -6128,6 +6159,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.14-f', note:'Side by side with a friend. On an album a friend has rated song by song, their name in the Friends strip now has a Side by side button: a card with your score and theirs, every song with both scores on one line so you can see where you agree and where you split, the song you both love most, the biggest split, and their review.',
+     chk:[{h:'Side by side shows both scores per song',dev:'Either',w:'Open an album a friend rated song by song (their row in the Friends strip has a Side by side button). Tap it: each song should show your score and theirs, and the line at the top should say how often you agree.',sel:['.frcb','.frs']}]},
   {v:'2026.12.14-e', note:'Two dated touches. A record whose release birthday is today wears a small gold tag on its shelf sleeve (\u201c7 today\u201d). And in the ten days before Record Store Day (April, and the Black Friday one in November), This week shows your list for the shop: your Want on vinyl wishlist first, then the 9s and 10s you don\u2019t own yet.',
      chk:[{h:'Record Store Day card lists your records',dev:'Either',w:'Show me pretends Record Store Day is three days away and opens This week. The card should list your wishlist and your 9s and 10s, and tapping one opens it.',go:'rsdgo',sel:['.wk-rsd']},
           {h:'A birthday tag shows on today\u2019s releases',dev:'Either',w:'This only shows on a day one of your records came out. If you spot a gold \u201cN today\u201d tag on a sleeve, check the year is right; otherwise Skip.',sel:['.hxbday']}]},
@@ -12998,16 +13031,16 @@ function frReview(x,id){
   const k=id+'|'+x.uid,open=!!(UI.frq&&UI.frq[k]);
   return `<button type="button" class="frq${open?' on':''}" data-act="frq" data-k="${esc(k)}" aria-expanded="${open}">${open?'Hide review':'Read review'}</button>${open?`<p class="frv${UI.frqAnim===k?' rv-in':''}">${esc(x.rv)}</p>`:''}`;
 }
-function accStrip(rows,id){
+function accStrip(rows,id,cx){
   if(!rows.length)return '';
   const fresh=!ACX.seen.has(id);ACX.seen.add(id);
   const avg=rows.reduce((x,y)=>x+y.r,0)/rows.length;
-  return `<div class="frs${fresh?' fresh':''}" role="group" aria-label="Friends’ ratings"><div class="frs-h"><span>Friends</span>${rows.length>1?`<b>avg ${avg.toFixed(1)}</b>`:''}</div><div class="frs-l">${rows.map((x,i)=>`<div class="frw"><div class="frp" style="--i:${i};--p:${x.r*10}%"><i class="fav${accPicOf(accWho(x))?' pic':''}" style="--h:${accHueOf(accWho(x))}" aria-hidden="true">${accFace(accWho(x))}</i><span class="fn">${esc(x.name)}</span><span class="fbar" aria-hidden="true"><i></i></span><b class="fr">${fmt(x.r)}</b></div>${frReview(x,id)}</div>`).join('')}</div></div>`;
+  return `<div class="frs${fresh?' fresh':''}" role="group" aria-label="Friends’ ratings"><div class="frs-h"><span>Friends</span>${rows.length>1?`<b>avg ${avg.toFixed(1)}</b>`:''}</div><div class="frs-l">${rows.map((x,i)=>`<div class="frw"><div class="frp" style="--i:${i};--p:${x.r*10}%"><i class="fav${accPicOf(accWho(x))?' pic':''}" style="--h:${accHueOf(accWho(x))}" aria-hidden="true">${accFace(accWho(x))}</i><span class="fn">${esc(x.name)}</span><span class="fbar" aria-hidden="true"><i></i></span><b class="fr">${fmt(x.r)}</b></div>${frReview(x,id)}${cx&&Array.isArray(x.tr)&&x.tr.length?`<button type="button" class="frq frcb" data-act="frcmp" data-a="${esc(cx.a.id)}" data-g="${esc(cx.g.id)}" data-dx="${cx.dx?1:''}" data-u="${esc(x.uid)}">Side by side</button>`:''}</div>`).join('')}</div></div>`;
 }
 function friendStrip(g,a,dx){
   if(!accOn()||!RATEABLE.includes(g.kind))return '';
   const{k,t}=accKeys(a,g),sf=dx?'~dx':'';
-  return accStrip(accRowsFor('music:'+a.id,k?k+sf:'',t+sf),'a'+g.id+sf);
+  return accStrip(accRowsFor('music:'+a.id,k?k+sf:'',t+sf),'a'+g.id+sf,{a,g,dx});
 }
 function screenStrip(s){
   if(!accOn())return '';
@@ -16441,6 +16474,31 @@ function lnpOpen(gid){let a=null,g=null;for(const x of S.music){const y=x.groups
   o.addEventListener('click',e=>{const b=e.target.closest('[data-ln]');if(!b){if(e.target===o)lnpClose();return}if(b.dataset.ln==='close')lnpClose();else window.print()});
   document.addEventListener('keydown',lnpKey)}
 function lnpKey(e){if(e.key==='Escape')lnpClose()}
+/* 2026.12.14-f: FRIEND'S SLEEVE (F48). Under an album's friends strip, a friend who rated its songs has "Side by side": a card
+   over the album with your score and theirs, every song with both scores on one 1-10 line, where you agree most and split
+   most, and their review. Read-only, drawn over everything (no redraw of the page behind). Their songs are matched to yours
+   by title (feat. tags dropped), the way their rows are published (accTr). */
+function frcOpen(aid,gid,dx,uid){const a=S.music.find(x=>x.id===aid),g=a&&a.groups.find(x=>x.id===gid);if(!g)return;
+  const x=frRowsG(a,g,dx).find(y=>y.uid===uid);if(!x)return;frcClose();
+  const w=accWho(x),{sArt,col}=hxArt(g),rid=dx?dxId(g):g.id,me=rating(rid),its=dx?g.items:stdItems(g),T=new Map();
+  for(const q of (x.tr||[]))if(Array.isArray(q)&&q[0])T.set(nrm(String(q[0])),+q[1]||0);
+  const R=its.map((i,k)=>{const t=songShow(i).t;return {k,t,m:rating(i.id)||0,f:T.get(nrm(t))||0}}).filter(r=>r.m||r.f);
+  const both=R.filter(r=>r.m&&r.f),split=both.slice().sort((p,q)=>Math.abs(q.m-q.f)-Math.abs(p.m-p.f))[0],love=both.filter(r=>r.m>=8&&r.f>=8).sort((p,q)=>(q.m+q.f)-(p.m+p.f))[0];
+  const agree=both.length?both.filter(r=>Math.abs(r.m-r.f)<=1).length:0,d=me&&x.r?Math.round(Math.abs(me-x.r)*10)/10:null;
+  const pos=v=>((v-1)/9*100).toFixed(1)+'%',nm=esc(x.name);
+  const rows=R.map(r=>`<li><span class="n">${r.k+1}</span><span class="t">${esc(r.t)}</span><span class="fsb-ln" aria-hidden="true">${r.m&&r.f?`<u style="left:${pos(Math.min(r.m,r.f))};width:calc(${pos(Math.max(r.m,r.f))} - ${pos(Math.min(r.m,r.f))})"></u>`:''}${r.f?`<i class="th" style="left:${pos(r.f)}"></i>`:''}${r.m?`<i class="me" style="left:${pos(r.m)}"></i>`:''}</span><b class="me">${r.m?esc(fmt(r.m)):'–'}</b><b class="th">${r.f?esc(fmt(r.f)):'–'}</b></li>`).join('');
+  const o=document.createElement('div');o.id='fsb';o.className='fsb'+(noMotion()?'':' in');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Side by side with '+x.name+': '+g.title);o.style.setProperty('--flc',col||'#5a4a3a');o.style.setProperty('--fh',accHueOf(w));
+  o.innerHTML=`<div class="flx-box fsb-box"><div class="flx-top">${sArt?`<img src="${esc(sArt)}" alt="">`:''}<div class="flx-hd"><span class="flx-k">Side by side</span><span class="flx-al">${esc(dx?dxName(g):g.title)} · ${esc(a.name)}</span></div><button type="button" class="flx-x" data-fc="close" aria-label="Close">×</button></div>
+    <div class="fsb-sc"><div class="me"><span>You</span><b>${me?esc(fmt(me)):'–'}</b></div><div class="mid">${d===null?'':d===0?'Same score':d+' apart'}</div><div class="th"><span><i class="fav${accPicOf(w)?' pic':''}" style="--h:${accHueOf(w)}" aria-hidden="true">${accFace(w)}</i>${nm}</span><b>${esc(fmt(x.r))}</b></div></div>
+    ${both.length?`<p class="fsb-sum">You agree within a point on <b>${agree} of ${both.length}</b> songs you both rated.${love?` You both love <b>${esc(love.t)}</b>.`:''}${split&&Math.abs(split.m-split.f)>=2?` Biggest split: <b>${esc(split.t)}</b> (you ${esc(fmt(split.m))}, ${nm} ${esc(fmt(split.f))}).`:''}</p>`:`<p class="fsb-sum">${me?'You haven\u2019t rated the songs yet, so here are theirs.':'Here are their song scores.'}</p>`}
+    <div class="fsb-key" aria-hidden="true"><span><i class="me"></i>You</span><span><i class="th"></i>${nm}</span></div>
+    <ol class="fsb-l">${rows}</ol>
+    ${x.rv?`<div class="fsb-rv"><span class="flx-k">${nm}\u2019s review</span><p>${esc(x.rv)}</p></div>`:''}</div>`;
+  document.body.appendChild(o);
+  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-fc="close"]'))frcClose()});
+  document.addEventListener('keydown',frcKey);requestAnimationFrame(()=>{const b=o.querySelector('.flx-x');if(b&&!matchMedia('(pointer:coarse)').matches)b.focus({preventScroll:true})})}
+function frcKey(e){if(e.key==='Escape')frcClose()}
+function frcClose(){const o=document.getElementById('fsb');document.removeEventListener('keydown',frcKey);if(!o)return;if(noMotion()){o.remove();return}o.classList.remove('in');o.classList.add('out');o.id='';setTimeout(()=>o.remove(),230)}
 function lnpClose(){const o=document.getElementById('lnp');document.removeEventListener('keydown',lnpKey);document.documentElement.classList.remove('lnpon');if(o)o.remove()}
 
 /* 2026.12.13-n: SHARE A SHELF (F47). Desert island 10 and each of your own shelves get a Share button: a 1080-wide picture of the
@@ -18987,6 +19045,7 @@ document.addEventListener('click',ev=>{
   else if(act==='flnx'){flNext(b);return}
   else if(act==='shshare'){shShare(b.dataset.s);return}
   else if(act==='lnpg'){lnpOpen(b.dataset.g);return}
+  else if(act==='frcmp'){frcOpen(b.dataset.a,b.dataset.g,!!b.dataset.dx,b.dataset.u);return}
   else if(act==='ysgo'){ysOpen(b.dataset.y);return}
   else if(act==='ttgo'){ttOpen(b.dataset.a,b.dataset.g);return}
   else if(act==='flgo'){flOpen(b.dataset.a,b.dataset.g);return}

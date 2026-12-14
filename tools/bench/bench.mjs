@@ -599,6 +599,18 @@ async function flows(browser, base) {
       const c = document.querySelector('.wk-rsd'), h = c ? c.querySelector('.pvh3').textContent : '', has = !!(c && [...c.querySelectorAll('.otd-i b')].some(b => b.textContent === S.music[0].groups[4].title));
       UI.rsdFake = false; g.dt = dt0; if (sv) S.marks.a0g4 = sv; else delete S.marks.a0g4; touch(); UI.view = null; render(); await w(200); return { bday, none, h, has }; });
     need('dated touches: a birthday tag on the shelf sleeve, and the Record Store Day card lists your 9s', r.bday === '7 today' && /Record Store Day/.test(r.h) && r.has, r); };
+  // friend's sleeve (2026.12.14-f): a friend who rated the songs gets Side by side under the friends strip; it lists both scores per song, the split and their review, without a full redraw
+  const frcCheck = async () => { await page.evaluate(() => { const a = S.music[0], g = a.groups[4], { k, t } = accKeys(a, g); window.__acc2 = { token: ACC.token, me: ACC.me, rows: ACX.rows, m: { ...S.marks } };
+      for (const [n, i] of g.items.slice(0, 3).entries()) S.marks[i.id] = { ...(S.marks[i.id] || {}), r: [9, 6, 8][n] }; S.marks[g.id] = { ...(S.marks[g.id] || {}), r: 8 };
+      ACC.token = 'bench'; ACC.me = { uid: 'me', name: 'Me' }; ACX.rows = { ['music:' + a.id]: [{ uid: 'f1', name: 'Mia', r: 7, k, t, rv: 'Side two is the best thing they made.', tr: g.items.slice(0, 3).map((i, n) => [songShow(i).t, [8.5, 2, 8][n]]) }] }; touch(); render(); });
+    let r = { open: false }; if (await open('a0g4')) { r = await page.evaluate(async () => { const w = ms => new Promise(q => setTimeout(q, ms)); let full = 0; const rf = window.renderFull; window.renderFull = (...x) => { full++; return rf(...x); };
+        const b = document.querySelector('.group.sleeve.gf .frcb'); if (!b) { window.renderFull = rf; return { open: true, btn: false }; } b.click(); await w(500); const o = document.getElementById('fsb');
+        const rows = o ? o.querySelectorAll('.fsb-l li').length : 0, sc = o ? [...o.querySelectorAll('.fsb-sc b')].map(x => x.textContent) : [], sum = o ? o.querySelector('.fsb-sum').textContent : '', rv = !!(o && o.querySelector('.fsb-rv'));
+        if (o) o.querySelector('[data-fc="close"]').click(); await w(400); window.renderFull = rf; return { open: true, btn: true, rows, sc, sum, rv, gone: !document.getElementById('fsb'), full }; });
+      if (process.env.SHOTS) { await page.evaluate(() => document.querySelector('.group.sleeve.gf .frcb').click()); await page.waitForTimeout(600); await page.screenshot({ path: path.join(OUT, 'side-by-side.png') }); await page.evaluate(() => frcClose()); await page.waitForTimeout(300); }
+      await close(); }
+    await page.evaluate(() => { ACC.token = __acc2.token; ACC.me = __acc2.me; ACX.rows = __acc2.rows; S.marks = __acc2.m; touch(); render(); });
+    need("friend's sleeve: Side by side shows both scores per song, the split and their review, and closes without a full redraw", r.btn && r.rows === 3 && r.sc[0] === '8' && r.sc[1] === '7' && /2 of 3/.test(r.sum) && /Biggest split/.test(r.sum) && r.rv && r.gone && r.full === 0, r); };
   const blCheck = async () => { await page.evaluate(() => { UI.view = 'week'; UI.wkAnim = true; render(); }); await page.waitForTimeout(600);
     const r = await page.evaluate(() => { const c = document.querySelector('.wk-c.bl'); if (!c) return { card: false }; let all = 0, heard = 0; for (const a of S.music) for (const g of a.groups) { const b = blOf(g); if (b === null) continue; all++; if (b) heard++; }
       const rows = [...c.querySelectorAll('.bl-l button')], a0 = S.music[0], nx = a0.groups.filter(g => blOf(g) === 0).sort((x, y) => String(x.year).localeCompare(String(y.year)))[0]; return { card: true, n: c.querySelector('.bl-h b').textContent, want: String(all - heard), rows: rows.length, first: rows[0] ? rows[0].textContent : '', g: rows[0] ? rows[0].dataset.g : '', wantG: nx ? nx.id : '' }; });
@@ -649,6 +661,7 @@ async function flows(browser, base) {
   if (process.env.LNP) { await load(); await lnpCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.SCR) { await load(); await scrCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.RSD) { await load(); await rsdCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
+  if (process.env.FRC) { await load(); await frcCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.BL) { await load(); await blCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.WANT) { await load(); await wantCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.YS) { await load(); await ysCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
@@ -826,6 +839,7 @@ async function flows(browser, base) {
   await wantCheck();
   await blCheck();
   await rsdCheck();
+  await frcCheck();
   await scrCheck();
   await lnpCheck();
   await shshCheck();
