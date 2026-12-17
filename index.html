@@ -4474,6 +4474,8 @@ html.gfsh .sspill{display:none}
 .ttm-dot{width:8px;height:8px;border-radius:50%;background:rgb(255 255 255 / .45);flex:none}
 .ttm-dot.live{background:#7fe0a0;box-shadow:0 0 0 3px rgb(127 224 160 / .2)}
 .ttm-viz-c{display:block;font:500 11.5px var(--body);opacity:.55;min-height:1em}
+.ttm-viz-c .ttm-dot{display:inline-block;margin-right:6px;vertical-align:-1px}
+.ttm.mic .ttm-viz-c{opacity:.85}
 @media (prefers-reduced-motion:reduce){.ttm-spin{animation:none}.ttm-arm{transition:none}.ttm.in,.ttm.out{animation:none}}
 /* 2026.12.13-h: DUST (F41). An album you rated or played but haven't touched in a year gathers a little dust on its shelf sleeve
    (a static speckle and a grey film, no blend modes); opening it wipes it, and the wipe plays on the sleeve as the album lands back. */
@@ -6226,6 +6228,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.17-c', note:'On a computer, the turntable\u2019s lights can now follow the PC\u2019s own sound: tap Use PC audio and share your screen with Share system audio ticked (or share the Spotify web player\u2019s tab with its audio). Only the sound is used, the picture is dropped straight away, and nothing is recorded or sent. It says Listening to PC audio while it\u2019s on; tap Stop PC audio, or Stop sharing in the browser, to end it.',
+     chk:[{h:'The lights follow the PC\u2019s sound',dev:'PC',w:'Play music in Spotify on this computer, open the turntable and tap Use PC audio. Pick Entire screen, tick Share system audio, and Share. The grooves and bars should jump with the music, and it should say Listening to PC audio. Tap Stop PC audio and they should settle.',go:'ttgo',sel:['[data-tt="pc"]']}]},
   {v:'2026.12.17-b', note:'The turntable now knows what Spotify is playing. While it\u2019s up it checks every few seconds: the needle drops when Spotify plays and lifts when it pauses, the song and device show under the title, and lifting or dropping the needle pauses or resumes Spotify. A thin ring around the platter shows how far into the song you are. The grooves and rim light up too: tap Light up to the sound and they follow what your mic hears (only the loudness is used, on your device, nothing is recorded or sent). Spotify doesn\u2019t let other apps hear its sound, so without the mic the lights only drift slowly and say so.',
      chk:[{h:'The needle follows Spotify',dev:'Either',w:'Play something on Spotify, then open the turntable on any album. It should say what\u2019s playing and where; pause Spotify and within about 30 seconds the needle should lift. Tap Drop the needle and Spotify should start again.',go:'ttgo',sel:['.ttm-now','.ttm-pl']},
           {h:'The lights move to the music through the mic',dev:'PC',w:'With music playing out loud, open the turntable and tap Light up to the sound, then allow the mic. The grooves and the ring of bars should jump with the music, and go quiet when it stops.',go:'ttgo',sel:['[data-tt="mic"]']},
@@ -16514,11 +16518,11 @@ function ttOpen(aid,gid){const a=S.music.find(x=>x.id===aid),g=a&&a.groups.find(
       <canvas class="ttm-viz" aria-hidden="true"></canvas><div class="ttm-arm" aria-hidden="true"><i></i><b></b></div>
       <div class="ttm-sp" role="group" aria-label="Speed"><button type="button" data-tt="33" aria-pressed="true">33</button><button type="button" data-tt="45" aria-pressed="false">45</button></div></div>
     <div class="ttm-meta"><span class="ttm-k">On the turntable</span><b class="ttm-t">${esc(dx?dxName(g):g.title)}</b><span class="ttm-a">${esc(a.name)}${g.year?' · '+esc(g.year):''}${r?' · your score '+esc(fmt(r)):''}</span>${r>=10?'<span class="ttm-hint">A 10 has a secret groove. Spin the record backwards to read it.</span>':''}<span class="ttm-now" role="status" aria-live="polite"></span></div>
-    <div class="ttm-acts"><button type="button" data-tt="play" class="ttm-pl">Lift the needle</button>${flCan(g)?'<button type="button" data-tt="fl">First listen</button>':''}${ttMicCan()?'<button type="button" data-tt="mic" aria-pressed="false">Light up to the sound</button>':''}${'wakeLock' in navigator?'<button type="button" data-tt="wake" aria-pressed="false">Keep screen on</button>':''}</div>`;
+    <div class="ttm-acts"><button type="button" data-tt="play" class="ttm-pl">Lift the needle</button>${flCan(g)?'<button type="button" data-tt="fl">First listen</button>':''}${ttPcCan()?'<button type="button" data-tt="pc" aria-pressed="false">Use PC audio</button>':''}${ttMicCan()?'<button type="button" data-tt="mic" aria-pressed="false">Light up to the sound</button>':''}${'wakeLock' in navigator?'<button type="button" data-tt="wake" aria-pressed="false">Keep screen on</button>':''}</div>`;
   document.body.appendChild(o);TT.el=o;TT.a=aid;TT.g=gid;TT.wantWake=true;TT.egg=0;try{ttScratch(o,o.querySelector('.ttm-rec'),r>=10)}catch(e){}
   o.addEventListener('click',e=>{if(e.target.closest('.ttm-egg')){o.classList.remove('egg');return}const b=e.target.closest('[data-tt]');if(!b)return;const w=b.dataset.tt;
     if(w==='play'&&b.classList.contains('ttm-rec')&&Date.now()-(TT.noTap||0)<400)return;
-    if(w==='close')ttClose();else if(w==='play')ttNeedle(!o.classList.contains('play'));else if(w==='mic')ttMic(!TT.mic);else if(w==='spgo'){const x=ttSpMatch();if(x){ttClose(true);ttOpen(x.a.id,x.g.id)}}else if(w==='33'||w==='45'){o.classList.toggle('r45',w==='45');o.querySelectorAll('.ttm-sp button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}
+    if(w==='close')ttClose();else if(w==='play')ttNeedle(!o.classList.contains('play'));else if(w==='mic')ttMic(TT.src!=='mic','','mic');else if(w==='pc')ttMic(TT.src!=='pc','','pc');else if(w==='spgo'){const x=ttSpMatch();if(x){ttClose(true);ttOpen(x.a.id,x.g.id)}}else if(w==='33'||w==='45'){o.classList.toggle('r45',w==='45');o.querySelectorAll('.ttm-sp button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}
     else if(w==='wake'){TT.wantWake=!TT.lock;ttWake(!TT.lock)}else if(w==='fl'){ttClose(true);flOpen(TT.a,TT.g)}});
   document.addEventListener('keydown',ttKey);
   if(!nm)setTimeout(()=>{if(TT.el===o&&!TT.sp)ttPlay(true)},ttSpCan()?1300:380);else ttPlay(true);
@@ -16574,18 +16578,30 @@ const ttPos=()=>{const j=TT.sp;if(!j||!j.dur)return 0;return Math.min(j.dur,(j.p
 document.addEventListener('visibilitychange',()=>{if(!TT.el)return;if(document.visibilityState==='visible'){if(TT.spWake){TT.spWake=false;ttNowPoll(300)}if(TT.ac)TT.ac.resume().catch(()=>{});ttVizKick()}else if(TT.ac)TT.ac.suspend().catch(()=>{})});
 /* the mic: an analyser only (levels per frequency band), never recorded, stored or sent */
 function ttMicCan(){return !!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&(window.AudioContext||window.webkitAudioContext))}
-async function ttMic(on,quiet){const b=TT.el&&TT.el.querySelector('[data-tt="mic"]');
-  if(!on){if(TT.ms)TT.ms.getTracks().forEach(t=>t.stop());if(TT.ac)TT.ac.close().catch(()=>{});TT.ms=TT.ac=TT.an=null;TT.mic=false}
-  else{const o=TT.el;try{const ms=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+/* 2026.12.17-c: or the computer's own sound (getDisplayMedia, Chrome/Edge on PC): share the screen with "Share system audio"
+   ticked, or the Spotify web player's tab. The picture is dropped at once; only the audio feeds the analyser, as above. */
+function ttPcCan(){return !!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia&&(window.AudioContext||window.webkitAudioContext))&&matchMedia('(pointer:fine)').matches}
+function ttMicOff(){if(TT.ms)TT.ms.getTracks().forEach(t=>t.stop());if(TT.ac)TT.ac.close().catch(()=>{});TT.ms=TT.ac=TT.an=null;TT.mic=false;TT.src=''}
+async function ttMic(on,quiet,src){src=src||'mic';ttMicOff();
+  if(on){const o=TT.el;let ms=null;
+    try{ms=src==='pc'?await navigator.mediaDevices.getDisplayMedia({video:true,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},systemAudio:'include',selfBrowserSurface:'exclude',surfaceSwitching:'exclude'})
+        :await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+      ms.getVideoTracks().forEach(t=>{t.stop();ms.removeTrack(t)});   /* never keep the picture */
       if(TT.el!==o){ms.getTracks().forEach(t=>t.stop());return}
-      const ac=new (window.AudioContext||window.webkitAudioContext)(),an=ac.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=.72;ac.createMediaStreamSource(ms).connect(an);
-      TT.ms=ms;TT.ac=ac;TT.an=an;TT.fb=new Uint8Array(an.frequencyBinCount);TT.mic=true;if(ac.state==='suspended')ac.resume().catch(()=>{});
-      if(!quiet)pbToast('The lights now follow what your mic hears. Only the loudness is used, on this device; nothing is recorded or sent.',5200)}
-    catch(e){TT.mic=false;if(!quiet)pbToast(e&&e.name==='NotAllowedError'?'The mic wasn\u2019t allowed, so the lights stay on the record\u2019s slow drift.':'This device couldn\u2019t open its mic.')}}
-  if(b){b.setAttribute('aria-pressed',String(!!TT.mic));b.textContent=TT.mic?'Lights follow the mic':'Light up to the sound'}
-  const o=TT.el;if(o){o.classList.toggle('mic',!!TT.mic);ttVizCap()}ttVizKick()}
+      const at=ms.getAudioTracks()[0];
+      if(!at){ms.getTracks().forEach(t=>t.stop());ms=null;if(!quiet)pbToast('No sound came with that share. Share your entire screen with <b>Share system audio</b> ticked, or share the Spotify tab with <b>Share tab audio</b> ticked.',7000)}
+      else{const ac=new (window.AudioContext||window.webkitAudioContext)(),an=ac.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=.72;ac.createMediaStreamSource(ms).connect(an);
+        TT.ms=ms;TT.ac=ac;TT.an=an;TT.fb=new Uint8Array(an.frequencyBinCount);TT.mic=true;TT.src=src;if(ac.state==='suspended')ac.resume().catch(()=>{});
+        at.addEventListener('ended',()=>{if(TT.ms===ms){ttMicOff();ttMicUi()}});   /* "Stop sharing" in the browser's bar */
+        if(!quiet)pbToast(src==='pc'?'The lights now follow your PC\u2019s sound. Nothing is recorded or sent, and the screen picture isn\u2019t kept.':'The lights now follow what your mic hears. Only the loudness is used, on this device; nothing is recorded or sent.',5200)}}
+    catch(e){if(ms)ms.getTracks().forEach(t=>t.stop());ttMicOff();if(!quiet)pbToast(e&&e.name==='NotAllowedError'?(src==='pc'?'Sharing was cancelled, so the lights stay on the record\u2019s slow drift.':'The mic wasn\u2019t allowed, so the lights stay on the record\u2019s slow drift.'):src==='pc'?'This browser couldn\u2019t share the PC\u2019s sound. Try Chrome or Edge.':'This device couldn\u2019t open its mic.')}}
+  ttMicUi()}
+function ttMicUi(){const o=TT.el;if(!o)return;const m=o.querySelector('[data-tt="mic"]'),p=o.querySelector('[data-tt="pc"]');
+  if(m){m.setAttribute('aria-pressed',String(TT.src==='mic'));m.textContent=TT.src==='mic'?'Stop the mic':'Light up to the sound'}
+  if(p){p.setAttribute('aria-pressed',String(TT.src==='pc'));p.textContent=TT.src==='pc'?'Stop PC audio':'Use PC audio'}
+  o.classList.toggle('mic',!!TT.mic);ttVizCap();ttVizKick()}
 function ttVizCap(){const o=TT.el,c=o&&o.querySelector('.ttm-viz-c');if(!c)return;const sp=TT.sp&&TT.sp.dur;
-  c.textContent=TT.mic?'Lights: what the mic hears':(TT.sp?'Lights drift with the record, not the sound':'')+(sp?' · ring: song position':'')}
+  c.innerHTML=TT.src==='pc'?'<span class="ttm-dot live"></span>Listening to PC audio':TT.mic?'Lights: what the mic hears':(TT.sp?'Lights drift with the record, not the sound':'')+(sp?' · ring: song position':'')}
 const TTB=48;
 function ttViz(o){const c=o.querySelector('.ttm-viz');if(!c)return;TT.cv=c;TT.lv=new Float32Array(TTB);TT.vt=0;
   const cap=document.createElement('span');cap.className='ttm-viz-c';o.querySelector('.ttm-meta').appendChild(cap);ttVizKick()}
