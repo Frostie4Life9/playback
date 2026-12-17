@@ -4483,6 +4483,30 @@ html.pbstill .wk-r{animation:none}
 .flx .flx-nav button:disabled{opacity:.3}
 @media (max-width:760px){.flx .flx-box{padding:16px 14px 16px 26px;gap:12px}.flx .flx-t{font-size:20px}.flx .flx-slv{width:72px;height:72px}.flx .flx-stage.alb .flx-slv{width:112px;height:112px}.flx .flx-st{width:52px;height:52px;font-size:17px}}
 @media (prefers-reduced-motion:reduce){.flx.zm .flx-box,.flx.zo .flx-box,.flx .flx-st.pop{animation:none}.flx .flx-rec,.flx .flx-slv{transition:none}}
+/* 2026.12.17-f: the zoom. The open sleeve itself scales up (transform on .gf-sp from classes on <html>) until its right panel fills
+   the screen; everything printed on the sleeve fades, and the First listen layer (transparent, unscaled) lies over the panel. */
+html.flzt .group.sleeve.gf .gf-sp{transform-origin:0 0;transition:transform .62s cubic-bezier(.3,.7,.2,1)}
+html.flzm .group.sleeve.gf .gf-sp{transform:translate(var(--flzx),var(--flzy)) scale(var(--flzs))}
+html.flzt .group.sleeve.gf :is(.gf-r>:not(.gf-sh,.gf-pk),.gf-lf>:not(.gf-sh,.gf-pk,.gf-lb),.gf-rs,.gf-ls,.gfgrab,.gfpg,.rater,.gfdx-shade,.gfph-stk){transition:opacity .28s ease}
+html.flzm .group.sleeve.gf :is(.gf-r>:not(.gf-sh,.gf-pk),.gf-lf>:not(.gf-sh,.gf-pk,.gf-lb),.gf-rs,.gf-ls,.gfgrab,.gfpg,.rater,.gfdx-shade,.gfph-stk){opacity:0;pointer-events:none}
+html.flzt .group.sleeve.gf{z-index:1440}
+html.flzt .group.sleeve.gf .gf-vr{transition:none}
+.flx.zp{display:block;padding:0;background:none}
+.flx.zp.in{animation:none}
+.flx.zp .flx-wr{position:absolute;max-height:none;background:none;box-shadow:none;border-radius:0 6px 6px 0}
+.flx.zp .flx-wr::before,.flx.zp .flx-wr::after,.flx.zp .flx-pk{display:none}
+.flx.zp .flx-box{height:100%;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;padding:22px 22px 22px 40px}
+.flx.zp.in .flx-box{animation:flxCin .3s ease .44s both}
+.flx.zp.zo .flx-box{animation:flxCin .14s ease reverse both}
+.flx.zp.wide .flx-box{padding:34px 40px 34px 64px;gap:16px}
+.flx.zp.wide .flx-box>*{width:100%;max-width:640px}
+.flx.zp.wide .flx-t{font-size:26px}
+.flx.zp.wide .flx-al{font-size:22px}
+.flx.zp.wide .flx-tl{max-height:min(300px,34vh)}
+.flx.zp .flx-tl,.flx.zp.wide .flx-tl{flex:1 1 0;min-height:132px;max-height:none}
+.flx.zp .flx-box>:not(.flx-tl){flex:none}
+@media (max-width:760px){.flx.zp .flx-wr{border-radius:0}.flx.zp .flx-box{padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(14px + env(safe-area-inset-bottom,0px)) 28px}}
+@media (prefers-reduced-motion:reduce){html.flzt .group.sleeve.gf .gf-sp,html.flzt .group.sleeve.gf :is(.gf-r>:not(.gf-sh,.gf-pk),.gf-lf>:not(.gf-sh,.gf-pk,.gf-lb),.gf-rs,.gf-ls,.gfgrab,.gfpg,.rater,.gfdx-shade,.gfph-stk){transition:none}.flx.zp.in .flx-box,.flx.zp.zo .flx-box{animation:none}}
 @media (prefers-reduced-motion:reduce){.flx-spin{animation:none}.flx.in .flx-box,.flx.out .flx-box,.flx.in,.flx.out,.flx-song.swap,.flx-st.pop{animation:none}.flx-arm,.flx-pl,.flx-slv,.flx-stage{transition:none}}
 .flgo{display:flex;align-items:center;gap:10px;width:calc(100% - 52px);margin:10px 22px 2px 30px;padding:9px 14px 9px 10px;border-radius:16px;border:1px dashed color-mix(in srgb,var(--ink,#1b1511) 34%,transparent);background:color-mix(in srgb,var(--ink,#1b1511) 5%,transparent);color:var(--ink,#1b1511);text-align:left;cursor:pointer;font:inherit}
 @media (max-width:1099px){.flgo{width:calc(100% - 32px);margin:8px 14px 2px 18px}}
@@ -6314,6 +6338,9 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.17-g', note:'First listen is a real zoom now. When you tap it, the whole open record zooms in like a camera moving closer, until the sleeve\u2019s right side (where the songs and ratings are) fills the screen, and First listen is laid out right on that card. On a computer the record still peeks out beside it with its label; on a phone it zooms in closer so the card fills the screen. Closing it zooms back out to the open record.',
+     chk:[{h:'First listen zooms into the sleeve',dev:'Either',w:'Open an album you haven\u2019t heard and tap First listen. The open record itself should zoom in until its right side fills the screen, with First listen on that card. Close it: it should zoom back out to the open record.',go:'flgo',sel:['.flx-wr','.flgo']},
+          {h:'Rating and the album step still work zoomed in',dev:'Either',w:'Tap 8, then 8 again (it should read 7.5), then Skip until Now the album itself. The cover should grow and The album itself row should be in view at the bottom of the list.',go:'flgo',sel:['.flx-sc','.flgo']}]},
   {v:'2026.12.17-f', note:'On a computer, the open record\u2019s ratings row stays one line again: the All heard button shrinks to an icon, so the rating card opens in view instead of down below the fold.',
      chk:[{h:'Opening the album rating card shows it in view, ratings row on one line',dev:'PC',w:'Open an album on a laptop-sized window and tap Rate the album. The card should open right under the row, no scrolling needed.',sel:['.gf .gfra']}]},
   {v:'2026.12.17-e', note:'The turntable\u2019s lights actually light up now. They were drawn in the cover\u2019s own color, and on dark covers that added up to nothing; they now use a bright version of it. Use PC audio keeps the share running the way Chrome needs for system sound, shows a small level meter beside Listening to PC audio, and if no sound comes through for a few seconds it says so and how to fix it, instead of sitting there quietly.',
@@ -16511,8 +16538,8 @@ function flrSet(gid,on){const o=flrGet();if(on)o[gid]=Date.now();else delete o[g
 function flResume(g){const t=flrGet()[g.id];if(!t||t<Date.now()-60*864e5)return 0;if(rating(g.id)||(hasDx(g)&&rating(dxId(g))))return 0;const its=viewItems(g),n=its.filter(i=>rating(i.id)).length;return n&&n<its.length?n:0}
 function flOpen(aid,gid){const a=S.music.find(x=>x.id===aid),g=a&&a.groups.find(x=>x.id===gid);if(!g)return;
   flrSet(g.id,true);FL.a=a;FL.g=g;FL.its=viewItems(g);FL.rid=dxOn(g)?dxId(g):g.id;const k=FL.its.findIndex(i=>!rating(i.id));FL.k=k<0?FL.its.length:k;
-  const {sArt,col}=hxArt(g),pv=flPanel();flClose(true);FL.pan=pv.el;
-  const o=document.createElement('div');o.id='flx';o.className='flx'+(noMotion()?' still':pv.r?' in zm':' in');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','First listen: '+g.title);
+  const {sArt,col}=hxArt(g);flClose(true);const pv=flPanel(),Z=flZoomAt(pv);
+  const o=document.createElement('div');o.id='flx';o.className='flx'+(noMotion()?' still':' in')+(Z?' zp':'');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','First listen: '+g.title);
   o.style.setProperty('--flc',col||'#5a4a3a');if(pv.p){o.style.setProperty('--flp',pv.p);o.style.setProperty('--fli',pv.i)}if(pv.art&&pv.art!=='none')o.style.setProperty('--flart',pv.art);else if(sArt)o.style.setProperty('--flart',`url("${sArt}")`);
   o.innerHTML=`<div class="flx-wr"><div class="flx-pk" aria-hidden="true"><div class="flx-rec"><i class="flx-dsc flx-spin"><i class="flx-lab"${sArt?` style="background-image:url('${esc(sArt)}')"`:''}></i></i></div></div><div class="flx-box"><div class="flx-top"><div class="flx-hd"><span class="flx-k">First listen</span><span class="flx-al">${esc(dxOn(g)?dxName(g):g.title)}<small>${esc(a.name)}</small></span></div><button type="button" class="flx-x" data-fl="close" aria-label="Close first listen">×</button></div>
     <div class="flx-stage"><div class="flx-slv${sArt?'':' noart'}" aria-hidden="true">${sArt?`<img src="${esc(sArt.replace(/\/front-250$/,'/front-500'))}" alt="" decoding="async">`:`<span>${esc(g.title)}</span>`}</div><div class="flx-song" aria-live="polite"></div><span class="flx-st" aria-hidden="true"></span></div>
@@ -16521,28 +16548,44 @@ function flOpen(aid,gid){const a=S.music.find(x=>x.id===aid),g=a&&a.groups.find(
     <p class="flx-hint">Tap a number to rate. Tap it again for half a point less.</p>
     <input class="flx-nt" type="text" autocomplete="off" enterkeyhint="done" aria-label="Note">
     <div class="flx-nav"><button type="button" data-fl="back" aria-label="Back a song">Back</button><button type="button" class="flx-go" data-fl="next"></button></div></div></div>`;
-  document.body.appendChild(o);FL.el=o;
+  document.body.appendChild(o);FL.el=o;if(Z)flZoomSet(o,Z,!noMotion());
   o.addEventListener('click',e=>{if(e.target===o){flClose();return}const b=e.target.closest('[data-fl]');if(!b)return;const w=b.dataset.fl;
     if(w==='close')flClose();else if(w==='next'){if(FL.k>=FL.its.length)flClose();else flGo(FL.k+1)}else if(w==='back')flGo(FL.k-1);else if(w==='r')flRate(+b.dataset.v);else if(w==='to')flGo(+b.dataset.k);else if(w==='play'&&FL.its[FL.k])songPlay(FL.a.id,FL.g.id,FL.its[FL.k].id,b)});
   document.addEventListener('keydown',flKey);o.querySelector('.flx-nt').addEventListener('change',flNote);
   flShow(false);
-  if(pv.r&&!noMotion())requestAnimationFrame(()=>{if(FL.el!==o)return;const w=o.querySelector('.flx-wr');w.animate([{transform:flFrom(pv.r,w.getBoundingClientRect()),borderRadius:'0 6px 6px 0'},{transform:'none'}],{duration:520,easing:'cubic-bezier(.2,.8,.2,1)'});
-    setTimeout(()=>{if(FL.el===o)o.classList.add('on')},420)});
-  else requestAnimationFrame(()=>requestAnimationFrame(()=>{if(FL.el===o)o.classList.add('on')}));
+  if(Z){o.addEventListener('wheel',flNoScroll,{passive:false});o.addEventListener('touchmove',flNoScroll,{passive:false});addEventListener('resize',flResize)}
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{if(FL.el===o)o.classList.add('on')}));
   if(!matchMedia('(pointer:coarse)').matches)setTimeout(()=>{const f=o.querySelector('.flx-sc button');if(f)f.focus({preventScroll:true})},60)}
 function flKey(e){if(!FL.el)return;if(e.target&&e.target.classList&&e.target.classList.contains('flx-nt')){if(e.key==='Enter'){e.preventDefault();e.target.blur()}return}if(e.key==='Escape')flClose();else if(e.key==='ArrowRight'&&FL.k<FL.its.length)flGo(FL.k+1);else if(e.key==='ArrowLeft')flGo(FL.k-1)}
-function flClose(now){const o=FL.el;if(!o)return;flNote();FL.el=null;document.removeEventListener('keydown',flKey);
-  if(now||noMotion()){o.remove();return}
-  const p=FL.pan&&FL.pan.isConnected?flPanel():{},w=o.querySelector('.flx-wr'),wr=p.r&&w.getBoundingClientRect();
-  if(p.r){o.classList.remove('in','zm');o.classList.add('zo');w.animate([{transform:'none'},{transform:flFrom(p.r,wr),borderRadius:'0 6px 6px 0'}],{duration:380,delay:90,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
-    o.animate([{opacity:1},{opacity:1,offset:.6},{opacity:0}],{duration:470,fill:'forwards'});setTimeout(()=>o.remove(),480);return}
+function flClose(now){const o=FL.el;if(!o)return;flNote();FL.el=null;document.removeEventListener('keydown',flKey);removeEventListener('resize',flResize);
+  const zp=o.classList.contains('zp');
+  if(now||noMotion()){o.remove();if(zp)flZoomOff(true);return}
+  if(zp){o.classList.remove('in');o.classList.add('zo');flZoomOff(false);setTimeout(()=>o.remove(),160);return}
   o.classList.remove('in','on');o.classList.add('out');setTimeout(()=>o.remove(),230)}
-/* 2026.12.17-b: the sleeve's right panel First listen grows out of and shrinks back into: its place on screen, its printed
-   card color and ink, and the cover printed on it. Read before anything changes in the tap (no layout after a DOM change). */
-function flPanel(){const gf=document.querySelector('.group.sleeve.gf'),el=gf&&gf.querySelector('.gf-r');if(!el)return {};
-  const cs=getComputedStyle(el),r=el.getBoundingClientRect(),vis=r.width>80&&r.height>80&&r.bottom>40&&r.top<innerHeight-40&&r.right>40&&r.left<innerWidth-40;
-  return {el,r:vis?r:null,p:cs.backgroundColor,i:cs.color,art:getComputedStyle(gf).getPropertyValue('--art').trim()}}
-const flFrom=(s,d)=>`translate(${(s.left-d.left).toFixed(1)}px,${(s.top-d.top).toFixed(1)}px) scale(${(s.width/d.width).toFixed(4)},${(s.height/d.height).toFixed(4)})`;
+/* 2026.12.17-f: FIRST LISTEN IS A ZOOM INTO THE SLEEVE. The open album itself zooms in, like a camera moving up to it, until its
+   right panel (where the songs and ratings are) fills the screen; the panel's own print fades and First listen is laid out on
+   that same card, with the sleeve's real record still peeking out of its edge. Closing zooms back out. The zoom is a CSS
+   transform on .gf-sp driven by classes on <html> (flzt = transition on, flzm = zoomed in), so a sleeve patch while you rate
+   keeps it; the First listen layer on top is transparent and sits exactly over the zoomed panel, unscaled, so text stays sharp. */
+function flPanel(){const gf=document.querySelector('.group.sleeve.gf'),el=gf&&gf.querySelector('.gf-r'),sp=gf&&gf.querySelector('.gf-sp');if(!el||!sp)return {};
+  const cs=getComputedStyle(el),r=el.getBoundingClientRect(),vis=r.width>120&&r.height>120&&r.bottom>40&&r.top<innerHeight-40&&r.right>40&&r.left<innerWidth-40;
+  return {el,sp:sp.getBoundingClientRect(),r:vis?r:null,p:cs.backgroundColor,i:cs.color}}
+/* On a computer the whole panel fits, with the record peeking out beside it. On a phone the camera goes in closer: the panel's
+   height fills the screen and its spine sits at the left edge, so the card runs off the right side like a close-up. */
+function flZoomAt(pv){if(!pv.r)return null;const P=pv.r,R=pv.sp,vw=innerWidth,vh=innerHeight,ph=vw<=760,m=ph?6:28;
+  const s=ph?Math.max(1,Math.min(2.6,(vh-2*m)/P.height)):Math.max(1,Math.min(3,(vw-2*m)/P.width,(vh-2*m)/P.height)),W=P.width*s,H=P.height*s,L=ph?(W>vw?0:(vw-W)/2):Math.max(m,(vw-W)/2-70),T=(vh-H)/2;
+  return {s,x:L-R.left-(P.left-R.left)*s,y:T-R.top-(P.top-R.top)*s,L,T,W:Math.min(W,vw-L),H,p:pv.p,i:pv.i}}
+function flZoomSet(o,Z,anim){const d=document.documentElement,w=o.querySelector('.flx-wr');clearTimeout(FL.zt);FL.zw=innerWidth;
+  d.style.setProperty('--flzs',Z.s.toFixed(4));d.style.setProperty('--flzx',Z.x.toFixed(1)+'px');d.style.setProperty('--flzy',Z.y.toFixed(1)+'px');
+  Object.assign(w.style,{left:Z.L.toFixed(1)+'px',top:Z.T.toFixed(1)+'px',width:Z.W.toFixed(1)+'px',height:Z.H.toFixed(1)+'px'});o.classList.toggle('wide',Z.W>=600);
+  if(anim){d.classList.add('flzt');requestAnimationFrame(()=>requestAnimationFrame(()=>{if(FL.el===o)d.classList.add('flzm')}))}else d.classList.add('flzm')}
+function flZoomOff(now){const d=document.documentElement;clearTimeout(FL.zt);
+  const end=()=>{d.classList.remove('flzt','flzm');for(const k of ['--flzs','--flzx','--flzy'])d.style.removeProperty(k)};
+  if(now){end();return}d.classList.add('flzt');d.classList.remove('flzm');FL.zt=setTimeout(end,700)}
+function flNoScroll(e){const b=e.target.closest&&e.target.closest('.flx-box');if(!b)e.preventDefault()}
+/* a new window width (a rotated phone, a resized window): measure the sleeve unzoomed again and zoom to the new fit */
+function flResize(){const o=FL.el;if(!o||!o.classList.contains('zp')||innerWidth===FL.zw)return;FL.zw=innerWidth;const d=document.documentElement;
+  d.classList.remove('flzt','flzm');const Z=flZoomAt(flPanel());if(Z)flZoomSet(o,Z,false);else flZoomOff(true)}
 const flDur=ms=>{const t=Math.round(ms/1e3);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 function flId(){return FL.k>=FL.its.length?FL.rid:FL.its[FL.k].id}
 function flGo(k){if(k<0||k>FL.its.length||k===FL.k)return;flNote();FL.k=k;flShow(true)}
@@ -16555,7 +16598,8 @@ function flNote(){const o=FL.el;if(!o)return;const i=o.querySelector('.flx-nt');
 function flShow(swap){const o=FL.el;if(!o)return;const end=FL.k>=FL.its.length,id=flId(),r=rating(id),what=FL.g.kind==='EP'?'EP':'album';
   let cur=null;o.querySelectorAll('.flx-tl li').forEach((li,n)=>{const it=FL.its[n],v=rating(it?it.id:FL.rid);li.className=(n===FL.k?'cur':'')+(v?' on':'')+(n===FL.its.length?' alb':'');li.querySelector('.s').textContent=v?fmt(v):'';
     const b=li.querySelector('button');b.setAttribute('aria-current',String(n===FL.k));if(n===FL.k)cur=li});
-  if(cur&&!FL.noScroll)requestAnimationFrame(()=>{const tl=o.querySelector('.flx-tl');if(!tl||!cur.isConnected)return;const top=cur.offsetTop-(tl.clientHeight-cur.offsetHeight)/2;tl.scrollTo({top:Math.max(0,top),behavior:swap&&!noMotion()?'smooth':'auto'})});
+  if(cur&&!FL.noScroll){const sc=sm=>{const tl=o.querySelector('.flx-tl');if(!tl||!cur.isConnected||!cur.classList.contains('cur'))return;const top=cur.offsetTop-(tl.clientHeight-cur.offsetHeight)/2;tl.scrollTo({top:Math.max(0,top),behavior:sm?'smooth':'auto'})};
+    requestAnimationFrame(()=>sc(swap&&!noMotion()));if(swap&&o.classList.contains('fin')!==end)setTimeout(()=>sc(!noMotion()),560)}   /* the cover grows or shrinks on the album step: centre the row again once it has */
   const sg=o.querySelector('.flx-song');
   if(end){const rs=FL.its.map(i=>avgR(i.id)).filter(Boolean),av=rs.length?rs.reduce((x,y)=>x+y,0)/rs.length:0;
     sg.innerHTML=`<span class="flx-n">That's the ${what}</span><b class="flx-t">Now the ${what} itself</b><p class="flx-sum">${rs.length?`Songs <b>${av.toFixed(1)}</b> avg · ${rs.length} of ${FL.its.length} rated`:'No songs rated'}</p>`}

@@ -2042,9 +2042,9 @@ async function flShot(browser, base) {
     await page.evaluate(() => { const b = document.querySelector('.group.sleeve.gf .flgo'); if (b) b.scrollIntoView({ block: 'center' }); }); await page.waitForTimeout(500); await shot('offer');
     await page.evaluate(() => document.querySelector('.group.sleeve.gf .flgo').click()); await page.waitForTimeout(90); await shot('0z'); console.log('  FLSHOT anims ' + tag + ' ' + JSON.stringify(await page.evaluate(() => document.getAnimations().filter(a => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('#flx')).map(a => (a.animationName || 'waapi') + ':' + a.playState)))); await page.waitForTimeout(1200); await shot(0);
     await page.evaluate(() => { const b = document.querySelector('#flx [data-fl="r"][data-v="8"]'); b.click(); b.click(); }); await page.waitForTimeout(800); await shot(1);
-    await page.evaluate(() => { while (FL.k < FL.its.length) flGo(FL.k + 1); }); await page.waitForTimeout(1100); await shot(2);
+    await page.evaluate(() => { while (FL.k < FL.its.length) flGo(FL.k + 1); }); await page.waitForTimeout(1100); await shot(2); if (process.env.FLLOG) console.log('  FLSHOT list ' + JSON.stringify(await page.evaluate(() => { const t = document.querySelector('#flx .flx-tl'), c = t.querySelector('li.cur'); return { st: t.scrollTop, sh: t.scrollHeight, ch: t.clientHeight, ct: c && c.offsetTop, chh: c && c.offsetHeight }; })));
     await page.evaluate(() => flClose()); await page.waitForTimeout(150); await shot('close'); await page.waitForTimeout(800);
-    const left = await page.evaluate(() => !!document.getElementById('flx')); if (left) out.errors.push(tag + ': First listen still up after close');
+    const left = await page.evaluate(() => !!document.getElementById('flx') || /flz/.test(document.documentElement.className) || !!document.documentElement.style.getPropertyValue('--flzs')); if (left) out.errors.push(tag + ': First listen (or its zoom) still up after close');
     console.log('  FLSHOT ' + tag); out.sizes.push({ tag, side: '-', h: 0, view: 0, shots: 6 }); await ctx.close();
   }
   return out;
