@@ -3504,6 +3504,10 @@ html.lite .hx .hxfp{-webkit-backdrop-filter:none;backdrop-filter:none;background
 .sl-rate.gfr:not(.set) .gfr-rec b.v{font-weight:500;font-size:22px;opacity:.85}
 @media (prefers-reduced-motion:no-preference){.gfr-rec{transition:transform .6s cubic-bezier(.2,.8,.2,1)}.sl-rate.gfr:hover .gfr-rec{transform:rotate(25deg)}.sl-rate.gfr:hover .gfr-rec b.v{transform:rotate(-25deg);transition:transform .6s cubic-bezier(.2,.8,.2,1)}}
 .sl-rate.gfr.carry .gfr-w{opacity:.3}
+/* 2026.12.17-a: on a narrow inside card the rating pill was squeezed by the buttons beside it into a tall circle with one word per line. It now keeps a floor width, its words stay on one line, and the buttons wrap below when there is no room. */
+.gf:not(.jk2) .gfra{flex-wrap:wrap;row-gap:10px}
+.sl-rate.gfr{flex:1 1 190px;min-width:190px}
+.sl-rate.gfr .t{min-width:0}.sl-rate.gfr .t b,.sl-rate.gfr .t small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:520px){.gfr-avg span,.sl-rate.gfr .t small{display:none}.sl-rate.gfr{gap:10px;padding-left:16px;min-height:60px}.sl-rate.gfr .t b{white-space:nowrap}.gfr-rec{width:46px;height:46px}}
 /* on a phone the album's facts stay short so the ratings are not pushed far down; the listen arrows above already step through listens */
 @media (max-width:1099px){.gfi{gap:14px}.gfi-g{gap:8px}.gfi-f{padding:10px 12px}.gfi-f b{font-size:20px}.gfi-b:has(.gfi-ls){display:none}}
@@ -6214,6 +6218,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.17-a', note:'The Rate the EP bubble inside an open record is no longer squeezed: it stays a proper pill with its words on one line, and the All heard and turntable buttons drop below it when the card is narrow.',
+     chk:[{h:'Rate the EP pill reads cleanly, nothing clipped or overlapping',dev:'Either',w:'Open an EP so its inside card shows. Your ratings row should show Rate the EP / Tap to rate it on single lines; narrow the window if the other buttons should wrap below.',sel:['.gf .sl-rate.gfr']}]},
   {v:'2026.12.14-o', note:'The Record Store Day card\u2019s heading fits on one line now: Record Store Day, with its date on the right (a question mark while the date is only expected).', note:'The Record Store Day card’s heading fits on one line now: Record Store Day, with the day and “your list” on the right.',
      chk:[{h:'Record Store Day heading on one line',dev:'Phone',w:'Show me pretends Record Store Day is in three days. The card’s heading should be one line, with the day on the right.',go:'rsdgo',sel:['.wk-rsd']}]},
   {v:'2026.12.14-n', note:'Two small fixes in Friends: under You sent, your friend’s face is a circle again (it stretched into a long oval), and the sheet’s notes (Loading what your friends rated, Nothing yet) run across the sheet instead of wrapping one word to a line.',
