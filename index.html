@@ -3509,6 +3509,8 @@ html.lite .hx .hxfp{-webkit-backdrop-filter:none;backdrop-filter:none;background
 .sl-rate.gfr{flex:1 1 190px;min-width:190px}
 .sl-rate.gfr .t{min-width:0}.sl-rate.gfr .t b,.sl-rate.gfr .t small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:520px){.gfr-avg span,.sl-rate.gfr .t small{display:none}.sl-rate.gfr{gap:10px;padding-left:16px;min-height:60px}.sl-rate.gfr .t b{white-space:nowrap}.gfr-rec{width:46px;height:46px}}
+/* 2026.12.17-f: at laptop widths the wrapped buttons made the ratings row 132px tall and pushed the opened rating card below the fold. The two round buttons now go icon-only (words stay in their tooltips) so the row stays one line, and the pill keeps its width. */
+@container (min-width:1000px) and (max-width:1500px){.gf:not(.jk2) .gfra{flex-wrap:nowrap}.gf:not(.jk2) .gfra .sl-ic.lbl{width:52px;padding:0;justify-content:center;gap:0}.gf:not(.jk2) .gfra .sl-ic.lbl span{display:none}.sl-rate.gfr{flex:1 1 150px;min-width:150px}}
 /* on a phone the album's facts stay short so the ratings are not pushed far down; the listen arrows above already step through listens */
 @media (max-width:1099px){.gfi{gap:14px}.gfi-g{gap:8px}.gfi-f{padding:10px 12px}.gfi-f b{font-size:20px}.gfi-b:has(.gfi-ls){display:none}}
 /* the inside left */
@@ -6312,6 +6314,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.17-f', note:'On a computer, the open record\u2019s ratings row stays one line again: the All heard button shrinks to an icon, so the rating card opens in view instead of down below the fold.',
+     chk:[{h:'Opening the album rating card shows it in view, ratings row on one line',dev:'PC',w:'Open an album on a laptop-sized window and tap Rate the album. The card should open right under the row, no scrolling needed.',sel:['.gf .gfra']}]},
   {v:'2026.12.17-e', note:'The turntable\u2019s lights actually light up now. They were drawn in the cover\u2019s own color, and on dark covers that added up to nothing; they now use a bright version of it. Use PC audio keeps the share running the way Chrome needs for system sound, shows a small level meter beside Listening to PC audio, and if no sound comes through for a few seconds it says so and how to fix it, instead of sitting there quietly.',
      chk:[{h:'Lights and meter move with the PC\u2019s sound',dev:'PC',w:'Play Spotify on this computer, open the turntable on a dark-covered album, tap Use PC audio, pick Entire screen with Share system audio ticked. The grooves and bars should glow and jump, and the little meter next to Listening to PC audio should move.',go:'ttgo',sel:['.ttm-viz-c','[data-tt="pc"]']},
           {h:'It tells you when no sound comes through',dev:'PC',w:'Tap Use PC audio and share it with Share system audio ticked, then pause Spotify. Within about 4 seconds it should say no sound is coming through and how to fix it. (Sharing a single window, which has no sound, should say so straight away.)',go:'ttgo',sel:['.ttm-viz-c']}]},
