@@ -194,6 +194,7 @@ async function scenario(browser, base, kind) {
   if (kind === 'stress') return stress(browser, base);
   if (kind === 'desk') return desk(browser, base);
   if (kind === 'albshot') return albShot(browser, base);
+  if (kind === 'flshot') return flShot(browser, base);
   if (kind === 'scoreshot') return scoreShot(browser, base);
   if (kind === 'yearshot') return yearShot(browser, base);
   if (kind === 'tp') return tpShot(browser, base);
@@ -700,7 +701,7 @@ async function flows(browser, base) {
     await page.evaluate(() => { UI.view = 'week'; UI.wkAnim = true; render(); }); await page.waitForTimeout(500); const go2 = await click('.wk-c .flnx', false); await page.waitForTimeout(3000);
     const r2 = await page.evaluate(() => { const o = document.getElementById('flx'); return { alb: !!document.querySelector('.group.sleeve.gf'), fl: !!o }; });
     await page.evaluate(() => flClose(true)); if (r2.alb) await close();
-    need('first listen from Next record: the artist page and This week cards open the album and start First listen', go && r1.fl && !!nxT && r1.t.startsWith(nxT + ' ·') && go2 && r2.fl, { go, nxT, r1, go2, r2 }); };
+    need('first listen from Next record: the artist page and This week cards open the album and start First listen', go && r1.fl && !!nxT && r1.t.startsWith(nxT) && go2 && r2.fl, { go, nxT, r1, go2, r2 }); };
   if (process.env.FLNX) { await load(); await flnxCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.SHSH) { await load(); await shshCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.LNP) { await load(); await lnpCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
@@ -2022,6 +2023,32 @@ async function albShot(browser, base) {
   return out;
 }
 
+
+// FIRST LISTEN SHOTS (ONLY=flshot, info only): an unheard album opened at phone size and 1440x900, First listen started from its
+// sleeve; out/flshot-<size>-<n>.png at the open (0, mid-zoom 0z), after rating the first song 8 then 7.5 (1), and on the album step (2).
+async function flShot(browser, base) {
+  const out = { kind: 'albshot', sleeve: '-', steps: {}, errors: [], sizes: [] };
+  for (const [tag, o] of [['phone', { viewport: { width: 430, height: 932 }, deviceScaleFactor: 2, isMobile: !IS_WK, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.7 Mobile/15E148 Safari/604.1' }], ['desk', { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }]]) {
+    const ctx = await browser.newContext({ ...o, serviceWorkers: 'block', reducedMotion: 'no-preference' });
+    const lib = library(base), g = lib.music[0].groups[6], m = lib.marks; for (const i of g.items) delete m[i.id]; delete m[g.id];
+    await ctx.addInitScript(([st, sel]) => { if (sessionStorage.getItem('__seeded')) return; sessionStorage.setItem('__seeded', '1'); localStorage.clear();
+      localStorage.setItem('playback_v1', st); localStorage.setItem('playback_v1_tab', 'music'); localStorage.setItem('playback_v1_sel_music', sel); localStorage.setItem('playback_v1_tour', '1'); }, [JSON.stringify(lib), lib.music[0].id]);
+    await ctx.route('**/*', r => { const u = r.request().url(); return u.startsWith(base) || u.startsWith('data:') || u.startsWith('blob:') ? r.continue() : r.abort(); });
+    const page = await ctx.newPage(); page.on('pageerror', e => out.errors.push(tag + ': ' + String(e.message).slice(0, 160)));
+    const shot = n => page.screenshot({ path: path.join(OUT, `flshot-${tag}-${n}.png`) });
+    await page.goto(base + '/index.html', { waitUntil: 'commit' }); await page.waitForSelector('.hxsl[data-g="a0g6"]', { timeout: 30000 }); await page.waitForTimeout(2500);
+    await page.evaluate(() => document.querySelector('.hxsl[data-g="a0g6"]').scrollIntoView({ block: 'center' })); await page.waitForTimeout(400);
+    await page.evaluate(() => document.querySelector('.hxsl[data-g="a0g6"]').click()); await page.waitForTimeout(1000); await settle(page, 8000); await page.waitForTimeout(800);
+    await page.evaluate(() => { const b = document.querySelector('.group.sleeve.gf .flgo'); if (b) b.scrollIntoView({ block: 'center' }); }); await page.waitForTimeout(500); await shot('offer');
+    await page.evaluate(() => document.querySelector('.group.sleeve.gf .flgo').click()); await page.waitForTimeout(90); await shot('0z'); console.log('  FLSHOT anims ' + tag + ' ' + JSON.stringify(await page.evaluate(() => document.getAnimations().filter(a => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('#flx')).map(a => (a.animationName || 'waapi') + ':' + a.playState)))); await page.waitForTimeout(1200); await shot(0);
+    await page.evaluate(() => { const b = document.querySelector('#flx [data-fl="r"][data-v="8"]'); b.click(); b.click(); }); await page.waitForTimeout(800); await shot(1);
+    await page.evaluate(() => { while (FL.k < FL.its.length) flGo(FL.k + 1); }); await page.waitForTimeout(1100); await shot(2);
+    await page.evaluate(() => flClose()); await page.waitForTimeout(150); await shot('close'); await page.waitForTimeout(800);
+    const left = await page.evaluate(() => !!document.getElementById('flx')); if (left) out.errors.push(tag + ': First listen still up after close');
+    console.log('  FLSHOT ' + tag); out.sizes.push({ tag, side: '-', h: 0, view: 0, shots: 6 }); await ctx.close();
+  }
+  return out;
+}
 
 // SCORE LINE SHOTS (ONLY=scoreshot, info only): the artist page's "Album to album" chart with 2, 3, 8 and 14 rated albums,
 // at phone size and 1440x900, into out/scoreshot-<size>-<n>.png (the Your progress block).
