@@ -4557,6 +4557,9 @@ html.gfsh .sspill{display:none}
 .ttm-viz-c{display:block;font:500 11.5px var(--body);opacity:.55;min-height:1em}
 .ttm-viz-c .ttm-dot{display:inline-block;margin-right:6px;vertical-align:-1px}
 .ttm.mic .ttm-viz-c{opacity:.85}
+.ttm-viz-c.warn{opacity:1;color:#ffd58a;max-width:420px;margin:2px auto 0;line-height:1.35}
+.ttm-lvl{display:inline-block;width:46px;height:5px;margin-left:8px;border-radius:3px;background:rgb(255 255 255 / .18);vertical-align:1px;overflow:hidden}
+.ttm-lvl b{display:block;height:100%;background:#7fe0a0;border-radius:3px}
 @media (prefers-reduced-motion:reduce){.ttm-spin{animation:none}.ttm-arm{transition:none}.ttm.in,.ttm.out{animation:none}}
 /* 2026.12.13-h: DUST (F41). An album you rated or played but haven't touched in a year gathers a little dust on its shelf sleeve
    (a static speckle and a grey film, no blend modes); opening it wipes it, and the wipe plays on the sleeve as the album lands back. */
@@ -6309,6 +6312,9 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.17-e', note:'The turntable\u2019s lights actually light up now. They were drawn in the cover\u2019s own color, and on dark covers that added up to nothing; they now use a bright version of it. Use PC audio keeps the share running the way Chrome needs for system sound, shows a small level meter beside Listening to PC audio, and if no sound comes through for a few seconds it says so and how to fix it, instead of sitting there quietly.',
+     chk:[{h:'Lights and meter move with the PC\u2019s sound',dev:'PC',w:'Play Spotify on this computer, open the turntable on a dark-covered album, tap Use PC audio, pick Entire screen with Share system audio ticked. The grooves and bars should glow and jump, and the little meter next to Listening to PC audio should move.',go:'ttgo',sel:['.ttm-viz-c','[data-tt="pc"]']},
+          {h:'It tells you when no sound comes through',dev:'PC',w:'Tap Use PC audio and share it with Share system audio ticked, then pause Spotify. Within about 4 seconds it should say no sound is coming through and how to fix it. (Sharing a single window, which has no sound, should say so straight away.)',go:'ttgo',sel:['.ttm-viz-c']}]},
   {v:'2026.12.17-d', note:'First listen looks like part of the record now. Instead of a dark card floating over the album, the sleeve\u2019s right side (where the songs and ratings are) zooms up to fill the screen and becomes First listen: the same printed card as the sleeve, with the record peeking out of its edge and spinning while you listen. The song you\u2019re on sits beside the cover with your score stamped next to it, the tracklist is printed like the sleeve\u2019s own, and the numbers, note line and buttons are drawn in the sleeve\u2019s ink. Closing it shrinks it back into the sleeve. The record slides back in when you get to the album\u2019s own score.',
      chk:[{h:'First listen zooms out of the sleeve',dev:'Either',w:'Open an album you haven\u2019t heard and tap First listen. The right side of the sleeve should grow into the First listen card in the sleeve\u2019s colors (no dark card), with the record peeking out of its right edge. Close it: it should shrink back into the sleeve.',go:'flgo',sel:['.flx-wr','.flgo']},
           {h:'Rating in First listen still works',dev:'Either',w:'Tap 8, then 8 again. The stamp beside the song should read 7.5, the 8 key should be half filled, and 7.5 should show on that song in the list. Tap Next song.',go:'flgo',sel:['.flx-sc','.flgo']}]},
@@ -16677,12 +16683,12 @@ function ttMicCan(){return !!(navigator.mediaDevices&&navigator.mediaDevices.get
 /* 2026.12.17-c: or the computer's own sound (getDisplayMedia, Chrome/Edge on PC): share the screen with "Share system audio"
    ticked, or the Spotify web player's tab. The picture is dropped at once; only the audio feeds the analyser, as above. */
 function ttPcCan(){return !!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia&&(window.AudioContext||window.webkitAudioContext))&&matchMedia('(pointer:fine)').matches}
-function ttMicOff(){if(TT.ms)TT.ms.getTracks().forEach(t=>t.stop());if(TT.ac)TT.ac.close().catch(()=>{});TT.ms=TT.ac=TT.an=null;TT.mic=false;TT.src=''}
+function ttMicOff(){TT.hr={t0:0,pk:0,last:0,lv:0,cap:''};if(TT.ms)TT.ms.getTracks().forEach(t=>t.stop());if(TT.ac)TT.ac.close().catch(()=>{});TT.ms=TT.ac=TT.an=null;TT.mic=false;TT.src=''}
 async function ttMic(on,quiet,src){src=src||'mic';ttMicOff();
   if(on){const o=TT.el;let ms=null;
-    try{ms=src==='pc'?await navigator.mediaDevices.getDisplayMedia({video:true,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},systemAudio:'include',selfBrowserSurface:'exclude',surfaceSwitching:'exclude'})
+    try{ms=src==='pc'?await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:1,max:5},width:{ideal:320},height:{ideal:180}},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},systemAudio:'include',selfBrowserSurface:'exclude',surfaceSwitching:'exclude'})
         :await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-      ms.getVideoTracks().forEach(t=>{t.stop();ms.removeTrack(t)});   /* never keep the picture */
+      if(src!=='pc')ms.getVideoTracks().forEach(t=>t.stop());   /* 2026.12.17-d: a screen share keeps its picture track running (never shown, kept or sent): stopping it can silence Chrome's system audio */
       if(TT.el!==o){ms.getTracks().forEach(t=>t.stop());return}
       const at=ms.getAudioTracks()[0];
       if(!at){ms.getTracks().forEach(t=>t.stop());ms=null;if(!quiet)pbToast('No sound came with that share. Share your entire screen with <b>Share system audio</b> ticked, or share the Spotify tab with <b>Share tab audio</b> ticked.',7000)}
@@ -16696,10 +16702,22 @@ function ttMicUi(){const o=TT.el;if(!o)return;const m=o.querySelector('[data-tt=
   if(m){m.setAttribute('aria-pressed',String(TT.src==='mic'));m.textContent=TT.src==='mic'?'Stop the mic':'Light up to the sound'}
   if(p){p.setAttribute('aria-pressed',String(TT.src==='pc'));p.textContent=TT.src==='pc'?'Stop PC audio':'Use PC audio'}
   o.classList.toggle('mic',!!TT.mic);ttVizCap();ttVizKick()}
-function ttVizCap(){const o=TT.el,c=o&&o.querySelector('.ttm-viz-c');if(!c)return;const sp=TT.sp&&TT.sp.dur;
-  c.innerHTML=TT.src==='pc'?'<span class="ttm-dot live"></span>Listening to PC audio':TT.mic?'Lights: what the mic hears':(TT.sp?'Lights drift with the record, not the sound':'')+(sp?' · ring: song position':'')}
+/* what the source is hearing: a small level meter in the caption, and after 4 s of silence it says so instead of
+   pretending (wrong share picked, Share system audio not ticked, or the music is paused or muted) */
+function ttHear(pk,ts){const h=TT.hr||(TT.hr={t0:0,pk:0,last:0,lv:0,cap:''});if(!h.t0)h.t0=ts;if(pk>.04)h.last=ts;h.lv=pk;
+  if(ts-(h.cu||0)>250){h.cu=ts;ttVizCap()}}
+function ttVizCap(){const o=TT.el,c=o&&o.querySelector('.ttm-viz-c');if(!c)return;const sp=TT.sp&&TT.sp.dur,h=TT.hr||{};
+  const quiet=TT.mic&&h.t0&&performance.now()-Math.max(h.t0,h.last||0)>4000,
+    lvl=TT.mic?`<i class="ttm-lvl" aria-hidden="true"><b style="width:${Math.round(Math.min(1,(h.lv||0)*1.4)*100)}%"></b></i>`:'';
+  const html=quiet?`<span class="ttm-dot"></span>${TT.src==='pc'?'No sound is coming through the share. Stop PC audio, then share <b>Entire screen</b> with <b>Share system audio</b> ticked (or the Spotify tab with its audio).':'The mic isn\u2019t hearing anything. Turn the music up or move closer.'}`
+    :TT.src==='pc'?'<span class="ttm-dot live"></span>Listening to PC audio'+lvl:TT.mic?'Lights: what the mic hears'+lvl:(TT.sp?'Lights drift with the record, not the sound':'')+(sp?' · ring: song position':'');
+  if(h.cap!==html){h.cap=html;c.innerHTML=html}c.classList.toggle('warn',!!quiet)}
+function ttGlowCol(x,c){x.fillStyle='#c8a878';try{x.fillStyle=c||'#c8a878'}catch(e){}const m=/^#([0-9a-f]{6})$/i.exec(x.fillStyle);if(!m)return '#e8d2b0';
+  const n=parseInt(m[1],16);let r=(n>>16)/255,g=(n>>8&255)/255,b=(n&255)/255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;
+  let hh=0,ss=0;if(d){ss=d/(1-Math.abs(2*l-1));hh=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;hh*=60;if(hh<0)hh+=360}
+  return `hsl(${Math.round(hh)} ${Math.round(Math.min(.85,Math.max(ss,.4))*100)}% 70%)`}   /* always bright enough to glow, whatever the cover's color */
 const TTB=48;
-function ttViz(o){const c=o.querySelector('.ttm-viz');if(!c)return;TT.cv=c;TT.lv=new Float32Array(TTB);TT.vt=0;
+function ttViz(o){const c=o.querySelector('.ttm-viz');if(!c)return;TT.cv=c;TT.lv=new Float32Array(TTB);TT.vt=0;TT.gc='';
   const cap=document.createElement('span');cap.className='ttm-viz-c';o.querySelector('.ttm-meta').appendChild(cap);ttVizKick()}
 function ttVizKick(){if(!TT.el||TT.raf)return;ttVizCap();TT.raf=requestAnimationFrame(ttVizFrame)}
 function ttVizFrame(ts){TT.raf=0;const o=TT.el,c=TT.cv;if(!o||!c||!c.isConnected)return;
@@ -16711,9 +16729,10 @@ function ttVizFrame(ts){TT.raf=0;const o=TT.el,c=TT.cv;if(!o||!c||!c.isConnected
   const L=TT.lv,ctr=W/2,Rp=W*.47/1.02,Rr=Rp*.94,Rl=Rr*.34;
   if(TT.mic&&TT.an){TT.an.getByteFrequencyData(TT.fb);const n=TT.fb.length,hz=TT.ac.sampleRate/2/n;
     for(let i=0;i<TTB;i++){const f0=50*Math.pow(240,i/TTB),f1=50*Math.pow(240,(i+1)/TTB);let a=Math.floor(f0/hz),b=Math.max(a+1,Math.ceil(f1/hz)),m=0;for(let k=a;k<b&&k<n;k++)m=Math.max(m,TT.fb[k]);
-      const v=Math.pow(m/255,1.6);L[i]=v>L[i]?v:L[i]*.86+v*.14}}
+      const v=Math.pow(m/255,1.3);L[i]=v>L[i]?v:L[i]*.86+v*.14}
+    let pk=0;for(let i=0;i<TTB;i++)if(L[i]>pk)pk=L[i];ttHear(pk,ts)}
   else{const t=ts/1000;for(let i=0;i<TTB;i++){const v=playing&&!nm?.16+.09*Math.sin(t*.7+i*.42)+.06*Math.sin(t*.31-i*.19):playing?.14:0;L[i]+= (v-L[i])*.08}}
-  x.fillStyle=getComputedStyle(o).getPropertyValue('--ttc').trim()||'#c8a878';const col=x.fillStyle;
+  const col=TT.gc||(TT.gc=ttGlowCol(x,getComputedStyle(o).getPropertyValue('--ttc').trim()));
   x.globalCompositeOperation='lighter';
   /* the grooves light up: outer rings are the low end, inner rings the highs */
   const RG=12,gw=(Rr-Rl-6)/RG;for(let k=0;k<RG;k++){let v=0;for(let i=0;i<TTB/RG;i++)v+=L[k*TTB/RG+i];v/=TTB/RG;if(v<.02)continue;
