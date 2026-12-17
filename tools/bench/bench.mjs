@@ -554,8 +554,14 @@ async function flows(browser, base) {
         const b = document.querySelector('.group.sleeve.gf .ttb'); if (!b) { window.renderFull = rf; return { btn: false }; } b.click(); await w(900);
         const o = document.getElementById('ttm'), rec = o && o.querySelector('.ttm-rec'), run = rec ? getComputedStyle(rec).animationPlayState : '', t = o ? o.querySelector('.ttm-t').textContent : '';
         rec.click(); await w(100); const stop = getComputedStyle(rec).animationPlayState; o.querySelector('[data-tt="45"]').click(); const r45 = o.classList.contains('r45');
-        o.querySelector('[data-tt="close"]').click(); await w(400); window.renderFull = rf; return { btn: true, run, stop, t, r45, closed: !document.getElementById('ttm'), alb: !!document.querySelector('.group.sleeve.gf'), full }; });
-      need('turntable mode: opens over the album, the record turns and stops on a tap, 45 works, closes back to the album, no full redraw', r.btn && r.run === 'running' && r.stop === 'paused' && r.t === 'Album 3' && r.r45 && r.closed && r.alb && r.full === 0, r);
+        /* 2026.12.17-b: what Spotify plays moves the needle and shows under the title; the lights canvas is sized and drawn */
+        ttNowApply({ on: true, playing: true, at: Date.now(), pos: 1000, dur: 200000, track: 'Song X', artists: ['Artist 1'], album: 'Elsewhere', device: 'PC' }); await w(120);
+        const spOn = o.classList.contains('play') && /Spotify is playing/.test(o.querySelector('.ttm-now').textContent);
+        ttNowApply({ on: true, playing: false, at: Date.now(), pos: 2000, dur: 200000, track: 'Song X', artists: ['Artist 1'], album: 'Elsewhere' }); await w(120);
+        const spOff = !o.classList.contains('play') && /paused/.test(o.querySelector('.ttm-now').textContent);
+        const cv = o.querySelector('.ttm-viz'), viz = !!cv && cv.width > 0; ttNowApply({ on: false }); const none = /Nothing/.test(o.querySelector('.ttm-now').textContent);
+        o.querySelector('[data-tt="close"]').click(); await w(400); window.renderFull = rf; return { btn: true, run, stop, t, r45, spOn, spOff, viz, none, closed: !document.getElementById('ttm'), alb: !!document.querySelector('.group.sleeve.gf'), full }; });
+      need('turntable mode: opens over the album, the record turns and stops on a tap, 45 works, Spotify play/pause moves the needle and shows, lights drawn, closes back to the album, no full redraw', r.btn && r.run === 'running' && r.stop === 'paused' && r.t === 'Album 3' && r.r45 && r.spOn && r.spOff && r.viz && r.none && r.closed && r.alb && r.full === 0, r);
       if (process.env.SHOTS) { await page.evaluate(() => { document.querySelector('.group.sleeve.gf').scrollIntoView({ block: 'start' }); }); await page.waitForTimeout(300); await page.screenshot({ path: path.join(OUT, 'turntable-button.png') }); await page.evaluate(() => document.querySelector('.group.sleeve.gf .ttb').click()); await page.waitForTimeout(1600); await page.screenshot({ path: path.join(OUT, 'turntable-mode.png') }); await page.evaluate(() => ttClose(true)); }
       await close(); } };
   // dust (2026.12.13-h): an album last rated two years ago wears dust on its shelf sleeve, a recent one doesn't; opening wipes it (op mark) and the dust brushes off as it lands

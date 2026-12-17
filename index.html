@@ -4466,6 +4466,14 @@ html.gfsh .sspill{display:none}
 .ttm-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .ttm-acts button{height:40px;padding:0 16px;border-radius:999px;border:1px solid rgb(255 255 255 / .22);background:rgb(0 0 0 / .2);color:#fff;font:600 13.5px var(--body);cursor:pointer}
 .ttm-acts button[aria-pressed="true"]{background:#fff;color:#141414}
+.ttm-viz{position:absolute;left:0;top:0;width:calc(var(--s) * 1.02);height:calc(var(--s) * 1.02);pointer-events:none}
+.ttm-now{display:none;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 10px;margin-top:8px;font:500 13.5px/1.35 var(--body)}
+.ttm-now.on{display:flex}
+.ttm-now em{font-style:normal;opacity:.7}
+.ttm-now button{height:30px;padding:0 12px;border-radius:999px;border:1px solid rgb(255 255 255 / .3);background:rgb(255 255 255 / .1);color:#fff;font:600 12.5px var(--body);cursor:pointer}
+.ttm-dot{width:8px;height:8px;border-radius:50%;background:rgb(255 255 255 / .45);flex:none}
+.ttm-dot.live{background:#7fe0a0;box-shadow:0 0 0 3px rgb(127 224 160 / .2)}
+.ttm-viz-c{display:block;font:500 11.5px var(--body);opacity:.55;min-height:1em}
 @media (prefers-reduced-motion:reduce){.ttm-spin{animation:none}.ttm-arm{transition:none}.ttm.in,.ttm.out{animation:none}}
 /* 2026.12.13-h: DUST (F41). An album you rated or played but haven't touched in a year gathers a little dust on its shelf sleeve
    (a static speckle and a grey film, no blend modes); opening it wipes it, and the wipe plays on the sleeve as the album lands back. */
@@ -6218,6 +6226,10 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.17-b', note:'The turntable now knows what Spotify is playing. While it\u2019s up it checks every few seconds: the needle drops when Spotify plays and lifts when it pauses, the song and device show under the title, and lifting or dropping the needle pauses or resumes Spotify. A thin ring around the platter shows how far into the song you are. The grooves and rim light up too: tap Light up to the sound and they follow what your mic hears (only the loudness is used, on your device, nothing is recorded or sent). Spotify doesn\u2019t let other apps hear its sound, so without the mic the lights only drift slowly and say so.',
+     chk:[{h:'The needle follows Spotify',dev:'Either',w:'Play something on Spotify, then open the turntable on any album. It should say what\u2019s playing and where; pause Spotify and within about 30 seconds the needle should lift. Tap Drop the needle and Spotify should start again.',go:'ttgo',sel:['.ttm-now','.ttm-pl']},
+          {h:'The lights move to the music through the mic',dev:'PC',w:'With music playing out loud, open the turntable and tap Light up to the sound, then allow the mic. The grooves and the ring of bars should jump with the music, and go quiet when it stops.',go:'ttgo',sel:['[data-tt="mic"]']},
+          {h:'Ring shows the song\u2019s progress',dev:'Either',w:'With Spotify playing, the thin white ring just outside the platter should grow around as the song goes on and start over on the next song.',go:'ttgo',sel:['.ttm-viz']}]},
   {v:'2026.12.17-a', note:'The Rate the EP bubble inside an open record is no longer squeezed: it stays a proper pill with its words on one line, and the All heard and turntable buttons drop below it when the card is narrow.',
      chk:[{h:'Rate the EP pill reads cleanly, nothing clipped or overlapping',dev:'Either',w:'Open an EP so its inside card shows. Your ratings row should show Rate the EP / Tap to rate it on single lines; narrow the window if the other buttons should wrap below.',sel:['.gf .sl-rate.gfr']}]},
   {v:'2026.12.14-o', note:'The Record Store Day card\u2019s heading fits on one line now: Record Store Day, with its date on the right (a question mark while the date is only expected).', note:'The Record Store Day card’s heading fits on one line now: Record Store Day, with the day and “your list” on the right.',
@@ -10322,7 +10334,7 @@ function spuHtml(){
   const days=Object.keys(SPU.d).sort().reverse(),today=SPU.d[spuDay()]||{},now=Date.now();
   if(!days.length)return '';
   const h24=SPU.t.filter(x=>x>now-864e5).length;
-  const names={search:'searches',albumlist:'release lists',artist:'artist lookups',album:'albums',tracks:'long tracklists',other:'other'};
+  const names={search:'searches',albumlist:'release lists',artist:'artist lookups',album:'albums',tracks:'long tracklists',player:'turntable checks',other:'other'};
   const parts=Object.keys(names).filter(k=>today[k]).map(k=>today[k]+' '+names[k]);
   const when=p=>new Date(p).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   const dl=d=>{const r=SPU.d[d];const kinds=Object.keys(names).filter(k=>r[k]).map(k=>r[k]+' '+names[k]);return '<li>'+esc(new Date(d+'T12:00').toLocaleDateString([],{month:'short',day:'numeric'}))+': '+(r.total||0)+' sent to Spotify'+(kinds.length?' ('+esc(kinds.join(', '))+')':'')+(r.cached?', '+r.cached+' served free from the Worker':'')+(r.quota?', quota hit '+r.quota+'\u00d7':'')+(r.rl?', slow-down '+r.rl+'\u00d7':'')+'</li>'};
@@ -16499,25 +16511,111 @@ function ttOpen(aid,gid){const a=S.music.find(x=>x.id===aid),g=a&&a.groups.find(
   const o=document.createElement('div');o.id='ttm';o.className='ttm'+(nm?' play':' in');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Turntable: '+g.title);o.style.setProperty('--ttc',col||'#5a4a3a');
   o.innerHTML=`<button type="button" class="ttm-x" data-tt="close" aria-label="Close the turntable">×</button>
     <div class="ttm-plinth"><div class="ttm-plat"><div class="ttm-rec ttm-spin" data-tt="play" role="button" aria-label="Start or stop the record"><i class="ttm-lab"${sArt?` style="background-image:url('${esc(sArt)}')"`:''}></i></div></div>${r>=10?ttEgg(g,rid,dx):''}
-      <div class="ttm-arm" aria-hidden="true"><i></i><b></b></div>
+      <canvas class="ttm-viz" aria-hidden="true"></canvas><div class="ttm-arm" aria-hidden="true"><i></i><b></b></div>
       <div class="ttm-sp" role="group" aria-label="Speed"><button type="button" data-tt="33" aria-pressed="true">33</button><button type="button" data-tt="45" aria-pressed="false">45</button></div></div>
-    <div class="ttm-meta"><span class="ttm-k">On the turntable</span><b class="ttm-t">${esc(dx?dxName(g):g.title)}</b><span class="ttm-a">${esc(a.name)}${g.year?' · '+esc(g.year):''}${r?' · your score '+esc(fmt(r)):''}</span>${r>=10?'<span class="ttm-hint">A 10 has a secret groove. Spin the record backwards to read it.</span>':''}</div>
-    <div class="ttm-acts"><button type="button" data-tt="play" class="ttm-pl">Lift the needle</button>${flCan(g)?'<button type="button" data-tt="fl">First listen</button>':''}${'wakeLock' in navigator?'<button type="button" data-tt="wake" aria-pressed="false">Keep screen on</button>':''}</div>`;
+    <div class="ttm-meta"><span class="ttm-k">On the turntable</span><b class="ttm-t">${esc(dx?dxName(g):g.title)}</b><span class="ttm-a">${esc(a.name)}${g.year?' · '+esc(g.year):''}${r?' · your score '+esc(fmt(r)):''}</span>${r>=10?'<span class="ttm-hint">A 10 has a secret groove. Spin the record backwards to read it.</span>':''}<span class="ttm-now" role="status" aria-live="polite"></span></div>
+    <div class="ttm-acts"><button type="button" data-tt="play" class="ttm-pl">Lift the needle</button>${flCan(g)?'<button type="button" data-tt="fl">First listen</button>':''}${ttMicCan()?'<button type="button" data-tt="mic" aria-pressed="false">Light up to the sound</button>':''}${'wakeLock' in navigator?'<button type="button" data-tt="wake" aria-pressed="false">Keep screen on</button>':''}</div>`;
   document.body.appendChild(o);TT.el=o;TT.a=aid;TT.g=gid;TT.wantWake=true;TT.egg=0;try{ttScratch(o,o.querySelector('.ttm-rec'),r>=10)}catch(e){}
   o.addEventListener('click',e=>{if(e.target.closest('.ttm-egg')){o.classList.remove('egg');return}const b=e.target.closest('[data-tt]');if(!b)return;const w=b.dataset.tt;
     if(w==='play'&&b.classList.contains('ttm-rec')&&Date.now()-(TT.noTap||0)<400)return;
-    if(w==='close')ttClose();else if(w==='play')ttPlay(!o.classList.contains('play'));else if(w==='33'||w==='45'){o.classList.toggle('r45',w==='45');o.querySelectorAll('.ttm-sp button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}
+    if(w==='close')ttClose();else if(w==='play')ttNeedle(!o.classList.contains('play'));else if(w==='mic')ttMic(!TT.mic);else if(w==='spgo'){const x=ttSpMatch();if(x){ttClose(true);ttOpen(x.a.id,x.g.id)}}else if(w==='33'||w==='45'){o.classList.toggle('r45',w==='45');o.querySelectorAll('.ttm-sp button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}
     else if(w==='wake'){TT.wantWake=!TT.lock;ttWake(!TT.lock)}else if(w==='fl'){ttClose(true);flOpen(TT.a,TT.g)}});
   document.addEventListener('keydown',ttKey);
-  if(!nm)setTimeout(()=>{if(TT.el===o)ttPlay(true)},380);else ttPlay(true);
-  ttWake(true)}
-function ttPlay(on){const o=TT.el;if(!o)return;o.classList.toggle('play',on);const b=o.querySelector('.ttm-pl');if(b)b.textContent=on?'Lift the needle':'Drop the needle'}
+  if(!nm)setTimeout(()=>{if(TT.el===o&&!TT.sp)ttPlay(true)},ttSpCan()?1300:380);else ttPlay(true);
+  ttWake(true);TT.sp=null;TT.spT=0;ttViz(o);ttNowPoll(0)}
+function ttPlay(on){const o=TT.el;if(!o)return;o.classList.toggle('play',on);const b=o.querySelector('.ttm-pl');if(b)b.textContent=on?'Lift the needle':'Drop the needle';ttVizKick()}
 async function ttWake(on){const o=TT.el;try{if(on&&!TT.lock&&'wakeLock' in navigator){TT.lock=await navigator.wakeLock.request('screen');TT.lock.addEventListener('release',()=>{TT.lock=null;ttWakeBtn()})}
   else if(!on&&TT.lock){const l=TT.lock;TT.lock=null;await l.release()}}catch(e){TT.lock=null}ttWakeBtn()}
 function ttWakeBtn(){const b=TT.el&&TT.el.querySelector('[data-tt="wake"]');if(b){b.setAttribute('aria-pressed',String(!!TT.lock));b.textContent=TT.lock?'Screen stays on':'Keep screen on'}}
-function ttKey(e){if(!TT.el)return;if(e.key==='Escape')ttClose();else if(e.key===' '&&!e.target.closest('button')){e.preventDefault();ttPlay(!TT.el.classList.contains('play'))}}
-function ttClose(now){const o=TT.el;if(!o)return;TT.el=null;document.removeEventListener('keydown',ttKey);if(TT.lock){const l=TT.lock;TT.lock=null;l.release().catch(()=>{})}
+function ttKey(e){if(!TT.el)return;if(e.key==='Escape')ttClose();else if(e.key===' '&&!e.target.closest('button')){e.preventDefault();ttNeedle(!TT.el.classList.contains('play'))}}
+function ttClose(now){const o=TT.el;if(!o)return;TT.el=null;clearTimeout(TT.spT);TT.sp=null;TT.spNone=false;ttMic(false,true);cancelAnimationFrame(TT.raf);TT.raf=0;document.removeEventListener('keydown',ttKey);if(TT.lock){const l=TT.lock;TT.lock=null;l.release().catch(()=>{})}
   if(now||noMotion()){o.remove();return}o.classList.remove('in');o.classList.add('out');setTimeout(()=>o.remove(),260)}
+/* 2026.12.17-b: WHAT'S PLAYING + THE LIGHTS. The turntable asks Spotify what's playing (owner only: the Worker's /spotify/now,
+   or this device's own Spotify sign-in), gently: about every 15 s while a song plays (or just after it ends), 25 s when paused,
+   40 s when nothing is, only while the turntable is up and the page is on screen. When Spotify has something on, the needle
+   follows it, and lifting or dropping the needle pauses or resumes Spotify. Spotify never shares its sound with other apps
+   (and it stopped sharing tempo and beat data with apps like this one in Nov 2024), so the lights can only move to real
+   sound through the mic ("Light up to the sound": levels only, nothing kept or sent). Without the mic they drift slowly with
+   the record and say so; the ring around the platter is the song's real position. Reduced motion keeps them still. */
+function ttSpCan(){return !!spCid()&&(spViaWorker()?(SY.wv||0)>=3&&!(SPX.wk&&SPX.wk.connected===false):!!SPL.rt)}
+async function ttSpCall(m,body){
+  if(spViaWorker()){const r=await fetch(SY.url.replace(/\/+$/,'')+'/spotify/now',{method:m,cache:'no-store',headers:{...syH(),...(body?{'content-type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
+    if(r.status===404||r.status===405)return {error:'old'};if(r.status===429)return {error:'limited',wait:+r.headers.get('retry-after')||60};if(r.status===401)return {error:'synckey'};
+    return await r.json().catch(()=>({error:'spotify'}))}
+  await spLocalToken();const H={authorization:'Bearer '+SPL.at};
+  if(m==='POST'){const r=await fetch(SP_API+'me/player/'+(body.play?'play':'pause'),{method:'PUT',headers:H});
+    return r.ok||r.status===204?{ok:true}:{error:r.status===403?'premium':r.status===404?'nodevice':'spotify'}}
+  const r=await fetch(SP_API+'me/player',{headers:H});if(r.status===204)return {on:false};if(r.status===429)return {error:'limited',wait:+r.headers.get('retry-after')||60};
+  if(!r.ok)return {error:r.status===401||r.status===403?'scope':'spotify'};
+  const j=await r.json().catch(()=>null),it=j&&j.item;if(!j||!it||j.currently_playing_type!=='track')return {on:!!j,playing:!!(j&&j.is_playing)};
+  return {on:true,playing:!!j.is_playing,at:Date.now(),pos:j.progress_ms||0,dur:it.duration_ms||0,track:it.name||'',artists:(it.artists||[]).map(a=>a.name).slice(0,4),album:it.album?it.album.name||'':'',albumId:it.album?it.album.id||'':'',no:it.track_number||0,device:j.device?j.device.name||'':''}}
+function ttNowPoll(ms){clearTimeout(TT.spT);if(!TT.el||!ttSpCan())return;TT.spT=setTimeout(async()=>{const o=TT.el;if(!o)return;
+    if(document.visibilityState!=='visible'){TT.spWake=true;return}
+    let j;try{spuCount('player',false);j=await ttSpCall('GET')}catch(e){j={error:'network'}}if(TT.el!==o)return;
+    if(j.error){if(j.error==='limited')return ttNowPoll(Math.max(60,j.wait)*1000);if(j.error==='network'||j.error==='spotify')return ttNowPoll(6e4);TT.sp=null;TT.spNone=false;ttNowShow();return}   /* old Worker, no sign-in, missing permission: stop asking */
+    ttNowApply(j);const rem=j.playing&&j.dur?j.dur-j.pos+1500:0;ttNowPoll(j.playing?Math.max(4e3,Math.min(15e3,rem||15e3)):j.on?25e3:4e4)},ms)}
+function ttNowApply(j){const o=TT.el;if(!o)return;const was=TT.sp;TT.sp=j&&j.on?j:null;TT.spNone=!!(j&&!j.on);
+  if(TT.sp&&(!was||was.playing!==j.playing||TT.spHold))ttPlay(!!j.playing);TT.spHold=false;ttNowShow();ttVizKick()}
+function ttSpMatch(){const j=TT.sp;if(!j||!j.album)return null;const al=nTitle(j.album),ar=(j.artists||[]).map(nTitle);
+  for(const a of S.music){if(!ar.includes(nTitle(a.name)))continue;for(const g of a.groups){const m=/^sp:([A-Za-z0-9]{22})$/.exec(g.mbid||'');
+      if(j.albumId&&(g.spal===j.albumId||g.spalD===j.albumId||(m&&m[1]===j.albumId))||nTitle(g.title)===al||dtBare(g.title)===dtBare(j.album))return {a,g}}}return null}
+function ttNowShow(){const o=TT.el,el=o&&o.querySelector('.ttm-now');if(!el)return;const j=TT.sp;
+  if(!j){el.innerHTML=TT.spNone?'<span class="ttm-dot" aria-hidden="true"></span><span>Nothing\u2019s playing on Spotify right now</span>':'';el.classList.toggle('on',!!TT.spNone);return}
+  const x=ttSpMatch(),here=x&&x.g.id===TT.g,by=(j.artists||[]).join(', ');
+  const what=j.track?`<b>${esc(j.track)}</b>${by?' · '+esc(by):''}`:'something that isn\u2019t a song';
+  el.innerHTML=`<span class="ttm-dot${j.playing?' live':''}" aria-hidden="true"></span><span>${j.playing?'Spotify is playing':'Spotify is paused on'} ${what}${j.device?` <em>on ${esc(j.device)}</em>`:''}${j.track&&!here&&j.album?`<br><em>from ${esc(j.album)}</em>`:''}</span>${x&&!here?'<button type="button" data-tt="spgo">Put that record on</button>':''}`;
+  el.classList.add('on')}
+async function ttNeedle(on){ttPlay(on);if(!TT.sp||!ttSpCan())return;const o=TT.el;
+  let j;try{j=await ttSpCall('POST',{play:on})}catch(e){j={error:'network'}}if(TT.el!==o)return;
+  if(j&&j.ok){TT.sp={...TT.sp,playing:on,at:Date.now(),pos:ttPos()};ttNowShow();ttNowPoll(1500);return}
+  pbToast(j.error==='premium'?'Spotify only lets Premium accounts pause or resume from other apps.':j.error==='nodevice'?'Spotify isn\u2019t open on any device right now.':j.error==='scope'?'Reconnect Spotify in Settings to let the needle pause it.':'Spotify didn\u2019t answer. The needle moved, the music didn\u2019t.');
+  TT.spHold=true;ttNowPoll(1500)}
+const ttPos=()=>{const j=TT.sp;if(!j||!j.dur)return 0;return Math.min(j.dur,(j.pos||0)+(j.playing?Date.now()-(j.at||Date.now()):0))};
+document.addEventListener('visibilitychange',()=>{if(!TT.el)return;if(document.visibilityState==='visible'){if(TT.spWake){TT.spWake=false;ttNowPoll(300)}if(TT.ac)TT.ac.resume().catch(()=>{});ttVizKick()}else if(TT.ac)TT.ac.suspend().catch(()=>{})});
+/* the mic: an analyser only (levels per frequency band), never recorded, stored or sent */
+function ttMicCan(){return !!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&(window.AudioContext||window.webkitAudioContext))}
+async function ttMic(on,quiet){const b=TT.el&&TT.el.querySelector('[data-tt="mic"]');
+  if(!on){if(TT.ms)TT.ms.getTracks().forEach(t=>t.stop());if(TT.ac)TT.ac.close().catch(()=>{});TT.ms=TT.ac=TT.an=null;TT.mic=false}
+  else{const o=TT.el;try{const ms=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+      if(TT.el!==o){ms.getTracks().forEach(t=>t.stop());return}
+      const ac=new (window.AudioContext||window.webkitAudioContext)(),an=ac.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=.72;ac.createMediaStreamSource(ms).connect(an);
+      TT.ms=ms;TT.ac=ac;TT.an=an;TT.fb=new Uint8Array(an.frequencyBinCount);TT.mic=true;if(ac.state==='suspended')ac.resume().catch(()=>{});
+      if(!quiet)pbToast('The lights now follow what your mic hears. Only the loudness is used, on this device; nothing is recorded or sent.',5200)}
+    catch(e){TT.mic=false;if(!quiet)pbToast(e&&e.name==='NotAllowedError'?'The mic wasn\u2019t allowed, so the lights stay on the record\u2019s slow drift.':'This device couldn\u2019t open its mic.')}}
+  if(b){b.setAttribute('aria-pressed',String(!!TT.mic));b.textContent=TT.mic?'Lights follow the mic':'Light up to the sound'}
+  const o=TT.el;if(o){o.classList.toggle('mic',!!TT.mic);ttVizCap()}ttVizKick()}
+function ttVizCap(){const o=TT.el,c=o&&o.querySelector('.ttm-viz-c');if(!c)return;const sp=TT.sp&&TT.sp.dur;
+  c.textContent=TT.mic?'Lights: what the mic hears':(TT.sp?'Lights drift with the record, not the sound':'')+(sp?' · ring: song position':'')}
+const TTB=48;
+function ttViz(o){const c=o.querySelector('.ttm-viz');if(!c)return;TT.cv=c;TT.lv=new Float32Array(TTB);TT.vt=0;
+  const cap=document.createElement('span');cap.className='ttm-viz-c';o.querySelector('.ttm-meta').appendChild(cap);ttVizKick()}
+function ttVizKick(){if(!TT.el||TT.raf)return;ttVizCap();TT.raf=requestAnimationFrame(ttVizFrame)}
+function ttVizFrame(ts){TT.raf=0;const o=TT.el,c=TT.cv;if(!o||!c||!c.isConnected)return;
+  const nm=noMotion(),playing=o.classList.contains('play'),live=TT.mic||playing&&!nm;
+  if(document.visibilityState!=='visible')return;
+  if(live&&ts-TT.vt<(nm?500:33)){TT.raf=requestAnimationFrame(ttVizFrame);return}TT.vt=ts;   /* ~30 fps at most; twice a second with reduced motion */
+  const W=c.clientWidth;if(!W){return}const dpr=Math.min(2,window.devicePixelRatio||1),px=Math.round(W*dpr);if(c.width!==px){c.width=c.height=px}
+  const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,W);
+  const L=TT.lv,ctr=W/2,Rp=W*.47/1.02,Rr=Rp*.94,Rl=Rr*.34;
+  if(TT.mic&&TT.an){TT.an.getByteFrequencyData(TT.fb);const n=TT.fb.length,hz=TT.ac.sampleRate/2/n;
+    for(let i=0;i<TTB;i++){const f0=50*Math.pow(240,i/TTB),f1=50*Math.pow(240,(i+1)/TTB);let a=Math.floor(f0/hz),b=Math.max(a+1,Math.ceil(f1/hz)),m=0;for(let k=a;k<b&&k<n;k++)m=Math.max(m,TT.fb[k]);
+      const v=Math.pow(m/255,1.6);L[i]=v>L[i]?v:L[i]*.86+v*.14}}
+  else{const t=ts/1000;for(let i=0;i<TTB;i++){const v=playing&&!nm?.16+.09*Math.sin(t*.7+i*.42)+.06*Math.sin(t*.31-i*.19):playing?.14:0;L[i]+= (v-L[i])*.08}}
+  x.fillStyle=getComputedStyle(o).getPropertyValue('--ttc').trim()||'#c8a878';const col=x.fillStyle;
+  x.globalCompositeOperation='lighter';
+  /* the grooves light up: outer rings are the low end, inner rings the highs */
+  const RG=12,gw=(Rr-Rl-6)/RG;for(let k=0;k<RG;k++){let v=0;for(let i=0;i<TTB/RG;i++)v+=L[k*TTB/RG+i];v/=TTB/RG;if(v<.02)continue;
+    x.strokeStyle=col;x.globalAlpha=Math.min(.75,v*.9);x.lineWidth=Math.max(1,gw*.55);x.beginPath();x.arc(ctr,ctr,Rr-3-gw*(k+.5),0,Math.PI*2);x.stroke()}
+  /* bars around the platter's rim, mirrored so both halves match */
+  const NB=96,len=W*.032;x.lineCap='round';x.lineWidth=Math.max(1.4,W*.006);x.strokeStyle=col;
+  for(let j=0;j<NB;j++){const h=j<NB/2?j:NB-1-j,v=L[Math.floor(h/(NB/2)*TTB)];if(v<.02)continue;const a=-Math.PI/2+j/NB*Math.PI*2,r0=Rp+3,r1=r0+2+v*len;
+    x.globalAlpha=.35+.65*Math.min(1,v);x.beginPath();x.moveTo(ctr+Math.cos(a)*r0,ctr+Math.sin(a)*r0);x.lineTo(ctr+Math.cos(a)*r1,ctr+Math.sin(a)*r1);x.stroke()}
+  x.globalCompositeOperation='source-over';x.globalAlpha=1;
+  /* the song's real position on Spotify, as a thin ring just outside the platter */
+  const j=TT.sp;if(j&&j.dur){const f=ttPos()/j.dur;x.lineWidth=2;x.strokeStyle='rgb(255 255 255 / .16)';x.beginPath();x.arc(ctr,ctr,Rp+1.5,0,Math.PI*2);x.stroke();
+    x.strokeStyle='rgb(255 255 255 / .8)';x.beginPath();x.arc(ctr,ctr,Rp+1.5,-Math.PI/2,-Math.PI/2+f*Math.PI*2);x.stroke()}
+  const moving=TT.mic||playing&&(!nm||j&&j.dur)||L.some(v=>v>.02);
+  if(moving)TT.raf=requestAnimationFrame(ttVizFrame)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&TT.el&&!TT.lock){const b=TT.el.querySelector('[data-tt="wake"]');if(b&&TT.wantWake!==false)ttWake(true)}});
 
 /* 2026.12.13-h: DUST (F41). The latest day you touched an album: rated it (either edition), a listen in its log, or opened it

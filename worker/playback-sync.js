@@ -80,6 +80,8 @@
                     whichever device has Spotify open (or the only one Spotify
                     lists). {ok} | {error:'nodevice'} | {error:'scope'} (the
                     sign-in predates the play permission: reconnect Spotify).
+   GET    /spotify/now (version 40) -> what Spotify is playing right now, slimmed ({on:false} when nothing is), never stored
+   POST   /spotify/now {play} (version 40) -> resume (true) or pause (false) it
    GET    /spotify/api?p=<path> (version 4) -> a read-only Spotify catalog request
                     (artist search, an artist's albums, an album and its tracks)
                     made with the stored sign-in, so the app can build tracklists
@@ -642,6 +644,31 @@ async function spAccess(env) {
     return { res: reply({ error: t.err }, 409) };
   }
   return { at: t.at };
+}
+/* WHAT'S PLAYING (version 40): owner only. GET answers a slim {on, playing, ...} picture of what Spotify is playing right
+   now, for the turntable screen; nothing is stored. POST {play:true|false} resumes or pauses it (the turntable's needle). */
+async function spNow(request, env) {
+  const tk = await spAccess(env); if (tk.res) return tk.res;
+  const H = { authorization: 'Bearer ' + tk.at };
+  if (request.method === 'POST') {
+    let b; try { b = JSON.parse(await request.text()); } catch (e) { return reply({ error: 'body is not valid JSON' }, 400); }
+    const r = await fetch('https://api.spotify.com/v1/me/player/' + (b && b.play ? 'play' : 'pause'), { method: 'PUT', headers: H });
+    if (r.status === 401 || r.status === 403) return reply({ error: r.status === 403 ? 'premium' : 'scope' }, 200);
+    if (r.status === 404) return reply({ error: 'nodevice' }, 200);
+    return reply(r.ok || r.status === 204 ? { ok: true } : { error: 'spotify ' + r.status }, 200);
+  }
+  const r = await fetch('https://api.spotify.com/v1/me/player', { headers: H });
+  const h = Object.assign({}, JSON_H); const ra = r.headers.get('retry-after'); if (ra) h['retry-after'] = ra;
+  if (r.status === 204) return reply({ on: false });
+  if (r.status === 429) return new Response(JSON.stringify({ error: 'limited' }), { status: 429, headers: h });
+  if (r.status === 401 || r.status === 403) return reply({ error: 'scope' }, 200);
+  if (!r.ok) return reply({ error: 'spotify ' + r.status }, 200);
+  const j = await r.json().catch(() => null), it = j && j.item;
+  if (!j || !it || j.currently_playing_type !== 'track') return reply({ on: !!j, playing: !!(j && j.is_playing), kind: j ? j.currently_playing_type || '' : '' });
+  return reply({ on: true, playing: !!j.is_playing, at: Date.now(), pos: j.progress_ms || 0, dur: it.duration_ms || 0,
+    track: it.name || '', artists: (it.artists || []).map(a => a.name).slice(0, 4), album: it.album ? it.album.name || '' : '',
+    albumId: it.album ? it.album.id || '' : '', trackId: it.id || '', no: it.track_number || 0,
+    device: j.device ? j.device.name || '' : '', devType: j.device ? j.device.type || '' : '' });
 }
 /* PLAY AN ALBUM (version 22): owner only, one album id, from its first song, or (version 23) from a chosen song */
 async function spPlay(request, env) {
@@ -1818,6 +1845,7 @@ export default {
     }
     if (url.pathname === '/apple/art') return request.method === 'GET' ? appleArtCached(env, url, 'owner') : reply({ error: 'method not allowed' }, 405);
     if (url.pathname === '/spotify/api') return request.method === 'GET' ? spCatalog(env, url) : reply({ error: 'method not allowed' }, 405);
+    if (url.pathname === '/spotify/now') return request.method === 'GET' || request.method === 'POST' ? spNow(request, env) : reply({ error: 'method not allowed' }, 405);
     if (url.pathname === '/spotify/play') return request.method === 'POST' ? spPlay(request, env) : reply({ error: 'method not allowed' }, 405);
     if (url.pathname === '/photo') {
       if (request.method === 'PUT') return photoPut(request, env, url);
