@@ -420,6 +420,16 @@ footer textarea{font:12px var(--mono);margin-top:8px}
 .sync[data-s="error"] i,.sync[data-s="conflict"] i{background:var(--warn)}
 .banner{border:1px solid var(--warn);background:var(--surface);border-radius:10px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .banner p{margin:0;flex:1;min-width:220px}
+/* 2026.12.21-a: the sync choice and save warnings are dark glass on the artist's color, like the rest of the app */
+.banner[role="alert"]{--ink:#fff;--muted:rgb(255 255 255 / .74);color:#fff;background:rgb(14 16 18 / .78);border:0;border-radius:24px;padding:20px 20px 18px;gap:12px;box-shadow:0 0 0 1px rgb(255 255 255 / .12) inset,0 18px 44px rgb(0 0 0 / .34)}
+.banner[role="alert"] p{flex-basis:100%;font:650 16px/1.4 var(--body)}
+.banner[role="alert"] .note{color:var(--muted);font-weight:500}
+.banner[role="alert"] ul.note{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:8px}
+.banner[role="alert"] ul.note li{padding:10px 14px;border-radius:14px;background:rgb(255 255 255 / .07);line-height:1.45}
+.banner[role="alert"] ul.note b{color:#fff}
+.banner[role="alert"] .btn{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:rgb(255 255 255 / .14);color:#fff}
+.banner[role="alert"] .btn.primary{background:#fff;color:#14181a}
+@media (prefers-reduced-motion:no-preference){.banner[role="alert"]{animation:rdin .5s cubic-bezier(.2,.8,.2,1) both}}
 .panel{display:flex;flex-direction:column;gap:8px;max-width:520px;margin-top:8px}
 .panel .msg{font-size:13px;color:var(--muted)}
 .panel .msg.err{color:var(--warn)}
@@ -2575,8 +2585,10 @@ html{touch-action:manipulation}
 .pbtp-lab{flex:0 0 auto;display:block;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle,#0e0e0e 0 1.6px,#f3eee1 2.2px 8.5px,#c9c1ae 9px 9.6px,#151515 10px 11px,#262626 11.4px 12px,#151515 12.4px 13.4px,#262626 13.8px 14.4px,#111 14.8px);box-shadow:0 1px 3px rgb(0 0 0 / .35)}
 .pbtp-pill{position:fixed;left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);z-index:99989;display:flex;align-items:center;gap:9px;padding:5px 14px 5px 5px;border-radius:999px;border:1px solid rgb(127 127 127 / .28);background:var(--surface);color:var(--ink);box-shadow:0 10px 30px rgb(0 0 0 / .3);text-align:left;font:500 12px/1.15 var(--body);opacity:0;transform:translateY(12px);transition:opacity .3s ease,transform .35s cubic-bezier(.2,.8,.2,1)}
 .pbtp-pill.in{opacity:1;transform:none}
+.pbtp-pill.rt{left:auto;right:16px}
 .pbtp-pill{transition:opacity .3s ease,transform .35s cubic-bezier(.2,.8,.2,1),padding .35s ease}
 .pbtp-pill>span{max-width:220px;overflow:hidden;white-space:nowrap;transition:max-width .4s ease,opacity .25s ease}
+.pbtp-pill.in.thru{opacity:.28;pointer-events:none}
 .pbtp-pill.mini{padding:5px;gap:0}
 .pbtp-pill.mini>span{max-width:0;opacity:0}
 .pbtp-c1{position:absolute;left:27px;top:-3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#e8604c;color:#fff;font:700 10.5px/17px var(--mono);font-style:normal;text-align:center;opacity:0;transition:opacity .25s ease}
@@ -2584,7 +2596,7 @@ html{touch-action:manipulation}
 .pbtp-pill b{display:block;font:700 13px/1.15 var(--body)}
 .pbtp-pill small{display:block;font:500 11px/1.2 var(--mono);opacity:.7;letter-spacing:.02em}
 html.gfsh .pbtp-pill{display:none}
-@media (max-width:760px){.pbtp-pill{left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}}
+@media (max-width:760px){.pbtp-pill.rt{right:12px;left:auto}.pbtp-pill:not(.rt){left:12px}.pbtp-pill{bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}}
 .pbtp{position:fixed;inset:0;z-index:99998;display:flex;align-items:flex-end;justify-content:center;padding:12px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 12px);background:rgb(0 0 0 / 0);transition:background .28s ease}
 .pbtp.in{background:rgb(0 0 0 / .45)}
 @media (min-width:700px){.pbtp{align-items:center}}
@@ -6338,6 +6350,11 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.21-b', note:'Lighter and smoother on the iPhone. The library no longer loads a full-size cover for each artist\u2019s little corner sleeve, so it needs far less memory (the last times iOS reloaded the app, you were in the library). Opening an album no longer restyles the page a second time while the cover is moving, and the library\u2019s records wait to be drawn until the album is closed.',
+     chk:[{h:'Albums open without a hitch',dev:'Phone',w:'Close the app fully, open it and tap an album right away. The cover should lift and open in one motion. Try two or three more.',sel:['.hxsl']},
+          {h:'The library stays open while you scroll it',dev:'Phone',w:'Open All artists and scroll to the bottom and back a few times. The app should not reload, and the little corner covers should look sharp.',sel:['#lx .tcorner','.tcorner']}]},
+  {v:'2026.12.21-a', note:'Small fixes. The Test pressing label stays small on the phone and moves to the other corner when it would cover something you can tap, like First listen. The sign-in page now says plainly that your log is saved to your account while you\u2019re signed in (it still described the old checkbox). The box that asks which synced log to keep matches the rest of the app.',
+     chk:[{h:'The Test pressing label stays off the buttons',dev:'Either',w:'Look at the First listen button on an artist page, then scroll around that page and History. The label should step to the other corner, or fade back, instead of covering a button.',sel:['.pbtp-pill']}]},
   {v:'2026.12.17-g', note:'First listen is a real zoom now. When you tap it, the whole open record zooms in like a camera moving closer, until the sleeve\u2019s right side (where the songs and ratings are) fills the screen, and First listen is laid out right on that card. On a computer the record still peeks out beside it with its label; on a phone it zooms in closer so the card fills the screen. Closing it zooms back out to the open record.',
      chk:[{h:'First listen zooms into the sleeve',dev:'Either',w:'Open an album you haven\u2019t heard and tap First listen. The open record itself should zoom in until its right side fills the screen, with First listen on that card. Close it: it should zoom back out to the open record.',go:'flgo',sel:['.flx-wr','.flgo']},
           {h:'Rating and the album step still work zoomed in',dev:'Either',w:'Tap 8, then 8 again (it should read 7.5), then Skip until Now the album itself. The cover should grow and The album itself row should be in view at the bottom of the list.',go:'flgo',sel:['.flx-sc','.flgo']}]},
@@ -6882,9 +6899,18 @@ function tpSync(){const L=tpLeft();TP.alb=!!UI.alb;
   if(!L.length||UI.alb||(typeof TOUR!=='undefined'&&TOUR.on)||(TP.el&&TP.el.isConnected)||(TP.dock&&TP.dock.isConnected)){tpPillHide();return}
   let p=TP.pill;if(!p||!p.isConnected){p=TP.pill=document.createElement('button');p.type='button';p.className='pbtp-pill';
     p.addEventListener('click',ev=>{ev.stopPropagation();tpOpen()});document.body.appendChild(p);requestAnimationFrame(()=>requestAnimationFrame(()=>p.classList.add('in')));
-    setTimeout(()=>p.classList.add('mini'),7000)}   /* after a few seconds it tucks down to just the record and its count */
+    if(matchMedia('(max-width:760px)').matches)p.classList.add('mini');else setTimeout(()=>p.classList.add('mini'),7000)}   /* after a few seconds it tucks down to just the record and its count */
   const nw=L.some(x=>x.v===BUILD),t=`${TPLAB}<em class="pbtp-c1" aria-hidden="true">${L.length}</em><span><b>${nw?'New test pressing':'Test pressing'}</b><small>${L.length} to check</small></span>`;
   if(p.innerHTML!==t){p.innerHTML=t;p.setAttribute('aria-label','Test pressing: '+L.length+' thing'+(L.length>1?'s':'')+' from recent builds to check')}}
+/* 2026.12.21-a: the label never sits on something you can tap. Once the page is still it looks at what is under it, and moves to the
+   other corner (or, if both are taken, fades back and lets taps through until you scroll on). */
+function tpDodge(){const p=TP.pill;if(!p||!p.isConnected||document.hidden)return;const r=p.getBoundingClientRect();if(!r.width)return;
+  const W=innerWidth,m=W<=760?12:16,busy=x=>{for(const fx of [.12,.5,.88])for(const fy of [.15,.5,.85])
+      for(const e of document.elementsFromPoint(x+r.width*fx,r.top+r.height*fy)){if(p.contains(e))continue;if(e.closest('button,a[href],input,select,textarea,summary,[role="button"],[data-act],.pt'))return true;break}
+    return false};
+  const rt=p.classList.contains('rt'),L=m,R=W-m-r.width,here=busy(rt?R:L),there=here&&busy(rt?L:R);
+  if(here&&!there)p.classList.toggle('rt',!rt);p.classList.toggle('thru',here&&there)}
+let tpDT=0;addEventListener('scroll',()=>{if(!TP.pill)return;clearTimeout(tpDT);tpDT=setTimeout(tpDodge,180)},{passive:true,capture:true});
 function tpPillHide(){const p=TP.pill;if(!p)return;TP.pill=null;p.classList.remove('in');setTimeout(()=>p.remove(),300)}
 /* the card */
 function tpOpen(){tpDockHide();tpRingOff();tpPillHide();
@@ -6961,7 +6987,7 @@ async function tpFlush(){if(TP.fl)return;let q=tpQ();if(!q.length)return;TP.fl=t
     if(!res.ok&&res.status!==400&&res.status!==413)break;q=tpQ().filter(z=>z.id!==r.id);tpQSet(q)}}catch(e){}
   TP.fl=false}
 setTimeout(function tpTick(){if(!READY){setTimeout(tpTick,3000);return}tpSync();tpFlush();
-  setInterval(()=>{if(!!UI.alb!==TP.alb||(!TP.pill&&tpLeft().length))tpSync()},2500)},4000);
+  setInterval(()=>{if(!!UI.alb!==TP.alb||(!TP.pill&&tpLeft().length))tpSync();tpDodge()},1500)},4000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&READY){tpSync();tpFlush()}});
 document.addEventListener('keydown',ev=>{if(ev.key!=='Escape')return;if(TP.el&&TP.el.isConnected){ev.stopPropagation();tpClose()}else if(TP.dock&&TP.dock.isConnected&&ev.target.tagName!=='INPUT')tpDockHide()},true);
 /* shortcuts: Alt+S suggest, Alt+B (or Ctrl+Shift+B) bug. ev.code so Option on a Mac still works */
@@ -14028,7 +14054,7 @@ function accountView(){
   if(!accOn()){
     h=`<section class="pv pfv" aria-labelledby="ac-h">${pvBg(['#2f8f86','#1d5a55','#5a6e78'])}<div class="pvhero"><div class="pvht pvrise"><span class="pvk">Your page</span><h2 id="ac-h" class="pvh">Account</h2><p class="pvsub">A page of your own, friends, and how alike your tastes are.</p></div></div>
       <div class="setcard acc pvcard pvdg"><h3>Sign in</h3>
-      <p class="note">Make an account with Google to get a page of your own, add friends, and open their pages to see what they rated and how alike your tastes are. Your ratings, song ratings and written album reviews are shared only with friends you accept, and you can switch that off any time. Your log stays on this device unless you turn on Keep my log on all my devices after signing in.</p>
+      <p class="note">Make an account with Google to get a page of your own, add friends, and open their pages to see what they rated and how alike your tastes are. Your ratings, song ratings and written album reviews are shared only with friends you accept, and you can switch that off any time. While you are signed in, a copy of your log is saved to your account so it follows you to your other devices. Only you can read it; signing out stops this device from saving to it.</p>
       <div id="g-btn" class="gbtn" aria-label="Sign in with Google"></div>${ACX.busy==='in'?'<span class="note">Signing in…</span>':''}${ACX.msg?`<span class="msg ${ACX.ok?'ok':'err'}" role="status">${esc(ACX.msg)}</span>`:''}
       <p class="note">Playback keeps your Google name and a private id, never your email address. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p></div></section>`;
   }else{

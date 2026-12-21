@@ -240,7 +240,7 @@ If sign-in says "not accepted", the Client ID in `index.html` and in `wrangler.j
 
 ### Syncing a log under the Google account (no setup for friends)
 
-Once accounts are on, anyone who signs in can switch on **Keep my log on all my devices** (Account page). The Worker stores one compressed copy of their log per person in the same D1 database (table `acct_logs`, created the first time it is used). It never opens the file, which keeps CPU use tiny, and it protects your free plan with these caps (constants near the top of the accounts section of `worker/playback-sync.js`): about 1 MB compressed per person, 120 saves per person per hour, and at most `ACCT_LOG_USERS` (200) people holding a saved copy at once. Photos are never included, because uploading them needs your sync key. Your own sync (your Worker and key) is untouched and takes priority on your devices.
+Once accounts are on, the log of anyone who signs in is saved to their account automatically (since 2026.12.03-p) and follows them to their other devices. The Worker stores one compressed copy of their log per person in the same D1 database (table `acct_logs`, created the first time it is used). It never opens the file, which keeps CPU use tiny, and it protects your free plan with these caps (constants near the top of the accounts section of `worker/playback-sync.js`): about 1 MB compressed per person, 120 saves per person per hour, and at most `ACCT_LOG_USERS` (200) people holding a saved copy at once. Photos are never included, because uploading them needs your sync key. Your own sync (your Worker and key) is untouched and takes priority on your devices.
 
 ### Owner login (sign in with Google instead of pasting the sync key)
 

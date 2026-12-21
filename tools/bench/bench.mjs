@@ -2126,6 +2126,13 @@ async function tpShot(browser, base) {
   const pill = await page.waitForSelector('.pbtp-pill.in', { timeout: 9000 }).then(() => page.evaluate(() => document.querySelector('.pbtp-pill').textContent)).catch(() => '');
   need('label shows with every check waiting', pill.includes(want + ' to check') && want >= 4, { pill, want });
   await shot('label');
+  // 2026.12.21-a: never on top of something to tap: a button put under the label sends it to the other corner; with both corners taken it fades and lets taps through
+  const dodge = await page.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), P = () => document.querySelector('.pbtp-pill'), at = () => { const r = P().getBoundingClientRect(); return { l: r.left < innerWidth / 2, thru: P().classList.contains('thru') }; };
+    const put = (side, y) => { const b = document.createElement('button'); b.className = 'bench-x'; b.style.cssText = 'position:fixed;z-index:5000;width:70px;height:70px;top:' + y + 'px;' + side + ':0'; document.body.appendChild(b); return b; };
+    document.querySelectorAll('.bench-x').forEach(b => b.remove()); const y = P().getBoundingClientRect().top - 12, a0 = at(), one = put(a0.l ? 'left' : 'right', y); tpDodge(); await w(450); const a1 = at();
+    const two = put(a0.l ? 'right' : 'left', y); tpDodge(); await w(450); const a2 = at(); one.remove(); two.remove(); tpDodge(); await w(450); return { a0, a1, a2 }; });
+  need('the label steps off a button, and fades back when both corners are taken', dodge.a1.l !== dodge.a0.l && !dodge.a1.thru && dodge.a2.thru, dodge);
+  await page.evaluate(() => document.querySelector('.pbtp-pill').classList.remove('thru'));
   await page.click('.pbtp-pill'); await page.waitForTimeout(700);
   const rows = await page.evaluate(() => [...document.querySelectorAll('.pbtp-i')].map(i => i.dataset.id));
   need('card lists the checks', rows.length === want, rows);
