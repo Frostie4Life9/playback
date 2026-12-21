@@ -6350,6 +6350,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.21-c', note:'Fixed: a rating could go missing between your devices. If you rated something while Playback was still uploading the rating before it (easy on a slow connection), it was marked as synced when it wasn\u2019t, and your next change on another device replaced it. Now only what was really uploaded counts as synced, and anything newer goes up right after. Leaving the app also sends a waiting save straight away.',
+     chk:[{h:'Quick ratings all reach the other device',dev:'Either',w:'On your phone, off Wi-Fi if you can, rate three or four songs quickly and leave the app. Open Playback on your PC: all of them should be there.',sel:['.top .sync']}]},
   {v:'2026.12.21-b', note:'Lighter and smoother on the iPhone. The library no longer loads a full-size cover for each artist\u2019s little corner sleeve, so it needs far less memory (the last times iOS reloaded the app, you were in the library). Opening an album no longer restyles the page a second time while the cover is moving, and the library\u2019s records wait to be drawn until the album is closed.',
      chk:[{h:'Albums open without a hitch',dev:'Phone',w:'Close the app fully, open it and tap an album right away. The cover should lift and open in one motion. Try two or three more.',sel:['.hxsl']},
           {h:'The library stays open while you scroll it',dev:'Phone',w:'Open All artists and scroll to the bottom and back a few times. The app should not reload, and the little corner covers should look sharp.',sel:['#lx .tcorner','.tcorner']}]},
@@ -10827,8 +10829,9 @@ function saveSoon(){clearTimeout(SAVE_T);let n=0;
   const go=()=>{if(n++<4&&(GFP||UI.rClosing||performance.now()-LASTTAP<900)){SAVE_T=setTimeout(go,300);return}SAVE_T=0;save()};
   SAVE_T=setTimeout(go,500)}
 addEventListener('pagehide',saveFlush);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveFlush()});
+const pushSoon=ms=>{clearTimeout(pushTimer);pushTimer=setTimeout(()=>{pushTimer=null;push(false)},ms)};
 let CHG=0;   /* counts changes to the log this session (gfCloseQuick checks it) */
-function touch(){CHG++;try{sqWarm(2500)}catch(e){}S.mtime=Date.now();if(READY)saveSoon();else save();try{accSoon()}catch(e){}try{plSoon()}catch(e){}if(syncOn()&&SYS.status!=='conflict'){clearTimeout(pushTimer);pushTimer=setTimeout(()=>push(false),ownSync()?1500:20000)}   /* account sync waits longer so a burst of ratings is one save */}
+function touch(){CHG++;try{sqWarm(2500)}catch(e){}S.mtime=Date.now();if(READY)saveSoon();else save();try{accSoon()}catch(e){}try{plSoon()}catch(e){}if(syncOn()&&SYS.status!=='conflict'){pushSoon(ownSync()?1500:20000)}   /* account sync waits longer so a burst of ratings is one save */}
 /* Compressed sync: a Worker from 2026.11.03 on answers with x-pb-worker: 2 and
    takes the log gzipped (about 5x smaller, up to 20 MB after compression).
    Until the Worker is updated, plain JSON still works under its old 1 MB cap. */
@@ -10841,21 +10844,23 @@ const b64dec=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function apiAcct(method,body,force){
   const q=[];if(force)q.push('force=1');
   if(body&&!force)q.push('base='+(SY.last||0));
-  const payload=body?JSON.stringify({mtime:body.mtime||0,b64:b64enc(await gzip(JSON.stringify(body)))}):undefined;
+  const sent=body?body.mtime||0:0,txt=body?JSON.stringify(body):'';   /* read together, before anything waits */
+  const payload=body?JSON.stringify({mtime:sent,b64:b64enc(await gzip(txt))}):undefined;
   const r=await fetch(SUG_URL+'/acct/sync'+(q.length?'?'+q.join('&'):''),{method,cache:'no-store',headers:Object.assign({authorization:'Bearer '+ACC.token},body?{'content-type':'application/json'}:{}),body:payload});
   if(r.status===401){accOut('You were signed out. Sign in again to keep syncing.');return{status:401,j:null}}
   let j=null;try{j=await r.json()}catch(e){}
   if(j&&typeof j.b64==='string'){try{j=JSON.parse(await gunzip(b64dec(j.b64)))}catch(e){j=null;if(r.ok)return{status:500,j:null}}}
-  return{status:r.status,j};
+  return{status:r.status,j,sent,txt};
 }
 async function api(method,body,force){
   if(!ownSync()&&accSync())return apiAcct(method,body,force);
   const q=[];if(force)q.push('force=1');if(GZ_OK)q.push('gz=1');
   if(body&&!force)q.push('base='+(SY.last||0));   /* the saved version this device last saw: the Worker refuses the upload if the log has moved on since */
-  const headers={...syH()};let payload;
+  /* 2026.12.21-c: the log and its time are read together, before anything waits: a rating made while the log was being packed used to
+     give the upload a newer time than what was in it */
+  const headers={...syH()},sent=body?body.mtime||0:0,txt=body?JSON.stringify(body):'';let payload;
   if(body){
-    const txt=JSON.stringify(body);
-    if(GZ_OK&&SY.gz){payload=await gzip(txt);headers['content-type']='application/gzip';q.push('mtime='+(body.mtime||0))}
+    if(GZ_OK&&SY.gz){payload=await gzip(txt);headers['content-type']='application/gzip';q.push('mtime='+sent)}
     else{payload=txt;headers['content-type']='application/json'}
   }
   const u=SY.url.replace(/\/+$/,'')+'/'+(q.length?'?'+q.join('&'):'');
@@ -10865,7 +10870,7 @@ async function api(method,body,force){
   if(r.status===413&&gz&&GZ_OK&&!sentGz)return api(method,body,force);   /* just learned the Worker takes gzip */
   let j=null;
   try{j=/gzip/.test(r.headers.get('content-type')||'')?JSON.parse(await gunzip(await r.arrayBuffer())):await r.json()}catch(e){}
-  return{status:r.status,j};
+  return{status:r.status,j,sent,txt};
 }
 function fail(status,j){
   SYS.status='error';
@@ -10926,8 +10931,9 @@ async function pull(){
       SY.last=local;ok();briefPush();
     }else{inflight=false;await push(false);return}       /* nothing saved yet: upload this device */
   }catch(e){SYS.status='error';SYS.msg=ownSync()?'Could not reach your Worker. Check the URL and your connection.':'Could not reach Playback’s server. Check your connection.'}
-  finally{inflight=false;syncRedraw()}
+  finally{syncDone()}
 }
+function syncDone(){inflight=false;const due=pushDue;pushDue=false;syncRedraw();if(due&&SYS.status==='ok'&&(S.mtime||0)>SY.last)pushSoon(ownSync()?300:5000)}
 /* ---------- list for your morning brief ----------
    A Worker from 2026.11.05 on (x-pb-worker 5) keeps a tiny list of the next episode
    of each show you follow, so your morning brief can say what lands tonight. The app
@@ -10954,17 +10960,22 @@ async function briefPush(){
     if(r.ok)briefSig=txt;
   }catch(e){}
 }
+/* 2026.12.21-c: A RATING MADE DURING AN UPLOAD IS NOT IN IT. SY.last used to become the log's time when the upload came back, so that
+   rating counted as saved when it wasn't, and the next change on another device replaced it without a word. Now SY.last is the time
+   of what was actually sent, and anything newer goes up right after. A save that comes due while a sync is running waits for it. */
+let pushDue=false;
 async function push(force){
-  if(!READY||!syncOn()||inflight||(!force&&SYS.status==='conflict'))return;   /* never upload past an unanswered choice */inflight=true;SYS.status='busy';syncRedraw();
+  if(inflight){pushDue=true;return}
+  if(!READY||!syncOn()||(!force&&SYS.status==='conflict'))return;   /* never upload past an unanswered choice */inflight=true;SYS.status='busy';syncRedraw();
   try{
-    const{status,j}=await api('PUT',S,force);
-    if(status===200){SY.last=S.mtime||0;ok();briefPush()}
+    const{status,j,sent}=await api('PUT',S,force);
+    if(status===200){SY.last=sent;ok();briefPush();if((S.mtime||0)>sent)pushDue=true}
     else if(status===409&&j){ if((S.mtime||0)>SY.last){SYS.status='conflict';SYS.remote=j} else adopt(j) }
     else fail(status,j);
   }catch(e){SYS.status='error';SYS.msg=ownSync()?'Could not reach your Worker. Your changes are saved here and will upload next time.':'Could not reach Playback’s server. Your changes are saved here and will upload next time.'}
-  finally{inflight=false;syncRedraw()}
+  finally{syncDone()}
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull();else if(accSync()&&!ownSync()&&pushTimer&&SYS.status!=='conflict'){clearTimeout(pushTimer);pushTimer=null;push(false)}});   /* leaving the app sends a waiting account save right away */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull();else if(syncOn()&&pushTimer&&SYS.status!=='conflict'){clearTimeout(pushTimer);pushTimer=null;push(false)}});   /* leaving the app sends a waiting save right away (your own Worker too since 2026.12.21-c) */
 window.addEventListener('online',()=>pull());
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&UI.pAlb){UI.pAlb='';render()}else if(ev.key==='Escape'&&UI.frOpen){if(!sheetOut('fr')){UI.frOpen=false;render()}}else if(ev.key==='Escape'&&UI.llOpen){if(!sheetOut('ll')){UI.llOpen=false;render()}}else if(ev.key==='Escape'&&UI.mm){UI.mm=false;UI.mmAnim=false;render()}});
 document.addEventListener('toggle',ev=>{if(ev.target.id==='syncpanel')UI.syncOpen=ev.target.open;else if(ev.target.id==='syncguide')UI.guideOpen=ev.target.open;else if(ev.target.id==='backup')UI.bkOpen=ev.target.open;else if(ev.target.id==='addart')UI.addOpen=ev.target.open;else if(ev.target.id==='listenpanel')UI.llOpen=ev.target.open;else if(ev.target.id==='coladd')UI.colAdd=ev.target.open;else if(ev.target.id==='colhand')UI.colHand=ev.target.open;else if(ev.target.id==='coltok')UI.colTok=ev.target.open;else if(ev.target.classList&&ev.target.classList.contains('splog'))UI.spLogOpen=ev.target.open;else if(ev.target.classList&&ev.target.classList.contains('plays'))UI.plOpen=ev.target.open},true);
