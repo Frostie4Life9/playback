@@ -13,6 +13,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -198,6 +199,7 @@ async function scenario(browser, base, kind) {
   if (kind === 'scoreshot') return scoreShot(browser, base);
   if (kind === 'yearshot') return yearShot(browser, base);
   if (kind === 'tp') return tpShot(browser, base);
+  if (kind === 'sync') return syncShot(browser, base);
   const ctx = await browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 3, isMobile: !IS_WK, hasTouch: true, serviceWorkers: 'block',
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.7 Mobile/15E148 Safari/604.1', reducedMotion: 'no-preference' });
   const lib = library(base);
@@ -2104,6 +2106,67 @@ async function yearShot(browser, base) {
   return out;
 }
 
+// ONLY=sync (part of the full run): two devices on one log, with a stand-in for the sync Worker that refuses an upload the way the real one does.
+// A rating made during a slow upload still arrives (2026.12.21-c); changes on both sides are combined, only a real difference is asked
+// about (2026.12.21-d); and a few hundred random edits on both sides never lose a score. SHOTS=1: out/sync-*.png
+async function syncShot(browser, base) {
+  const out = { kind: 'sync', steps: {}, errors: [], fails: [], ok: [] }, t0 = Date.now() - 1e6, W = 'https://sync.bench.invalid', w = ms => new Promise(r => setTimeout(r, ms));
+  const need = (name, c, info) => (c ? out.ok : out.fails).push(name + (c || info === undefined ? '' : ' (' + JSON.stringify(info) + ')'));
+  const H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': 'x-pb-worker', 'x-pb-worker': '40' };
+  const scene = async (name, fn) => {
+    const lib = library(base); lib.mtime = t0; const st = { m: t0, o: JSON.parse(JSON.stringify(lib)), delay: 0 }, ctxs = [];
+    const device = async (nm, own) => { let off = false;
+      const ctx = await browser.newContext({ viewport: nm === 'pc' ? { width: 1440, height: 900 } : { width: 430, height: 932 }, serviceWorkers: 'block' }); ctxs.push(ctx);
+      await ctx.addInitScript(([l, t, W, sel]) => { if (localStorage.getItem('__s')) return; localStorage.setItem('__s', '1'); localStorage.setItem('playback_v1', l); localStorage.setItem('playback_v1_tab', 'music'); localStorage.setItem('playback_v1_sel_music', sel); localStorage.setItem('playback_v1_tour', '1');
+        localStorage.setItem('playback_v1_sync', JSON.stringify({ url: W, key: 'k', last: t, at: t, gz: true, wv: 40 })); }, [JSON.stringify(own || lib), own ? 0 : t0, W, lib.music[0].id]);
+      await ctx.route('**/*', async r => { const q = r.request(), u = new URL(q.url()); if (u.href.startsWith(base) || /^(data|blob):/.test(u.href)) return r.continue(); if (u.origin !== W || u.pathname !== '/' || off) return r.abort();
+        if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: H });
+        const send = c => r.fulfill({ status: c, headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify(st.o) }); if (q.method() === 'GET') return send(200);
+        let o = q.postDataBuffer(); o = JSON.parse(o[0] === 0x1f ? zlib.gunzipSync(o) : o); const m = +(u.searchParams.get('mtime') || o.mtime), b = u.searchParams.get('base');
+        if (m !== o.mtime) out.fails.push(name + ': upload labelled with a time that is not its own'); await w(st.delay);
+        if (u.searchParams.get('force') !== '1' && ((b !== null && st.m > +b) || st.m > m)) return send(409).catch(() => {}); st.m = m; st.o = o; return r.fulfill({ status: 200, headers: H, body: '{"ok":true}' }).catch(() => {}); });
+      const page = await ctx.newPage(); page.on('pageerror', e => out.errors.push(String(e.message).slice(0, 160)));
+      await page.goto(base + '/index.html', { waitUntil: 'load' }); await page.waitForFunction(() => READY && SYS.status === 'ok' || SYS.status === 'conflict', null, { timeout: 20000 }); await w(700);
+      return { page, off: v => { off = v; }, rate: (id, r) => page.evaluate(([i, r]) => { S.marks[i] = { ...(S.marks[i] || {}), r, done: true }; touch(); }, [id, r]), run: (f, a) => page.evaluate(f, a), pull: async () => { await page.evaluate(() => pull()); await w(900); },
+        st: () => page.evaluate(() => ({ status: SYS.status, r: Object.fromEntries(Object.entries(S.marks).filter(([, m]) => m.r).map(([k, m]) => [k, m.r])), rows: document.querySelectorAll('.syc-l li').length, banner: !!document.querySelector('.banner[role=alert]'), note: (document.querySelector('.synote') || {}).textContent || '' })),
+        shot: n => process.env.SHOTS ? page.screenshot({ path: path.join(OUT, 'sync-' + n + '.png') }) : null }; };
+    const R = () => Object.fromEntries(Object.entries(st.o.marks).filter(([, m]) => m.r).map(([k, m]) => [k, m.r]));
+    try { await fn(device, st, R); } catch (e) { out.fails.push(name + ': stopped: ' + String(e.message).split('\n')[0].slice(0, 140)); } for (const c of ctxs) await c.close().catch(() => {}); };
+  const X = i => 'a1g3t' + i;   // songs with no score in the made-up library
+  await Promise.all([
+    scene('slow upload', async (device, st, R) => { const [a, b] = await Promise.all([device('phone'), device('pc')]); st.delay = 2600; await a.rate(X(0), 9); await w(2000); await a.rate(X(1), 8); await w(2700); st.delay = 0; await w(3600);
+      const s = R(); need('a rating made during a slow upload is uploaded after it', s[X(0)] === 9 && s[X(1)] === 8, s[X(1)]);
+      await b.pull(); await b.rate(X(5), 7); await w(2300); await a.pull(); const e = (await a.st()).r; need('and it is still there after the other device changes something', e[X(1)] === 8 && e[X(5)] === 7, e[X(1)]); }),
+    scene('offline', async (device, st, R) => { const [a, b] = await Promise.all([device('phone'), device('pc')]); a.off(true); for (let i = 0; i < 10; i++) await a.rate(X(i), 8);
+      const cleared = await a.run(() => { const id = Object.keys(S.marks).find(k => /^a0g0t/.test(k) && S.marks[k].r); delete S.marks[id]; S.music[0].groups = S.music[0].groups.filter(g => g.id !== 'a0s5'); touch(); return id; });
+      await b.rate(X(11), 7); await b.run(() => { S.listen = [{ id: 'l1', artist: 'X', title: 'Y', added: 1 }]; touch(); }); await w(2300); a.off(false); await a.pull(); await a.shot('note'); const s1 = await a.st(); await w(1500); await b.pull(); const s2 = await b.st(), s = R();
+      need('offline ratings and the other device are combined without asking', !s1.banner && s1.status !== 'conflict' && [...Array(10).keys(), 11].every(i => s1.r[X(i)] && s2.r[X(i)] && s[X(i)]), { a: s1.status, b: s2.status });
+      need('it says what was combined', /10 scores from here, 1 score from your other device/.test(s1.note), s1.note);
+      const gone = await b.run(id => ({ mark: !(S.marks[id] || {}).r, rel: !S.music[0].groups.some(g => g.id === 'a0s5'), list: (S.listen || []).length }), cleared); need('a cleared score and a removed release stay gone, the Listen list item stays', gone.mark && gone.rel && gone.list === 1, gone); }),
+    scene('same song', async (device, st, R) => { const [a, b] = await Promise.all([device('phone'), device('pc')]); a.off(true); await a.rate(X(0), 9); await a.rate(X(1), 5); await a.rate(X(2), 6); await b.rate(X(0), 4); await b.rate(X(1), 7); await b.rate(X(3), 8); await w(2300); a.off(false); await a.pull();
+      const q = await a.st(); await a.shot('ask'); need('only the songs scored differently on both are asked about', q.status === 'conflict' && q.rows === 2, q); await w(1800); need('nothing is uploaded before the answer', R()[X(0)] === 4 && !R()[X(2)]);
+      await a.rate(X(4), 10);   // a rating while the question is up counts too
+      await a.page.click(`.syc-b[data-k="${X(0)}|r"][data-v="l"]`); await w(300); const h = await a.st(); need('one answer leaves the rest waiting', h.status === 'conflict' && h.rows === 2, h.status);
+      await a.page.click(`.syc-b[data-k="${X(1)}|r"][data-v="r"]`); await w(1500); const e = R(), n = await a.st(); need('the answers are kept and everything else combined', e[X(0)] === 9 && e[X(1)] === 7 && e[X(2)] === 6 && e[X(3)] === 8 && e[X(4)] === 10 && !n.banner, e);
+      await b.pull(); const f = await b.st(); need('the other device takes the result', f.r[X(0)] === 9 && f.r[X(4)] === 10 && !f.banner, f.status); }),
+    scene('first sync', async (device, st, R) => { const own = library(base); own.mtime = t0 - 5; own.marks = { [X(0)]: { r: 9, done: true } }; own.music = own.music.slice(0, 2); st.o.marks[X(1)] = { r: 6, done: true };
+      const a = await device('phone', own); await a.run(() => { SYS.status = 'idle'; SY.via = 'acct'; SY.last = 0; }); await a.run(() => { S.marks['a1g3t0'] = { r: 9, done: true }; S.mtime = 5; return pull(); }); await w(500); const q = await a.st(); await a.shot('first'); const btn = await a.page.$('[data-act="keepboth"]');
+      need('with no shared copy it still asks, with Combine both', q.status === 'conflict' && !!btn, q.status); if (btn) { await btn.click(); await w(1500); const e = R(); need('Combine both adds the two logs together', e[X(0)] === 9 && e[X(1)] === 6 && Object.keys(e).length > 10, Object.keys(e).length); } }),
+    scene('random edits', async device => { const a = await device('phone'); const r = await a.run(() => { let seed = 7; const rnd = n => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed >> 8) % n; }, cp = x => JSON.parse(JSON.stringify(x)), B = cp(S), ids = []; for (const x of B.music) for (const g of x.groups) { ids.push(g.id); for (const i of g.items) ids.push(i.id); } const pool = ids.slice(0, 40), bad = []; let asked = 0;
+      const edit = (o, who) => { for (let n = 1 + rnd(12); n--;) { const id = pool[rnd(pool.length)], m = { ...(o.marks[id] || {}) }, k = rnd(8);
+          if (k < 3) { m.r = 1 + rnd(20) / 2; m.rd = '2026-12-' + (10 + rnd(10)); m.done = true; } else if (k === 3) { delete m.r; delete m.rd; } else if (k === 4) m.ln = who + rnd(3); else if (k === 5) m.tg = [...new Set([...(m.tg || []), who + rnd(3)])]; else if (k === 6) m.ls = [...(m.ls || []), { d: who + rnd(9), r: 5, n: '' }]; else { o.shelves = [...(o.shelves || []), { id: who + n + rnd(999), n: 'x', ids: [id] }]; continue; }
+          if (Object.keys(m).length) o.marks[id] = m; else delete o.marks[id]; } };
+      for (let i = 0; i < 400; i++) { const l = cp(B), r = cp(B); edit(l, 'l'); edit(r, 'r'); l.mtime = 100 + rnd(2); r.mtime = 100 + rnd(2); const l0 = JSON.stringify(l), r0 = JSON.stringify(r), { o, clash } = syncMerge(B, l, r, {}), sw = syncMerge(B, r, l, {}), C = new Set(clash.map(c => c.id + '|' + c.p)); asked += clash.length ? 1 : 0;
+        if (JSON.stringify(l) !== l0 || JSON.stringify(r) !== r0) bad.push([i, 'changed its input']); if (sw.clash.length !== clash.length) bad.push([i, 'not the same both ways']);
+        for (const id of pool) { const b = B.marks[id] || {}, x = l.marks[id] || {}, y = r.marks[id] || {}, z = o.marks[id] || {}; if (C.has(id + '|r')) { if (z.r !== x.r && z.r !== y.r) bad.push([i, id, 'made-up score']); continue; }
+          const cx = x.r !== b.r, cy = y.r !== b.r; if (cx && x.r && !y.ls === !b.ls && z.r !== x.r && !(cy && y.r === z.r)) bad.push([i, id, 'lost from here', b.r, x.r, y.r, z.r]); if (cy && y.r && z.r !== y.r && !(cx && x.r === z.r)) bad.push([i, id, 'lost from there', b.r, x.r, y.r, z.r]);
+          if (cx && !x.r && !cy && JSON.stringify(y.ls) === JSON.stringify(b.ls) && z.r) bad.push([i, id, 'a cleared score came back']); for (const t of [...(x.tg || []), ...(y.tg || [])]) if (!(z.tg || []).includes(t)) bad.push([i, id, 'lost a tag']); if (!C.has(id + '|ln')) for (const q of [x, y]) if (q.ln && q.ln !== b.ln && z.ln !== q.ln) bad.push([i, id, 'lost a liner note']); }
+        if ((o.shelves || []).length !== (l.shelves || []).length + (r.shelves || []).length) bad.push([i, 'lost a shelf']); }
+      const one = cp(B); edit(one, 'z'); const only = syncMerge(B, B, one, {}); if (only.clash.length || !m3Eq(only.o.marks, one.marks)) bad.push('one-sided change not taken as is'); return { bad: bad.slice(0, 5), n: bad.length, asked }; });
+      need('400 random pairs of edits: no score, tag, note or shelf lost, cleared stays cleared, same both ways', r.n === 0 && r.asked > 20, r); }),
+  ]);
+  return out;
+}
 // ONLY=tp: Test pressing (check this build), owner mode at phone size. The label shows with the right count, the card lists the checks,
 // Show me on the singles-by-year check opens that artist and rings a year heading under the check bar, Works stamps it, saves it in the
 // log and posts kind 'check' to the Suggest box, and the label hides under an open album. Pictures in out/tp-*.png with SHOTS=1.
@@ -2198,6 +2261,7 @@ function check(res) {
     if (r.err) fails.push(`${r.kind}: ${r.err}`);
     if (r.kind === 'stress') { for (const f of r.fails) fails.push('stress: ' + f); if (r.errors.length) fails.push(`stress: page errors: ${r.errors.join(' | ')}`); continue; }
     if (r.kind === 'tp') { for (const f of r.fails) fails.push('tp: ' + f); if (r.errors.length) fails.push(`tp: page errors: ${r.errors.join(' | ')}`); continue; }
+    if (r.kind === 'sync') { for (const f of r.fails) fails.push('sync: ' + f); if (r.errors.length) fails.push(`sync: page errors: ${r.errors.join(' | ')}`); continue; }
     if (r.kind === 'flows') { for (const f of r.fails) fails.push('flows: ' + f); if (r.errors.length) fails.push(`flows: page errors: ${r.errors.join(' | ')}`); continue; }
     if (r.kind === 'albshot') { if (r.errors.length) fails.push(`albshot: page errors: ${r.errors.join(' | ')}`); continue; }
     if (r.kind === 'desk') { if (r.errors.length) fails.push(`desk: page errors: ${r.errors.join(' | ')}`); continue; }
@@ -2229,7 +2293,7 @@ const base = 'http://127.0.0.1:' + srv.address().port;
 const browser = await ENGINE.launch(IS_WK ? {} : { executablePath: CHROME, args: ['--enable-gpu-benchmarking', '--disable-background-timer-throttling'] });
 try {
   await makeCovers(browser);
-  const kinds = ONLY ? [ONLY] : ['flows', 'tp', 'stress', 'album', 'single', 'safe', 'pages'];
+  const kinds = ONLY ? [ONLY] : ['flows', 'sync', 'tp', 'stress', 'album', 'single', 'safe', 'pages'];
   const res = [];
   for (const k of kinds) res.push(await scenario(browser, base, k));
   // Tap times jitter on this machine (±15–60 ms some nights): a sleeve kind whose only misses are tap/close timings gets one
@@ -2247,6 +2311,7 @@ try {
       if (r.kind === 'albshot') { console.log('\nALBSHOT (info only; pictures in out/albshot-*.png)'); for (const z of r.sizes) console.log(`  ${z.tag.padEnd(6)} details side ${z.side}px tall, scrolls ${z.h}px in a ${z.view}px window, ${z.shots} shots`); continue; }
       if (r.kind === 'desk') { console.log('\nDESK (laptop sizes, info only; the DESK lines above have the detail)'); for (const z of r.sizes) console.log(`  ${z.tag.padEnd(16)} start ${z.start} ms · at rest ${z.rest.endless} endless anims, worst frame ${z.rest.worst} ms, ~${z.restMB} MB · scroll p95 ${z.scroll.p95} ms worst ${z.scroll.worst} ms (${z.scroll.over50} over 50) · hover worst ${z.hover.worst} ms · open ${z.open?.block} ms ~${z.open?.MB} MB · close ${z.close?.block} ms · side ${z.layout.sideScroll}`); continue; }
       if (r.kind === 'stress') { console.log(`\nSTRESS  ${r.ok.length} steps (Deluxe and features albums opened, switched and closed 4 times)${r.fails.length ? ', FAILED' : ''}`); for (const f of r.fails) console.log('  x ' + f); continue; }
+    if (r.kind === 'sync') { console.log(`\nSYNC  ${r.ok.length} passed${r.fails.length ? ', ' + r.fails.length + ' FAILED' : ''}`); for (const f of r.fails) console.log('  x ' + f); continue; }
     if (r.kind === 'tp') { console.log(`\nTEST PRESSING  ${r.ok.length} passed${r.fails.length ? ', ' + r.fails.length + ' FAILED' : ''}`); for (const f of r.fails) console.log('  x ' + f); continue; }
     if (r.kind === 'flows') { console.log(`\nFLOWS  ${r.ok.length} passed${r.fails.length ? ', ' + r.fails.length + ' FAILED' : ''}`); for (const f of r.fails) console.log('  x ' + f); if (process.env.OKS) for (const f of r.ok) console.log('  ok ' + f.slice(0, 110)); continue; }
       console.log(`\n${r.kind.toUpperCase()}  (sleeve patchers: ${r.sleeve})`);
