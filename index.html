@@ -429,6 +429,16 @@ footer textarea{font:12px var(--mono);margin-top:8px}
 .banner[role="alert"] ul.note b{color:#fff}
 .banner[role="alert"] .btn{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:rgb(255 255 255 / .14);color:#fff}
 .banner[role="alert"] .btn.primary{background:#fff;color:#14181a}
+.syc-l{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:10px;max-height:46vh;overflow-y:auto;overscroll-behavior:contain}
+.syc-l li{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;border-radius:16px;background:rgb(255 255 255 / .07)}
+.syc-t{flex:1 1 200px;min-width:0;display:grid;gap:2px}.syc-t b{font:650 15px/1.3 var(--body);overflow-wrap:anywhere}.syc-t span{font-size:13px;color:var(--muted)}
+.syc-2{flex:1 1 220px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.syc-b{min-height:52px;padding:8px 12px;border:0;border-radius:14px;background:rgb(255 255 255 / .12);color:#fff;text-align:left;display:grid;gap:2px;cursor:pointer;transition:background .2s,color .2s,transform .2s}
+.syc-b small{font:500 12px/1.2 var(--body);opacity:.75}.syc-b b{font:750 17px/1.2 var(--body);overflow-wrap:anywhere}
+.syc-b[aria-pressed="true"]{background:#fff;color:#14181a}.syc-b:active{transform:scale(.97)}
+.synote{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 100px);z-index:99990;transform:translate(-50%,14px);opacity:0;max-width:calc(100vw - 32px);padding:12px 20px;border-radius:20px;background:rgb(14 16 18 / .92);color:#fff;box-shadow:0 0 0 1px rgb(255 255 255 / .12) inset,0 14px 40px rgb(0 0 0 / .4);display:grid;gap:2px;text-align:center;pointer-events:none;transition:opacity .3s ease,transform .4s cubic-bezier(.2,.8,.2,1)}
+.synote.in{opacity:1;transform:translate(-50%,0)}.synote b{font:700 15px/1.3 var(--body)}.synote span{font:500 13px/1.35 var(--body);opacity:.8}
+@media (prefers-reduced-motion:reduce){.synote{transform:translate(-50%,0);transition:opacity .2s}.syc-b{transition:none}}
 @media (prefers-reduced-motion:no-preference){.banner[role="alert"]{animation:rdin .5s cubic-bezier(.2,.8,.2,1) both}}
 .panel{display:flex;flex-direction:column;gap:8px;max-width:520px;margin-top:8px}
 .panel .msg{font-size:13px;color:var(--muted)}
@@ -6350,6 +6360,9 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.21-d', note:'Your devices are combined now instead of making you pick one. If you rate on your phone with no signal, say on a plane, and also change something on your PC, Playback puts both together and tells you how many scores came from each. It only asks when the same song or album has a different score, listen history or note on both, and then just about that one. The first time after this update, or on a new device that already has a log, it still asks, with Combine both as a new choice.',
+     chk:[{h:'Ratings made offline join the ones from the other device',dev:'Phone',w:'Open Playback once on your phone and PC so both are synced. Put the phone in airplane mode and rate two songs, rate a different song on the PC, then turn the phone\u2019s signal back on and open Playback. A note should say both were combined, and all three scores should be on both.',sel:['.top .sync']},
+          {h:'It only asks about a song scored differently on both',dev:'Either',w:'Same as above, but give the same song two different scores, one on each device. It should ask about just that song, with both scores to pick from.',sel:['.banner.syc','.top .sync']}]},
   {v:'2026.12.21-c', note:'Fixed: a rating could go missing between your devices. If you rated something while Playback was still uploading the rating before it (easy on a slow connection), it was marked as synced when it wasn\u2019t, and your next change on another device replaced it. Now only what was really uploaded counts as synced, and anything newer goes up right after. Leaving the app also sends a waiting save straight away.',
      chk:[{h:'Quick ratings all reach the other device',dev:'Either',w:'On your phone, off Wi-Fi if you can, rate three or four songs quickly and leave the app. Open Playback on your PC: all of them should be there.',sel:['.top .sync']}]},
   {v:'2026.12.21-b', note:'Lighter and smoother on the iPhone. The library no longer loads a full-size cover for each artist\u2019s little corner sleeve, so it needs far less memory (the last times iOS reloaded the app, you were in the library). Opening an album no longer restyles the page a second time while the cover is moving, and the library\u2019s records wait to be drawn until the album is closed.',
@@ -10892,20 +10905,124 @@ function fail(status,j){
 function logSum(o){let s=0,r=0;for(const a of (o&&o.music)||[])for(const g of a.groups||[])s+=(g.items||[]).length;
   const m=(o&&o.marks)||{};for(const k in m)if(m[k]&&m[k].r)r++;return{s,r,t:(o&&o.mtime)||0}}
 function conflictBanner(){
+  if(SYS.clash)return clashBanner();
   const L=logSum(S),R=logSum(SYS.remote),n=x=>x.toLocaleString(),
     when=t=>t?new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'unknown',
     localFirst=L.r>R.r||(L.r===R.r&&L.t>R.t),loses=Math.max(0,R.r-L.r),armed=UI.keepArm,
     pl=(v,w)=>n(v)+' '+w+(v===1?'':'s'),
     line=(lab,x)=>`<li><b>${lab}:</b> ${pl(x.r,'rating')}, ${pl(x.s,'song')}, last changed ${esc(when(x.t))}</li>`,
-    keep=`<button class="btn ${localFirst?'primary':''}" data-act="keeplocal">${armed?'Tap again to replace the synced log'+(loses?' ('+n(loses)+' fewer ratings)':''):'Keep this device'}</button>`,
-    use=`<button class="btn ${localFirst?'':'primary'}" data-act="keepremote">Use synced version</button>`;
-  return `<div class="banner" role="alert"><p>This device and the synced log both changed since this device last synced. Which version should win?</p>
+    keep=`<button class="btn" data-act="keeplocal">${armed?'Tap again to replace the synced log'+(loses?' ('+n(loses)+' fewer ratings)':''):'Keep this device'}</button>`,
+    use=`<button class="btn" data-act="keepremote">Use synced version</button>`;
+  return `<div class="banner" role="alert"><p>This device and the synced log are different. Combine them, or keep just one?</p>
     <ul class="note">${line('Synced log',R)}${line('This device',L)}</ul>
     ${loses&&!armed?`<p class="note">Keeping this device would replace the synced log, which has ${n(loses)} more ratings.</p>`:''}
-    ${localFirst?keep+use:use+keep}</div>`;
+    <button class="btn primary" data-act="keepboth">Combine both</button>${localFirst?keep+use:use+keep}</div>`;
 }
+/* 2026.12.21-d: TWO DEVICES THAT BOTH CHANGED ARE COMBINED, NOT CHOSEN BETWEEN. Each device keeps a copy of the log as it was when it last
+   agreed with the synced one (IndexedDB, KEY_base, with that log's time). When both sides have moved on, every part is compared
+   with that copy: changed on one side only, that side's version is kept (including things you removed); changed on both, lists and
+   albums are combined item by item. Only a score, listen history or written text that differs on BOTH sides is asked about, one row
+   each. Nothing is saved or uploaded until those are answered, and the answer runs the whole thing again on the log as it is then.
+   Without that copy (a first sync, or the first one after this update) the old choice is shown, plus Combine both, which adds the
+   two logs together. */
+const BASE_KEY=KEY+'_base';
+function baseSet(m,txt){if(!m||SY.bm===m)return;IDB.put(BASE_KEY,{m,txt}).then(()=>{SY.bm=m;saveSync()},()=>{})}
+async function baseGet(){if(!SY.last)return null;try{const b=await IDB.get(BASE_KEY);if(!b||b.m!==SY.last)return null;const o=JSON.parse(b.txt);return o&&o.v===1?o:null}catch(e){return null}}
+const m3O=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+function m3Eq(a,b){if(a===b)return true;if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+  if(Array.isArray(a)){if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(!m3Eq(a[i],b[i]))return false;return true}
+  for(const k in a)if(a[k]!==undefined&&!m3Eq(a[k],b[k]))return false;for(const k in b)if(b[k]!==undefined&&a[k]===undefined)return false;return true}
+/* b: the copy both started from, l: this device, r: the synced log, nw: this device changed last */
+function m3(b,l,r,nw){
+  if(m3Eq(l,r))return l;if(m3Eq(l,b))return r;if(m3Eq(r,b))return l;
+  if(l===undefined)return r;if(r===undefined)return l;   /* removed on one side, changed on the other: kept */
+  if(Array.isArray(l)&&Array.isArray(r))return m3Arr(Array.isArray(b)?b:[],l,r,nw);
+  if(m3O(l)&&m3O(r)){const B=m3O(b)?b:{},o={};for(const k of new Set([...Object.keys(l),...Object.keys(r)])){const v=m3(B[k],l[k],r[k],nw);if(v!==undefined)o[k]=v}return o}
+  return nw?l:r}
+function m3Arr(b,l,r,nw){
+  const ids=[...l,...r].every(x=>m3O(x)&&x.id!=null),key=x=>ids?String(x.id):JSON.stringify(x),map=a=>new Map(a.map(x=>[key(x),x]));
+  const L=map(l),R=map(r),B=new Map((ids?b.filter(x=>m3O(x)&&x.id!=null):b).map(x=>[key(x),x]));if(L.size!==l.length||R.size!==r.length)return nw?l:r;   /* repeats in it: not a list that can be combined */
+  const out=[],P=nw?L:R,Q=nw?R:L,put=(k,at)=>{const v=m3(B.get(k),L.get(k),R.get(k),nw);if(v!==undefined){if(at==null)out.push([k,v]);else out.splice(at,0,[k,v]);return true}return false};
+  for(const k of P.keys())put(k);
+  let at=0;for(const k of Q.keys()){const i=out.findIndex(x=>x[0]===k);if(i>=0){at=i+1;continue}if(!P.has(k)&&put(k,at))at++}   /* the other side's additions go after the item they followed there */
+  return out.map(x=>x[1])}
+/* one mark. The score, its day and the listens belong together (part "r"); written text is asked about too when both sides wrote something else */
+const M3CORE=['r','rd','ls','sd'],M3TXT=['rv','ln','nt'];
+function m3Mark(id,b,l,r,nw,pick,clash){
+  if(m3Eq(l,r))return l;if(m3Eq(l,b))return r;if(m3Eq(r,b))return l;
+  const B=b||{},L=l||{},R=r||{},o={},core=x=>{const c={};for(const k of M3CORE)if(x[k]!==undefined&&x[k]!==0&&x[k]!=='')c[k]=x[k];return c};
+  const ask=(p,lv,rv)=>{const v=pick[id+'|'+p];if(v)return v;clash.push({id,p,l:lv,r:rv});return nw?'l':'r'};
+  {const cb=core(B),cl=core(L),cr=core(R);let c;
+    if(m3Eq(cl,cr)||m3Eq(cr,cb))c=cl;else if(m3Eq(cl,cb))c=cr;
+    else{const sl=m3Eq(cl.ls,cr.ls),ll=m3Eq(cl.ls,cb.ls),lr=m3Eq(cr.ls,cb.ls);
+      if(cl.r===cr.r&&(sl||ll||lr))c=sl?(nw?cl:cr):ll?cr:cl;
+      else if(sl&&!cl.r!==!cr.r)c=cl.r?cl:cr;   /* cleared here, scored there: the score stays */
+      else c=ask('r',cl,cr)==='l'?cl:cr}
+    Object.assign(o,c)}
+  for(const k of new Set([...Object.keys(L),...Object.keys(R)])){if(M3CORE.includes(k))continue;let v;
+    if((k==='pc'||k==='pl')&&L[k]&&R[k])v=Math.max(L[k],R[k]);
+    else if(M3TXT.includes(k)&&L[k]&&R[k]&&!m3Eq(L[k],R[k])&&!m3Eq(L[k],B[k])&&!m3Eq(R[k],B[k]))v=ask(k,L[k],R[k])==='l'?L[k]:R[k];
+    else v=m3(B[k],L[k],R[k],nw);
+    if(v!==undefined)o[k]=v}
+  return Object.keys(o).length?o:undefined}
+const m3Ids=(a,gs)=>{const o=[];if(gs===a.groups)o.push(a.id);for(const g of gs||[]){o.push(g.id,dxId(g));for(const i of g.items||[])o.push(i.id)}return o};
+function syncMerge(b,l,r,pick){
+  b=b||{v:1};const nw=(l.mtime||0)>=(r.mtime||0),clash=[],o={},WHOLE=['rank','isl','sess'];   /* a hand-made order, ten slots and a running session only make sense whole */
+  for(const k of new Set([...Object.keys(l),...Object.keys(r)])){if(k==='marks'||k==='mtime')continue;let v;
+    if(k==='sp'&&l.sp&&r.sp)v=m3Eq(l.sp,b.sp)?r.sp:m3Eq(r.sp,b.sp)?l.sp:(l.sp.after||0)>=(r.sp.after||0)?l.sp:r.sp;   /* how far Spotify plays have been counted: whichever got further, like the play counts */
+    else if(WHOLE.includes(k)&&k!=='rank')v=m3Eq(l[k],b[k])?r[k]:m3Eq(r[k],b[k])?l[k]:nw?l[k]:r[k];
+    else if(k==='rank'&&m3O(l.rank)&&m3O(r.rank)){v={};const B=m3O(b.rank)?b.rank:{};for(const y of new Set([...Object.keys(l.rank),...Object.keys(r.rank)])){const x=m3Eq(l.rank[y],B[y])?r.rank[y]:m3Eq(r.rank[y],B[y])?l.rank[y]:nw?l.rank[y]:r.rank[y];if(x!==undefined)v[y]=x}}
+    else v=m3(b[k],l[k],r[k],nw);
+    if(v!==undefined)o[k]=v}
+  o.v=1;o.music=o.music||[];o.screen=o.screen||[];const bm=b.marks||{},lm=l.marks||{},rm=r.marks||{},M=o.marks={};
+  for(const id of new Set([...Object.keys(lm),...Object.keys(rm)])){const v=m3Mark(id,bm[id],lm[id],rm[id],nw,pick||{},clash);if(v!==undefined)M[id]=v}
+  /* an artist, release, show or film removed on one device but scored on the other meanwhile comes back, with its marks */
+  const has=new Set();for(const a of o.music){has.add(a.id);for(const g of a.groups||[]){has.add(g.id);for(const i of g.items||[])has.add(i.id)}}
+  for(const [S0,m0] of [[l,lm],[r,rm]]){
+    const news=ids=>ids.some(id=>m0[id]&&m0[id].r&&!m3Eq(m0[id].r,(bm[id]||{}).r)),back=ids=>{for(const id of ids)if(!M[id]&&m0[id])M[id]=m0[id]};
+    for(const a of S0.music||[]){const h=o.music.find(x=>x.id===a.id);
+      if(!h){const ids=m3Ids(a,a.groups);if(!(a.groups||[]).some(g=>has.has(g.id)||(g.items||[]).some(i=>has.has(i.id)))&&news(ids)){o.music.push(a);ids.forEach(i=>has.add(i));back(ids)}continue}
+      for(const g of a.groups||[]){if(has.has(g.id)||(g.items||[]).some(i=>has.has(i.id)))continue;const ids=m3Ids({id:0},[g]);if(news(ids)){h.groups=[...(h.groups||[]),g];ids.forEach(i=>has.add(i));back(ids)}}}
+    for(const x of S0.screen||[])if(!o.screen.some(y=>y.id===x.id)){const ids=[x.id];try{if(x.type==='show')ids.push(...epIds(x),...(x.seasons||[]).map(z=>sid(x.id,'s',z.n)))}catch(e){}if(news(ids)){o.screen.push(x);back(ids)}}}
+  return{o,clash}}
+/* how many scores in x are not the same in y: for the note that says what was combined */
+const mNews=(x,y)=>{let n=0;const a=x.marks||{},c=y.marks||{};for(const k in a)if(a[k]&&a[k].r&&(!c[k]||c[k].r!==a[k].r))n++;return n};
+function syncBoth(j,base,force){
+  const L=JSON.parse(JSON.stringify(S));
+  if(!base&&!force){SYS.status='conflict';SYS.remote=j;SYS.base=null;SYS.clash=null;return false}
+  const {o,clash}=syncMerge(base,L,j,SYS.pick);
+  if(clash.length){SYS.status='conflict';SYS.remote=j;SYS.base=base;SYS.clash=clash;return false}
+  const here=mNews(o,j),there=mNews(o,L);
+  o.mtime=Math.max(Date.now(),(j.mtime||0)+1,(L.mtime||0)+1);
+  baseSet(j.mtime||0,JSON.stringify(j));SYS.remote=SYS.base=SYS.clash=null;SYS.pick={};CHG++;
+  S=o;S.flags=S.flags||{};S.screen=S.screen||[];seedAll();SY.last=j.mtime||0;save();ok();renderSoon();
+  try{accSoon()}catch(e){}syncNote(here,there);pushDue=true;return true}
+/* a small note at the bottom, so a combine is never silent */
+function syncNote(here,there){const old=document.querySelector('.synote');if(old)old.remove();
+  const n=(x,w)=>x+' score'+(x===1?'':'s')+' from '+w,parts=[here&&n(here,'here'),there&&n(there,'your other device')].filter(Boolean);
+  const el=document.createElement('div');el.className='synote';el.setAttribute('role','status');el.innerHTML=`<b>Both devices combined</b><span>${parts.length?esc(parts.join(', ')):'Nothing was left out'}</span>`;
+  document.body.appendChild(el);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('in')));
+  setTimeout(()=>{el.classList.remove('in');setTimeout(()=>el.remove(),350)},6500)}
+/* what a differing mark belongs to, looked up in both logs */
+function clashName(id){for(const o of [S,SYS.remote||{}]){
+    for(const a of o.music||[])for(const g of a.groups||[]){if(g.id===id)return[g.title,a.name];if(dxId(g)===id)return[g.title+' (Deluxe)',a.name];const i=(g.items||[]).find(x=>x.id===id);if(i)return[i.title,a.name+' \u00b7 '+g.title]}
+    for(const x of o.screen||[]){if(x.id===id)return[x.title,x.type==='show'?'Show':'Film'];
+      try{for(const z of x.seasons||[]){if(sid(x.id,'s',z.n)===id)return[x.title,'Season '+z.n];if(x.type==='show'&&epIds({...x,seasons:[z]}).includes(id))return[x.title,'An episode of season '+z.n]}}catch(e){}}}
+  return['Something in your log','']}
+function clashVal(c,side){const v=c[side];if(c.p!=='r'){const t=typeof v==='string'?v:(v&&(v.t||v.text))||JSON.stringify(v);return '\u201c'+(t.length>60?t.slice(0,58)+'\u2026':t)+'\u201d'}
+  const n=Array.isArray(v.ls)&&v.ls.length>1?', '+v.ls.length+' listens':'';return (v.r?fmt(v.r):'No score')+n}
+function clashBanner(){const C=SYS.clash,P=SYS.pick||{},left=C.filter(c=>!P[c.id+'|'+c.p]).length,lab={r:'',rv:'Review',ln:'Liner note',nt:'Note'};
+  return `<div class="banner syc" role="alert"><p>${C.length===1?'One thing is':C.length+' things are'} different on your two devices. Which is right?</p>
+    <p class="note">Everything else is ready to be combined, nothing gets left out.</p>
+    <ul class="syc-l">${C.slice(0,40).map(c=>{const k=c.id+'|'+c.p,[t,sub]=clashName(c.id),b=(v,w)=>`<button type="button" class="syc-b" data-act="sypick" data-k="${esc(k)}" data-v="${v}" aria-pressed="${P[k]===v}"><small>${w}</small><b>${esc(clashVal(c,v))}</b></button>`;
+      return `<li><span class="syc-t"><b>${esc(t)}</b><span>${esc([lab[c.p],sub].filter(Boolean).join(' \u00b7 '))}</span></span><span class="syc-2">${b('l','This device')}${b('r','Other device')}</span></li>`}).join('')}</ul>
+    ${C.length>1?`<button class="btn" data-act="sypickall" data-v="l">This device for ${left<C.length?'the rest':'all'}</button><button class="btn" data-act="sypickall" data-v="r">Other device for ${left<C.length?'the rest':'all'}</button>`:''}</div>`}
+/* every row answered: combine again with the answers (on the log as it is now) and send it */
+function clashGo(all){if(!SYS.remote||!SYS.clash)return;SYS.pick=SYS.pick||{};if(all)for(const c of SYS.clash){const k=c.id+'|'+c.p;if(!SYS.pick[k])SYS.pick[k]=all}
+  if(SYS.clash.every(c=>SYS.pick[c.id+'|'+c.p])&&syncBoth(SYS.remote,SYS.base,true)){pushDue=false;push(false)}
+  render()}
 function ok(){SYS.status='ok';SYS.msg='';SY.at=Date.now();saveSync()}
-function adopt(j){S=j;S.flags=S.flags||{};S.marks=S.marks||{};S.music=S.music||[];S.screen=S.screen||[];seedAll();SY.last=S.mtime||0;save();ok();renderSoon()}
+function adopt(j){baseSet(j.mtime||0,JSON.stringify(j));SYS.pick={};S=j;S.flags=S.flags||{};S.marks=S.marks||{};S.music=S.music||[];S.screen=S.screen||[];seedAll();SY.last=S.mtime||0;save();ok();renderSoon()}
 /* A sync starting or finishing only changes the little Sync chip. Rebuilding the whole page for that restarted every
    animation that was playing (they jumped to their end), so the chip is patched in place unless something bigger
    on screen depends on the sync state. */
@@ -10924,11 +11041,11 @@ async function pull(){
     if(j&&j.v===1&&Array.isArray(j.music)){
       const remote=j.mtime||0,local=S.mtime||0;
       if(!SY.last&&remote){                            /* first sync on this device: take the saved log... */
-        if((accSync()||SY.via)&&(L0=>L0.s>0||L0.r>0||S.screen.some(x=>!x.example))(logSum(S))){SYS.status='conflict';SYS.remote=j;return}   /* ...unless this device already has its own log: then you choose */
+        if((accSync()||SY.via)&&(L0=>L0.s>0||L0.r>0||S.screen.some(x=>!x.example))(logSum(S))){syncBoth(j,null);return}   /* ...unless this device already has its own log: then you choose */
         adopt(j);return}
-      if(remote>local){ if(local>SY.last){SYS.status='conflict';SYS.remote=j;return} adopt(j);return }
+      if(remote>local){ if(local>SY.last){const b=await baseGet();syncBoth(j,b);return} adopt(j);return }
       if(local>remote){inflight=false;await push(false);return}
-      SY.last=local;ok();briefPush();
+      if(local===remote)baseSet(remote,JSON.stringify(j));SY.last=local;ok();briefPush();
     }else{inflight=false;await push(false);return}       /* nothing saved yet: upload this device */
   }catch(e){SYS.status='error';SYS.msg=ownSync()?'Could not reach your Worker. Check the URL and your connection.':'Could not reach Playback’s server. Check your connection.'}
   finally{syncDone()}
@@ -10968,9 +11085,9 @@ async function push(force){
   if(inflight){pushDue=true;return}
   if(!READY||!syncOn()||(!force&&SYS.status==='conflict'))return;   /* never upload past an unanswered choice */inflight=true;SYS.status='busy';syncRedraw();
   try{
-    const{status,j,sent}=await api('PUT',S,force);
-    if(status===200){SY.last=sent;ok();briefPush();if((S.mtime||0)>sent)pushDue=true}
-    else if(status===409&&j){ if((S.mtime||0)>SY.last){SYS.status='conflict';SYS.remote=j} else adopt(j) }
+    const{status,j,sent,txt}=await api('PUT',S,force);
+    if(status===200){baseSet(sent,txt);SYS.remote=null;SY.last=sent;ok();briefPush();if((S.mtime||0)>sent)pushDue=true}
+    else if(status===409&&j){ if((S.mtime||0)>SY.last){const b=await baseGet();syncBoth(j,b)} else adopt(j) }
     else fail(status,j);
   }catch(e){SYS.status='error';SYS.msg=ownSync()?'Could not reach your Worker. Your changes are saved here and will upload next time.':'Could not reach Playback’s server. Your changes are saved here and will upload next time.'}
   finally{syncDone()}
@@ -19846,6 +19963,9 @@ document.addEventListener('click',ev=>{
   else if(act==='pushnow'){push(false);return}
   else if(act==='pullnow'){pull();return}
   else if(act==='keeplocal'){if(!UI.keepArm&&logSum(SYS.remote).r>logSum(S).r){UI.keepArm=true;render();return}UI.keepArm=false;SYS.remote=null;push(true);return}
+  else if(act==='keepboth'){UI.keepArm=false;if(SYS.remote){if(syncBoth(SYS.remote,null,true)){pushDue=false;push(false)}render()}return}
+  else if(act==='sypick'){SYS.pick=SYS.pick||{};SYS.pick[b.dataset.k]=b.dataset.v;clashGo();return}
+  else if(act==='sypickall'){clashGo(b.dataset.v);return}
   else if(act==='keepremote'){UI.keepArm=false;const j=SYS.remote;SYS.remote=null;if(j)adopt(j);return}
   else if(act==='unsync'){SY={url:'',key:'',last:0,at:0};saveSync();SYS.status='off';SYS.msg='';if(accSync()){accSyncBind();SYS.status='idle';setTimeout(pull,0)}}
   else if(act==='offgo'){offGo();return}

@@ -29,6 +29,7 @@ Run the bench before every push that touches the album, rating, sleeves or the a
 - **Rating tap < 50 ms** to the next painted frame, at 4× CPU.
 - **Close after rating < 150 ms** longest main-thread block, including the deferred hero repaint after it lands.
 - **Album opening < ~220 MB** estimated layer memory (was 350; ~240 since 2026.11.28-g; ~180 since -m), sampled through the first 5.5 s (full-size layer estimate; phone tiling is lower, but it tracks the reloads).
+- **Sync** (`ONLY=sync`, part of the full run, ~20 s): two simulated devices and a stand-in Worker: a rating made during an upload, changes on both sides combined, a real difference asked about, and 400 random pairs of edits that must never lose a score. Run it for any change to `push`, `pull`, `adopt`, `syncMerge` or a new top-level key in the log (`S.…`: decide whether it can be combined item by item or belongs in `WHOLE`).
 - **Test pressing** (`ONLY=tp`, part of the full run): the owner label, card, Show me ring and bar, Works/Broken stamps, the post to the Suggest box, and the label hiding under an open album.
 - **Flows** (`ONLY=flows`, or `npm run quick`): end-to-end checks (rating sticks, shows, survives close/reopen and reload, Clear, heard, Next record, 7-inch label, hero spins again after close). Any miss fails. When you add a feature, add its check here.
 - **Lint**: no animated `filter: blur` / `backdrop-filter` in `@keyframes` or `.animate()` (an animated blur in the 7-inch's "Rated" line crashed WebKit's page every time; likely the iPhone reloads after rating singles).
