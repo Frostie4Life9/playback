@@ -11543,10 +11543,13 @@ function lCover(x){let best=null,bs=-1;
   for(const g of x.groups||[]){const u=g.img||(g.mbid&&!/^sp:/.test(g.mbid)?'https://coverartarchive.org/release-group/'+g.mbid+'/front-250':'');
     if(!u)continue;const sc=rating(g.id)||0;if(!best||sc>bs){best={g,u,sc};bs=sc}}
   return best}
+/* 2026.12.21-b: the corner sleeve is about 40 px wide, but it was the full 600 px cover (about 1.4 MB each once decoded, one per artist),
+   which is a lot of memory for an iPhone's library. It asks for a small copy; if that can't load (offline), the full one is used. */
+const lCorn=u=>amIsArt(u)?amSized(u,150):String(u||'').replace(/^(https:\/\/i\.scdn\.co\/image\/ab67616d)0000b273/,'$100001e02');
 function lTile(s,e){const x=s.x,cv=lCover(x),pic=artPlan(x).tile||x.simg||(cv&&cv.u)||'',col=(cv&&ACOL[cv.g.id])||acolFallback({title:x.name,id:x.id}),
   ini=([...lName(x)][0]||'#').toUpperCase(),cor=!!(cv&&cv.sc>0),rv=s.r?fmt(Math.round(s.r*10)/10):'',
   lab=x.name+(nmHas(x.id)?', new music':'')+', '+(s.p>=100?'every song rated':s.p+'% of songs rated')+(rv?', average '+rv:'');
-  return `<button class="tile${s.p>=100?' done':''}" data-act="sel" data-id="${x.id}" aria-current="${!!(e&&e.id===x.id)}" aria-label="${esc(lab)}"><span class="tpack" style="--p:${s.p};--tl:${esc(col)}"><span class="tdisc" data-td="${esc(x.id)}" aria-hidden="true"><i></i></span><span class="tcov" style="--ac:${esc(col)}"><span class="tini" aria-hidden="true">${esc(ini)}</span>${pic?`<img src="${esc(pic)}" alt="" loading="lazy" decoding="async" onerror="coverErr(this)">`:''}${cor?`<span class="tcorner" title="${esc('Your best-rated album: '+(cv.g.title||''))}"><img src="${esc(cv.u)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.remove()"></span>`:''}${rv?`<span class="trate" title="Your average rating">${rv}</span>`:''}${nmHas(x.id)?'<span class="tnew">New</span>':''}</span></span><span class="tn">${esc(x.name)}${x.example?'<span class="ex">Example</span>':''}</span><span class="tm"><span class="tmb" aria-hidden="true"><i style="width:${s.p}%"></i></span>${s.p>=100?'All rated':s.p+'% rated'}</span></button>`}
+  return `<button class="tile${s.p>=100?' done':''}" data-act="sel" data-id="${x.id}" aria-current="${!!(e&&e.id===x.id)}" aria-label="${esc(lab)}"><span class="tpack" style="--p:${s.p};--tl:${esc(col)}"><span class="tdisc" data-td="${esc(x.id)}" aria-hidden="true"><i></i></span><span class="tcov" style="--ac:${esc(col)}"><span class="tini" aria-hidden="true">${esc(ini)}</span>${pic?`<img src="${esc(pic)}" alt="" loading="lazy" decoding="async" onerror="coverErr(this)">`:''}${cor?`<span class="tcorner" title="${esc('Your best-rated album: '+(cv.g.title||''))}"><img src="${esc(lCorn(cv.u))}" data-u="${esc(cv.u)}" alt="" loading="lazy" decoding="async" onerror="if(this.dataset.u&&this.getAttribute('src')!==this.dataset.u){this.src=this.dataset.u;this.dataset.u=''}else this.parentNode.remove()"></span>`:''}${rv?`<span class="trate" title="Your average rating">${rv}</span>`:''}${nmHas(x.id)?'<span class="tnew">New</span>':''}</span></span><span class="tn">${esc(x.name)}${x.example?'<span class="ex">Example</span>':''}</span><span class="tm"><span class="tmb" aria-hidden="true"><i style="width:${s.p}%"></i></span>${s.p>=100?'All rated':s.p+'% rated'}</span></button>`}
 const L_ADD='<button class="tile add" data-act="addart"><span class="tcov"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="tn">Add an artist</span></button>';
 /* the A-Z rail beside the wall: the letters that have artists, in the order the list shows them */
 let LRAIL=[],LRAZ=false;
@@ -12329,9 +12332,10 @@ function gfOpenQuick(gid){
   const hero=document.querySelector('.hero.hx[data-aid]'),rel=document.querySelector('.hx .hxrel'),tile=rel&&rel.querySelector('.hxsl[data-g="'+(window.CSS&&CSS.escape?CSS.escape(gid):gid)+'"]');if(!hero||!tile)return false;
   const a=S.music.find(x=>String(x.id)===hero.dataset.aid),g=a&&a.groups.find(x=>String(x.id)===String(gid));if(!a||!g||(g.kind==='Single'&&!gfS7(g))||a.id!==UI.sel.music)return false;
   const nx=gfNx(gid);   /* 2026.11.27-z: the records either side are found now, while the page is laid out; once the album is added it cost a whole-page layout */
+  if(gfPh()){const hb=hero.closest('.hx')&&document.querySelector('.hx .hxbg');GFY=(scrollY+(parseFloat(hb&&hb.style.getPropertyValue('--hdrift'))||0)).toFixed(1)+'px'}
   UI.toAlb=null;UI.alb={aid:a.id,g:String(gid)};UI.gfAnim=String(gid);gfGuard(a,g);nmOpened(a,g);
   let el;try{const t=document.createElement('template');t.innerHTML=gfHtml(a,g).trim();el=t.content.firstElementChild}finally{UI.gfAnim=null;UI.dxAnim=null}
-  if(!el){UI.alb=null;return false}
+  if(!el){UI.alb=null;GFY=null;return false}
   el._nx=nx;el._nxPre=1;
   HXSINK=String(gid);UI.gfM0=CHG;gfStep('html');
   rel.querySelectorAll('.hxsl.on').forEach(x=>{x.classList.remove('on','sink');x.setAttribute('aria-pressed','false')});
@@ -14739,7 +14743,10 @@ function tdPaint(){
   const cur=UI.sel.music,L=S.music.slice().sort((x,y)=>(y.id===cur)-(x.id===cur)),job=TD.job={L,i:0};
   const go=()=>{if(TD.job===job)requestAnimationFrame(()=>tdStep(job))};   /* 2026.11.28-i: not inside the page draw at all (the first one could take ~30 ms on the phone) */
   if(TDR.hit)go();else(TDR.ld||(TDR.ld=tdLoad())).then(go,go)}
-function tdStep(job){if(TD.job!==job)return;const t=performance.now();
+/* 2026.12.21-b: the library's records are never drawn while an album is opening or open on a phone, or in the moment after a tap on the
+   artist page: with a big library that background drawing landed in the middle of the first album you opened */
+const tdHold=()=>!!GFP||!!GFPRE||(!!UI.alb&&gfPh())||(!UI.libOpen&&performance.now()-LASTTAP<900);
+function tdStep(job){if(TD.job!==job)return;if(tdHold()){setTimeout(()=>tdStep(job),350);return}const t=performance.now();
   while(job.i<job.L.length){tdOne(job.L[job.i++]);if(performance.now()-t>=8)break}   /* 2026.12.03-a: a while, not a do: with no artists yet (a friend's new log) the do ran once on nothing and threw */
   if(job.i<job.L.length)setTimeout(()=>requestAnimationFrame(()=>tdStep(job)),0);else{TD.job=null;tdRasterSoon()}}
 /* 2026.11.28-o: THE TILE RECORDS ARE FLAT PICTURES NOW, KEPT BETWEEN STARTS. A splatter record was a drawing of up to 70 splats that the
@@ -14795,7 +14802,7 @@ function tdOne(a){{
     /* the artist is queued, not this drawing: by its turn it may have been redrawn (cover colors still settling), and the latest one is pressed */
     if(!pend&&/^url\("data:image\//.test(v||'')){TDR.p[a.id]={sig,key,sel,clear,P,songs,a};TDR.q.add(a.id)}else{delete TDR.p[a.id];TDR.q.delete(a.id)}}}
 function tdRasterSoon(){if(TDR.busy||!TDR.q.size||TD.job)return;TDR.busy=true;   /* never while the records are still being drawn: the end of that pass starts it again */
-  (window.requestIdleCallback||(f=>setTimeout(f,600)))(()=>{if(TD.job){TDR.busy=false;return}const id=TDR.q.values().next().value;TDR.q.delete(id);tdRaster(id).catch(()=>{}).finally(()=>{TDR.busy=false;tdRasterSoon()})},{timeout:4000})}   /* iPhone has no idle callback: a slow, spaced-out timer instead */
+  (window.requestIdleCallback||(f=>setTimeout(f,600)))(()=>{if(TD.job){TDR.busy=false;return}if(tdHold()){TDR.busy=false;setTimeout(tdRasterSoon,1200);return}const id=TDR.q.values().next().value;TDR.q.delete(id);tdRaster(id).catch(()=>{}).finally(()=>{TDR.busy=false;tdRasterSoon()})},{timeout:4000})}   /* iPhone has no idle callback: a slow, spaced-out timer instead */
 async function tdRaster(id){const j=TDR.p[id],o=TDB[id];if(!j||!o||TD.sig[id]!==j.sig)return;j.id=id;
   let b;if(!/^url\("data:image\/svg/.test(o.src)){b=o.b}   /* most looks are already drawn as a flat picture: that one is kept as it is */
   else{const im=new Image();im.src=o.u;   /* the drawing as the page has it (an in-memory file) */
@@ -14956,10 +14963,14 @@ function hxPlaceGf(){const rel=document.querySelector('.hx .hxrel'),gf=document.
    Its cover and record are gathered into one pack at the top (the record half out of the cover); a grabber and an X ride
    along the top edge. Drag down from the top of the sheet, tap the dimmed page or the X to close. */
 const gfPh=()=>matchMedia('(max-width:760px)').matches;
+let GFY=null;
 function gfPhPlace(rel,gf){
   gf.classList.add('ov','phs');gf.classList.remove('inrow');gf.style.top='';gf.style.left='';gf.style.width='';rel.style.paddingBottom='';
   /* where the sticky color field is right now, read in the next frame (before it paints) so the open never lays the page out twice (2026.11.28-m) */
-  requestAnimationFrame(()=>{const h=document.documentElement;if(!h.classList.contains('gfsh'))return;const hb=document.querySelector('.hx .hxbg');h.style.setProperty('--gfy',(scrollY+(parseFloat(hb&&hb.style.getPropertyValue('--hdrift'))||0)).toFixed(1)+'px');h.classList.add('gfpin')});
+  /* 2026.12.21-b: opened by a tap, the spot was read before the album was added (GFY), so it is pinned in the same pass; pinning it a frame
+     later restyled the whole page a second time while the cover was already moving */
+  const gfy=GFY;GFY=null;if(gfy!=null){document.documentElement.style.setProperty('--gfy',gfy);document.documentElement.classList.add('gfpin')}
+  else requestAnimationFrame(()=>{const h=document.documentElement;if(!h.classList.contains('gfsh'))return;const hb=document.querySelector('.hx .hxbg');h.style.setProperty('--gfy',(scrollY+(parseFloat(hb&&hb.style.getPropertyValue('--hdrift'))||0)).toFixed(1)+'px');h.classList.add('gfpin')});
   rel.classList.add('gfov');document.documentElement.classList.add('gfsh');heroHold(true);
   if(gf._ro){gf._ro.disconnect();gf._ro=null}
   let sc=rel.querySelector(':scope>.gfscrim');
