@@ -1400,6 +1400,12 @@ html.lite .gfscrim{background:color-mix(in srgb,var(--acsw,#000) 18%,rgb(6 5 10 
 .harm .hp{fill:var(--surface);stroke:var(--line);stroke-width:2}
 .harm .ha{stroke:var(--muted);stroke-width:3;stroke-linecap:round;fill:none}
 .harm .hh{fill:var(--ink)}
+/* 2026.12.22-i: on the color pages the arm and the sync dot stay light in dark mode too (they followed the dark theme and went black on dark) */
+.head.hero.hx .harm .hp{fill:#f6f6f2;stroke:rgb(255 255 255 / .5)}.head.hero.hx .harm .ha{stroke:rgb(255 255 255 / .62)}.head.hero.hx .harm .hh{fill:#141a18}
+:is(body:has(.pv),body:has(.head.hero.hx),body:has(#lx)) .top .sync:not([data-s="ok"],[data-s="busy"],[data-s="error"],[data-s="conflict"]) i{background:rgb(255 255 255 / .72)}
+.hs-w{margin-left:-5px}
+@media (max-width:760px){.hs-w{display:none}.pvhist .pvset-sb{gap:6px}.pvhist .pvset-sb .pvb{flex:1 1 auto;justify-content:center;padding:0 9px;font-size:13px;white-space:nowrap}}
+@media (max-width:400px){.pvhist .pvset-sb{gap:5px}.pvhist .pvset-sb .pvb{padding:0 6px;font-size:12px}}
 .hbody{width:100%;min-width:0;display:flex;flex-direction:column;align-items:center;gap:14px}
 .head.hero .meta{flex:none;min-width:0;width:100%;align-items:center;text-align:center;gap:8px}
 .head.hero h2{font:800 34px/1 Archivo,var(--display);font-stretch:125%;letter-spacing:-.025em}
@@ -3842,7 +3848,7 @@ html.lite .hx .hxfp{-webkit-backdrop-filter:none;backdrop-filter:none;background
   .gf.phs.pg.jk2>.gfgrab>.gf-x{top:4px;right:16px;color:#fff;background:rgb(255 255 255 / .14)}
   .gf.jk2 .gfpg{top:12px;padding:0;gap:4px;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
   .gf.jk2 .gfpg>i{display:none}
-  .gf.jk2 .gfpg>button,.gf.jk2 .gfpg>button[data-pg]{min-width:0;height:28px;padding:0 10px;font:600 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:rgb(255 255 255 / .45)}
+  .gf.jk2 .gfpg>button,.gf.jk2 .gfpg>button[data-pg]{min-width:0;height:28px;padding:0 10px;font:600 11px/1 var(--mono);letter-spacing:.14em;white-space:nowrap;text-transform:uppercase;color:rgb(255 255 255 / .45)}
   .gf.jk2 .gfpg>button[aria-pressed="true"]{color:#fff}
   .gf.jk2 .gfpg>button[data-pg="0"]::before{content:"‹ "}.gf.jk2 .gfpg>button[data-pg="1"]::after{content:" ›"}
   /* printed, not tiles: the stats are liner-note lines */
@@ -4996,15 +5002,16 @@ html.lite .pvdg{background:rgb(10 12 12 / .55)}
 .pvhist .pvhero{align-items:stretch}
 .pvhist .pvht{justify-content:center}
 .hy{flex:1 1 760px;gap:14px;padding:22px 24px;min-width:0}
-.hy-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.hy-h h3{flex:1;font-size:22px}
-.hy-g{display:flex;gap:3px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.hy-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.hy-h h3{flex:1 0 auto;font-size:22px;white-space:nowrap}
+.hy-s{overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.hy-s::-webkit-scrollbar{display:none}
+.hy-g{display:flex;gap:3px;width:845px;padding-bottom:2px}
 .hy-g>span{display:flex;flex-direction:column;gap:3px}
 .hy-g i{display:block;width:13px;height:13px;border-radius:50%;background:rgb(255 255 255 / .09);flex:none}
 .hy-g i.hy-x{background:transparent}
 .hy-g i.hy-on{background:radial-gradient(circle,rgb(255 255 255 / .7) 0 16%,var(--c) 18%);box-shadow:0 0 0 1px rgb(0 0 0 / .2);animation:hyPop .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--d) * 12ms)}
 @keyframes hyPop{from{transform:scale(0)}}
 .pvnoanim .hy-g i.hy-on{animation:none}
-.hy-m{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.08em;color:rgb(255 255 255 / .7);max-width:calc(53 * 16px)}
+.hy-m{position:relative;width:845px;height:14px;margin-top:8px;font-size:10px;line-height:14px;letter-spacing:.08em;color:rgb(255 255 255 / .7)}.hy-m span{position:absolute;top:0}
 .hy-f{display:flex;gap:10px 22px;flex-wrap:wrap;align-items:center}.hy-f .pvsm{flex:1 1 260px}.hy-f .pvmono{font-size:12px}.hy-f b{font-size:15px}
 /* 2026.11.29-o: Spin something */
 .spn{position:relative;flex:1 1 100%;display:flex;flex-direction:row;align-items:center;gap:22px;padding:20px 22px;min-width:0}
@@ -5187,7 +5194,7 @@ button.tgc{cursor:pointer;opacity:.45;border-style:dashed}button.tgc.on{opacity:
   .rk-i.new{animation:rkIn .45s cubic-bezier(.2,.9,.3,1.1) both}@keyframes rkIn{from{background:color-mix(in srgb,var(--c) 45%,transparent)}}}
 /* 2026.11.29-p: Listening calendar */
 .lc{flex:1 1 420px;gap:12px;padding:20px 22px;min-width:0}
-.lc-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lc-h h3{flex:1;font-size:20px}
+.lc-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lc-h h3{flex:1 0 auto;font-size:20px;white-space:nowrap}
 .lc-nav{display:flex;align-items:center;gap:8px}.lc-nav .pvmono{min-width:9.5em;text-align:center;font-size:13px}
 .lc-nav button[disabled]{opacity:.35;pointer-events:none}
 .lc-w,.lc-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:440px;width:100%}
@@ -6408,6 +6415,10 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.22-i', note:'Small phone and dark mode fixes. In dark mode the tone arm on the artist page and the sync dot are light again instead of black on dark. On History, Spin something, Compare and Export CSV share one row on the phone, the year of rating dots opens on the current month with its month names under the right dots, and headings no longer break into three lines.',
+     chk:[{h:'The tone arm shows up in dark mode',dev:'Either',w:'With your phone or computer in dark mode, open an artist. The arm on the spinning record and the dot next to the sync words at the top should be light and easy to see.',go:'mmgo',sel:['.harm']},
+          {h:'History buttons share one row',dev:'Phone',w:'Open History. Spin something, Compare and Export CSV should sit side by side, with Log, Year, Shelves, Crates and Insights closer to the top.',go:'ssgo',sel:['.pvhist .pvset-sb']},
+          {h:'Your rating year opens on this month',dev:'Phone',w:'Open History, then Year. The dots should open on the current month, with the month names under the right dots. Slide sideways to go back to January.',go:'ysgo',sel:['.hy']}]},
   {v:'2026.12.22-h', note:'Screen tidied up. On a computer the stub book lies open with two pages of ticket-sized stubs, instead of stubs stretched across the whole screen and covering each other. On the phone, Films, Box sets, People, Diary and Stats all fit in one row, and search and Log a watch share a line.',
      chk:[{h:'The stub book opens like a real book',dev:'PC',w:'Open Screen, then Diary. The stub book should show two pages with the stubs side by side and none covering another. If you have more than ten, the arrows should turn the page.',go:'scdy',sel:['.sb .sb-bk']},
           {h:'All five Screen sections fit on the phone',dev:'Phone',w:'Open Screen. Films, Box sets, People, Diary and Stats should all be visible without sliding the row, with search and Log a watch side by side under it.',go:'scgo',sel:['.sc-top']},
@@ -11232,6 +11243,9 @@ function rhRow(e,i,anim){
    a record label you tap to change the day, the sleeve with its record peeking out, chips, the song average, and the
    rating pill with ten segments in the album's color). As you scroll, the page colors follow the month you're in. */
 const hYmd=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||'');return m?new Date(+m[1],+m[2]-1,+m[3]):null};
+const HYS={y:0,x:0};
+function hyGo(Y,end){requestAnimationFrame(()=>{const s=document.querySelector('.hy-s');if(!s||+s.dataset.y!==Y)return;
+  if(HYS.y!==Y){HYS.y=Y;HYS.x=Math.max(0,end-s.clientWidth)}s.scrollLeft=HYS.x;s.addEventListener('scroll',()=>{HYS.x=s.scrollLeft},{passive:true})})}
 function hYear(every){
   const dated=every.filter(e=>e.d&&hYmd(e.d)),yrs=[...new Set(dated.map(e=>+e.d.slice(0,4)))].sort((x,y)=>y-x);
   if(!yrs.length)return '';
@@ -11245,9 +11259,13 @@ function hYear(every){
       if(e){days++;run++;if(run>best)best=run;col+=`<i class="hy-on" style="--c:${pvECol(e)};--d:${w}" title="${esc(fmtRd(k)+': '+e.title+' · '+fmt(e.r))}"></i>`}
       else{run=0;col+='<i></i>'}}
     cols.push(`<span>${col}</span>`)}
+  /* 2026.12.22-i: on a phone the year is a strip wider than the card. The months ride along with the dots (they used to be squeezed under
+     the first few months), and it opens on now, or on that year's last lit day, instead of January. */
+  const wk=d=>Math.floor((j1.getDay()+Math.round((d-j1)/864e5))/7),now=new Date(),last=Object.keys(byDay).sort().pop();
+  hyGo(Y,(wk(Y===now.getFullYear()?now:hYmd(last))+2)*16);
   return `<div class="pvdg pvcard hy pvrise" style="--d:2"><div class="hy-h"><h3 class="pvh3">Your rating year</h3>${yrs.length>1?pvSeg('hyr',String(Y),yrs.slice(0,4).map(y=>[String(y),String(y)]),'Year'):`<span class="pvmono pvmut">${Y}</span>`}</div>
-    <div class="hy-g" role="img" aria-label="${days} days in ${Y} with an album rated">${cols.join('')}</div>
-    <div class="hy-m pvmono" aria-hidden="true">${['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'].map(m=>`<span>${m}</span>`).join('')}</div>
+    <div class="hy-s" data-y="${Y}"><div class="hy-g" role="img" aria-label="${days} days in ${Y} with an album rated">${cols.join('')}</div>
+    <div class="hy-m pvmono" aria-hidden="true">${['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'].map((m,i)=>`<span style="left:${wk(new Date(Y,i,1))*16}px">${m}</span>`).join('')}</div></div>
     <div class="hy-f"><span class="pvsm">Each dot is a day; a lit dot is an album you rated that day, in its color.</span><span class="pvmono"><b>${days}</b> day${days===1?'':'s'} with a rating</span><span class="pvmono"><b>${best}</b>-day best run</span></div></div>`}
 /* 2026.11.29-p: LISTENING CALENDAR. A month on a wall calendar: every day you logged something (rated an album or EP,
    finished rating a single, relistened, or watched a film) is a little record, its label in the color of that day's best
@@ -11656,7 +11674,7 @@ function historyView(){
   const kinds=[['all','All'],['album','Albums'],['ep','EPs'],['other','Other']].concat(sgs.length?[['single',`Singles<span>${sgs.length}</span>`]]:[]).concat(all.some(e=>e.n>1)?[['again','↻ Relistened']]:[]);
   return `<section class="pv pvhist${anim?'':' pvnoanim'}" aria-labelledby="hist-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><span class="pvk">${sgs.length?'Albums &amp; singles you rated':'Albums you rated'}</span><h2 id="hist-h" class="pvh">History</h2><p class="pvsub">${esc(line)}</p>
-      <div class="pvset-sb">${und?`<button class="pvb pvg" data-act="hsort" data-v="none">+ Add the ${und} missing day${und===1?'':'s'}</button>`:''}<button class="pvb pvg" data-act="hspin">◎ Spin something</button><button class="pvb pvg" data-act="view" data-v="compare">⇆ Compare two albums</button><button class="pvb pvg" data-act="expalbums">↓ Export CSV</button></div></div>
+      <div class="pvset-sb">${und?`<button class="pvb pvg" data-act="hsort" data-v="none">+ Add the ${und} missing day${und===1?'':'s'}</button>`:''}<button class="pvb pvg" data-act="hspin">◎ Spin something</button><button class="pvb pvg" data-act="view" data-v="compare" aria-label="Compare two albums">⇆ Compare<span class="hs-w">two albums</span></button><button class="pvb pvg" data-act="expalbums">↓ Export CSV</button></div></div>
       ${hSpin()}${pvSeg('hpane',hp,HPANES,'History sections',false).replace('class="pvseg','class="pvseg hpseg')}<div class="hpc" data-p="${hp}">${hp==='year'?hStory(every)+hYear(every)+hCal(every)+hYir(every)+hSoty(every)+hGoalYr(every)+hMir(every):hp==='shelves'?hIsland(every)+hShelves(every)+hRank(every)+hTens(every)+hSongs()+hHeavy(every):hp==='crates'?hTags(every)+hDig(every):hp==='insights'?(hInsights(every)||'<p class="hpe">Rate a few more albums and your scores get looked at here.</p>'):hSess()+hOnDay(every)+hFriends()}</div></div>
     ${hp!=='log'?'':`<div class="htools pvrise" style="--d:3"><label class="pvin pvg htq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="pvsr">Search rated albums</span><input id="hq" type="search" autocomplete="off" placeholder="Search albums &amp; artists" value="${esc(UI.hq||'')}"></label>
       ${pvSeg('hkind',UI.hk,kinds,'Show',false)}
