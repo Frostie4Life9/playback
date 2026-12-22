@@ -4229,6 +4229,12 @@ button.wk-d{cursor:pointer}
 .wk-7.nd .wk-arm{opacity:1;rotate:24deg}
 .wk-7.nd .wk-7r{animation:wk7Spin 1.8s linear .95s 4}
 .wk-ndb{display:block;margin:8px 0 0 auto;font-size:12px}
+/* 2026.12.22-d: a real button on the dark page (in light mode it was small dark teal words you could hardly see) */
+.pvweek .wk-ndb{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;margin-top:4px;border-radius:999px;background:rgb(255 255 255 / .14);color:#fff;font:600 13px var(--body)}
+.pvweek .wk-ndb:hover{background:rgb(255 255 255 / .22)}
+@media (max-width:760px){.gl-pick.pvseg.sm button{min-width:44px;min-height:40px;justify-content:center}
+  .soty{flex:1 1 100%;width:100%;box-sizing:border-box}
+  .mir .hy-h h3{flex:1 1 100%}.mir .mir-nav{width:100%}.mir .mir-nav [data-act="hmoshare"]{margin-left:auto}}
 @keyframes wk7Spin{to{transform:rotate(360deg)}}
 @keyframes wkArm{0%{rotate:62deg;translate:0 0;opacity:0}20%{opacity:1}65%{rotate:24deg;translate:0 -2px}100%{rotate:24deg;translate:0 0;opacity:1}}
 @media (prefers-reduced-motion:no-preference){.wk-7.nd .wk-arm{animation:wkArm .9s cubic-bezier(.3,.7,.2,1) both}}
@@ -6368,6 +6374,9 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.22-d', note:'Tidier This week and History. On This week, Drop the needle is a proper button (in light mode it was tiny dark words on a dark page) and the weekly goal numbers are easier to tap. In History \u203a Year on your phone, Songs of the year is as wide as the cards around it, the month in records title gets its own line above its arrows and Share, and the record\u2019s hole no longer punches through the year on its label.',
+     chk:[{h:'Drop the needle is an easy button',dev:'Either',w:'Open This week and scroll to Song of the day. Drop the needle should be a clear round-ended button; tap it and the little arm should swing over.',go:'wkgo',sel:['.wk-ndb']},
+          {h:'The month in records card reads cleanly',dev:'Phone',w:'Open History, then Year, and scroll to the month in records near the bottom. The title should be on one line, and the year on the record\u2019s label should sit below the hole.',sel:['.mir']}]},
   {v:'2026.12.22-c', note:'On your phone, the arm of the progress record no longer sits on top of the words Your progress. The small pills are easier to hit too: First listen, All heard, the turntable button, and the liner note and mood buttons look the same but catch taps a little above and below them. In an unheard album, the First listen card has a bit of space under All heard.',
      chk:[{h:'The record arm clears Your progress',dev:'Phone',w:'Open any artist and look just under Play. The round end of the arm should stop before the words Your progress.',sel:['.hxprog .hxpt','.hxprog']},
           {h:'Small buttons catch your finger',dev:'Phone',w:'Open an album and tap the turntable button, close it, then tap All heard, without aiming carefully. The right one should answer every time.',sel:['.sl-ic.ttb']}]},
@@ -11336,7 +11345,7 @@ function hMirSvg(D,cls){const mx=Math.max(1,...D.cnt),ink=pvInk(D.c0),rings=[];
   return `<svg class="${cls}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="${esc(D.name)} pressed into a record: ${D.L.length} rated, ${[10,9,8,7,6,5,4,3,2,1].filter(k=>D.cnt[k]).map(k=>D.cnt[k]+' rated '+k).join(', ')}">
       <circle cx="100" cy="100" r="99" fill="#0d0b0b"/><g fill="none" stroke="${D.c0}">${rings.join('')}</g>
       <circle cx="100" cy="100" r="38" fill="${D.c0}"/><circle cx="100" cy="100" r="3" fill="#0d0b0b"/>
-      <text x="100" y="92" text-anchor="middle" fill="${ink}" font-family="Archivo, sans-serif" font-weight="800" font-size="17">${esc(D.short)}</text><text x="100" y="105" text-anchor="middle" fill="${ink}" font-family="monospace" font-weight="700" font-size="8">${D.y}</text><text x="100" y="117" text-anchor="middle" fill="${ink}" font-family="monospace" font-weight="600" font-size="6" letter-spacing=".6">${D.L.length} RATED · ${D.avg.toFixed(1)}</text></svg>`}
+      <text x="100" y="91" text-anchor="middle" fill="${ink}" font-family="Archivo, sans-serif" font-weight="800" font-size="17">${esc(D.short)}</text><text x="100" y="112" text-anchor="middle" fill="${ink}" font-family="monospace" font-weight="700" font-size="8">${D.y}</text><text x="100" y="121" text-anchor="middle" fill="${ink}" font-family="monospace" font-weight="600" font-size="6" letter-spacing=".6">${D.L.length} RATED · ${D.avg.toFixed(1)}</text></svg>`}
 function hMir(every){const D=hMirData(every);if(!D)return '';
   const i=D.ms.indexOf(D.M),prev=i>0?D.ms[i-1]:'',next=i<D.ms.length-1?D.ms[i+1]:'';
   const alb=D.tops.slice(0,3).map(e=>`<button type="button" class="yr-a" data-act="hgo" data-a="${esc(e.a.id)}" data-g="${esc(e.g.id)}" data-dx="${e.dx?1:''}" aria-label="${esc(e.title)} by ${esc(e.a.name)}, ${fmt(e.r)}">${pvSleeve(40,e.art,pvECol(e),e.title)}<span><b>${esc(e.title)}</b><span class="pvsm">${esc(e.a.name)}</span></span>${pvPill(e.r,pvECol(e))}</button>`).join('');
