@@ -183,7 +183,7 @@ async function traced(name, fn) {
       console.log('    ' + e.name + ' ' + (e.dur / 1000).toFixed(0) + ' ms, ' + (e.args.elementCount != null ? e.args.elementCount + ' elements' : (d.dirtyObjects || '?') + ' of ' + (d.totalObjects || '?') + ' boxes') + (st ? '  by ' + st : '')); } }
   if (process.env.INV) { let prev = 0; for (const u of all.filter(e => e.name === 'UpdateLayoutTree' && e.ph === 'X').sort((a, b) => a.ts - b.ts)) { if (u.args.elementCount > +process.env.INV) { const m = {};
       for (const e of all) if (/StyleRecalcInvalidation|ScheduleStyleInv/.test(e.name) && e.ts > prev && e.ts < u.ts + u.dur) { const d = e.args.data, f = (d.stackTrace || [])[0] || {}; const k = [e.name.slice(0, 11), d.reason || '', d.extraData || '', (d.nodeName || '').slice(0, 60), d.changedClass || d.changedPseudo || d.changedAttribute || '', f.functionName + ':' + f.lineNumber].join(' | '); m[k] = (m[k] || 0) + 1; }
-      console.log('    INV ' + (u.dur / 1000).toFixed(0) + ' ms, ' + u.args.elementCount + ' elements'); Object.entries(m).filter(([k]) => /HTML|BODY|'lx'|id='app'|llist/.test(k)).slice(0, 10).forEach(([k, n]) => console.log('      ' + n + 'x ' + k)); } prev = u.ts + u.dur; } }
+      console.log('    INV ' + (u.dur / 1000).toFixed(0) + ' ms, ' + u.args.elementCount + ' elements'); Object.entries(m).filter(([k]) => !/has\b|\| Animation|Invalidation set/.test(k)).sort((a, b) => /HTML|BODY|ASIDE|SECTION|HEADER|FIGURE/.test(b[0]) - /HTML|BODY|ASIDE|SECTION|HEADER|FIGURE/.test(a[0]) || b[1] - a[1]).slice(0, 14).forEach(([k, n]) => console.log('      ' + n + 'x ' + k)); } prev = u.ts + u.dur; } }
   if (process.env.SEL) { const m = new Map(); for (const e of ev) if (/SelectorStats/.test(e.name)) for (const t of (e.args.selector_stats || {}).selector_timings || []) { const k = t.selector, o = m.get(k) || [0, 0, 0]; o[0] += t['elapsed (us)'] || 0; o[1] += t.match_attempts || 0; o[2] += t.match_count || 0; m.set(k, o); }
     console.log([...m].sort((a, b) => b[1][0] - a[1][0]).slice(0, 25).map(([k, o]) => '    SEL ' + (o[0] / 1000).toFixed(1) + ' ms, tried ' + o[1] + ', matched ' + o[2] + '  ' + k.slice(0, 140)).join('\n')); }
   return r;
@@ -2354,7 +2354,7 @@ async function walk(browser, base) {
     const page = await ctx.newPage(); page.on('pageerror', e => errors.push(w + ': ' + String(e.message).slice(0, 160)));
     await page.goto(base + '/index.html', { waitUntil: 'load' }); await page.waitForSelector('.hxsl[data-g]', { timeout: 20000 }); await page.waitForTimeout(1500);
     for (let [name, js, after] of P) {
-      const over = js === 'UI.view=null;UI.alb=null;UI.libOpen=false'; if (over) { await page.goto(base + '/index.html', { waitUntil: 'load' }); await page.waitForSelector('.hxsl[data-g]', { timeout: 20000 }); await page.waitForTimeout(700); }   // each overlay starts from a fresh page
+      const over = js.startsWith('UI.view=null;UI.alb=null;UI.libOpen=false'); if (over) { await page.goto(base + '/index.html', { waitUntil: 'load' }); await page.waitForSelector('.hxsl[data-g]', { timeout: 20000 }); await page.waitForTimeout(700); }   // each overlay starts from a fresh page
       await page.evaluate(js => { window.PB_OWNER = 1; UI.tab = 'music'; (0, eval)(js); render(); scrollTo(0, 0); }, js); await page.waitForTimeout(1600);
       if (after) { await page.evaluate(after); await page.waitForTimeout(/album/.test(name) ? 2600 : 900); }
       await page.screenshot({ path: path.join(OUT, `walk-${w}-${name}.png`), fullPage: !!process.env.WALKFULL });

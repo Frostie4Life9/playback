@@ -6408,6 +6408,10 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.22-h', note:'Screen tidied up. On a computer the stub book lies open with two pages of ticket-sized stubs, instead of stubs stretched across the whole screen and covering each other. On the phone, Films, Box sets, People, Diary and Stats all fit in one row, and search and Log a watch share a line.',
+     chk:[{h:'The stub book opens like a real book',dev:'PC',w:'Open Screen, then Diary. The stub book should show two pages with the stubs side by side and none covering another. If you have more than ten, the arrows should turn the page.',go:'scdy',sel:['.sb .sb-bk']},
+          {h:'All five Screen sections fit on the phone',dev:'Phone',w:'Open Screen. Films, Box sets, People, Diary and Stats should all be visible without sliding the row, with search and Log a watch side by side under it.',go:'scgo',sel:['.sc-top']},
+          {h:'How you score lines up',dev:'Either',w:'Open Screen, then Stats. Under How you score, the numbers 1 to 10 should sit on one straight line with the bars standing on it.',go:'scst',sel:['.sc-mbars']}]},
   {v:'2026.12.22-g', note:'Going back to All artists is lighter. As the library opened, Playback worked out the look of every sleeve in it four times: once to draw it, twice more while the first sleeves waited for their covers, and once again two seconds later, often just as you started scrolling. Now it does it once. Nothing looks different; there is just less in the way of the first scroll.',
      chk:[{h:'Scrolling right after All artists opens is smooth',dev:'Phone',w:'From an artist, tap All artists and start scrolling straight away, and keep going for a few seconds. There should be no hitch about two seconds in.',sel:['#lx .lxctl']},
           {h:'The sleeves still rise in one after another',dev:'Phone',w:'Tap All artists again and watch the first sleeves: they should rise in one after another, not pop in all at once.',sel:['#lx .tile']}]},
@@ -6958,6 +6962,9 @@ function tpLeft(){try{if(!window.PB_OWNER||!READY)return [];const d=S.chk||{};re
 const TPLAB='<i class="pbtp-lab" aria-hidden="true"></i>';
 /* where Show me goes first. Each returns a line to show if it can't get there, or nothing. */
 const TPGO={
+  scgo(){tpScr('films')},
+  scdy(){tpScr('diary')},
+  scst(){tpScr('stats')},
   shgo(){UI.view='history';UI.tab='music';UI.hp='shelves';UI.hAnim=true;UI.libOpen=false;render();window.scrollTo({top:0})},
   tt10(){let pick=null;for(const a of S.music||[])for(const g of a.groups||[])if(RATEABLE.includes(g.kind)&&g.kind!=='Single'&&rating(g.id)>=10&&!pick)pick=[a,g];
     if(!pick)return 'You haven\u2019t rated an album 10 yet, so there\u2019s no secret groove to find. Skip this one.';UI.view=null;UI.rel=null;UI.tab='music';UI.sel.music=pick[0].id;UI.libOpen=false;UI.rOpen=null;UI.filter='all';UI.toAlb=pick[1].id;render()},
@@ -6978,6 +6985,8 @@ const TPGO={
   sgyr(){const a=(S.music||[]).find(a=>(a.groups||[]).length&&!a.groups.some(g=>g.kind==='Studio album')&&new Set(a.groups.map(g=>parseInt(g.year,10)).filter(y=>y===y)).size>1);
     if(!a)return 'None of your artists has only singles and EPs right now. Skip this one, or answer it once one does.';
     tpAct('mmgo');setTimeout(()=>tpAct('sel',a.id),60)}};
+/* the Screen tab loads itself the first time, so wait for it, then go to one of its sections */
+function tpScr(seg){UI.view=null;UI.tab='screen';UI.libOpen=false;render();let n=0;const go=()=>{if(!(window.SC&&SC.ready)){if(n++<40)setTimeout(go,100);return}Object.assign(SC.U,{open:null,box:null,person:null,seg});render();window.scrollTo({top:0})};go()}
 /* runs one of the app's own buttons, so Show me takes exactly the path a tap would */
 function tpAct(act,id){const b=document.createElement('button');b.type='button';b.dataset.act=act;if(id)b.dataset.id=id;b.style.cssText='position:fixed;left:-99px;top:0;opacity:0';document.body.appendChild(b);try{b.click()}finally{b.remove()}}
 /* the label in the corner: only while something is waiting, never over an open album, the tour, the card or the check bar */
