@@ -4203,6 +4203,11 @@ button.wk-d{cursor:pointer}
 .wk-d .lc-n{top:2px;right:2px}
 .wk-cs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
 .wk-c{gap:10px;padding:16px 18px;min-width:0}
+/* 2026.12.22-k: the page is a wrapping flex row, so on a computer the cards shrank into one narrow column on the left */
+.pvweek .pvhero>:is(.wk-cs,.pvset-sb,.wk-hint){flex:1 1 100%;min-width:0;margin:0}
+@media (min-width:761px){.wk-cs{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}.pvweek .wk-c{padding:22px 24px;border-radius:24px;background:rgb(10 12 12 / .26);align-content:start}
+  .pvhist .soty{flex:1 1 100%;display:grid;grid-template-columns:minmax(280px,.8fr) minmax(0,2fr);column-gap:40px;align-items:center}.soty>.hy-h{grid-column:1/-1}
+  .soty .soty-l{display:block;columns:2;column-gap:40px}.soty .soty-l li{break-inside:avoid}}
 .wk-b{all:unset;cursor:pointer;display:flex;align-items:center;gap:14px;min-width:0}
 .wk-b .pvpack.peek{margin-right:calc(var(--ps) * .16)}   /* the record peeks past its box: leave it room, or it sits on the artist's name */
 .wk-b>span:last-child{display:flex;flex-direction:column;gap:3px;min-width:0}
@@ -6417,6 +6422,9 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.22-k', note:'This week fills the whole width on a computer: the weekly goal, song of the day, next record, backlog and the rest sit side by side on cards instead of stacking in a thin column on the left. Songs of the year under History does the same.',
+     chk:[{h:'This week uses the whole screen',dev:'PC',w:'Open This week on your computer. The cards under the streak (Weekly goal, Song of the day, Next record, Your backlog) should sit side by side across the page.',go:'wkgo',sel:['.wk-cs']},
+          {h:'Songs of the year spreads out',dev:'PC',w:'Open History, then Year, and scroll to Songs of the year. The song of the year should be on the left with the rest in two columns beside it.',go:'ysgo',sel:['.soty']}]},
   {v:'2026.12.22-j', note:'Charts under History, Insights are drawn right: your busiest rating day is now the tallest bar (it was drawn shorter than the rest), and the words on Where the best song sits are centered. On This week the peeking record no longer covers the artist, and on Stats, Top of the month stays on one line.',
      chk:[{h:'Your busiest rating day is the tallest bar',dev:'Either',w:'Open History, then Insights, and scroll to Your rating day. The gold bar should be the tallest, with all the day names on one line. By decade should look the same way.',go:'hins',sel:['.ins-bars.wd','.ins-g']},
           {h:'This week shows whole names',dev:'Phone',w:'Open This week. Under Best of the week and Next record, the record peeking out of the sleeve should stop before the album and artist names.',go:'wkgo',sel:['.wk-b']}]},
