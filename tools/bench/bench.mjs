@@ -697,6 +697,17 @@ async function flows(browser, base) {
     const nine = (await open('a0g0')) ? await page.evaluate(async () => { document.querySelector('.group.sleeve.gf .ttb').click(); await new Promise(q => setTimeout(q, 700)); const n = !document.querySelector('#ttm .ttm-egg'); ttClose(true); return n; }) : null; if (nine !== null) await close();
     need('scratch + secret groove: the record follows a drag (not taken as a tap), a 10 spun backwards shows its secret groove (says what it is, tap puts it away), an 8.5 has none', r.open && /rotate\(/.test(r.mid) && r.playing && !r.egg0 && r.egg && r.vis > .5 && r.says && r.away && nine === true, { ...r, nine }); };
   // liner notes page (2026.12.13-m): More › Liner notes page opens a printable insert with the score, song rows and their scores; print hides everything else; Close removes it
+  // COL=1: Collection in the page look: add a record by hand, filter and search, open it, edit it, and the record viewer over everything (2026.12.22-e)
+  const colCheck = async () => { const r = await page.evaluate(async () => { const w = ms => new Promise(q => setTimeout(q, ms)), $ = s => document.querySelector(s), keep = [window.PB_OWNER, S.collection], o = {};
+      window.PB_OWNER = 1; S.collection = [{ id: 'cw', title: 'Wanted', artist: 'Someone', wish: 1, added: 1 }]; UI.view = 'collection'; UI.colOpen = null; render(); await w(300);
+      $('#colhand>summary').click(); const f = $('[data-form="colhand"]'); f.artist.value = 'Bench Artist 1'; f.title.value = 'Hand Added'; f.color.value = 'red'; f.requestSubmit(); await w(400);
+      o.added = colAll().length === 2; o.sub = $('.pvcol .pvsub').textContent; $('[data-act="colf"][data-v="wish"]').click(); await w(200); o.wish = document.querySelectorAll('.pvcol .rec').length;
+      $('[data-act="colf"][data-v="all"]').click(); await w(200); const q = $('#col-q'); q.value = 'hand'; q.dispatchEvent(new Event('input', { bubbles: true })); await w(150); o.found = document.querySelectorAll('.pvcol .rec').length;
+      q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true })); await w(100); const x = colAll().find(c => c.title === 'Hand Added'); if (UI.colOpen !== x.id) { $('.rec-hit[data-id="' + x.id + '"]').click(); await w(300); }
+      if (!$('[data-form="coledit"]')) { $('.rd-acts [data-act="coledit"]').click(); await w(300); } const e = $('[data-form="coledit"]'); e.label.value = 'Bench Records'; e.requestSubmit(); await w(300); o.label = colAll().find(c => c.id === x.id).label;
+      $('[data-act="vopen"]').click(); await w(700); const t = document.elementFromPoint(innerWidth / 2, 40); o.over = !!(t && t.closest('.vw')); $('[data-act="vclose"]').click(); await w(200);
+      [window.PB_OWNER, S.collection] = keep; UI.view = null; UI.colOpen = null; UI.colF = null; UI.colQ = ''; touch(); render(); return o; });
+    need('Collection: add by hand, filter, search, edit, and the record viewer covers the page', r.added && /1 on the shelf/.test(r.sub) && r.wish === 1 && r.found === 1 && r.label === 'Bench Records' && r.over, r); };
   const lnpCheck = async () => { let r = { open: false }; if (await open('a0g0')) { r = await page.evaluate(async () => { S.marks.a0g0t0 = { ...(S.marks.a0g0t0 || {}), nt: 'the opener' }; const b = document.querySelector('.group.sleeve.gf [data-act="lnpg"]'); if (!b) return { open: true, btn: false }; b.click(); await new Promise(q => setTimeout(q, 400));
         const o = document.getElementById('lnp'); if (!o) return { open: true, btn: true, page: false }; const rows = o.querySelectorAll('.lnp-tr li').length, sc = (o.querySelector('.lnp-sc') || {}).textContent || '', s1 = o.querySelector('.lnp-tr li .s').textContent, nt = !!o.querySelector('.lnp-tr li em');
         const ok = { open: true, btn: true, page: true, rows, sc, s1, nt, cls: document.documentElement.classList.contains('lnpon') }; return ok; });
@@ -735,6 +746,7 @@ async function flows(browser, base) {
   if (process.env.PCSHOT) { await page.setViewportSize({ width: 1440, height: 900 }); await page.evaluate(() => sessionStorage.setItem('__seeded', '1')); await load(); await fmCheck(); await frcCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }   // PCSHOT=1 SHOTS=1: Who they work with and Side by side at 1440 wide (FL=1 isn't here: its no-full-redraw part is phone only)
   if (process.env.DLAST) { for (const [W, H] of [[1280, 800], [1920, 1080]]) { await page.setViewportSize({ width: W, height: H }); await page.evaluate(() => sessionStorage.setItem('__seeded', '1')); await load(); await lastAlbClose(W); } const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.BL) { await load(); await blCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
+  if (process.env.COL) { await load(); await colCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.WANT) { await load(); await wantCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.YS) { await load(); await ysCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.DUST) { await load(); await dustCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
@@ -909,6 +921,7 @@ async function flows(browser, base) {
   await dustCheck();
   await ysCheck();
   await wantCheck();
+  await colCheck();
   await blCheck();
   await rsdCheck();
   await frcCheck();
@@ -2313,7 +2326,7 @@ const LINT = lint();
 async function walk(browser, base) {
   const lib = library(base), errors = [];
   let P = [['artist', "UI.view=null;UI.libOpen=false"], ['library', "UI.view=null;UI.libOpen=true;UI.libAnim=true"], ['library-mid', "UI.view=null;UI.libOpen=true", "lxScroller().scrollTop=230"], ['week', "UI.libOpen=false;UI.view='week';UI.wkOff=0"],
-    ...['log', 'year', 'shelves', 'crates', 'insights'].map(h => ['h-' + h, `UI.view='history';UI.hp='${h}'`]), ['stats', "UI.view='stats'"], ['settings', "UI.view='settings'"], ['account', "UI.view='account'"], ['collection', "UI.view='collection'"], ['screen', "UI.view=null;UI.tab='screen'"]];
+    ...['log', 'year', 'shelves', 'crates', 'insights'].map(h => ['h-' + h, `UI.view='history';UI.hp='${h}'`]), ['stats', "UI.view='stats'"], ['settings', "UI.view='settings'"], ['account', "UI.view='account'"], ['collection', "UI.view='collection'"], ['collection-full', "UI.view='collection';S.collection=[['Album 1','Bench Artist 1','red'],['Album 2','Bench Artist 1','blue marble'],['A very long album title that needs two lines','Bench Artist 2','','1'],['Album 3','Bench Artist 3','clear'],['Album 4','Bench Artist 4','gold splatter']].map((r,i)=>({id:'v'+i,title:r[0],artist:r[1],color:r[2],wish:!!r[3],year:String(2010+i),fmt:'LP',label:'Bench Records',catno:'BR-'+i,country:'US',paid:'25',added:i+1,media:'Near Mint (NM or M-)',cover:S.music[i].groups[0].img}))"], ['collection-open', "UI.view='collection';UI.colOpen='v3'", "document.querySelector('.rec-detail')?.scrollIntoView({block:'center'})"], ['screen', "UI.view=null;UI.tab='screen'"]];
   // things that open over a page: button by button, the way a tap gets there
   const T = sel => `document.querySelector(${JSON.stringify(sel)})?.click()`, home = 'UI.view=null;UI.alb=null;UI.libOpen=false';
   P.push(['search', home, `sqOpen();document.getElementById('sqq').value='bench';document.getElementById('sqq').dispatchEvent(new Event('input'))`], ['listen-list', home, T('[data-act="llopen"]')], ['details', home, T('.hxact [aria-expanded]')],
@@ -2335,7 +2348,7 @@ async function walk(browser, base) {
       const odd = await page.evaluate(([ph, over]) => { const o = new Set(), id = e => (e.id ? '#' + e.id : '') + '.' + String(e.className && e.className.baseVal != null ? e.className.baseVal : e.className).split(' ').filter(Boolean).slice(0, 2).join('.') + ' "' + (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 28) + '"';
         if (document.scrollingElement.scrollWidth > innerWidth + 1) o.add('sideways ' + document.scrollingElement.scrollWidth);
         const root = document.querySelector('#lx') || document;
-        for (const b of root.querySelectorAll('button,a[href],input,select,[role=button]')) { const r = b.getBoundingClientRect(), cs = getComputedStyle(b); if (!r.width || cs.visibility === 'hidden' || +cs.opacity === 0 || cs.pointerEvents === 'none') continue;
+        for (const b of root.querySelectorAll('button,a[href],input,select,[role=button]')) { const r = b.getBoundingClientRect(), cs = getComputedStyle(b); if (!r.width || b.closest('details:not([open])') && b.tagName !== 'SUMMARY' || cs.visibility === 'hidden' || +cs.opacity === 0 || cs.pointerEvents === 'none') continue;
           if (ph && (r.height < 32 || r.width < 32) && !b.closest('label')) { const af = ['::before', '::after'].some(p => { const c = getComputedStyle(b, p); return c.content !== 'none' && c.position === 'absolute' && (parseFloat(c.height) >= 32); }); if (!af) o.add('small ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' ' + id(b)); }
           const x = r.left + r.width / 2, y = r.top + r.height / 2; if (!over && x > 0 && x < innerWidth && y > 90 && y < innerHeight - 90) { const t = document.elementFromPoint(x, y); if (t && !b.contains(t) && !t.contains(b)) o.add('covered ' + id(b) + ' by ' + id(t)); } }
         for (const e of root.querySelectorAll('span,b,p,h1,h2,h3,h4,small,em')) { if (e.children.length || !e.textContent.trim()) continue; const cs = getComputedStyle(e); if (/hidden|clip/.test(cs.overflowX) && cs.textOverflow !== 'ellipsis' && cs.webkitLineClamp === 'none' && e.clientWidth > 4 && e.scrollWidth > e.clientWidth + 2) o.add('cut ' + id(e)); }

@@ -493,7 +493,6 @@ footer textarea{font:12px var(--mono);margin-top:8px}
 }
 /* collection tab */
 .colv{display:flex;flex-direction:column;gap:14px;max-width:760px}
-.colv h2{font:800 34px/1 Archivo,var(--display);font-stretch:118%;letter-spacing:-.02em;margin:0}
 .colstats{display:flex;gap:6px 18px;flex-wrap:wrap;font:500 13px var(--mono);color:var(--muted)}
 .colstats b{color:var(--ink)}
 .colfind{display:flex;flex-direction:row;gap:8px;flex-wrap:wrap}
@@ -4753,6 +4752,36 @@ html.gfsh .sspill{display:none}
 .flx-play.busy{opacity:.6}
 </style>
 <style id="pv-css">
+/* 2026.12.22-e COLLECTION in the page look. The old light/dark tokens are pointed at white-on-glass here, so its forms and cards follow. */
+.pv.pvcol{--ink:#fff;--muted:rgb(255 255 255 / .8);--line:rgb(255 255 255 / .18);--surface:rgb(10 12 12 / .34);--sunk:rgb(255 255 255 / .1);--bg:#0b0f0d;--accent:#fff;--accent-ink:#141414;--warn:#ffb59c;gap:26px;max-width:1760px}
+.pvcol .pvhero{min-height:clamp(180px,24vh,280px)}
+.pvcol-now{flex:0 1 300px;display:flex;flex-direction:column;gap:3px;border:0;background:none;padding:0;color:#fff;text-align:left;cursor:pointer;font:inherit;min-width:0}
+.pvcol-now b{font:800 18px/1.15 Archivo,var(--display)}
+.pvcol .setcard.pvcol-add{background:rgb(10 12 12 / .3);padding:8px 22px;border-radius:26px;gap:0}
+.pvcol-add>details+details{border-top:1px solid rgb(255 255 255 / .13)}
+.pvcol-add>details>summary{list-style:none;display:flex;align-items:center;gap:12px;min-height:56px;font:600 16px var(--body)!important;letter-spacing:0!important;text-transform:none!important;color:#fff!important}
+.pvcol-add>details>summary::-webkit-details-marker{display:none}
+.pvcol-add>details>summary::after{content:"";margin-left:auto;width:9px;height:9px;border-right:2px solid;border-bottom:2px solid;transform:translateY(-2px) rotate(45deg);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.pvcol-add>details[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+.pvcol-add>details[open]{padding-bottom:18px}
+.pvcol-add .colfind.panel{background:none;border:0;padding:0}
+.pvcol-add details details{margin-top:14px}
+.pvcol-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pvcol-bar .pvin{flex:1 1 240px;min-height:52px}
+.pvcol-bar select{width:auto;min-height:52px;border:0;border-radius:999px;padding:0 18px;background:rgb(255 255 255 / .16);color:#fff;font:600 15px var(--body)}
+.pvcol-bar select option{color:#141414;background:#fff}
+.pvcol .crate{grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:30px 20px}
+.pvcol .rec-v .dot{box-shadow:0 0 0 1px rgb(255 255 255 / .4)}
+.pvcol .btn{border:0;border-radius:999px;min-height:42px;padding:0 17px;background:rgb(255 255 255 / .16);color:#fff;font:600 14px var(--body);display:inline-flex;align-items:center;text-decoration:none}
+.pvcol .btn:hover{background:rgb(255 255 255 / .27)}
+.pvcol .btn.primary{background:#fff;color:#141414}
+.pvcol .btn.danger{background:rgb(214 53 63 / .24);color:#ffdfe1}.pvcol .btn.danger.armed{background:#d6353f;color:#fff}
+.pvcol .rd-body :is(input:not([type=checkbox]):not([type=color]),select){background:rgb(255 255 255 / .12);color:#fff;border:0;box-shadow:0 0 0 1px rgb(255 255 255 / .16) inset;border-radius:14px;min-height:44px;color-scheme:dark;font:500 16px var(--body);padding:0 12px}
+.pvcol :is(.colfind,.rd-body) input::placeholder{color:rgb(255 255 255 / .66)}
+.pvcol .link{min-height:36px;padding:0 4px;color:#fff;text-decoration:underline;text-underline-offset:3px}
+.pvcol-none{display:flex;flex-direction:column;gap:8px;align-items:flex-start;padding:8px 0 20px}.pvcol-none p{margin:0;max-width:56ch}
+.pvcol-none>div{display:flex;gap:16px;margin-bottom:12px}.pvcol-none i{width:104px;aspect-ratio:1;border:1px dashed rgb(255 255 255 / .4);border-radius:6px;background:rgb(255 255 255 / .05)}.pvcol-none i:nth-child(2){opacity:.7}.pvcol-none i:nth-child(3){opacity:.4}
+@media (max-width:760px){.pvcol .pvhero{min-height:0}.pvcol-now{display:none}.pvcol .pvh{font-size:clamp(46px,15.4vw,72px)}.pvcol .crate{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}.pvcol-bar .pvseg{width:100%}.pvcol-bar .pvseg button{flex:1 1 auto;justify-content:center}.pvcol-bar .pvin{flex:1 1 170px}.pvcol .setcard.pvcol-add{padding:4px 18px}}
 /* 2026.11.22-b THE PAGE REDESIGN (Account, Friends, Stats, Listen list, History, Settings) in the Sleeve/Crate look:
    a slow color field behind the page, Archivo display type, mono labels, glass pills, records and sleeves.
    Everything is scoped to .pv so the artist page and library keep their own styles. */
@@ -6374,6 +6403,10 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.22-e', note:'Your Collection has the same look as Stats and History now. It was the last page still in the old plain grey: it has the big title, a slow color field taken from the covers of your newest records, glass panels, counts on All, Shelf and Wishlist, and on a computer your newest record at the top. Everything it could do is still there and works the same: finding a pressing, adding by hand, editing, the record viewer and the CSV.',
+     chk:[{h:'Collection matches the rest of Playback',dev:'Either',w:'Open Collection. The background should take the colors of your newest records, and your records should be easy to read on it, in light and dark mode.',go:'colgo',sel:['.pvcol .pvh','.pvcol']},
+          {h:'Your records still open, edit and save',dev:'Either',w:'Tap a record, tap Edit details, change something small like the notes and Save. Then tap Open the record: the viewer should cover the whole screen, and its X should bring you back.',go:'colgo',sel:['.pvcol .crate']},
+          {h:'Find a pressing still finds records',dev:'Either',w:'Open Find a pressing, search an artist and album, and check that the results are easy to read and I own this adds one.',go:'colgo',sel:['#coladd']}]},
   {v:'2026.12.22-d', note:'Tidier This week and History. On This week, Drop the needle is a proper button (in light mode it was tiny dark words on a dark page) and the weekly goal numbers are easier to tap. In History \u203a Year on your phone, Songs of the year is as wide as the cards around it, the month in records title gets its own line above its arrows and Share, and the record\u2019s hole no longer punches through the year on its label.',
      chk:[{h:'Drop the needle is an easy button',dev:'Either',w:'Open This week and scroll to Song of the day. Drop the needle should be a clear round-ended button; tap it and the little arm should swing over.',go:'wkgo',sel:['.wk-ndb']},
           {h:'The month in records card reads cleanly',dev:'Phone',w:'Open History, then Year, and scroll to the month in records near the bottom. The title should be on one line, and the year on the record\u2019s label should sit below the hole.',sel:['.mir']}]},
@@ -6919,6 +6952,7 @@ const TPGO={
     if(!pick)return 'You haven\u2019t rated an album 10 yet, so there\u2019s no secret groove to find. Skip this one.';UI.view=null;UI.rel=null;UI.tab='music';UI.sel.music=pick[0].id;UI.libOpen=false;UI.rOpen=null;UI.filter='all';UI.toAlb=pick[1].id;render()},
   rsdgo(){UI.rsdFake=true;UI.view='week';UI.wkOff=0;UI.wkAnim=true;UI.libOpen=false;render();window.scrollTo({top:0});setTimeout(()=>{const c=document.querySelector('.wk-rsd');if(c)c.scrollIntoView({block:'center'})},500)},
   rcgo(){UI.view='settings';UI.libOpen=false;render();setTimeout(()=>{const m=document.querySelector('[data-act="pvmore"][data-v="rc"]');if(m&&m.getAttribute('aria-expanded')!=='true')m.click();setTimeout(()=>{const l=document.querySelector('.rc-l,.rc-none');if(l)l.scrollIntoView({block:'center'})},300)},300)},
+  colgo(){UI.view='collection';UI.colOpen=null;UI.libOpen=false;render();window.scrollTo({top:0})},
   wkgo(){UI.view='week';UI.wkAnim=true;UI.libOpen=false;render();window.scrollTo({top:0})},
   wantv(){let pick=null;for(const a of S.music||[])for(const g of a.groups||[])if(g.kind==='Studio album'&&(rating(g.id)>=8||rating(dxId(g))>=8)){if(!pick||a.id===UI.sel.music)pick=[a,g]}
     if(!pick)return 'None of your albums is rated 8 or more yet. Skip this one.';UI.view=null;UI.rel=null;UI.tab='music';UI.sel.music=pick[0].id;UI.libOpen=false;UI.rOpen=null;UI.filter='all';UI.toAlb=pick[1].id;render()},
@@ -13080,7 +13114,7 @@ async function photoDel(x,k){
 function viewRedraw(){const h=document.getElementById('vwhost');if(h)h.innerHTML=viewerHTML().replace('<div class="vw"','<div class="vw still"')}
 function colListHTML(){
   const all=colAll(),L=colFiltered();
-  if(!all.length)return '<p class="note">Your crate is empty. Find a pressing above, or add one by hand. Each entry is one physical copy, so two pressings of the same album are two entries.</p>';
+  if(!all.length)return `<div class="pvcol-none"><div aria-hidden="true"><i></i><i></i><i></i></div><b class="pvh3">Your crate is empty</b><p class="pvsm">Find a pressing above, or add one by hand. Each entry is one physical copy, so two pressings of the same album are two entries.</p></div>`;
   if(!L.length)return '<p class="note">No records match that.</p>';
   return `<ul class="crate">${L.map(colCard).join('')}</ul>`;
 }
@@ -13099,14 +13133,16 @@ function colResultsHTML(){
 function collectionView(){
   const all=colAll(),own=all.filter(x=>!x.wish),wish=all.filter(x=>x.wish);
   const paid=own.reduce((n,x)=>n+(parseFloat(x.paid)||0),0),f=UI.colF||'all';
-  const chip=(v,t)=>`<button class="chip" data-act="colf" data-v="${v}" aria-pressed="${f===v}">${t}</button>`;
-  return `<section class="colv" aria-labelledby="col-h">
-    <div class="col-hero">
-      <div class="col-hero-t"><span class="sl-kind">Your records</span><h2 id="col-h">Collection</h2></div>
-      <div class="col-hero-n"><div><b>${own.length}</b><span>On the shelf</span></div><div><b>${wish.length}</b><span>Wishlist</span></div>${paid?`<div><b>${colMoney(paid).replace(/\.00$/,'')}</b><span>Spent</span></div>`:''}</div>
-      <div class="col-hero-d" aria-hidden="true">${(own.length?own:[{id:'a',color:'red'},{id:'b',color:'blue marble'},{id:'c',color:''}]).slice(0,3).concat([{id:'d'},{id:'e'},{id:'f'}]).slice(0,3).reverse().map(x=>discHTML(x,'','')).join('')}</div>
-    </div>
-    <div class="setcard">
+  /* 2026.12.22-e: the page look of Stats and History (color field from your newest covers, big title, glass panels); every form, filter and
+     detail card is the same one as before. The record viewer and the photo cropper sit outside the section, so they still cover the top bar. */
+  const nOf={all:all.length,own:own.length,wish:wish.length},chip=(v,t)=>`<button type="button" data-act="colf" data-v="${v}" aria-pressed="${f===v}">${t}<span>${nOf[v]}</span></button>`;
+  const news=[...all].sort((p,q)=>(q.added||0)-(p.added||0)),cols=news.slice(0,3).map(x=>acolFor('c_'+x.id,colArt(x).key,{title:x.title,id:x.id}));
+  const top=own.length?[...own].sort((p,q)=>(q.added||0)-(p.added||0))[0]:null,n1=(n,w)=>n+' '+w;
+  const sub=all.length?[n1(own.length,'on the shelf'),wish.length?n1(wish.length,'on the wishlist'):'',paid?colMoney(paid).replace(/\.00$/,'')+' spent':''].filter(Boolean).join(' \u00b7 '):'The vinyl you own, and the vinyl you want';
+  const now=top?(()=>{const {art,key}=colArt(top);return `<button type="button" class="pvcol-now pvrise" style="--d:1;--ac:${acolFor('c_'+top.id,key,{title:top.title,id:top.id})}" data-act="colopen" data-id="${top.id}" aria-label="Newest on the shelf: ${esc(top.title)} by ${esc(top.artist)}"><span class="rec-pack">${discHTML(top,art,art)}${colCover(top,art)}</span><span class="pvlab">Newest on the shelf</span><b>${esc(top.title)}</b><span class="pvsm">${esc(top.artist)}</span></button>`})():'';
+  return `<section class="pv pvcol colv${document.querySelector('.pvcol')?' pvnoanim':''}" aria-labelledby="col-h">${pvBg(cols.length?cols:['#7a3b33','#5a4a6e','#7a6650'])}
+    <div class="pvhero"><div class="pvht pvrise"><span class="pvk">Your records</span><h2 class="pvh" id="col-h">Collection</h2><p class="pvsub">${sub}</p></div>${now}</div>
+    <div class="setcard pvcol-add pvrise" style="--d:2">
       <details id="coladd" ${UI.colAdd?'open':''}>
         <summary class="label" style="cursor:pointer">Find a pressing</summary>
         <form class="colfind panel" data-form="colfind" style="max-width:none">
@@ -13140,15 +13176,14 @@ function collectionView(){
         <datalist id="col-artists">${S.music.map(a=>`<option value="${esc(a.name)}"></option>`).join('')}</datalist>
       </details>
     </div>
-    <div class="colbar">
-      ${chip('all','All')}${chip('own','Shelf')}${chip('wish','Wishlist')}
-      <input id="col-q" type="search" placeholder="Search your records" aria-label="Search your records" value="${esc(UI.colQ||'')}">
+    <div class="pvcol-bar pvrise" style="--d:3">
+      <div class="pvseg pvg" role="group" aria-label="Show">${chip('all','All')}${chip('own','Shelf')}${chip('wish','Wishlist')}</div>
+      <label class="pvin pvg">${ICO.search.replace('<svg','<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"')}<input id="col-q" type="search" placeholder="Search records" aria-label="Search your records" value="${esc(UI.colQ||'')}"></label>
       <select id="col-sort" aria-label="Sort"><option value="new" ${(UI.colS||'new')==='new'?'selected':''}>Newest added</option><option value="artist" ${UI.colS==='artist'?'selected':''}>Artist</option><option value="year" ${UI.colS==='year'?'selected':''}>Year</option></select>
     </div>
     <div class="crate-wrap" id="col-list">${colListHTML()}</div>
-    ${all.length?`<div class="tools"><button class="btn" data-act="colexport">Export as spreadsheet (CSV)</button></div>`:''}
-    <div id="vwhost">${viewerHTML()}</div><div id="crophost">${cropHTML()}</div>
-  </section>`;
+    ${all.length?`<div class="tools"><button class="btn" data-act="colexport">\u2193 Export CSV</button></div>`:''}
+  </section><div id="vwhost">${viewerHTML()}</div><div id="crophost">${cropHTML()}</div>`;
 }
 function csvCollection(){
   const head=['Artist','Album','Year','Country','Label','Catalog #','Barcode','Format','Color or variant','Edition','Media condition','Sleeve condition','Paid (USD)','Date bought','Where bought','On','Notes','Discogs ID'];
