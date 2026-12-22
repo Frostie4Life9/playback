@@ -2308,33 +2308,46 @@ function lint() {
 const LINT = lint();
 
 // ONLY=walk (info only): every main page settled at phone and computer size, into out/walk-<size>-<page>.png, with what looks off on each:
-// sideways scroll, buttons under 32 px on the phone, buttons whose middle is covered by something else, text cut off without an ellipsis.
+// sideways scroll, buttons under 32 px on the phone, buttons whose middle is covered by something else, text cut off without an ellipsis, words too close in color to what is behind them.
 // WALK='library,stats' picks pages, WALKW='430' sizes, WALKFULL=1 whole-page pictures, WALKX='name=js;;name=js' adds pages of your own, WALKDARK=1 dark mode.
 async function walk(browser, base) {
   const lib = library(base), errors = [];
   let P = [['artist', "UI.view=null;UI.libOpen=false"], ['library', "UI.view=null;UI.libOpen=true;UI.libAnim=true"], ['library-mid', "UI.view=null;UI.libOpen=true", "lxScroller().scrollTop=230"], ['week', "UI.libOpen=false;UI.view='week';UI.wkOff=0"],
     ...['log', 'year', 'shelves', 'crates', 'insights'].map(h => ['h-' + h, `UI.view='history';UI.hp='${h}'`]), ['stats', "UI.view='stats'"], ['settings', "UI.view='settings'"], ['account', "UI.view='account'"], ['collection', "UI.view='collection'"], ['screen', "UI.view=null;UI.tab='screen'"]];
+  // things that open over a page: button by button, the way a tap gets there
+  const T = sel => `document.querySelector(${JSON.stringify(sel)})?.click()`, home = 'UI.view=null;UI.alb=null;UI.libOpen=false';
+  P.push(['search', home, `sqOpen();document.getElementById('sqq').value='bench';document.getElementById('sqq').dispatchEvent(new Event('input'))`], ['listen-list', home, T('[data-act="llopen"]')], ['details', home, T('.hxact [aria-expanded]')],
+    ['album', home, T('.hxsl[data-g="a0g3"]')], ['album-unheard', home, T('.hxsl[data-g="a0g5"]')]);
   if (process.env.WALKX) P = P.concat(process.env.WALKX.split(';;').map(x => [x.slice(0, x.indexOf('=')), x.slice(x.indexOf('=') + 1)]));
   if (process.env.WALK) P = P.filter(p => process.env.WALK.split(',').includes(p[0]));
   await Promise.all((process.env.WALKW || '430,1440').split(',').map(async w => { w = +w; const ph = w < 760;
     const ctx = await browser.newContext({ viewport: { width: w, height: ph ? 932 : 900 }, deviceScaleFactor: ph ? 2 : 1, isMobile: ph && !IS_WK, hasTouch: ph, serviceWorkers: 'block', colorScheme: process.env.WALKDARK ? 'dark' : 'light' });
     await ctx.addInitScript(([st, sel]) => { if (sessionStorage.getItem('__seeded')) return; sessionStorage.setItem('__seeded', '1'); localStorage.clear();
-      localStorage.setItem('playback_v1', st); localStorage.setItem('playback_v1_tab', 'music'); localStorage.setItem('playback_v1_sel_music', sel); localStorage.setItem('playback_v1_tour', '1'); }, [JSON.stringify(lib), lib.music[0].id]);
+      localStorage.setItem('playback_v1', st); localStorage.setItem('playback_v1_tab', 'music'); localStorage.setItem('playback_v1_sel_music', sel); localStorage.setItem('playback_v1_tour', '1'); }, [JSON.stringify(lib), lib.music[0].id]); await ctx.addInitScript(() => { window.PB_OWNER = 1; });
     await ctx.route('**/*', r => { const u = r.request().url(); return u.startsWith(base) || u.startsWith('data:') || u.startsWith('blob:') ? r.continue() : r.abort(); });
     const page = await ctx.newPage(); page.on('pageerror', e => errors.push(w + ': ' + String(e.message).slice(0, 160)));
     await page.goto(base + '/index.html', { waitUntil: 'load' }); await page.waitForSelector('.hxsl[data-g]', { timeout: 20000 }); await page.waitForTimeout(1500);
-    for (const [name, js, after] of P) {
-      await page.evaluate(js => { UI.tab = 'music'; (0, eval)(js); render(); scrollTo(0, 0); }, js); await page.waitForTimeout(1600);
-      if (after) { await page.evaluate(after); await page.waitForTimeout(500); }
+    for (let [name, js, after] of P) {
+      const over = js === 'UI.view=null;UI.alb=null;UI.libOpen=false'; if (over) { await page.goto(base + '/index.html', { waitUntil: 'load' }); await page.waitForSelector('.hxsl[data-g]', { timeout: 20000 }); await page.waitForTimeout(700); }   // each overlay starts from a fresh page
+      await page.evaluate(js => { window.PB_OWNER = 1; UI.tab = 'music'; (0, eval)(js); render(); scrollTo(0, 0); }, js); await page.waitForTimeout(1600);
+      if (after) { await page.evaluate(after); await page.waitForTimeout(/album/.test(name) ? 2600 : 900); }
       await page.screenshot({ path: path.join(OUT, `walk-${w}-${name}.png`), fullPage: !!process.env.WALKFULL });
-      const odd = await page.evaluate(ph => { const o = new Set(), id = e => (e.id ? '#' + e.id : '') + '.' + String(e.className && e.className.baseVal != null ? e.className.baseVal : e.className).split(' ').filter(Boolean).slice(0, 2).join('.') + ' "' + (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 28) + '"';
+      const odd = await page.evaluate(([ph, over]) => { const o = new Set(), id = e => (e.id ? '#' + e.id : '') + '.' + String(e.className && e.className.baseVal != null ? e.className.baseVal : e.className).split(' ').filter(Boolean).slice(0, 2).join('.') + ' "' + (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 28) + '"';
         if (document.scrollingElement.scrollWidth > innerWidth + 1) o.add('sideways ' + document.scrollingElement.scrollWidth);
         const root = document.querySelector('#lx') || document;
         for (const b of root.querySelectorAll('button,a[href],input,select,[role=button]')) { const r = b.getBoundingClientRect(), cs = getComputedStyle(b); if (!r.width || cs.visibility === 'hidden' || +cs.opacity === 0 || cs.pointerEvents === 'none') continue;
           if (ph && (r.height < 32 || r.width < 32) && !b.closest('label')) { const af = ['::before', '::after'].some(p => { const c = getComputedStyle(b, p); return c.content !== 'none' && c.position === 'absolute' && (parseFloat(c.height) >= 32); }); if (!af) o.add('small ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' ' + id(b)); }
-          const x = r.left + r.width / 2, y = r.top + r.height / 2; if (x > 0 && x < innerWidth && y > 90 && y < innerHeight - 90) { const t = document.elementFromPoint(x, y); if (t && !b.contains(t) && !t.contains(b)) o.add('covered ' + id(b) + ' by ' + id(t)); } }
+          const x = r.left + r.width / 2, y = r.top + r.height / 2; if (!over && x > 0 && x < innerWidth && y > 90 && y < innerHeight - 90) { const t = document.elementFromPoint(x, y); if (t && !b.contains(t) && !t.contains(b)) o.add('covered ' + id(b) + ' by ' + id(t)); } }
         for (const e of root.querySelectorAll('span,b,p,h1,h2,h3,h4,small,em')) { if (e.children.length || !e.textContent.trim()) continue; const cs = getComputedStyle(e); if (/hidden|clip/.test(cs.overflowX) && cs.textOverflow !== 'ellipsis' && cs.webkitLineClamp === 'none' && e.clientWidth > 4 && e.scrollWidth > e.clientWidth + 2) o.add('cut ' + id(e)); }
-        return [...o]; }, ph);
+        // contrast: the text's color against the nearest solid background behind it (the color pages count as dark); under 2.6 to 1 is called faint
+        const rgb = c => { const m = c.match(/[\d.]+/g); if (!m) return null; const v = /^color\(/.test(c) ? m.slice(-4).map((x, i) => i < 3 ? x * 255 : +x) : m.map(Number); return { r: v[0], g: v[1], b: v[2], a: v.length > 3 && !/^color\(/.test(c) ? v[3] : 1 }; };
+        const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(c.r) + .7152 * f(c.g) + .0722 * f(c.b); };
+        const colorPage = !!document.querySelector('.pv,.hero.hx,#lx');
+        for (const e of root.querySelectorAll('button,a,span,b,p,h1,h2,h3,h4,label,li,summary,td,th')) { if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue; const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
+          const cs = getComputedStyle(e), c = /^rgb/.test(cs.color) && rgb(cs.color); if (!c || c.a < .3 || cs.visibility === 'hidden') continue; let bg = null, img = false, off = false;
+          for (let n = e; n && n !== document.documentElement; n = n.parentElement) { if (n.matches('.pv,.sheet,#lx,.top,#app,.hero,.hx')) break; const s = getComputedStyle(n); if (+s.opacity < .3) off = true; if (s.backgroundImage !== 'none') { img = true; break; } const b = /^rgb/.test(s.backgroundColor) && rgb(s.backgroundColor); if (b && b.a > .5) { bg = b; break; } }
+          if (img || off || e.closest('.tabs,.sx-bar')) continue; if (!bg) { if (!colorPage) continue; bg = { r: 40, g: 48, b: 44 }; } const L1 = lum(c), L2 = lum(bg), k = (Math.max(L1, L2) + .05) / (Math.min(L1, L2) + .05); if (k < 2.6) o.add('faint ' + k.toFixed(1) + ' ' + id(e)); }
+        return [...o]; }, [ph, over]);
       if (odd.length) console.log('  WALK ' + w + ' ' + name + ': ' + odd.slice(0, 14).join(' | ') + (odd.length > 14 ? ' … +' + (odd.length - 14) : '')); }
     await ctx.close(); }));
   return { kind: 'walk', steps: {}, errors };
