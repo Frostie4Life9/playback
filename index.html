@@ -622,6 +622,7 @@ footer textarea{font:12px var(--mono);margin-top:8px}
 .tabs .mmenu button:hover{background:var(--sunk)}
 .tabs .mmenu button[aria-current="true"]{background:var(--ink);color:var(--bg)}
 @media (min-width:761px){.tabs{position:relative;z-index:45}}
+@media (min-width:761px) and (max-width:940px){.top .tabs button{padding-left:10px!important;padding-right:10px!important;font-size:14px!important}.top>:last-child:not(.tabs){margin-left:auto}.hxrel .hxprog .hrec{zoom:.62!important}.hxrel .hxprog{gap:38px!important}}   /* 2026.12.22-l: a tablet or half a PC screen keeps the top bar on one row, and room for the words beside the record */
 @media (max-width:760px){.tabs .mmenu{left:12px;top:auto;bottom:calc(100% + 10px);transform-origin:bottom left}}
 @keyframes mmin{from{opacity:0;transform:translateY(-8px) scale(.94)}to{opacity:1;transform:none}}
 @keyframes mmitem{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
@@ -5075,7 +5076,7 @@ html.lite .pvdg{background:rgb(10 12 12 / .55)}
 .ss-i b{font:700 13px/1.2 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.ss-i .pvsm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .ss-r{gap:18px}
 .ins{flex:1 1 100%;gap:12px;padding:20px 22px;min-width:0}
-.ins-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.ins-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,226px),1fr));gap:12px}
 .ins-t{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:12px;background:rgb(255 255 255 / .06);min-width:0;animation:t10In .4s calc(var(--i) * 45ms) cubic-bezier(.2,.9,.3,1.1) both}
 .ins-t ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}.ins-t li{display:flex;justify-content:space-between;gap:8px;font:600 13px var(--body)}
 .ins-t li span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ins-t li b{font:700 13px var(--mono);flex:none}
@@ -6422,6 +6423,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.22-l', note:'Better at tablet size or with the window on half your PC screen: the top icons stay on the right in the same row as the tabs, and Your progress is no longer cut short on the artist page.',
+     chk:[{h:'Half-width window looks tidy',dev:'PC',w:'Drag Playback to half your screen and open an artist. The top icons should sit to the right of the tabs, and the words Your progress and the next album should be readable beside the record.',sel:['.top']}]},
   {v:'2026.12.22-k', note:'This week fills the whole width on a computer: the weekly goal, song of the day, next record, backlog and the rest sit side by side on cards instead of stacking in a thin column on the left. Songs of the year under History does the same.',
      chk:[{h:'This week uses the whole screen',dev:'PC',w:'Open This week on your computer. The cards under the streak (Weekly goal, Song of the day, Next record, Your backlog) should sit side by side across the page.',go:'wkgo',sel:['.wk-cs']},
           {h:'Songs of the year spreads out',dev:'PC',w:'Open History, then Year, and scroll to Songs of the year. The song of the year should be on the left with the rest in two columns beside it.',go:'ysgo',sel:['.soty']}]},
