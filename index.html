@@ -6360,6 +6360,9 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.22-a', note:'Smoother library. While the top of All artists scrolled away, Playback was quietly restyling every sleeve in your library on every step of the scroll, and twice more each time the library opened. Now only the part that fades is touched, so scrolling there is about ten times less work and going back to the library from an artist has less to do.',
+     chk:[{h:'The library scrolls smoothly from the very top',dev:'Phone',w:'Open an artist, tap All artists, and scroll down slowly from the top while the big Artists title fades out. It should glide without stutters, and the title should fade as before.',sel:['#lx .lxlib','#lx .lxctl']},
+          {h:'The artist photo still sits right on the computer',dev:'PC',w:'Open the library and point at a few artists. Their photo on the right should be in the same place as before and scroll away with the title.',sel:['#lx .lxspot']}]},
   {v:'2026.12.21-d', note:'Your devices are combined now instead of making you pick one. If you rate on your phone with no signal, say on a plane, and also change something on your PC, Playback puts both together and tells you how many scores came from each. It only asks when the same song or album has a different score, listen history or note on both, and then just about that one. The first time after this update, or on a new device that already has a log, it still asks, with Combine both as a new choice.',
      chk:[{h:'Ratings made offline join the ones from the other device',dev:'Phone',w:'Open Playback once on your phone and PC so both are synced. Put the phone in airplane mode and rate two songs, rate a different song on the PC, then turn the phone\u2019s signal back on and open Playback. A note should say both were combined, and all three scores should be on both.',sel:['.top .sync']},
           {h:'It only asks about a song scored differently on both',dev:'Either',w:'Same as above, but give the same song two different scores, one on each device. It should ask about just that song, with both scores to pick from.',sel:['.banner.syc','.top .sync']}]},
@@ -11808,15 +11811,17 @@ function lxGeo(){const side=lxEl(),box=lxScroller(),sp=side&&side.querySelector(
      Writing --lxl/--lxh restyles every sleeve in the library, and measuring straight after forced that restyle on the spot,
      two or three times per library open. */
   const r=sp.getBoundingClientRect(),st=box.scrollTop;
-  const put=(k,v)=>{if(side.style.getPropertyValue(k)!==v)side.style.setProperty(k,v)};
+  /* 2026.12.22-a: each value sits on the one piece that uses it (the photo, the hero), not on the whole library: a value on the library
+     itself is inherited by every sleeve in it, so opening the library restyled all of them twice over, and so did each step of a scroll */
+  const put=(el,k,v)=>{if(el&&el.style.getPropertyValue(k)!==v)el.style.setProperty(k,v)};
   /* 2026.11.21-w: the slim preview only comes in once the search and chips have scrolled away (it used to land on top of them),
      and the hero fades out as it scrolls up, so its buttons never float on their own under the top bar */
   const read=()=>{const h=side.querySelector('.lxhero'),c=side.querySelector('.lxctl'),bt=box.getBoundingClientRect().top;
     const o={past:c?c.getBoundingClientRect().bottom<bt+6:null,f:null};
     if(h){const hr=h.getBoundingClientRect();o.f=Math.max(0,Math.min(1,(bt-hr.top)/Math.max(1,hr.height*.7))).toFixed(3)}return o};
-  const write=o=>{if(o.past!=null&&side.classList.contains('lxpast')!==o.past)side.classList.toggle('lxpast',o.past);if(o.f!=null)put('--lxf',o.f)};
+  const write=o=>{if(o.past!=null&&side.classList.contains('lxpast')!==o.past)side.classList.toggle('lxpast',o.past);if(o.f!=null)put(side.querySelector('.lxhero'),'--lxf',o.f)};
   const o=read();
-  put('--lxl',Math.round(r.left)+'px');put('--lxh',Math.round(r.bottom+st)+'px');
+  put(w,'--lxl',Math.round(r.left)+'px');put(w,'--lxh',Math.round(r.bottom+st)+'px');
   w.style.transform='translateY('+(-st)+'px)';write(o);
   if(!box._lxs){box._lxs=1;box.addEventListener('scroll',()=>{const ww=side.querySelector('.lxphw'),o=read();if(ww)ww.style.transform='translateY('+(-box.scrollTop)+'px)';write(o)},{passive:true})}}
 addEventListener('resize',()=>{if(lxEl())lxGeo()},{passive:true});

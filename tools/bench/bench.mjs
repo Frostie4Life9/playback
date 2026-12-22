@@ -168,7 +168,24 @@ async function layersMB(cdp, dpr) {
 // PROF=<step> prints where the main-thread time went in that step (self time by function, and inclusive time of the app's own functions)
 // PROFTAP=1: only the tap itself (stops once the frame after the tap is painted), not the background work that follows
 let onTap = null;
+// TRACE=<step>: where that step's three longest tasks went (style, layout, paint, parsing, script), each big style/layout pass with who
+// forced it and how many elements it covered. TRACE=<step> SEL=1 adds the CSS selectors that cost the most to match.
+async function traced(name, fn) {
+  const cats = ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.stack']; if (process.env.SEL) cats.push('disabled-by-default-blink.debug');
+  await browser.startTracing(null, { categories: cats });
+  const r = await fn(), ev = JSON.parse((await browser.stopTracing()).toString()).traceEvents.filter(e => e.ph === 'X' || /SelectorStats/.test(e.name));
+  const main = ev.filter(e => e.name === 'RunTask' && e.dur > 30000).sort((a, b) => b.dur - a.dur).slice(0, 3);
+  for (const t of main) { const inn = ev.filter(e => e !== t && e.pid === t.pid && e.tid === t.tid && e.ts >= t.ts && e.ts < t.ts + t.dur && e.dur), sum = {};
+    for (const e of inn) if (/^(UpdateLayoutTree|Layout|PrePaint|Paint|Layerize|ParseHTML|FunctionCall|TimerFire|FireAnimationFrame|MinorGC|MajorGC|Decode Image|EvaluateScript|Commit)$/.test(e.name)) sum[e.name] = (sum[e.name] || 0) + e.dur / 1000;
+    console.log('  TRACE ' + name + ' task ' + (t.dur / 1000).toFixed(0) + ' ms: ' + Object.entries(sum).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v.toFixed(0)).join(' | '));
+    for (const e of inn.filter(e => /^(UpdateLayoutTree|Layout)$/.test(e.name) && e.dur > 8000).sort((a, b) => b.dur - a.dur).slice(0, 8)) { const d = e.args.beginData || {}, st = (d.stackTrace || []).slice(0, 4).map(f => f.functionName + ':' + f.lineNumber).join(' < ');
+      console.log('    ' + e.name + ' ' + (e.dur / 1000).toFixed(0) + ' ms, ' + (e.args.elementCount != null ? e.args.elementCount + ' elements' : (d.dirtyObjects || '?') + ' of ' + (d.totalObjects || '?') + ' boxes') + (st ? '  by ' + st : '')); } }
+  if (process.env.SEL) { const m = new Map(); for (const e of ev) if (/SelectorStats/.test(e.name)) for (const t of (e.args.selector_stats || {}).selector_timings || []) { const k = t.selector, o = m.get(k) || [0, 0, 0]; o[0] += t['elapsed (us)'] || 0; o[1] += t.match_attempts || 0; o[2] += t.match_count || 0; m.set(k, o); }
+    console.log([...m].sort((a, b) => b[1][0] - a[1][0]).slice(0, 25).map(([k, o]) => '    SEL ' + (o[0] / 1000).toFixed(1) + ' ms, tried ' + o[1] + ', matched ' + o[2] + '  ' + k.slice(0, 140)).join('\n')); }
+  return r;
+}
 async function prof(cdp, name, fn) {
+  if (cdp && process.env.TRACE === name) return traced(name, fn);
   if (!cdp || process.env.PROF !== name) return fn();
   await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 200 }); await cdp.send('Profiler.start');
   let profile = null;
@@ -197,6 +214,7 @@ async function scenario(browser, base, kind) {
   if (kind === 'albshot') return albShot(browser, base);
   if (kind === 'flshot') return flShot(browser, base);
   if (kind === 'scoreshot') return scoreShot(browser, base);
+  if (kind === 'walk') return walk(browser, base);
   if (kind === 'yearshot') return yearShot(browser, base);
   if (kind === 'tp') return tpShot(browser, base);
   if (kind === 'sync') return syncShot(browser, base);
@@ -313,6 +331,7 @@ async function pages(browser, base) {
   const out = { kind: 'pages', sleeve: '-', steps: { start: { tap: boot, block: boot, renders: 0, renderMs: 0, worstFrame: 0 } } };
   const seq = [['stats', '[data-act="mmgo"][data-v="stats"]'], ['history', '[data-act="mmgo"][data-v="history"]'], ['settings', '[data-act="view"][data-v="settings"]'],
     ['account', '[data-act="view"][data-v="account"]'], ['artist', '[data-act="mmgo"][data-v="artists"]'], ['library', '[data-act="lib"]'],
+    ['library scroll', "js:(()=>{const b=lxScroller();let i=0;const f=()=>{b.scrollTop=++i<=20?i*20:0;if(i<=20)requestAnimationFrame(f)};requestAnimationFrame(f)})()"],
     ['other artist', `#lx [data-id="${lib.music[1].id}"], #lx [data-sel="${lib.music[1].id}"], #lx .entry:nth-child(2), #lx .tile:not(.add):nth-of-type(2)`], ['library 2', '[data-act="lib"]'], ['back', '[data-act="lib"]'], ['all artists', '[data-act="hback"]'],
     // the newer pages and cards (Dec 1 night): each History tab, a calendar day, This week, search open and typing
     ['history again', '[data-act="mmgo"][data-v="history"]'], ['h: year', '[data-act="hpane"][data-v="year"]'], ['h: cal day', '[data-act="lcday"]'], ['h: cal day off', '[data-act="lcday"][aria-pressed="true"], [data-act="lcday"].on, [data-act="lcday"]'],
@@ -2287,6 +2306,39 @@ function lint() {
   return out;
 }
 const LINT = lint();
+
+// ONLY=walk (info only): every main page settled at phone and computer size, into out/walk-<size>-<page>.png, with what looks off on each:
+// sideways scroll, buttons under 32 px on the phone, buttons whose middle is covered by something else, text cut off without an ellipsis.
+// WALK='library,stats' picks pages, WALKW='430' sizes, WALKFULL=1 whole-page pictures, WALKX='name=js;;name=js' adds pages of your own.
+async function walk(browser, base) {
+  const lib = library(base), errors = [];
+  let P = [['artist', "UI.view=null;UI.libOpen=false"], ['library', "UI.view=null;UI.libOpen=true;UI.libAnim=true"], ['library-mid', "UI.view=null;UI.libOpen=true", "lxScroller().scrollTop=230"], ['week', "UI.libOpen=false;UI.view='week';UI.wkOff=0"],
+    ...['log', 'year', 'shelves', 'crates', 'insights'].map(h => ['h-' + h, `UI.view='history';UI.hp='${h}'`]), ['stats', "UI.view='stats'"], ['settings', "UI.view='settings'"], ['account', "UI.view='account'"], ['collection', "UI.view='collection'"], ['screen', "UI.view=null;UI.tab='screen'"]];
+  if (process.env.WALKX) P = P.concat(process.env.WALKX.split(';;').map(x => [x.slice(0, x.indexOf('=')), x.slice(x.indexOf('=') + 1)]));
+  if (process.env.WALK) P = P.filter(p => process.env.WALK.split(',').includes(p[0]));
+  await Promise.all((process.env.WALKW || '430,1440').split(',').map(async w => { w = +w; const ph = w < 760;
+    const ctx = await browser.newContext({ viewport: { width: w, height: ph ? 932 : 900 }, deviceScaleFactor: ph ? 2 : 1, isMobile: ph && !IS_WK, hasTouch: ph, serviceWorkers: 'block' });
+    await ctx.addInitScript(([st, sel]) => { if (sessionStorage.getItem('__seeded')) return; sessionStorage.setItem('__seeded', '1'); localStorage.clear();
+      localStorage.setItem('playback_v1', st); localStorage.setItem('playback_v1_tab', 'music'); localStorage.setItem('playback_v1_sel_music', sel); localStorage.setItem('playback_v1_tour', '1'); }, [JSON.stringify(lib), lib.music[0].id]);
+    await ctx.route('**/*', r => { const u = r.request().url(); return u.startsWith(base) || u.startsWith('data:') || u.startsWith('blob:') ? r.continue() : r.abort(); });
+    const page = await ctx.newPage(); page.on('pageerror', e => errors.push(w + ': ' + String(e.message).slice(0, 160)));
+    await page.goto(base + '/index.html', { waitUntil: 'load' }); await page.waitForSelector('.hxsl[data-g]', { timeout: 20000 }); await page.waitForTimeout(1500);
+    for (const [name, js, after] of P) {
+      await page.evaluate(js => { UI.tab = 'music'; (0, eval)(js); render(); scrollTo(0, 0); }, js); await page.waitForTimeout(1600);
+      if (after) { await page.evaluate(after); await page.waitForTimeout(500); }
+      await page.screenshot({ path: path.join(OUT, `walk-${w}-${name}.png`), fullPage: !!process.env.WALKFULL });
+      const odd = await page.evaluate(ph => { const o = new Set(), id = e => (e.id ? '#' + e.id : '') + '.' + String(e.className && e.className.baseVal != null ? e.className.baseVal : e.className).split(' ').filter(Boolean).slice(0, 2).join('.') + ' "' + (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 28) + '"';
+        if (document.scrollingElement.scrollWidth > innerWidth + 1) o.add('sideways ' + document.scrollingElement.scrollWidth);
+        const root = document.querySelector('#lx') || document;
+        for (const b of root.querySelectorAll('button,a[href],input,select,[role=button]')) { const r = b.getBoundingClientRect(), cs = getComputedStyle(b); if (!r.width || cs.visibility === 'hidden' || +cs.opacity === 0 || cs.pointerEvents === 'none') continue;
+          if (ph && (r.height < 32 || r.width < 32) && !b.closest('label')) { const af = ['::before', '::after'].some(p => { const c = getComputedStyle(b, p); return c.content !== 'none' && c.position === 'absolute' && (parseFloat(c.height) >= 32); }); if (!af) o.add('small ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' ' + id(b)); }
+          const x = r.left + r.width / 2, y = r.top + r.height / 2; if (x > 0 && x < innerWidth && y > 90 && y < innerHeight - 90) { const t = document.elementFromPoint(x, y); if (t && !b.contains(t) && !t.contains(b)) o.add('covered ' + id(b) + ' by ' + id(t)); } }
+        for (const e of root.querySelectorAll('span,b,p,h1,h2,h3,h4,small,em')) { if (e.children.length || !e.textContent.trim()) continue; const cs = getComputedStyle(e); if (/hidden|clip/.test(cs.overflowX) && cs.textOverflow !== 'ellipsis' && cs.webkitLineClamp === 'none' && e.clientWidth > 4 && e.scrollWidth > e.clientWidth + 2) o.add('cut ' + id(e)); }
+        return [...o]; }, ph);
+      if (odd.length) console.log('  WALK ' + w + ' ' + name + ': ' + odd.slice(0, 14).join(' | ') + (odd.length > 14 ? ' … +' + (odd.length - 14) : '')); }
+    await ctx.close(); }));
+  return { kind: 'walk', steps: {}, errors };
+}
 
 const srv = await serve();
 const base = 'http://127.0.0.1:' + srv.address().port;
