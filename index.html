@@ -840,7 +840,9 @@ details.addart .add{border-top:1px solid var(--line)}
 .tacc.on{background:hsl(var(--h,180) 42% 38%);border-color:transparent;color:#fff}
 .tacc b{font:800 17px var(--display);font-style:normal}
 /* 2026.11.24-b: on the redesigned dark pages (Stats, History, Settings, Account) the Sign in button was a dark icon with a grey label on a dark field */
-body:has(.wrap>section.pv) .topr .tacc:not(.on):not(.pic){color:#fff;border-color:rgb(255 255 255 / .5);background:rgb(255 255 255 / .1)}
+/* 2026.12.22-b: Search and Friends too (only Sign in was fixed: in light mode the rest stayed dark on dark), and the library on a computer */
+body:has(.wrap>section.pv) .topr .tact:not(.on):not(.pic),body:has(#lx) .topr .tact:not(.on):not(.pic){color:#fff;border-color:rgb(255 255 255 / .5);background:rgb(255 255 255 / .1)}
+body:has(#lx) .top .sync{color:rgb(255 255 255 / .85)}
 body:has(.wrap>section.pv) .topr .tlab::after{color:rgb(255 255 255 / .92);text-shadow:0 1px 2px rgb(0 0 0 / .5)}
 .tacc[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:2px}
 .fav{background:hsl(var(--h,180) 42% 38%);color:#fff}
@@ -3180,7 +3182,7 @@ body:has(#lx) :is(.flyw,.flyc){z-index:88}   /* a record flying home into its sl
 /* Back to the last artist: a glass chip, on phones only (on a PC the preview's Open artist does it) */
 #lx .lxback{display:none;align-items:center;gap:6px;max-width:70%;height:40px;padding:0 16px 0 10px;border:0;border-radius:999px;color:#fff;font:600 14px var(--body);background:rgb(255 255 255 / .16);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);cursor:pointer}
 #lx .lxback span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#lx .lxback svg{flex:none;width:18px;height:18px}
+#lx .lxback svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:760px){#lx .lxback{display:inline-flex}}
 /* 2026.12.10-x: the phone library covers the top bar, so it carries the Listen list, Search, Friends and Account buttons itself,
    top right where they sit on the artist page; Back to (artist) drops to its own line underneath */
@@ -6360,6 +6362,9 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.22-b', note:'Easier to see: with your phone or computer in light mode, the Search and Friends buttons at the top of Stats, History, Settings and This week were dark icons on a dark page. They are white now, like Sign in already was, and so are the buttons over the library on a computer. The little arrow on the library\u2019s Back to (artist) button is a proper arrow instead of a dark wedge.',
+     chk:[{h:'The buttons at the top are easy to see on every page',dev:'Either',w:'Put your device in light mode, then open History, Stats and Settings. Search and Friends at the top right should be white and as clear as your own picture.',sel:['.topr .tsq']},
+          {h:'The Back to artist button has a clean white arrow',dev:'Phone',w:'Open an artist, tap All artists, and look at the Back to button under Your library.',sel:['#lx .lxback']}]},
   {v:'2026.12.22-a', note:'Smoother library. While the top of All artists scrolled away, Playback was quietly restyling every sleeve in your library on every step of the scroll, and twice more each time the library opened. Now only the part that fades is touched, so scrolling there is about ten times less work and going back to the library from an artist has less to do.',
      chk:[{h:'The library scrolls smoothly from the very top',dev:'Phone',w:'Open an artist, tap All artists, and scroll down slowly from the top while the big Artists title fades out. It should glide without stutters, and the title should fade as before.',sel:['#lx .lxlib','#lx .lxctl']},
           {h:'The artist photo still sits right on the computer',dev:'PC',w:'Open the library and point at a few artists. Their photo on the right should be in the same place as before and scroll away with the title.',sel:['#lx .lxspot']}]},

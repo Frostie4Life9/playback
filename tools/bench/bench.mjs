@@ -2309,7 +2309,7 @@ const LINT = lint();
 
 // ONLY=walk (info only): every main page settled at phone and computer size, into out/walk-<size>-<page>.png, with what looks off on each:
 // sideways scroll, buttons under 32 px on the phone, buttons whose middle is covered by something else, text cut off without an ellipsis.
-// WALK='library,stats' picks pages, WALKW='430' sizes, WALKFULL=1 whole-page pictures, WALKX='name=js;;name=js' adds pages of your own.
+// WALK='library,stats' picks pages, WALKW='430' sizes, WALKFULL=1 whole-page pictures, WALKX='name=js;;name=js' adds pages of your own, WALKDARK=1 dark mode.
 async function walk(browser, base) {
   const lib = library(base), errors = [];
   let P = [['artist', "UI.view=null;UI.libOpen=false"], ['library', "UI.view=null;UI.libOpen=true;UI.libAnim=true"], ['library-mid', "UI.view=null;UI.libOpen=true", "lxScroller().scrollTop=230"], ['week', "UI.libOpen=false;UI.view='week';UI.wkOff=0"],
@@ -2317,7 +2317,7 @@ async function walk(browser, base) {
   if (process.env.WALKX) P = P.concat(process.env.WALKX.split(';;').map(x => [x.slice(0, x.indexOf('=')), x.slice(x.indexOf('=') + 1)]));
   if (process.env.WALK) P = P.filter(p => process.env.WALK.split(',').includes(p[0]));
   await Promise.all((process.env.WALKW || '430,1440').split(',').map(async w => { w = +w; const ph = w < 760;
-    const ctx = await browser.newContext({ viewport: { width: w, height: ph ? 932 : 900 }, deviceScaleFactor: ph ? 2 : 1, isMobile: ph && !IS_WK, hasTouch: ph, serviceWorkers: 'block' });
+    const ctx = await browser.newContext({ viewport: { width: w, height: ph ? 932 : 900 }, deviceScaleFactor: ph ? 2 : 1, isMobile: ph && !IS_WK, hasTouch: ph, serviceWorkers: 'block', colorScheme: process.env.WALKDARK ? 'dark' : 'light' });
     await ctx.addInitScript(([st, sel]) => { if (sessionStorage.getItem('__seeded')) return; sessionStorage.setItem('__seeded', '1'); localStorage.clear();
       localStorage.setItem('playback_v1', st); localStorage.setItem('playback_v1_tab', 'music'); localStorage.setItem('playback_v1_sel_music', sel); localStorage.setItem('playback_v1_tour', '1'); }, [JSON.stringify(lib), lib.music[0].id]);
     await ctx.route('**/*', r => { const u = r.request().url(); return u.startsWith(base) || u.startsWith('data:') || u.startsWith('blob:') ? r.continue() : r.abort(); });
