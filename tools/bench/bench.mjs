@@ -169,17 +169,21 @@ async function layersMB(cdp, dpr) {
 // PROFTAP=1: only the tap itself (stops once the frame after the tap is painted), not the background work that follows
 let onTap = null;
 // TRACE=<step>: where that step's three longest tasks went (style, layout, paint, parsing, script), each big style/layout pass with who
-// forced it and how many elements it covered. TRACE=<step> SEL=1 adds the CSS selectors that cost the most to match.
+// forced it and how many elements it covered. TRACE=<step> SEL=1 adds the CSS selectors that cost the most to match;
+// INV=600 lists what set off every style pass over 600 elements (which class, attribute or inline style, on what, from which line).
 async function traced(name, fn) {
-  const cats = ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.stack']; if (process.env.SEL) cats.push('disabled-by-default-blink.debug');
+  const cats = ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.stack']; if (process.env.SEL) cats.push('disabled-by-default-blink.debug'); if (process.env.INV) cats.push('disabled-by-default-devtools.timeline.invalidationTracking');
   await browser.startTracing(null, { categories: cats });
-  const r = await fn(), ev = JSON.parse((await browser.stopTracing()).toString()).traceEvents.filter(e => e.ph === 'X' || /SelectorStats/.test(e.name));
+  const r = await fn(), all = JSON.parse((await browser.stopTracing()).toString()).traceEvents, ev = all.filter(e => e.ph === 'X' || /SelectorStats/.test(e.name));
   const main = ev.filter(e => e.name === 'RunTask' && e.dur > 30000).sort((a, b) => b.dur - a.dur).slice(0, 3);
   for (const t of main) { const inn = ev.filter(e => e !== t && e.pid === t.pid && e.tid === t.tid && e.ts >= t.ts && e.ts < t.ts + t.dur && e.dur), sum = {};
     for (const e of inn) if (/^(UpdateLayoutTree|Layout|PrePaint|Paint|Layerize|ParseHTML|FunctionCall|TimerFire|FireAnimationFrame|MinorGC|MajorGC|Decode Image|EvaluateScript|Commit)$/.test(e.name)) sum[e.name] = (sum[e.name] || 0) + e.dur / 1000;
     console.log('  TRACE ' + name + ' task ' + (t.dur / 1000).toFixed(0) + ' ms: ' + Object.entries(sum).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v.toFixed(0)).join(' | '));
     for (const e of inn.filter(e => /^(UpdateLayoutTree|Layout)$/.test(e.name) && e.dur > 8000).sort((a, b) => b.dur - a.dur).slice(0, 8)) { const d = e.args.beginData || {}, st = (d.stackTrace || []).slice(0, 4).map(f => f.functionName + ':' + f.lineNumber).join(' < ');
       console.log('    ' + e.name + ' ' + (e.dur / 1000).toFixed(0) + ' ms, ' + (e.args.elementCount != null ? e.args.elementCount + ' elements' : (d.dirtyObjects || '?') + ' of ' + (d.totalObjects || '?') + ' boxes') + (st ? '  by ' + st : '')); } }
+  if (process.env.INV) { let prev = 0; for (const u of all.filter(e => e.name === 'UpdateLayoutTree' && e.ph === 'X').sort((a, b) => a.ts - b.ts)) { if (u.args.elementCount > +process.env.INV) { const m = {};
+      for (const e of all) if (/StyleRecalcInvalidation|ScheduleStyleInv/.test(e.name) && e.ts > prev && e.ts < u.ts + u.dur) { const d = e.args.data, f = (d.stackTrace || [])[0] || {}; const k = [e.name.slice(0, 11), d.reason || '', d.extraData || '', (d.nodeName || '').slice(0, 60), d.changedClass || d.changedPseudo || d.changedAttribute || '', f.functionName + ':' + f.lineNumber].join(' | '); m[k] = (m[k] || 0) + 1; }
+      console.log('    INV ' + (u.dur / 1000).toFixed(0) + ' ms, ' + u.args.elementCount + ' elements'); Object.entries(m).filter(([k]) => /HTML|BODY|'lx'|id='app'|llist/.test(k)).slice(0, 10).forEach(([k, n]) => console.log('      ' + n + 'x ' + k)); } prev = u.ts + u.dur; } }
   if (process.env.SEL) { const m = new Map(); for (const e of ev) if (/SelectorStats/.test(e.name)) for (const t of (e.args.selector_stats || {}).selector_timings || []) { const k = t.selector, o = m.get(k) || [0, 0, 0]; o[0] += t['elapsed (us)'] || 0; o[1] += t.match_attempts || 0; o[2] += t.match_count || 0; m.set(k, o); }
     console.log([...m].sort((a, b) => b[1][0] - a[1][0]).slice(0, 25).map(([k, o]) => '    SEL ' + (o[0] / 1000).toFixed(1) + ' ms, tried ' + o[1] + ', matched ' + o[2] + '  ' + k.slice(0, 140)).join('\n')); }
   return r;
@@ -697,6 +701,13 @@ async function flows(browser, base) {
     const nine = (await open('a0g0')) ? await page.evaluate(async () => { document.querySelector('.group.sleeve.gf .ttb').click(); await new Promise(q => setTimeout(q, 700)); const n = !document.querySelector('#ttm .ttm-egg'); ttClose(true); return n; }) : null; if (nine !== null) await close();
     need('scratch + secret groove: the record follows a drag (not taken as a tap), a 10 spun backwards shows its secret groove (says what it is, tap puts it away), an 8.5 has none', r.open && /rotate\(/.test(r.mid) && r.playing && !r.egg0 && r.egg && r.vis > .5 && r.says && r.away && nine === true, { ...r, nine }); };
   // liner notes page (2026.12.13-m): More › Liner notes page opens a printable insert with the score, song rows and their scores; print hides everything else; Close removes it
+  // LXR=1: going back to the library, the sleeves on screen rise in one after another and none is left waiting (2026.12.22-g)
+  const lxrCheck = async () => { const r = await page.evaluate(async () => { const w = ms => new Promise(q => setTimeout(q, ms)); UI.view = null; UI.tab = 'music'; UI.libOpen = false; render(); await w(400);
+      document.querySelector('[data-act="hback"]').click(); const seen = new Set(), delays = new Set(); let waited = 0; const t0 = performance.now();
+      while (performance.now() - t0 < 1500) { document.querySelectorAll('#lx .lgrid>.tile').forEach(e => { if (e.classList.contains('lxwait')) waited++; for (const a of e.getAnimations()) if (a.animationName === 'lxTile') { seen.add(e.dataset.id); delays.add(a.effect.getTiming().delay); } }); await new Promise(requestAnimationFrame); }
+      await w(1300); const lx = document.querySelector('#lx'); const o = { seen: seen.size, delays: delays.size, waited: waited > 0, left: document.querySelectorAll('.lxwait').length, done: !!lx && !lx.classList.contains('libin') && !lx.classList.contains('lxq'), shown: [...document.querySelectorAll('#lx .lgrid>.tile')].every(e => +getComputedStyle(e).opacity === 1) };
+      UI.libOpen = false; render(); await w(500); return o; });
+    need('library: the sleeves rise in one after another, none left waiting', r.seen >= 1 && (r.seen < 4 || r.delays >= 3) && r.left === 0 && r.done && r.shown, r); };
   // COL=1: Collection in the page look: add a record by hand, filter and search, open it, edit it, and the record viewer over everything (2026.12.22-e)
   const colCheck = async () => { const r = await page.evaluate(async () => { const w = ms => new Promise(q => setTimeout(q, ms)), $ = s => document.querySelector(s), keep = [window.PB_OWNER, S.collection], o = {};
       window.PB_OWNER = 1; S.collection = [{ id: 'cw', title: 'Wanted', artist: 'Someone', wish: 1, added: 1 }]; UI.view = 'collection'; UI.colOpen = null; render(); await w(300);
@@ -746,6 +757,7 @@ async function flows(browser, base) {
   if (process.env.PCSHOT) { await page.setViewportSize({ width: 1440, height: 900 }); await page.evaluate(() => sessionStorage.setItem('__seeded', '1')); await load(); await fmCheck(); await frcCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }   // PCSHOT=1 SHOTS=1: Who they work with and Side by side at 1440 wide (FL=1 isn't here: its no-full-redraw part is phone only)
   if (process.env.DLAST) { for (const [W, H] of [[1280, 800], [1920, 1080]]) { await page.setViewportSize({ width: W, height: H }); await page.evaluate(() => sessionStorage.setItem('__seeded', '1')); await load(); await lastAlbClose(W); } const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.BL) { await load(); await blCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
+  if (process.env.LXR) { await load(); await lxrCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.COL) { await load(); await colCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.WANT) { await load(); await wantCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.YS) { await load(); await ysCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
@@ -922,6 +934,7 @@ async function flows(browser, base) {
   await ysCheck();
   await wantCheck();
   await colCheck();
+  await lxrCheck();
   await blCheck();
   await rsdCheck();
   await frcCheck();
