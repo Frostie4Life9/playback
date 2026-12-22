@@ -841,7 +841,8 @@ details.addart .add{border-top:1px solid var(--line)}
 /* 2026.11.24-b: on the redesigned dark pages (Stats, History, Settings, Account) the Sign in button was a dark icon with a grey label on a dark field */
 /* 2026.12.22-b: Search and Friends too (only Sign in was fixed: in light mode the rest stayed dark on dark), and the library on a computer */
 body:has(.wrap>section.pv) .topr .tact:not(.on):not(.pic),body:has(#lx) .topr .tact:not(.on):not(.pic){color:#fff;border-color:rgb(255 255 255 / .5);background:rgb(255 255 255 / .1)}
-body:has(#lx) .top .sync{color:rgb(255 255 255 / .85)}
+body:has(#lx) .top .sync,body:has(.head.hero.hx) .top .sync{color:rgb(255 255 255 / .85)}
+body:has(.head.hero.hx) .buildid{color:rgb(255 255 255 / .7)}   /* 2026.12.22-f */
 body:has(.wrap>section.pv) .topr .tlab::after{color:rgb(255 255 255 / .92);text-shadow:0 1px 2px rgb(0 0 0 / .5)}
 .tacc[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:2px}
 .fav{background:hsl(var(--h,180) 42% 38%);color:#fff}
@@ -1510,6 +1511,7 @@ body:has(.head.hero.hx) .backlib{display:none}
 .hxpanel .hstats span,.hxpanel .hstats b small,.hxpanel .label{color:rgb(255 255 255 / .72)}
 .hxpanel .mbsrc{width:100%;justify-content:space-between}
 .hxpanel .mbver{width:100%;font-size:14px;line-height:1.35;color:rgb(255 255 255 / .9)}
+.hxpanel .btn.danger{border:0;border-radius:999px;background:rgb(214 53 63 / .28);color:#ffdfe1}.hxpanel .btn.danger:hover{background:rgb(214 53 63 / .42)}   /* 2026.12.22-f: Delete artist was a bright white box on the dark card in light mode */
 .hxpanel{--accent:#6FD3C6}   /* 2026.12.11-j: links on the dark Details card use the bright teal, so they're readable on it */
 .hxrel{margin-top:auto;padding-top:40px}
 .hxlbl{font-size:20px;font-weight:700;letter-spacing:-.01em;margin:0 0 14px}
@@ -2889,6 +2891,7 @@ button.st-t:hover{color:var(--accent);text-decoration:underline}
 /* ===== 2026.11.19-ag: the progress record sits above the Releases row ===== */
 .hxrel .hxprog{display:flex;align-items:center;gap:26px;width:auto;margin:0 0 38px;cursor:default;scroll-snap-align:none}
 .hxrel .hxprog .hrec{transform:none;margin:0;zoom:.84}
+@media (min-width:761px){.hxrel .hxprog{gap:46px}}   /* 2026.12.22-f: the tone arm's round base sat on the Y of Your progress here too */
 .hxrel .hxprog .hring{box-shadow:0 16px 34px rgb(0 0 0 / .32)}
 .hxpt{display:flex;flex-direction:column;gap:4px;min-width:0}
 /* 2026.12.01-g: the peak album's crown, a little gold sticker on the sleeve's top corner */
@@ -6403,6 +6406,9 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.22-f', note:'Artist page touch-ups. On a computer the arm of the progress record no longer covers the Y of Your progress, and the sync status at the top is readable over a bright artist. In light mode, Delete artist in the Details card is a quiet red button like everywhere else instead of a bright white box.',
+     chk:[{h:'The artist page reads cleanly on the computer',dev:'PC',w:'Open an artist. The record arm should stop before Your progress, and the sync words at the top right should be easy to read.',sel:['.hxprog .hxpt','.hxprog']},
+          {h:'Delete artist fits the Details card',dev:'Either',w:'Tap the \u24d8 button on an artist. Delete artist should be a soft red button on the dark card (no need to tap it).',sel:['.hcirc[aria-label="Artist details"]']}]},
   {v:'2026.12.22-e', note:'Your Collection has the same look as Stats and History now. It was the last page still in the old plain grey: it has the big title, a slow color field taken from the covers of your newest records, glass panels, counts on All, Shelf and Wishlist, and on a computer your newest record at the top. Everything it could do is still there and works the same: finding a pressing, adding by hand, editing, the record viewer and the CSV.',
      chk:[{h:'Collection matches the rest of Playback',dev:'Either',w:'Open Collection. The background should take the colors of your newest records, and your records should be easy to read on it, in light and dark mode.',go:'colgo',sel:['.pvcol .pvh','.pvcol']},
           {h:'Your records still open, edit and save',dev:'Either',w:'Tap a record, tap Edit details, change something small like the notes and Save. Then tap Open the record: the viewer should cover the whole screen, and its X should bring you back.',go:'colgo',sel:['.pvcol .crate']},
