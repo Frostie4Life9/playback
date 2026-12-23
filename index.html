@@ -4987,6 +4987,8 @@ html.lite .pvdg{background:rgb(10 12 12 / .55)}
   .pvcard{padding:22px 18px;border-radius:24px}
   .pvrow{gap:12px}
   .pvrow>.pvrc{width:100%}
+  .pvset-num{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pvrow>.pvrt{flex-basis:200px}.pvrow>.pvrc.one{width:auto}   /* 2026.12.23-k: a row with one switch or button keeps it at the right on a phone too, instead of on a line of its own */
 }
 /* Settings */
 .pvset .pvhero{align-items:center}
@@ -6438,6 +6440,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.23-k', note:'Settings is shorter on the phone. A setting with one switch or one short button keeps it at the right of its words, instead of on a line of its own below them.',
+     chk:[{h:'Settings rows read well',dev:'Phone',w:'Scroll through Settings. Switches like Motion and Blind rerating should sit at the right, level with their words, and nothing should look squeezed.',go:'rcgo',sel:['.pvrow']}]},
   {v:'2026.12.23-j', note:'Stats: the Day of the week chart now draws each day at its true height. Any day above about three quarters of your busiest one used to be cut to the same height, so most days looked equal. The four big numbers also sit in a tidy two by two on the phone, without a loose line at the page\u2019s edge.',
      chk:[{h:'Day of the week bars match their numbers',dev:'Either',w:'Look at the Day of the week chart. A day with fewer plays than another should always have a shorter bar.',go:'stgo',sel:['.stdw']},
           {h:'The big numbers sit neatly',dev:'Phone',w:'At the top of Stats, plays, hours, songs and artists should be two and two, lined up, with a thin line between the columns.',go:'stgo',sel:['.stnums']}]},
@@ -14416,7 +14420,7 @@ function pvPack(s,art,col,title,lit,peek){return `<span class="pvpack${peek?' pe
 function pvPill(r,col,cls){return `<span class="pvpill${cls?' '+cls:''}" style="--c:${col||'rgb(255 255 255 / .16)'};--ci:${col?pvInk(col):'#fff'}">${fmt(r)}</span>`}
 /* ten segments filled to the rating, in the album's color */
 function pvSegs(r,col){return `<span class="pvsegs" style="--c:${col||'#fff'}" aria-hidden="true">${[1,2,3,4,5,6,7,8,9,10].map(k=>`<i><u style="--f:${r>=k?100:r>k-1?Math.round((r-k+1)*100):0}%"></u></i>`).join('')}</span>`}
-function pvRow(k,title,sub,ctrl,more){return `<div class="pvrow" data-k="${esc(k)}"><div class="pvrt"><b>${title}</b>${sub?`<div class="pvsm">${sub}</div>`:''}</div>${ctrl?`<div class="pvrc">${ctrl}</div>`:''}${more||''}</div>`}
+function pvRow(k,title,sub,ctrl,more){return `<div class="pvrow" data-k="${esc(k)}"><div class="pvrt"><b>${title}</b>${sub?`<div class="pvsm">${sub}</div>`:''}</div>${ctrl?`<div class="pvrc${(ctrl.match(/<(?:button|label|a|input|select|span class="pvseg)\b/g)||[]).length===1?' one':''}">${ctrl}</div>`:''}${more||''}</div>`}
 function pvSeg(act,cur,opts,lab,sm){return `<div class="pvseg pvg${sm===false?'':' sm'}" role="group" aria-label="${esc(lab)}">${opts.map(([v,t])=>`<button type="button" data-act="${act}" data-v="${esc(v)}" aria-pressed="${cur===v}">${t}</button>`).join('')}</div>`}
 function pvTg(act,on,lab,v){return `<button type="button" class="pvtg" data-act="${act}"${v!=null?` data-v="${esc(v)}"`:''} aria-pressed="${!!on}" aria-label="${esc(lab)}"><i></i></button>`}
 /* a panel of the older controls (forms, guides, imports) that opens under its row */
