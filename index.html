@@ -1960,7 +1960,7 @@ a.simtg{text-decoration:none}
 /* the spine crease */
 .gf-lf::after{content:"";position:absolute;top:0;bottom:0;right:0;width:26px;z-index:4;pointer-events:none;background:linear-gradient(to left,rgb(0 0 0 / .3),rgb(0 0 0 / .08) 6px,transparent)}
 .gf-r::before{content:"";position:absolute;top:0;bottom:0;left:0;width:30px;z-index:4;pointer-events:none;background:linear-gradient(to right,rgb(0 0 0 / .34),rgb(255 255 255 / .05) 2px,rgb(0 0 0 / .1) 7px,transparent)}
-.gf-lb{position:absolute;inset:0;overflow:hidden;border-radius:0 6px 6px 0;transform:rotateY(180deg);-webkit-backface-visibility:hidden;backface-visibility:hidden;background:var(--acb)}
+.gf-lb{opacity:0;position:absolute;inset:0;overflow:hidden;border-radius:0 6px 6px 0;transform:rotateY(180deg);-webkit-backface-visibility:hidden;backface-visibility:hidden;background:var(--acb)}
 .gf-lb img,.gf-lb span{position:absolute;top:0;left:0;width:100%;aspect-ratio:1;height:auto}
 .gf-lb img{z-index:1;object-fit:cover}
 .gf-lb img.gf-lbg{z-index:0;inset:-40px;width:auto;height:auto;aspect-ratio:auto;filter:blur(36px) saturate(1.3) brightness(.8);transform:scale(1.15)}
@@ -6430,6 +6430,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.23-g', note:'On a Mac\u2019s Safari or an iPad, an open album showed its front cover, mirrored, underneath the words on the left half. The cover now shows until it has swung past edge-on, and the printed side only after, the same way the phone already does it. On Windows the swing should look exactly as before.',
+     chk:[{h:'The cover still swings open cleanly',dev:'PC',w:'Open and close an album. The cover should swing open with no flash or swap half way, and the left half of the open album should be the soft tinted panel, never the full cover.',go:'mmgo',sel:['.hxsl[data-g]']}]},
   {v:'2026.12.23-f', note:'Small fixes to how things read. The pickers in Compare and Your rankings show an arrow, so it is clear they open a list, and the two in Compare fit more of the album\u2019s name on a phone. On a computer, the streak on This week sits together with its dots instead of at the far end of the card.',
      chk:[{h:'The Your rankings picker looks like a list',dev:'Either',w:'Scroll to Your rankings. The wide button at its top should have a small arrow at its right end and open a list of artists and years.',go:'shgo',sel:['.rk-pk']},
           {h:'The streak line sits together',dev:'PC',w:'On This week, the word Streak and the line next to it should sit right above the row of dots.',go:'wkgo',sel:['.wk-str']}]},
@@ -19436,6 +19438,11 @@ function gfRun(el,back){
     a.push(r.animate([{opacity:0,transform:'translateY(-24px)',offset:0},{opacity:0,transform:'translateY(-24px)',offset:.55,easing:'cubic-bezier(.2,.8,.2,1)'},{opacity:1,transform:'none',offset:1}],o));
   }else{
     a.push(l.animate([{transform:z,offset:0},{transform:z,offset:W,easing:sw},{transform:'none',offset:1}],o));
+    /* 2026.12.23-g: one face at a time, as on the phone (gfFlip). WebKit (a Mac's Safari, an iPad) doesn't reliably hide the far side of a
+       turned cover, so the open album's left half showed the front cover, mirrored, under its words. The cover art is only there until
+       the swing passes edge-on (half way through its easing), and the printed side only after. */
+    {const e=W+(1-W)*.369,f=l.querySelector('.gf-lf');sh('.gf-lb',[{opacity:1,offset:0},{opacity:1,offset:e-.001},{opacity:0,offset:e},{opacity:0,offset:1}]);
+      if(f&&!f.contains(l.querySelector('.gf-lb')))sh('.gf-lf',[{opacity:0,offset:0},{opacity:0,offset:e-.001},{opacity:1,offset:e},{opacity:1,offset:1}])}
     sh('.gf-r>.gf-sh',[{opacity:.5,offset:0},{opacity:.5,offset:W},{opacity:.28,offset:.72},{opacity:0,offset:1}]);
     sh('.gf-lb>.gf-sh',[{opacity:0,offset:0},{opacity:0,offset:W},{opacity:.55,offset:.71},{opacity:.55,offset:1}]);
     sh('.gf-lf>.gf-sh',[{opacity:.5,offset:0},{opacity:.5,offset:.71},{opacity:0,offset:1}]);
