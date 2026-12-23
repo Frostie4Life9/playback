@@ -624,6 +624,15 @@ async function flows(browser, base) {
     await page.evaluate(() => { S.collection = window.__col; window.PB_OWNER = window.__own; touch(); render(); }); await page.waitForTimeout(300); };
   // your backlog (2026.12.13-k): This week counts unheard studio albums/EPs, the meter, and lists the closest-to-done artists with their next album
   // dated touches (2026.12.14-e): a release whose birthday is today wears an "N today" tag on its shelf sleeve; near Record Store Day, This week lists your 9s and 10s for the shop
+  // The year's end card on This week (Dec 20 to Jan 14; UI.yeFake shows it any day): counts, goal line, this year's unrated releases, nothing already rated or not out yet
+  const yeCheck = async () => { if (process.env.SHOTS) await page.exposeFunction('__shot', n => page.screenshot({ path: path.join(OUT, n + '.png') })).catch(() => {}); const r = await page.evaluate(async () => { const w = ms => new Promise(q => setTimeout(q, ms)); const Y = new Date().getFullYear(), a = S.music[1], G = a.groups, keep = G.slice(0, 4).map(g => [g.year, g.dt]), gl = S.goals;
+      G[0].year = String(Y); G[1].year = String(Y); G[2].year = String(Y); G[2].dt = (Y + 1) + '-02-01'; G[3].year = String(Y); S.marks[G[1].id] = { r: 8, rd: Y + '-01-02' }; S.goals = { yr: 100 }; touch();
+      UI.yeFake = true; UI.view = 'week'; UI.wkOff = 0; UI.wkAnim = false; render(); await w(300); const c = document.querySelector('.wk-ye'), ids = c ? [...c.querySelectorAll('.otd-i')].map(b => b.dataset.g) : [], line = c ? c.querySelector('.ye-l').textContent : '', want = [G[0].id, G[3].id];
+      if (window.__shot) { c.scrollIntoView({ block: 'center' }); await w(500); await window.__shot('year-end'); }
+      const b = c && c.querySelector('.otd-i[data-g="' + G[0].id + '"]'); if (b) b.click(); await w(1500); const opened = !!document.querySelector('.group.sleeve.gf[data-acol="' + G[0].id + '"]');
+      UI.yeFake = false; G.slice(0, 4).forEach((g, k) => { g.year = keep[k][0]; if (keep[k][1]) g.dt = keep[k][1]; else delete g.dt; }); delete S.marks[G[1].id]; if (gl) S.goals = gl; else delete S.goals; const x = document.querySelector('.group.sleeve.gf [data-act="gfclose"]'); if (x) x.click(); await w(1200); touch(); UI.alb = null; UI.view = null; UI.sel.music = S.music[0].id; render(); await w(300);
+      return { card: !!c, ids, ok: want.every(i => ids.includes(i)) && !ids.includes(G[1].id) && !ids.includes(G[2].id), line, goal: /goal of 100/.test(line), opened }; });
+    need("the year's end card lists this year's unrated releases and opens one", r.card && r.ok && r.goal && r.opened, r); };
   const rsdCheck = async () => { if (process.env.SHOTS) await page.exposeFunction('__shot', n => page.screenshot({ path: path.join(OUT, n + '.png') })).catch(() => {}); const r = await page.evaluate(async () => { const w = ms => new Promise(q => setTimeout(q, ms)); const g = S.music[0].groups[3], dt0 = g.dt, sv = S.marks.a0g4 ? { ...S.marks.a0g4 } : null;
       const t = new Date(); g.dt = (t.getFullYear() - 7) + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); S.marks.a0g4 = { ...(S.marks.a0g4 || {}), r: 9.5 }; touch();
       UI.view = null; UI.sel.music = S.music[0].id; render(); await w(500); const tag = document.querySelector('.hxsl[data-g="' + g.id + '"] .hxbday'), bday = tag ? tag.textContent : '';
@@ -749,6 +758,7 @@ async function flows(browser, base) {
   if (process.env.SHSH) { await load(); await shshCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.LNP) { await load(); await lnpCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.SCR) { await load(); await scrCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
+  if (process.env.YE) { await load(); await yeCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.RSD) { await load(); await rsdCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.FRC) { await load(); await frcCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.RCU) { await load(); await rcCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
@@ -937,6 +947,7 @@ async function flows(browser, base) {
   await lxrCheck();
   await blCheck();
   await rsdCheck();
+  await yeCheck();
   await frcCheck();
   await rcCheck();
   await fmCheck();

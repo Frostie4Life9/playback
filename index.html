@@ -1676,7 +1676,9 @@ body:has(.head.hero.hx) #app>.banner{position:relative;z-index:3;box-shadow:0 10
 .hxsl.soonin .hxc img{opacity:.6}
 .hxbday{position:absolute;z-index:2;left:5px;top:5px;rotate:-6deg;padding:3px 7px;border-radius:999px;background:#e8c45a;color:#2a1f08;font:800 10.5px/1.1 var(--body);letter-spacing:.04em;font-style:normal;white-space:nowrap;box-shadow:0 2px 6px rgb(0 0 0 / .35);pointer-events:none}
 .hxsl.sg .hxbday{font-size:9px;padding:2px 5px}
-.wk-rsd .rsd-t{font:700 11px var(--body);opacity:.8}
+.wk-rsd .rsd-t,.wk-ye .rsd-t{font:700 11px var(--body);opacity:.8}
+.wk-ye .ye-l{margin:0;font-size:14px}.wk-ye .ys-go{margin:4px 0 0}.wk-ye .ye-k{margin-top:10px}
+@media (min-width:761px){.wk-ye .ys-go{max-width:460px}}
 .hxsoon.sg .hxstamp,.hxsl.sg.soonin .hxstamp{font-size:10px;padding:3px 6px}
 .hxsoon .hxt{opacity:.85}
 .hxsoon .hxy{color:rgb(255 255 255 / .6)}
@@ -6426,6 +6428,9 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.23-c', note:'This week has a card for the end of the year, from now until mid January: how many albums and EPs you rated in 2026, how far off your yearly goal you are, a button for your year story, and a row of the 2026 albums and EPs from your artists you haven\u2019t rated yet, your favorite artists first.',
+     chk:[{h:'The year\u2019s end card shows your real 2026',dev:'Either',w:'Open This week and find the card called 2026 is almost over. The number of albums rated should look right, and the row under it should only have 2026 albums and EPs you haven\u2019t rated.',go:'yego',sel:['.wk-ye']},
+          {h:'An album in that row opens',dev:'Either',w:'Tap any cover in the row Out in 2026, not rated yet. It should open that album on its artist page.',go:'yego',sel:['.wk-ye .otd-r']}]},
   {v:'2026.12.23-b', note:'The first album you open after starting Playback opens quicker on the phone. About a third of that first wait was one-time setup, so your phone now does it by itself while an artist page sits still, instead of during your tap. Show me also works again on three of yesterday\u2019s checks.',
      chk:[{h:'The first album opens quicker',dev:'Phone',w:'Close Playback fully and open it again. Wait about five seconds on an artist page, then tap an album. The cover should lift and swing open without a pause in the middle.',go:'mmgo',sel:['.hxsl[data-g]']}]},
   {v:'2026.12.23-a', note:'Fixes for the iPhone\u2019s Safari, found by running the whole app in Safari\u2019s own engine for the first time. The artist Details card is solid, so words no longer show through it (they did in Light mode). The drop-downs in Collection and Friends draw their own arrow instead of Safari\u2019s box. The big splatter record is painted about 40% faster, and while All artists sits still your phone now gets the records on screen ready ahead of time (it never did this in Safari before).',
@@ -7006,6 +7011,7 @@ const TPGO={
   tt10(){let pick=null;for(const a of S.music||[])for(const g of a.groups||[])if(RATEABLE.includes(g.kind)&&g.kind!=='Single'&&rating(g.id)>=10&&!pick)pick=[a,g];
     if(!pick)return 'You haven\u2019t rated an album 10 yet, so there\u2019s no secret groove to find. Skip this one.';UI.view=null;UI.rel=null;UI.tab='music';UI.sel.music=pick[0].id;UI.libOpen=false;UI.rOpen=null;UI.filter='all';UI.toAlb=pick[1].id;render()},
   rsdgo(){UI.rsdFake=true;UI.view='week';UI.wkOff=0;UI.wkAnim=true;UI.libOpen=false;render();window.scrollTo({top:0});setTimeout(()=>{const c=document.querySelector('.wk-rsd');if(c)c.scrollIntoView({block:'center'})},500)},
+  yego(){UI.yeFake=true;UI.view='week';UI.wkOff=0;UI.wkAnim=true;UI.libOpen=false;render();window.scrollTo({top:0});setTimeout(()=>{const c=document.querySelector('.wk-ye');if(c)c.scrollIntoView({block:'center'})},500)},
   rcgo(){UI.view='settings';UI.libOpen=false;render();setTimeout(()=>{const m=document.querySelector('[data-act="pvmore"][data-v="rc"]');if(m&&m.getAttribute('aria-expanded')!=='true')m.click();setTimeout(()=>{const l=document.querySelector('.rc-l,.rc-none');if(l)l.scrollIntoView({block:'center'})},300)},300)},
   colgo(){UI.view='collection';UI.colOpen=null;UI.libOpen=false;render();window.scrollTo({top:0})},
   wkgo(){UI.view='week';UI.wkAnim=true;UI.libOpen=false;render();window.scrollTo({top:0})},
@@ -17420,6 +17426,25 @@ function wkRsd(){const r=rsdNext();if(!r)return '';const L=[],seen=new Set();
   const items=L.slice(0,8).map((x,i)=>{const art=x.g?gArt(x.g):'',c=x.g?gCol(x.g,art,true):'#6a5a4a';
     return `<button type="button" class="otd-i" style="--i:${i}"${x.g?` data-act="hgo" data-a="${esc(x.a.id)}" data-g="${esc(x.g.id)}"`:' disabled'} aria-label="${esc(x.t)} by ${esc(x.ar)}, ${esc(x.tag)}">${pvPack(118,art,c,x.t,null,true)}<b>${esc(x.t)}</b><span class="pvsm">${esc(x.ar)}</span><span class="otd-y rsd-t">${esc(x.tag)}</span></button>`}).join('');
   return `<div class="pvdg pvcard otd wk-rsd pvrise" style="--d:3"><div class="otd-h"><h3 class="pvh3">${r.bf?'Black Friday RSD':'Record Store Day'}</h3><span class="pvmono pvmut">${r.n===0?'Today':r.n===1?'Tomorrow':esc(day)}${r.est?'?':''}</span></div><div class="otd-r">${items}</div></div>`}
+/* 2026.12.23-c: THE YEAR'S END. From December 20 to January 14, This week carries one card for the year: how many albums and EPs you
+   rated (and where that leaves your yearly goal), the year story, and the albums and EPs that came out this year from your artists
+   that you haven't rated yet, the artists you rate most and highest first. Composers are left out (their "new" albums are reissues). */
+function yeYear(){const t=new Date(),m=t.getMonth(),d=t.getDate();if(UI.yeFake)return {Y:t.getFullYear(),left:8};
+  if(m===11&&d>=20)return {Y:t.getFullYear(),left:31-d};if(m===0&&d<=14)return {Y:t.getFullYear()-1,left:-1};return null}
+function yeMissed(Y){const T0=todayISO(),L=[],seen=new Set();
+  for(const a of S.music||[]){if(a.composer)continue;let n=0,t=0;const mine=[];
+    for(const g of a.groups||[]){if(!['Studio album','EP'].includes(g.kind))continue;const v=Math.max(rating(g.id),hasDx(g)?rating(dxId(g)):0);if(v){n++;t+=v;continue}
+      if(+String(g.dt||g.year||'').slice(0,4)!==Y||(g.dt&&g.dt.length>=10&&g.dt>T0))continue;mine.push(g)}
+    for(const g of mine){const its=stdItems(g),k=nrm(g.title)+'|'+its.length;if(!its.length||seen.has(k))continue;seen.add(k);L.push({a,g,sr:its.filter(i=>rating(i.id)).length,n:its.length,w:(n?t/n:0)+Math.min(n,8)*.5})}}
+  return L.sort((x,y)=>(y.sr>0)-(x.sr>0)||y.w-x.w||(String(y.g.dt||'')<String(x.g.dt||'')?-1:1))}
+function wkYear(EV){const y=yeYear();if(!y)return '';const {Y,left}=y,A=EV.filter(e=>!e.sg&&e.d&&hYmd(e.d)&&+e.d.slice(0,4)===Y),M=yeMissed(Y);if(!A.length&&!M.length)return '';
+  const g=goalOf('yr'),n=A.length,avg=n?A.reduce((t,e)=>t+e.r,0)/n:0,over=left<0,D=ysData(EV,Y);
+  const line=(n?`${n===1?'1 record':n+' albums and EPs'} rated, averaging ${avg.toFixed(1)}.`:over?'Nothing rated that year.':'Nothing rated yet this year.')+(g&&n?(n>=g?` You met your goal of ${g}.`:over?` ${g-n} short of ${g}.`:` ${g-n} to go for your goal of ${g}.`):'');
+  const items=M.slice(0,12).map((x,i)=>{const {sArt,col}=hxArt(x.g),d=x.g.dt&&x.g.dt.length>=10?hYmd(x.g.dt.slice(0,10)):null,tag=x.sr?`${x.sr} of ${x.n} rated`:d?d.toLocaleDateString([],{month:'short',day:'numeric'}):x.g.kind==='EP'?'EP':'Album';
+    return `<button type="button" class="otd-i" style="--i:${i}" data-act="hgo" data-a="${esc(x.a.id)}" data-g="${esc(x.g.id)}" aria-label="${esc(x.g.title)} by ${esc(x.a.name)}, not rated yet. ${esc(tag)}">${pvPack(118,sArt,col,x.g.title,null,true)}<b>${esc(x.g.title)}</b><span class="pvsm">${esc(x.a.name)}</span><span class="otd-y rsd-t">${esc(tag)}</span></button>`}).join('');
+  return `<div class="pvdg pvcard otd wk-ye pvrise" style="--d:3"><div class="otd-h"><h3 class="pvh3">${over?'That was '+Y:Y+' is almost over'}</h3><span class="pvmono pvmut">${over?'':left===0?'Last day':left===1?'1 day left':left+' days left'}</span></div><p class="pvsm ye-l">${line}</p>
+    ${D?`<button type="button" class="ys-go" style="--yc:${pvECol(D.tops[0])}" data-act="ysgo" data-y="${Y}"><i aria-hidden="true"></i><span><b>Play your ${Y} story</b><small>${D.A.length} records, tap through the year</small></span></button>`:''}
+    ${items?`<span class="pvlab ye-k">Out in ${Y}, not rated yet${M.length>12?' · '+M.length:''}</span><div class="otd-r">${items}</div>`:''}</div>`}
 /* 2026.12.14-l: picks from friends you haven't answered yet also wait on This week (the newest three), so a pick isn't only
    behind the Friends button. Open it from here; answering stays in Friends › Activity. */
 function wkPicks(){if(!accOn())return '';const L=(PK.inc||[]).filter(x=>!x.re).slice(0,3);if(!L.length)return '';
@@ -17502,7 +17527,7 @@ function weekView(){const anim=UI.wkAnim||PVIN;UI.wkAnim=false;
   return `<section class="pv pvweek${anim?'':' pvnoanim'}" aria-labelledby="wk-h">${pvBg(cols.length?cols:['#3d5048','#5a6e78','#7a6650'])}
     <div class="pvhero"><div class="pvht pvrise"><div class="wk-nav"><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="1" aria-label="Earlier week"${more?'':' disabled'}>‹</button><span class="pvk">${off===0?'This week':off===1?'Last week':off+' weeks ago'}</span><button type="button" class="pvb pvg ic" data-act="wkstep" data-d="-1" aria-label="Later week"${off?'':' disabled'}>›</button></div><h2 id="wk-h" class="pvh">${esc(rng)}</h2><p class="pvsub">${esc(line)}</p></div>
       <div class="pvcard wk-wk pvrise" style="--d:2"><div class="wk-g">${days}</div>${list}</div>${strH}${off?'':hOnDay(EV)}
-      ${off?'':wkPicks()}${off?'':wkRsd()}${wkAnniv(EV,ks)}
+      ${off?'':wkPicks()}${off?'':wkYear(EV)}${off?'':wkRsd()}${wkAnniv(EV,ks)}
       <div class="wk-cs">${glH}${soH}${bestH}${filmH}${dfH}${nxH}${nrH}${rrH}${off?'':wkBacklog()}</div>
       <div class="pvset-sb pvrise" style="--d:6"><button class="pvb w" data-act="wkout">Open Playback</button><button class="pvb pvg" data-act="wkshare">↗ Share the week</button><button class="pvb pvg" data-act="mmgo" data-v="history">History</button></div>
       ${home?`<p class="pvsm wk-hint pvrise" style="--d:7">Keep this on your iPhone: in Safari tap Share, then Add to Home Screen. The icon opens straight to this week.</p>`:''}</div></section>`}
