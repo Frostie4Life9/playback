@@ -700,6 +700,12 @@ async function flows(browser, base) {
   const keptAlb = async W => { const r = await page.evaluate(async () => { const w = ms => new Promise(q => setTimeout(q, ms)), g = () => document.querySelector('.group.sleeve.gf'), at = () => g() ? [Math.round(parseFloat(g().style.top)), Math.round(parseFloat(g().style.width))] : null;
       document.querySelectorAll('.hxsl[data-g]')[1].click(); await w(2200); render(); await w(300); const a = at(); if (!g()) return { a }; g().style.minHeight = (g().offsetHeight + 120) + 'px'; await w(300); const b = at(); g().style.minHeight = ''; await w(200); return { a, b }; });
     need(`desktop ${W}: an open album keeps its place when it changes size after a redraw`, r.a && r.b && r.b[1] > 300 && Math.abs(r.a[0] - r.b[0]) <= 2 && r.a[1] === r.b[1], r); if (await page.$('.group.sleeve.gf')) await close(); };
+  // Stats: a day's bar is as tall as its number says (2026.12.23-j: bars above about three quarters of the busiest day were all squeezed to one height)
+  const stCheck = async () => { const r = await page.evaluate(async () => { const w = ms => new Promise(q => setTimeout(q, ms)); UI.view = 'stats'; render(); await w(500);
+      const b = [...document.querySelectorAll('button')].find(x => /Preview with fake/.test(x.textContent)); if (!b) return { b: false }; b.click(); await w(1800);
+      const D = [...document.querySelectorAll('.stdw>span')].map(e => [parseFloat(e.querySelector('.pvmono').textContent.replace(/,/g, '')), e.querySelector('.pvgrow').offsetHeight]), mx = D.reduce((x, y) => y[0] > x[0] ? y : x, [0, 1]);
+      const off = Math.max(...D.map(([n, h]) => Math.abs(h / mx[1] - n / mx[0]))); const back = [...document.querySelectorAll('button')].find(x => /Back to my stats/.test(x.textContent)); if (back) back.click(); await w(300); UI.view = null; render(); await w(200); return { b: true, D, off }; });
+    need('stats: the Day of the week bars are as tall as their numbers', r.b && r.D.length === 7 && r.off < .03, r); };
   const blCheck = async () => { await page.evaluate(() => { UI.view = 'week'; UI.wkAnim = true; render(); }); await page.waitForTimeout(600);
     const r = await page.evaluate(() => { const c = document.querySelector('.wk-c.bl'); if (!c) return { card: false }; let all = 0, heard = 0; for (const a of S.music) for (const g of a.groups) { const b = blOf(g); if (b === null) continue; all++; if (b) heard++; }
       const rows = [...c.querySelectorAll('.bl-l button')], a0 = S.music[0], nx = a0.groups.filter(g => blOf(g) === 0).sort((x, y) => String(x.year).localeCompare(String(y.year)))[0]; return { card: true, n: c.querySelector('.bl-h b').textContent, want: String(all - heard), rows: rows.length, first: rows[0] ? rows[0].textContent : '', g: rows[0] ? rows[0].dataset.g : '', wantG: nx ? nx.id : '' }; });
@@ -767,6 +773,7 @@ async function flows(browser, base) {
   if (process.env.SHSH) { await load(); await shshCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.LNP) { await load(); await lnpCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.SCR) { await load(); await scrCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
+  if (process.env.ST) { await load(); await stCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.YE) { await load(); await yeCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.RSD) { await load(); await rsdCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.FRC) { await load(); await frcCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
@@ -957,6 +964,7 @@ async function flows(browser, base) {
   await blCheck();
   await rsdCheck();
   await yeCheck();
+  await stCheck();
   await frcCheck();
   await rcCheck();
   await fmCheck();
