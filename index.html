@@ -6428,6 +6428,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.23-d', note:'Going from All artists into an artist, and from another page back to an artist, is quicker on the phone: the page used to be measured and styled three times on every tap, and now most of that happens once.',
+   chk:[{h:'Tap an artist, go back to All artists, tap another one', dev:'Phone', w:'Each artist comes up sooner after the tap, and the color still reaches the very top and bottom of the screen.', go:'mmgo'}]},
   {v:'2026.12.23-c', note:'This week has a card for the end of the year, from now until mid January: how many albums and EPs you rated in 2026, how far off your yearly goal you are, a button for your year story, and a row of the 2026 albums and EPs from your artists you haven\u2019t rated yet, your favorite artists first.',
      chk:[{h:'The year\u2019s end card shows your real 2026',dev:'Either',w:'Open This week and find the card called 2026 is almost over. The number of albums rated should look right, and the row under it should only have 2026 albums and EPs you haven\u2019t rated.',go:'yego',sel:['.wk-ye']},
           {h:'An album in that row opens',dev:'Either',w:'Tap any cover in the row Out in 2026, not rated yet. It should open that album on its artist page.',go:'yego',sel:['.wk-ye .otd-r']}]},
@@ -12367,7 +12369,7 @@ function placeSave(){try{if(UI.tab!=='music'||UI.view)return;sessionStorage.setI
 addEventListener('scroll',()=>{clearTimeout(placeSave.t);placeSave.t=setTimeout(placeSave,250)},{passive:true});
 function hxDrift(){hxDrift.q=0;if(UI.libOpen&&lxEl())return;   /* 2026.11.26-a: not while the library covers the page (it restyled the hidden hero every frame) */
   const b=document.querySelector('.hx .hxbg');if(!b)return;   /* 2026.11.29-f: no artist page (History, Stats, Settings): don't read the scroll, which made the browser lay out the freshly drawn page in the tap */
-  const v=(-Math.min(scrollY*.15,innerHeight*.25)).toFixed(1)+'px';if(b.style.getPropertyValue('--hdrift')!==v)b.style.setProperty('--hdrift',v)}
+  const v=(-Math.min(scrollY*.15,innerHeight*.25)).toFixed(1)+'px';if(b.style.getPropertyValue('--hdrift')!==v&&(v!=='0.0px'||b.style.getPropertyValue('--hdrift')))b.style.setProperty('--hdrift',v)}
 addEventListener('scroll',()=>{if(!hxDrift.q){hxDrift.q=1;requestAnimationFrame(hxDrift)}},{passive:true});
 function placeRestore(){
   if(placeRestore.done||!S.music.length||!document.querySelector('.hero[data-aid]'))return;placeRestore.done=true;
@@ -12387,8 +12389,8 @@ function hxerEdges(keep){
   const es=[...document.querySelectorAll('.hx .hxer')];
   es.forEach((e,i)=>{if(keep&&keep[i])e.scrollLeft=keep[i]});
   const m=es.map(e=>[e.scrollWidth-e.clientWidth,e.scrollLeft]);   /* every row measured first, then classed (one layout, not one per row) */
-  es.forEach((e,i)=>{const[w,l]=m[i];e.classList.toggle('ovr',w>4);e.classList.toggle('sl',l>4);e.classList.toggle('end',w>4&&l>=w-4);
-    if(!e._edg){e._edg=1;e.addEventListener('scroll',()=>hxerEdge(e),{passive:true})}})}
+  requestAnimationFrame(()=>es.forEach((e,i)=>{const[w,l]=m[i];e.classList.toggle('ovr',w>4);e.classList.toggle('sl',l>4);e.classList.toggle('end',w>4&&l>=w-4);   /* 2026.12.23-d: classed at the start of the next frame, before it paints, so the reads that follow in this draw are free */
+    if(!e._edg){e._edg=1;e.addEventListener('scroll',()=>hxerEdge(e),{passive:true})}}))}
 addEventListener('resize',()=>hxerEdges(),{passive:true});
 /* 2026.11.27-y: ONE FAST PATH FOR EVERY SLEEVE. Anything that changes inside an open album on a phone (opening or closing a rating,
    a score, Clear, Leave out, heard) patches just that album through jkPatch(); the artist page under it is never rebuilt. Each sleeve
@@ -12675,7 +12677,7 @@ function renderFull(){
     if(nm&&!HXKEPT){const ns=nm.querySelectorAll('.fl,.fb');if(ns.length===mT.d.length)ns.forEach((n,i)=>{if(mT.d[i]!=null)n.style.animationDelay=mT.d[i].map(v=>v.toFixed(0)+'ms').join(',')})}
     if(nh&&nh.dataset.aid===mT.aid)nh.querySelectorAll('.hsrc').forEach(e=>e.style.animation='none')}   /* the photo toggle fades in once per artist, not on every redraw */
   HXKEPT=false;
-  slObserve();slPulseNow();UI.rAnim=null;accAfter();pfFit();hxerEdges(keepEr);placeRestore();
+  slObserve();slPulseNow();UI.rAnim=null;accAfter();pfFit();if(document.querySelector('.hero.hx[data-aid]'))phPull();hxerEdges(keepEr);placeRestore();
   if(vlT!=null&&vPrev===vk){const el=document.querySelector('.vl-spin'),an=el&&el.getAnimations&&el.getAnimations()[0];if(an)an.currentTime=vlT}
   if(vPrev&&vPrev!==vk&&!noMotion())pageIn(Math.sign((VORD[vk]??0)-(VORD[vPrev]??0)));
   if(swGo&&!UI.toAlb&&!UI.toSheet)window.scrollTo({top:0,behavior:noMotion()?'auto':'smooth'});   /* a different artist or title: start at the top, not wherever the last one was scrolled */
@@ -12688,7 +12690,6 @@ function renderFull(){
   if(UI.lit&&!UI.rLand&&!(UI.lit.id&&UI.lit.id===UI.rOpen))slLitNow();   /* no number is flying in and its slider is closed, so the groove lights with this draw */
   slFxResume();
   if(!document.querySelector('.hero.hx[data-aid]'))PHSEEN='';
-  phPull();
   if(keepY!=null&&Math.abs(scrollY-keepY)>1)window.scrollTo(0,keepY);
   if(lxLL&&!lxLL.isConnected&&!lxEl()&&lxLL._src!=null&&UI.tab==='music')LXKEEP={ll:lxLL,src:lxLL._src,w:innerWidth};
   lxAfter(lxWas,lxY,!lxWas&&!!lxEl());
@@ -12701,7 +12702,7 @@ function renderFull(){
   phAmLoad();amcLoad();
   dtLoad();origLoad();
   if(UI.alb){const a=(S.music||[]).find(x=>x.id===UI.alb.aid),g=a&&a.groups.find(x=>String(x.id)===UI.alb.g);if(g&&READY&&navigator.onLine)msLoad(a,g)}
-  hxDrift();
+  if(keepY)hxDrift();else requestAnimationFrame(hxDrift);   /* 2026.12.23-d: a new page starts at the top, where there is no drift to write, so its scroll isn't read in the tap (that styled the page again). The same page redrawn part-way down still gets it at once */
   tdPaint();
   hxObserve();
   hxPlaceGf();
@@ -16087,28 +16088,35 @@ async function phHiLoad(){
     if(hi&&im&&want&&im.getAttribute('src')!==want)phXfade(im,want)
   }catch(e){if(e&&(e.code==='quota'||e.code==='limited')){try{localStorage.setItem('pb_imgcool',String(Date.now()+Math.min(Math.max((e.wait||0)*1000,216e5),1728e5)))}catch(_){}}}
 }
+let PHP={w:0,pull:0,tail:0};
 function phPull(){const h=document.querySelector('.head.hero.hx'),app=document.getElementById('app');if(!h||!app)return;
   if(lxEl()&&UI.libOpen)return;   /* 2026.11.24-d: the artist page is under the library and already placed */
   /* 2026.11.26-a: one measurement instead of two. It used to clear its own pull, measure, set it, clear the tail, measure again
      and set that: two forced layouts of the whole artist page (with the hero restyled in between) on every draw. The pull and
      the tail already applied are simply added back to what is measured, and nothing is written when nothing changed. */
   const pull0=parseFloat(h.style.getPropertyValue('--pull'))||0,tail0=parseFloat(h.style.getPropertyValue('--tail'))||0;
+  /* 2026.12.23-d: the page is drawn with the last pull and tail already on it (PHP, see heroStyle). If they still fit, there is nothing to
+     write, and the whole page isn't styled a second time in the tap */
+  const fit=()=>{PHP={w:innerWidth,pull:parseFloat(h.style.getPropertyValue('--pull'))||0,tail:parseFloat(h.style.getPropertyValue('--tail'))||0}};
+  if(pull0&&PHP.w===innerWidth){const hr=h.getBoundingClientRect(),ar=app.getBoundingClientRect(),y=scrollY;
+    if(Math.abs(hr.top-ar.top)<=1&&Math.abs(ar.top+y)<=1&&tail0&&Math.abs(document.documentElement.scrollHeight-hr.bottom-y)<=1.5)return}
   if(pull0||tail0||h.style.marginTop||h.style.marginBottom){   /* a page already pulled: the old, careful way (margins can collapse into the page around it) */
     h.style.marginTop='';h.style.setProperty('--pull','0px');
     const d=Math.max(0,Math.round(h.getBoundingClientRect().top-app.getBoundingClientRect().top));
     h.style.marginTop=(-d)+'px';h.style.setProperty('--pull',d+'px');
     h.style.marginBottom='';h.style.setProperty('--tail','0px');
     const below=Math.max(0,Math.round(document.documentElement.scrollHeight-(h.getBoundingClientRect().bottom+scrollY)));
-    if(below&&below<400){h.style.marginBottom=(-below)+'px';h.style.setProperty('--tail',below+'px')}return}
+    if(below&&below<400){h.style.marginBottom=(-below)+'px';h.style.setProperty('--tail',below+'px')}fit();return}
   const hr=h.getBoundingClientRect(),ar=app.getBoundingClientRect(),sh=document.documentElement.scrollHeight;
   const d=Math.max(0,Math.round(hr.top-ar.top+pull0));
   /* whatever page padding sits under the artist page (room for the phone dock) gets the artist's colors too */
   const below=Math.max(0,Math.round(sh+tail0-(hr.bottom+scrollY))),tail=below&&below<400?below:0;
   const set=(k,v)=>{if(h.style.getPropertyValue(k)!==v)h.style.setProperty(k,v)};
   set('margin-top',d?(-d)+'px':'0px');set('--pull',d+'px');
-  if(tail){set('margin-bottom',(-tail)+'px');set('--tail',tail+'px')}else{if(h.style.marginBottom)h.style.marginBottom='';set('--tail','0px')}}
+  if(tail){set('margin-bottom',(-tail)+'px');set('--tail',tail+'px')}else{if(h.style.marginBottom)h.style.marginBottom='';set('--tail','0px')}fit()}
 window.addEventListener('resize',()=>{clearTimeout(window.__phT);window.__phT=setTimeout(phPull,60)});
-function heroStyle(a){const v=heroVars(a);return Object.keys(v).filter(k=>v[k]).map(k=>k+':'+v[k]).join(';')}
+function heroStyle(a){const v=heroVars(a),s=Object.keys(v).filter(k=>v[k]).map(k=>k+':'+v[k]).join(';');
+  return PHP.w===innerWidth&&PHP.pull&&PHP.tail?s+`;--pull:${PHP.pull}px;margin-top:-${PHP.pull}px;--tail:${PHP.tail}px;margin-bottom:-${PHP.tail}px`:s}
 /* 2026.11.27-m: while an album is open on a phone the artist's header is hidden behind it, and repainting its record took
    ~250 ms on every rating. It is repainted once the album closes (closing redraws the page). */
 function heroPaint(){if(document.querySelector('.group.sleeve.gf.phs')&&matchMedia('(max-width:760px)').matches)return;const el=document.querySelector('.hero[data-aid]');if(!el)return;
