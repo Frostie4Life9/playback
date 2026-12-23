@@ -2336,7 +2336,7 @@ const LINT = lint();
 
 // ONLY=walk (info only): every main page settled at phone and computer size, into out/walk-<size>-<page>.png, with what looks off on each:
 // sideways scroll, buttons under 32 px on the phone, buttons whose middle is covered by something else, text cut off without an ellipsis, words too close in color to what is behind them.
-// WALK='library,stats' picks pages, WALKW='430' sizes, WALKFULL=1 whole-page pictures, WALKX='name=js;;name=js' adds pages of your own, WALKDARK=1 dark mode, WALKWAIT=ms waits longer before each picture (WebKit).
+// WALK='library,stats' picks pages, WALKW='430' sizes, WALKFULL=1 whole-page pictures, WALKX='name=js;;name=js' adds pages of your own, WALKDARK=1 dark mode, WALKNOW='2027-01-01T10:00' another day, WALKWAIT=ms waits longer before each picture (WebKit).
 async function walk(browser, base) {
   const lib = library(base), errors = [];
   let P = [['artist', "UI.view=null;UI.libOpen=false"], ['library', "UI.view=null;UI.libOpen=true;UI.libAnim=true"], ['library-mid', "UI.view=null;UI.libOpen=true", "lxScroller().scrollTop=230"], ['week', "UI.libOpen=false;UI.view='week';UI.wkOff=0"],
@@ -2353,6 +2353,7 @@ async function walk(browser, base) {
       localStorage.setItem('playback_v1', st); localStorage.setItem('playback_v1_tab', 'music'); localStorage.setItem('playback_v1_sel_music', sel); localStorage.setItem('playback_v1_tour', '1'); }, [JSON.stringify(lib), lib.music[0].id]); await ctx.addInitScript(() => { window.PB_OWNER = 1; });
     await ctx.route('**/*', r => { const u = r.request().url(); return u.startsWith(base) || u.startsWith('data:') || u.startsWith('blob:') ? r.continue() : r.abort(); });
     const page = await ctx.newPage(); page.on('pageerror', e => errors.push(w + ': ' + String(e.message).slice(0, 160)));
+    if (process.env.WALKNOW) await page.clock.setFixedTime(new Date(process.env.WALKNOW));
     await page.goto(base + '/index.html', { waitUntil: 'load' }); await page.waitForSelector('.hxsl[data-g]', { timeout: 20000 }); await page.waitForTimeout(1500);
     for (let [name, js, after] of P) {
       const over = js.startsWith('UI.view=null;UI.alb=null;UI.libOpen=false'); if (over) { await page.goto(base + '/index.html', { waitUntil: 'load' }); await page.waitForSelector('.hxsl[data-g]', { timeout: 20000 }); await page.waitForTimeout(700); }   // each overlay starts from a fresh page

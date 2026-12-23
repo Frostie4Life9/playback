@@ -6426,6 +6426,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.23-b', note:'The first album you open after starting Playback opens quicker on the phone. About a third of that first wait was one-time setup, so your phone now does it by itself while an artist page sits still, instead of during your tap. Show me also works again on three of yesterday\u2019s checks.',
+     chk:[{h:'The first album opens quicker',dev:'Phone',w:'Close Playback fully and open it again. Wait about five seconds on an artist page, then tap an album. The cover should lift and swing open without a pause in the middle.',go:'mmgo',sel:['.hxsl[data-g]']}]},
   {v:'2026.12.23-a', note:'Fixes for the iPhone\u2019s Safari, found by running the whole app in Safari\u2019s own engine for the first time. The artist Details card is solid, so words no longer show through it (they did in Light mode). The drop-downs in Collection and Friends draw their own arrow instead of Safari\u2019s box. The big splatter record is painted about 40% faster, and while All artists sits still your phone now gets the records on screen ready ahead of time (it never did this in Safari before).',
      chk:[{h:'Artists open with their record already painted',dev:'Phone',w:'Open All artists, wait about three seconds without scrolling, then tap an artist. The record by Your progress should have its colors right away instead of filling in a moment later.',go:'mmgo',sel:['.hring','.hdisc']},
           {h:'Nothing shows through the Details card',dev:'Phone',w:'Open an artist and tap the \u24d8 button. The dark card should be solid, with none of Your progress showing through behind it.',go:'mmgo',sel:['[data-act="hinfo"]']},
@@ -12604,6 +12606,22 @@ function gfOpenQuick(gid){
   if(READY&&navigator.onLine)try{msLoad(a,g)}catch(e){}
   placeSave();
   return true}
+/* 2026.12.23-b: HALF OF THE FIRST ALBUM OPEN WAS ONE-TIME SETUP (code compiled, fonts shaped, styles matched for the first time), paid in
+   the tap. Once per start, when the phone has sat still on an artist page for a moment, one album is built out of sight, laid out and
+   thrown away inside a single task, in two short steps. Nothing is painted, no picture is loaded and nothing of the app's state is touched. */
+const GFW={n:0,last:performance.now()};
+for(const t of ['pointerdown','touchmove','scroll','keydown'])addEventListener(t,()=>{GFW.last=performance.now()},{capture:true,passive:true});
+function gfWarm(){if(GFW.n>1)return;const again=ms=>{setTimeout(gfWarm,ms)};
+  if(!gfPh()||gfSafe())return;
+  if(!READY||UI.view||UI.tab!=='music'||UI.alb||UI.libOpen||document.hidden||document.getElementById('pbboot')||document.querySelector('.group.sleeve.gf,.sheet-ov,.modal,.flx')||performance.now()-GFW.last<1200)return again(900);
+  const rel=document.querySelector('.hx .hxrel'),a=S.music.find(x=>x.id===UI.sel.music);if(!rel||!a)return again(2500);
+  const g=(a.groups||[]).filter(x=>x.kind==='Studio album').sort((x,y)=>Math.abs(x.items.length-12)-Math.abs(y.items.length-12))[0];if(!g){GFW.n=9;return}
+  try{const t=document.createElement('template');t.innerHTML=gfHtml(a,g).trim().replace(/<img\b[^>]*>/g,'');const el=t.content.firstElementChild;
+    if(GFW.n){el.removeAttribute('data-acol');el.classList.add('phs','pg','jk2');el.style.cssText+=';position:absolute;visibility:hidden;animation:none;transition:none;background:none';el.setAttribute('aria-hidden','true');
+      try{rel.appendChild(el);el.offsetHeight}finally{el.remove()}}
+  }catch(e){GFW.n=9;return}
+  GFW.n++;again(700)}
+setTimeout(gfWarm,2600);
 /* render() is the one entry point. A change inside an open phone album (UI.gfQ) is patched by jkPatch and never reaches renderFull. */
 function render(){
   if(NM.want&&!MBX.busy)setTimeout(nmAfterImport,0);
