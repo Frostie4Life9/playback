@@ -2328,6 +2328,7 @@ function lint() {
   const css = html.replace(/\/\*[\s\S]*?\*\//g, '');
   for (const m of css.matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g))
     if (/(^|[;{\s])(-webkit-)?(backdrop-)?filter\s*:\s*[^;}]*blur\(/.test(m[2])) out.push(`@keyframes ${m[1]} animates a blur (crashed WebKit on the 7-inch, Nov 28)`);
+  { const t = html.slice(html.indexOf('const TPGO={'), html.indexOf('function tpScr(')); for (const g of new Set([...html.matchAll(/,go:'(\w+)'/g)].map(m => m[1]))) if (!new RegExp('^  ' + g + '\\(', 'm').test(t)) out.push(`a Test pressing check uses go:'${g}', which TPGO doesn't have (Show me would do nothing)`); }
   for (const m of html.matchAll(/\.animate\(\s*\[[^\]]*filter\s*:\s*['"][^'"]*blur/g)) out.push('a script animation animates a blur: ' + m[0].slice(0, 80));
   return out;
 }
@@ -2335,7 +2336,7 @@ const LINT = lint();
 
 // ONLY=walk (info only): every main page settled at phone and computer size, into out/walk-<size>-<page>.png, with what looks off on each:
 // sideways scroll, buttons under 32 px on the phone, buttons whose middle is covered by something else, text cut off without an ellipsis, words too close in color to what is behind them.
-// WALK='library,stats' picks pages, WALKW='430' sizes, WALKFULL=1 whole-page pictures, WALKX='name=js;;name=js' adds pages of your own, WALKDARK=1 dark mode.
+// WALK='library,stats' picks pages, WALKW='430' sizes, WALKFULL=1 whole-page pictures, WALKX='name=js;;name=js' adds pages of your own, WALKDARK=1 dark mode, WALKWAIT=ms waits longer before each picture (WebKit).
 async function walk(browser, base) {
   const lib = library(base), errors = [];
   let P = [['artist', "UI.view=null;UI.libOpen=false"], ['library', "UI.view=null;UI.libOpen=true;UI.libAnim=true"], ['library-mid', "UI.view=null;UI.libOpen=true", "lxScroller().scrollTop=230"], ['week', "UI.libOpen=false;UI.view='week';UI.wkOff=0"],
@@ -2355,8 +2356,8 @@ async function walk(browser, base) {
     await page.goto(base + '/index.html', { waitUntil: 'load' }); await page.waitForSelector('.hxsl[data-g]', { timeout: 20000 }); await page.waitForTimeout(1500);
     for (let [name, js, after] of P) {
       const over = js.startsWith('UI.view=null;UI.alb=null;UI.libOpen=false'); if (over) { await page.goto(base + '/index.html', { waitUntil: 'load' }); await page.waitForSelector('.hxsl[data-g]', { timeout: 20000 }); await page.waitForTimeout(700); }   // each overlay starts from a fresh page
-      await page.evaluate(js => { window.PB_OWNER = 1; UI.tab = 'music'; (0, eval)(js); render(); scrollTo(0, 0); }, js); await page.waitForTimeout(1600);
-      if (after) { await page.evaluate(after); await page.waitForTimeout(/album/.test(name) ? 2600 : 900); }
+      await page.evaluate(js => { window.PB_OWNER = 1; UI.tab = 'music'; (0, eval)(js); render(); scrollTo(0, 0); }, js); await page.waitForTimeout(1600 + (+process.env.WALKWAIT || 0));
+      if (after) { await page.evaluate(after); await page.waitForTimeout((/album/.test(name) ? 2600 : 900) + (+process.env.WALKWAIT || 0)); }
       await page.screenshot({ path: path.join(OUT, `walk-${w}-${name}.png`), fullPage: !!process.env.WALKFULL });
       const odd = await page.evaluate(([ph, over]) => { const o = new Set(), id = e => (e.id ? '#' + e.id : '') + '.' + String(e.className && e.className.baseVal != null ? e.className.baseVal : e.className).split(' ').filter(Boolean).slice(0, 2).join('.') + ' "' + (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 28) + '"';
         if (document.scrollingElement.scrollWidth > innerWidth + 1) o.add('sideways ' + document.scrollingElement.scrollWidth);
@@ -2381,7 +2382,7 @@ async function walk(browser, base) {
 
 const srv = await serve();
 const base = 'http://127.0.0.1:' + srv.address().port;
-const browser = await ENGINE.launch(IS_WK ? {} : { executablePath: CHROME, args: ['--enable-gpu-benchmarking', '--disable-background-timer-throttling'] });
+const browser = await ENGINE.launch(IS_WK ? (process.env.WEBKIT ? { executablePath: process.env.WEBKIT } : {}) : { executablePath: CHROME, args: ['--enable-gpu-benchmarking', '--disable-background-timer-throttling'] });
 try {
   await makeCovers(browser);
   const kinds = ONLY ? [ONLY] : ['flows', 'sync', 'tp', 'stress', 'album', 'single', 'safe', 'pages'];
