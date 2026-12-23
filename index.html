@@ -2821,6 +2821,7 @@ button.st-t:hover{color:var(--accent);text-decoration:underline}
 .hxpanel.out{animation:hxPopOut .2s cubic-bezier(.4,0,1,1) forwards;pointer-events:none}
 @keyframes hxPopIn{from{opacity:0;transform:translateY(-10px) scale(.95)}}
 @keyframes hxPopOut{to{opacity:0;transform:translateY(-8px) scale(.96)}}
+@supports (hanging-punctuation:first){.hxpanel{background:#141416;-webkit-backdrop-filter:none;backdrop-filter:none}}   /* 2026.12.23-h: a Mac's Safari and an iPad: the blur isn't always drawn there, and words showed through */
 @media (max-width:760px){.hxpanel{left:50%;translate:-50% 0;width:calc(100vw - 2 * var(--hxpad));transform-origin:50% 0;background:#141416;-webkit-backdrop-filter:none;backdrop-filter:none}}   /* 2026.12.23-a: solid (Safari let words through at .9, and one blur less); 2026.12.11-i: darker on phones so Your progress doesn't show through the Details card */
 /* the round header buttons give a little press-and-spring when they switch */
 .hcirc.pop{animation:hcPop .45s cubic-bezier(.3,1.5,.5,1)}
@@ -6430,6 +6431,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.23-h', note:'On a Mac\u2019s Safari or an iPad, the artist Details card is solid now, like on the phone, so the words behind it no longer show through. Nothing changes on Windows.',
+     chk:[{h:'The Details card is easy to read',dev:'Either',w:'On an artist, tap the round i button. The numbers and links on the card should be easy to read, with no words from the page showing through them.',go:'mmgo',sel:['.hxact']}]},
   {v:'2026.12.23-g', note:'On a Mac\u2019s Safari or an iPad, an open album showed its front cover, mirrored, underneath the words on the left half. The cover now shows until it has swung past edge-on, and the printed side only after, the same way the phone already does it. On Windows the swing should look exactly as before.',
      chk:[{h:'The cover still swings open cleanly',dev:'PC',w:'Open and close an album. The cover should swing open with no flash or swap half way, and the left half of the open album should be the soft tinted panel, never the full cover.',go:'mmgo',sel:['.hxsl[data-g]']}]},
   {v:'2026.12.23-f', note:'Small fixes to how things read. The pickers in Compare and Your rankings show an arrow, so it is clear they open a list, and the two in Compare fit more of the album\u2019s name on a phone. On a computer, the streak on This week sits together with its dots instead of at the far end of the card.',
