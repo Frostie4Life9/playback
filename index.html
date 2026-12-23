@@ -4987,7 +4987,6 @@ html.lite .pvdg{background:rgb(10 12 12 / .55)}
   .pvcard{padding:22px 18px;border-radius:24px}
   .pvrow{gap:12px}
   .pvrow>.pvrc{width:100%}
-  .pvset-num{grid-template-columns:repeat(2,minmax(0,1fr))}
   .pvrow>.pvrt{flex-basis:200px}.pvrow>.pvrc.one{width:auto}   /* 2026.12.23-k: a row with one switch or button keeps it at the right on a phone too, instead of on a line of its own */
 }
 /* Settings */
@@ -5009,6 +5008,7 @@ html.lite .pvdg{background:rgb(10 12 12 / .55)}
 .pvset-me .pvrt{flex:1 1 200px}
 .pvset-code{font-size:18px;letter-spacing:.14em;padding:8px 14px;border-radius:12px;background:rgb(255 255 255 / .12)}
 .pvset-num{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:8px}
+@media (max-width:480px){.pvset-num{grid-template-columns:repeat(2,minmax(0,1fr))}}   /* 2026.12.23-l: two and two on a small phone as well */
 .pvset-num .pvtile{gap:6px}
 .pvset-num b{font:900 40px/1 Archivo,var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .pvset-cl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
@@ -6440,6 +6440,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.23-l', note:'The first time you tap All artists after starting Playback, the library comes up quicker on the phone. Part of that first wait was one-time setup, which the phone now does by itself while an artist page sits still. On a small phone, the four numbers under Settings, Your data also sit two and two.',
+     chk:[{h:'The first All artists tap is quicker',dev:'Phone',w:'Close Playback fully and open it again. Wait about six seconds on an artist page, then tap All artists. The library should come up without a pause, looking the same as always.',go:'mmgo',sel:['.hxback']}]},
   {v:'2026.12.23-k', note:'Settings is shorter on the phone. A setting with one switch or one short button keeps it at the right of its words, instead of on a line of its own below them.',
      chk:[{h:'Settings rows read well',dev:'Phone',w:'Scroll through Settings. Switches like Motion and Blind rerating should sit at the right, level with their words, and nothing should look squeezed.',go:'rcgo',sel:['.pvrow']}]},
   {v:'2026.12.23-j', note:'Stats: the Day of the week chart now draws each day at its true height. Any day above about three quarters of your busiest one used to be cut to the same height, so most days looked equal. The four big numbers also sit in a tidy two by two on the phone, without a loose line at the page\u2019s edge.',
@@ -12646,7 +12648,7 @@ function gfOpenQuick(gid){
 /* 2026.12.23-b: HALF OF THE FIRST ALBUM OPEN WAS ONE-TIME SETUP (code compiled, fonts shaped, styles matched for the first time), paid in
    the tap. Once per start, when the phone has sat still on an artist page for a moment, one album is built out of sight, laid out and
    thrown away inside a single task, in two short steps. Nothing is painted, no picture is loaded and nothing of the app's state is touched. */
-const GFW={n:0,last:performance.now()};
+const GFW={n:0,lx:0,last:performance.now()};
 for(const t of ['pointerdown','touchmove','scroll','keydown'])addEventListener(t,()=>{GFW.last=performance.now()},{capture:true,passive:true});
 function gfWarm(){if(GFW.n>1)return;const again=ms=>{setTimeout(gfWarm,ms)};
   if(!gfPh()||gfSafe())return;
@@ -12657,8 +12659,19 @@ function gfWarm(){if(GFW.n>1)return;const again=ms=>{setTimeout(gfWarm,ms)};
     if(GFW.n){el.removeAttribute('data-acol');el.classList.add('phs','pg','jk2');el.style.cssText+=';position:absolute;visibility:hidden;animation:none;transition:none;background:none';el.setAttribute('aria-hidden','true');
       try{rel.appendChild(el);el.offsetHeight}finally{el.remove()}}
   }catch(e){GFW.n=9;return}
-  GFW.n++;again(700)}
+  GFW.n++;if(GFW.n>1)setTimeout(lxFirst,900);else again(700)}
 setTimeout(gfWarm,2600);
+/* 2026.12.23-l: the same for the first tap on All artists. The library is built once out of sight, its styles and sizes worked out, and
+   taken away again in the same task, so the tap doesn't pay for the one-time part. Pictures are left out, so nothing is loaded. */
+function lxFirst(){if(GFW.lx)return;const again=()=>setTimeout(lxFirst,900);
+  if(!gfPh()||gfSafe()||LXKEEP||LXM)return;
+  if(!READY||UI.view||UI.tab!=='music'||UI.alb||UI.libOpen||document.hidden||document.querySelector('.group.sleeve.gf,.sheet-ov,.modal,.flx,#lx')||performance.now()-GFW.last<1200)return again();
+  const sh=document.querySelector('#app>.shell'),e=current();if(!sh||!e)return;GFW.lx=1;
+  const o={lo:UI.libOpen,lb:LIBIN,am:AM,ls:LXS,la:UI.libAnim};
+  try{UI.libOpen=true;LIBIN=false;AM=null;const t=document.createElement('template');t.innerHTML=mainAside0(e,S.music).trim().replace(/<img\b[^>]*>/g,'');const el=t.content.firstElementChild;
+    el.style.cssText+=';visibility:hidden;animation:none;transition:none;pointer-events:none';el.setAttribute('aria-hidden','true');
+    try{sh.appendChild(el);el.querySelectorAll('.llist .lsect').forEach(x=>x.getBoundingClientRect());el.querySelectorAll('.lgrid>*').forEach((x,i)=>{if(i<12)x.getBoundingClientRect()})}finally{el.remove()}
+  }catch(x){}finally{UI.libOpen=o.lo;LIBIN=o.lb;AM=o.am;LXS=o.ls;UI.libAnim=o.la}}
 /* render() is the one entry point. A change inside an open phone album (UI.gfQ) is patched by jkPatch and never reaches renderFull. */
 function render(){
   if(NM.want&&!MBX.busy)setTimeout(nmAfterImport,0);
