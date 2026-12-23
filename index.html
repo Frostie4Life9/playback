@@ -4682,6 +4682,11 @@ html.gfsh .sspill{display:none}
 .ys-bars2 i{flex:1;border-radius:4px 4px 1px 1px;background:rgb(255 255 255 / .85);height:calc(var(--h) * 1%);min-height:3px;transform-origin:50% 100%;animation:ysGrow .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 50ms + 300ms)}
 .ys-bars2 i.hi{background:#f3ede2;box-shadow:0 0 0 2px var(--yc)}
 @keyframes ysGrow{from{transform:scaleY(0)}}
+.ys-vsw{display:flex;flex-direction:column;gap:14px;width:100%;max-width:340px;margin-top:6px}
+.ys-vs{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:2px 10px;text-align:left;font:600 14px var(--body)}
+.ys-vs i{height:18px;border-radius:4px;background:rgb(255 255 255 / .45);width:var(--w);min-width:4px;transform-origin:0 50%;animation:ysGrowX .7s cubic-bezier(.2,.8,.2,1) .5s both}
+.ys-vs.hi i{background:#f3ede2}.ys-vs b{font:800 20px var(--body)}.ys-vs small{grid-column:2/4;font:500 12px var(--body);opacity:.75}
+@keyframes ysGrowX{from{transform:scaleX(0)}}
 .ys-lb{display:flex;justify-content:space-between;width:100%;max-width:340px;font:600 11px var(--body);opacity:.6;margin-top:-6px}
 .ys-acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;position:relative;z-index:3}
 .ys-acts button{height:44px;padding:0 18px;border-radius:999px;border:1px solid rgb(255 255 255 / .3);background:rgb(0 0 0 / .2);color:#fff;font:700 14px var(--body);cursor:pointer}
@@ -4693,7 +4698,7 @@ html.gfsh .sspill{display:none}
 .ys-go>i::after{content:"";margin-left:4px;border-left:14px solid #141414;border-top:9px solid transparent;border-bottom:9px solid transparent}
 .ys-go b{display:block;font:800 18px var(--display)}
 .ys-go small{display:block;font:500 13px var(--body);opacity:.8}
-@media (prefers-reduced-motion:reduce){.ys-s>*,.ys-top li,.ys-bars2 i,.ysx.in,.ysx.out{animation:none}}
+@media (prefers-reduced-motion:reduce){.ys-s>*,.ys-top li,.ys-bars2 i,.ys-vs i,.ysx.in,.ysx.out{animation:none}}
 .sl-want svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8}
 .gf .sl-hero>.sl-bar{flex-wrap:wrap;row-gap:8px}
 /* 2026.12.13-k: Your backlog (This week) */
@@ -6431,6 +6436,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.23-i', note:'Your year story has two new slides. One shows how many artists you rated for the first time this year and the best find among them. The other sets the year next to the one before: how many more or fewer records, and whether you scored them higher or lower. Each slide also takes its own cover\u2019s color more reliably.',
+     chk:[{h:'The two new slides look right',dev:'Either',w:'Tap Play your 2026 story and go through it. Look for New to you in 2026 and Next to 2025, so far. The counts should make sense. A slide is left out when there isn\u2019t enough to say, for example if you rated fewer than three records in 2025.',go:'ysgo',sel:['.ys-go']}]},
   {v:'2026.12.23-h', note:'On a Mac\u2019s Safari or an iPad, the artist Details card is solid now, like on the phone, so the words behind it no longer show through. Nothing changes on Windows.',
      chk:[{h:'The Details card is easy to read',dev:'Either',w:'On an artist, tap the round i button. The numbers and links on the card should be easy to read, with no words from the page showing through them.',go:'mmgo',sel:['.hxact']}]},
   {v:'2026.12.23-g', note:'On a Mac\u2019s Safari or an iPad, an open album showed its front cover, mirrored, underneath the words on the left half. The cover now shows until it has swung past edge-on, and the printed side only after, the same way the phone already does it. On Windows the swing should look exactly as before.',
@@ -17164,23 +17171,30 @@ function ysData(every,Y){const L=every.filter(e=>e.d&&hYmd(e.d)&&+e.d.slice(0,4)
   songs.sort((x,y)=>y.r-x.r||y.e.r-x.e.r);
   const mo=Array.from({length:12},()=>({n:0,t:0}));for(const e of A){const m=+e.d.slice(5,7)-1;mo[m].n++;mo[m].t+=e.r}
   const busy=mo.reduce((b,m,i)=>m.n>mo[b].n?i:b,0),avg=A.reduce((t,e)=>t+e.r,0)/A.length;
-  return {Y,A,tops,first,ta,song:songs[0]||null,mo,busy,avg}}
+  /* 2026.12.23-i: artists whose first rating is this year (an artist with an undated rating is left out: nobody knows when that was), and the year before, to compare with */
+  const fst=new Map(),und=new Set();for(const e of every){const k=e.a.id;if(!e.d||!hYmd(e.d)){und.add(k);continue}if(!fst.has(k)||e.d<fst.get(k))fst.set(k,e.d)}
+  const nu=[...by.values()].filter(o=>!und.has(o.a.id)&&+fst.get(o.a.id).slice(0,4)===Y).sort((x,y)=>y.e.r-x.e.r||y.n-x.n);
+  const P=every.filter(e=>!e.sg&&e.d&&hYmd(e.d)&&+e.d.slice(0,4)===Y-1),prev=P.length>=3?{n:P.length,avg:P.reduce((t,e)=>t+e.r,0)/P.length}:null;
+  return {Y,A,tops,first,ta,song:songs[0]||null,mo,busy,avg,nu:nu.length<by.size?nu:[],prev}}
 function ysSlides(D){const MN=i=>new Date(2000,i,1).toLocaleDateString([],{month:'long'}),cov=(e,sm)=>`<div class="ys-cov${sm?' sm':''}" style="--yc:${pvECol(e)}${e.art?`;background-image:url('${esc(e.art)}')`:''}"></div>`,S=[];
   S.push({c:pvECol(D.tops[0]),h:`<span class="ys-k" style="--i:0">Your ${D.Y} in records</span><span class="ys-big" style="--i:1">${D.A.length}</span><p class="ys-h" style="--i:2">records rated</p><p class="ys-p" style="--i:3">An average of ${D.avg.toFixed(1)}. Here’s how it went.</p>`});
   S.push({c:pvECol(D.first),h:`<span class="ys-k" style="--i:0">It started on ${esc(fmtRd(D.first.d))}</span>${cov(D.first,true)}<p class="ys-h" style="--i:2">${esc(D.first.title)}</p><p class="ys-p" style="--i:3">${esc(D.first.a.name)} · your first record of the year, a ${esc(fmt(D.first.r))}</p>`});
   if(D.ta&&D.ta.n>1)S.push({c:pvECol(D.ta.e),h:`<span class="ys-k" style="--i:0">You kept coming back to</span><p class="ys-h" style="--i:1;font-size:clamp(34px,10vw,52px)">${esc(D.ta.a.name)}</p><p class="ys-p" style="--i:2">${D.ta.n} records rated, averaging ${(D.ta.t/D.ta.n).toFixed(1)}. The best of them: ${esc(D.ta.e.title)}.</p>${cov(D.ta.e,true)}`});
+  if(D.nu.length){const b=D.nu[0],n=D.nu.length;S.push({c:pvECol(b.e),h:`<span class="ys-k" style="--i:0">New to you in ${D.Y}</span><span class="ys-big" style="--i:1">${n}</span><p class="ys-h" style="--i:2">artist${n===1?'':'s'} you rated for the first time</p><p class="ys-p" style="--i:3">${n===1?'':'The best find: '}${esc(b.a.name)}, with a ${esc(fmt(b.e.r))} for ${esc(b.e.title)}.</p>${cov(b.e,true)}`})}
   if(D.song)S.push({c:pvECol(D.song.e),h:`<span class="ys-k" style="--i:0">Your song of the year</span>${cov(D.song.e,true)}<p class="ys-h" style="--i:2">${esc(D.song.t)}</p><p class="ys-p" style="--i:3">${esc(D.song.e.a.name)} · from ${esc(D.song.e.title)}</p><span class="ys-sc" style="--i:4">${esc(fmt(D.song.r))}</span>`});
   const t5=D.tops.slice(0,5);
   if(t5.length>=3)S.push({c:pvECol(t5[1]||t5[0]),d:8000,h:`<span class="ys-k" style="--i:0">Your top ${t5.length}</span><ol class="ys-top">${t5.slice().reverse().map((e,j)=>`<li style="--i:${j}"><em>${t5.length-j}</em><i style="--c:${pvECol(e)}${e.art?`;background-image:url('${esc(e.art)}')`:''}"></i><span><b>${esc(e.title)}</b><small>${esc(e.a.name)}</small></span><strong>${esc(fmt(e.r))}</strong></li>`).join('')}</ol>`});
   const one=D.tops[0];S.push({c:pvECol(one),h:`<span class="ys-k" style="--i:0">Album of the year</span>${cov(one)}<p class="ys-h" style="--i:2">${esc(one.title)}</p><p class="ys-p" style="--i:3">${esc(one.a.name)}</p><span class="ys-sc" style="--i:4">${esc(fmt(one.r))}</span>`});
   const mx=Math.max(1,...D.mo.map(m=>m.n));
   S.push({c:pvECol(D.tops[Math.min(2,D.tops.length-1)]),h:`<span class="ys-k" style="--i:0">Month by month</span><p class="ys-h" style="--i:1">${esc(MN(D.busy))} was your busiest</p><p class="ys-p" style="--i:2">${D.mo[D.busy].n} records rated, averaging ${(D.mo[D.busy].t/D.mo[D.busy].n).toFixed(1)}.</p><div class="ys-bars2" style="--i:3">${D.mo.map((m,i)=>`<i class="${i===D.busy?'hi':''}" style="--i:${i};--h:${(m.n/mx*100).toFixed(1)}"></i>`).join('')}</div><div class="ys-lb" style="--i:3"><span>Jan</span><span>Dec</span></div>`});
+  if(D.prev){const dn=D.A.length-D.prev.n,da=Math.round(D.avg*10)-Math.round(D.prev.avg*10),mxy=Math.max(D.A.length,D.prev.n),bar=(y,n,v,hi)=>`<div class="ys-vs${hi?' hi':''}"><span>${y}</span><i style="--w:${(n/mxy*100).toFixed(1)}%"></i><b>${n}</b><small>avg ${v.toFixed(1)}</small></div>`;
+    S.push({c:pvECol(D.tops[1]||one),h:`<span class="ys-k" style="--i:0">Next to ${D.Y-1}${D.Y===new Date().getFullYear()?', so far':''}</span><p class="ys-h" style="--i:1">${dn?Math.abs(dn)+(dn>0?' more':' fewer')+' record'+(Math.abs(dn)===1?'':'s'):'The same number of records'}</p><p class="ys-p" style="--i:2">${da?'And you scored them '+(Math.abs(da)/10).toFixed(1)+(da>0?' higher':' lower')+' on average.':'And you scored them the same on average.'}</p><div class="ys-vsw" style="--i:3">${bar(D.Y-1,D.prev.n,D.prev.avg,false)}${bar(D.Y,D.A.length,D.avg,true)}</div>`})}
   S.push({c:pvECol(one),end:1,h:`<span class="ys-k" style="--i:0">That was</span><span class="ys-big" style="--i:1">${D.Y}</span><p class="ys-p" style="--i:2">${D.A.length} records, ${new Set(D.A.map(e=>e.a.id)).size} artists, one ${esc(fmt(one.r))} at the top.</p><div class="ys-acts" style="--i:3"><button type="button" class="pr" data-ys="share">Share your year</button><button type="button" data-ys="again">Watch again</button></div>`});
   return S}
 function hStory(every){const dated=every.filter(e=>e.d&&hYmd(e.d));if(!dated.length)return '';const yrs=[...new Set(dated.map(e=>+e.d.slice(0,4)))].sort((x,y)=>y-x),Y=yrs.includes(UI.hYr)?UI.hYr:yrs[0];
   const D=ysData(every,Y);if(!D)return '';
   return `<button type="button" class="ys-go pvrise" style="--d:2;--yc:${pvECol(D.tops[0])}" data-act="ysgo" data-y="${Y}"><i aria-hidden="true"></i><span><b>Play your ${Y} story</b><small>${D.A.length} records, tap through the year</small></span></button>`}
-function ysOpen(Y){const D=ysData(rhAll(true),+Y);if(!D)return;ysClose(true);YS.S=ysSlides(D);YS.k=0;YS.Y=+Y;
+function ysOpen(Y){const D=ysData(rhAll(true),+Y);if(!D)return;ysClose(true);YS.D=D;YS.S=ysSlides(D);YS.k=0;YS.Y=+Y;
   const o=document.createElement('div');o.id='ysx';o.className='ysx'+(noMotion()?'':' in');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Your '+Y+' story');
   o.innerHTML=`<div class="ys-st"><div class="ys-bars" aria-hidden="true">${YS.S.map(()=>'<i><b></b></i>').join('')}</div><button type="button" class="ys-x" data-ys="close" aria-label="Close the story">×</button><div class="ys-s" aria-live="polite"></div><button type="button" class="ys-tap l" data-ys="prev" aria-label="Back"></button><button type="button" class="ys-tap r" data-ys="next" aria-label="Next"></button></div>`;
   document.body.appendChild(o);YS.el=o;
@@ -17191,7 +17205,7 @@ function ysOpen(Y){const D=ysData(rhAll(true),+Y);if(!D)return;ysClose(true);YS.
   document.addEventListener('keydown',ysKey);ysShow()}
 function ysKey(e){if(!YS.el)return;if(e.key==='Escape')ysClose();else if(e.key==='ArrowRight')ysGo(YS.k+1);else if(e.key==='ArrowLeft')ysGo(YS.k-1)}
 function ysGo(k){if(!YS.el)return;if(k>=YS.S.length){ysTimer(false);return}YS.k=Math.max(0,k);ysShow()}
-function ysShow(){const o=YS.el,s=YS.S[YS.k];if(!o||!s)return;o.querySelector('.ys-st').style.setProperty('--yc',s.c||'#444');
+function ysShow(){const o=YS.el,s=YS.S[YS.k];if(!o||!s)return;o.querySelector('.ys-st').style.setProperty('--yc',(ysSlides(YS.D)[YS.k]||s).c||'#444');   /* asked again as each slide comes up: a cover's color may only be known a moment after the story opened (2026.12.23-i) */
   const box=o.querySelector('.ys-s');box.innerHTML=s.h;o.querySelectorAll('.ys-tap').forEach(t=>t.hidden=!!s.end&&t.classList.contains('r'));
   o.querySelectorAll('.ys-bars i').forEach((b,i)=>{b.className=i<YS.k?'done':'';if(i===YS.k){b.style.setProperty('--ysd',(s.d||6000)+'ms');void b.offsetWidth;b.className=s.end?'done':'cur'}});ysTimer(false)}
 function ysTimer(resume){clearTimeout(YS.t);const s=YS.S[YS.k];if(!s||s.end||!YS.el)return;
