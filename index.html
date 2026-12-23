@@ -6428,6 +6428,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.23-e', note:'On a computer, an open album could shrink to nothing and leave a dimmed, empty page if Playback updated in the background while it was open and the album then changed size. That is fixed, and an album opened from a list no longer sits a little too low until the next update. An old record in Collection with no edition no longer says \u201Cundefined\u201D.',
+     chk:[{h:'An open album stays open and in place',dev:'PC',w:'Open an album, leave it open for a minute, then rate a song and open the album\u2019s rating card. The album should stay where it is and never turn into an empty, dimmed page.',go:'mmgo',sel:['.hxsl[data-g]']}]},
   {v:'2026.12.23-d', note:'Going from All artists into an artist, and from another page back to an artist, is quicker on the phone: the page used to be measured and styled three times on every tap, and now most of that happens once.',
    chk:[{h:'Tap an artist, go back to All artists, tap another one', dev:'Phone', w:'Each artist comes up sooner after the tap, and the color still reaches the very top and bottom of the screen.', go:'mmgo'}]},
   {v:'2026.12.23-c', note:'This week has a card for the end of the year, from now until mid January: how many albums and EPs you rated in 2026, how far off your yearly goal you are, a button for your year story, and a row of the 2026 albums and EPs from your artists you haven\u2019t rated yet, your favorite artists first.',
@@ -7136,7 +7138,7 @@ document.addEventListener('keydown',ev=>{
   if(ev.altKey&&!ev.ctrlKey&&!ev.metaKey&&(ev.code==='KeyS'||ev.code==='KeyB')){ev.preventDefault();bugOpen(ev.code==='KeyS'?'idea':'bug');return}
   if(ev.ctrlKey&&ev.shiftKey&&ev.code==='KeyB'){ev.preventDefault();bugOpen('bug')}});
 const KEY='playback_v1';
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function sid(...p){const s=p.join('|').toLowerCase();let x=5381;for(let i=0;i<s.length;i++)x=((x<<5)+x+s.charCodeAt(i))>>>0;return 'i'+x.toString(36)}
 /* ---------- saving on this device ----------
    The log lives in IndexedDB, which holds hundreds of MB. localStorage (about
@@ -15244,7 +15246,7 @@ function hxPlaceGf(){const rel=document.querySelector('.hx .hxrel'),gf=document.
   /* the shelf steps back: at once on a redraw, as a fade on the draw that opens the album */
   if(!rel.classList.contains('gfov')){if(HXSINK)requestAnimationFrame(()=>{if(rel.isConnected&&!UI.gfClosing)rel.classList.add('gfov')});else rel.classList.add('gfov')}
   hxPinGf(rel,gf,on);
-  if(window.ResizeObserver&&!gf._ro){gf._ro=new ResizeObserver(()=>{const o=rel.querySelector('.hxsl.on');if(gf.isConnected&&o&&!UI.gfClosing)hxPinGf(rel,gf,o,true)});gf._ro.observe(gf)}}
+  if(window.ResizeObserver&&!gf._ro){gf._ro=new ResizeObserver(()=>{const r=gf.parentElement,o=r&&gf.isConnected&&r.querySelector('.hxsl.on');if(o&&!UI.gfClosing)hxPinGf(r,gf,o,true)});gf._ro.observe(gf)}}
 /* ON A PHONE THE OPEN ALBUM IS A SHEET (2026.11.20-f). It is fixed to the bottom of the screen over a dimmed page that
    does not scroll, so the record you opened stays exactly where it was and closing can fly the cover straight back onto it.
    Its cover and record are gathered into one pack at the top (the record half out of the cover); a grabber and an X ride
@@ -15781,7 +15783,7 @@ function gfRunJk(el,back){
 function hxPinGf(rel,gf,on,keep){
   const R=rel.getBoundingClientRect(),era=on.closest('.hxera'),row=on.closest('.hxrow'),wide=matchMedia('(min-width:761px)').matches;
   let bot;
-  if(era)bot=era.getBoundingClientRect().bottom;
+  if(era){bot=era.getBoundingClientRect().bottom;const t=getComputedStyle(era).transform;if(t&&t!=='none')bot-=new DOMMatrixReadOnly(t).m42}   /* 2026.12.23-e: an era still rising into view counts from where it will rest, so the album isn't pinned up to 22 px low and then nudged */
   else if(wide&&row&&row.classList.contains('flat')){const t=on.offsetTop;bot=on.getBoundingClientRect().bottom;
     for(const s of row.children)if(Math.abs(s.offsetTop-t)<4)bot=Math.max(bot,s.getBoundingClientRect().bottom)}
   else bot=(row||on).getBoundingClientRect().bottom;

@@ -691,6 +691,10 @@ async function flows(browser, base) {
       const y2 = await page.evaluate(g => ({ y: Math.round(scrollY), t: Math.round(document.querySelector('.hxsl[data-g="' + g + '"]').getBoundingClientRect().top), gf: !!document.querySelector('.group.sleeve.gf') }), last);
       if (process.env.DFILM) console.log("  last-album close", W, JSON.stringify({ last, y0, y1, y2, mid }));
       need(`desktop ${W}: closing the last album leaves the page where it was`, !y2.gf && Math.abs(y2.t - y0.t) <= 24 && mid.every(t => t != null && Math.abs(t - mid[0]) <= 4), { last, y0, y1, y2, mid }); } };
+  // desktop: an open album that a redraw kept still follows its size changes (2026.12.23-e: the size watcher held on to the page from before the redraw and pinned the album at 0 px wide)
+  const keptAlb = async W => { const r = await page.evaluate(async () => { const w = ms => new Promise(q => setTimeout(q, ms)), g = () => document.querySelector('.group.sleeve.gf'), at = () => g() ? [Math.round(parseFloat(g().style.top)), Math.round(parseFloat(g().style.width))] : null;
+      document.querySelectorAll('.hxsl[data-g]')[1].click(); await w(2200); render(); await w(300); const a = at(); if (!g()) return { a }; g().style.minHeight = (g().offsetHeight + 120) + 'px'; await w(300); const b = at(); g().style.minHeight = ''; await w(200); return { a, b }; });
+    need(`desktop ${W}: an open album keeps its place when it changes size after a redraw`, r.a && r.b && r.b[1] > 300 && Math.abs(r.a[0] - r.b[0]) <= 2 && r.a[1] === r.b[1], r); if (await page.$('.group.sleeve.gf')) await close(); };
   const blCheck = async () => { await page.evaluate(() => { UI.view = 'week'; UI.wkAnim = true; render(); }); await page.waitForTimeout(600);
     const r = await page.evaluate(() => { const c = document.querySelector('.wk-c.bl'); if (!c) return { card: false }; let all = 0, heard = 0; for (const a of S.music) for (const g of a.groups) { const b = blOf(g); if (b === null) continue; all++; if (b) heard++; }
       const rows = [...c.querySelectorAll('.bl-l button')], a0 = S.music[0], nx = a0.groups.filter(g => blOf(g) === 0).sort((x, y) => String(x.year).localeCompare(String(y.year)))[0]; return { card: true, n: c.querySelector('.bl-h b').textContent, want: String(all - heard), rows: rows.length, first: rows[0] ? rows[0].textContent : '', g: rows[0] ? rows[0].dataset.g : '', wantG: nx ? nx.id : '' }; });
@@ -765,7 +769,7 @@ async function flows(browser, base) {
   if (process.env.FM) { await load(); await fmCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.PK) { await load(); await pkCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.PCSHOT) { await page.setViewportSize({ width: 1440, height: 900 }); await page.evaluate(() => sessionStorage.setItem('__seeded', '1')); await load(); await fmCheck(); await frcCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }   // PCSHOT=1 SHOTS=1: Who they work with and Side by side at 1440 wide (FL=1 isn't here: its no-full-redraw part is phone only)
-  if (process.env.DLAST) { for (const [W, H] of [[1280, 800], [1920, 1080]]) { await page.setViewportSize({ width: W, height: H }); await page.evaluate(() => sessionStorage.setItem('__seeded', '1')); await load(); await lastAlbClose(W); } const e = new Error('smoke'); e.smoke = 1; throw e; }
+  if (process.env.DLAST) { for (const [W, H] of [[1280, 800], [1920, 1080]]) { await page.setViewportSize({ width: W, height: H }); await page.evaluate(() => sessionStorage.setItem('__seeded', '1')); await load(); await keptAlb(W); await lastAlbClose(W); } const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.BL) { await load(); await blCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.LXR) { await load(); await lxrCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.COL) { await load(); await colCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
@@ -1730,7 +1734,7 @@ async function flows(browser, base) {
   for (const [W, H] of [[1280, 800], [1440, 900], [1920, 1080]]) {
   await page.setViewportSize({ width: W, height: H }); await page.evaluate(() => sessionStorage.setItem('__seeded', '1')); await load();
   // the page stays put through a desktop open/close of the shelf's last album (12.01-ze: Skyler's page jumped up on close, so the jacket flew off low)
-  await lastAlbClose(W);
+  await keptAlb(W); await lastAlbClose(W);
   // a single opens on desktop too (12.01-zd: Skyler couldn't open any singles on the desktop)
   { const sg = await page.evaluate(() => { const a = current(), g = a && a.groups.find(g => g.kind === 'Single'); return g ? String(g.id) : ''; });
     if (sg) { const errs = []; const onErr = e => errs.push(String(e.message || e).slice(0, 160)); page.on('pageerror', onErr);
