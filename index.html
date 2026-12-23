@@ -4220,6 +4220,7 @@ button.wk-d{cursor:pointer}
 .wk-hint{opacity:.75;max-width:40ch}
 .wk-str{display:flex;flex-direction:column;gap:10px;padding:16px 18px;min-width:0;width:100%;box-sizing:border-box}
 .wk-strh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}.wk-strh b{font:800 17px var(--body)}
+@media (min-width:761px){.wk-strh{justify-content:flex-start;gap:14px}}   /* 2026.12.23-f: the words sit with the dots, not at the far end of a wide card */
 .wk-strr{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;width:100%;max-width:520px}
 .wk-strr .lc-r.wk-sr{position:relative;inset:auto;aspect-ratio:1;animation:wkDrop .4s calc(var(--i) * 30ms) cubic-bezier(.2,.9,.3,1.15) both}
 .wk-strr .lc-r.wk-sr.off{opacity:.22}.wk-strr .lc-r.wk-sr.off::before{background:#666}
@@ -5034,6 +5035,7 @@ html.lite .pvdg{background:rgb(10 12 12 / .55)}
 .pvcmp .cm-hero{min-height:0}
 .cm-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:8px 0 22px}
 .cm-s{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;text-align:center}
+@media (max-width:760px){.cm-pick.hsel{padding:0 12px 0 14px}}
 .cm-pick{width:100%;max-width:100%;min-width:0;box-sizing:border-box}.cm-pick select{width:100%;min-width:0;max-width:100%;text-overflow:ellipsis}
 .pvcmp{overflow-x:clip}
 .cm-o{position:relative;width:min(100%,320px);aspect-ratio:1.79;border:0;background:none;padding:0;cursor:pointer;margin:6px 0 4px}
@@ -5187,7 +5189,7 @@ button.tgc{cursor:pointer;opacity:.45;border-style:dashed}button.tgc.on{opacity:
 .soty-n{flex:0 0 22px;opacity:.6}.soty-t{flex:1;min-width:0;display:flex;flex-direction:column}.soty-t b,.soty-t .pvsm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 2026.12.03-h: Your rankings */
 .rk{gap:12px}
-.rk-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.rk-pk{min-height:44px;flex:1 1 200px}.rk-pk select{font-size:16px}.rk-r{min-height:44px;font-size:13px}
+.rk-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.rk-pk{min-height:44px;flex:1 1 200px}.rk-pk select{font-size:16px}.rk-pk select,.cm-pick select,.isl-sw select{flex:1 1 0;min-width:0;text-overflow:ellipsis}.rk-pk svg,.cm-pick svg,.isl-sw svg{flex:none;pointer-events:none}   /* 2026.12.23-f: the arrow the other pickers have */.rk-r{min-height:44px;font-size:13px}
 .rk-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .rk-i{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 4px;border-radius:12px;background:rgb(255 255 255 / .05);border:1px solid rgb(255 255 255 / .08);position:relative}
 .rk-n{flex:0 0 26px;text-align:center;font:700 15px var(--mono);opacity:.85}
@@ -6428,6 +6430,9 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.23-f', note:'Small fixes to how things read. The pickers in Compare and Your rankings show an arrow, so it is clear they open a list, and the two in Compare fit more of the album\u2019s name on a phone. On a computer, the streak on This week sits together with its dots instead of at the far end of the card.',
+     chk:[{h:'The Your rankings picker looks like a list',dev:'Either',w:'Scroll to Your rankings. The wide button at its top should have a small arrow at its right end and open a list of artists and years.',go:'shgo',sel:['.rk-pk']},
+          {h:'The streak line sits together',dev:'PC',w:'On This week, the word Streak and the line next to it should sit right above the row of dots.',go:'wkgo',sel:['.wk-str']}]},
   {v:'2026.12.23-e', note:'On a computer, an open album could shrink to nothing and leave a dimmed, empty page if Playback updated in the background while it was open and the album then changed size. That is fixed, and an album opened from a list no longer sits a little too low until the next update. An old record in Collection with no edition no longer says \u201Cundefined\u201D.',
      chk:[{h:'An open album stays open and in place',dev:'PC',w:'Open an album, leave it open for a minute, then rate a song and open the album\u2019s rating card. The album should stay where it is and never turn into an empty, dimmed page.',go:'mmgo',sel:['.hxsl[data-g]']}]},
   {v:'2026.12.23-d', note:'Going from All artists into an artist, and from another page back to an artist, is quicker on the phone: the page used to be measured and styled three times on every tap, and now most of that happens once.',
@@ -11374,7 +11379,7 @@ function compareView(){
   const rows=[];for(let k=0;k<n;k++){const x=sa[k],y=sb[k],w=x&&y&&x.r&&y.r?(x.r>y.r?'a':y.r>x.r?'b':'t'):'';if(w==='a')wa++;else if(w==='b')wb++;else if(w==='t')tie++;
     const cell=(z,side)=>z?`<span class="cm-c ${side}${w===side?' win':''}"><b>${esc(z.t)}</b><i class="pvmono">${z.r?esc(fmt(z.r)):'–'}</i></span>`:`<span class="cm-c ${side} none"></span>`;
     rows.push(`<li style="--i:${Math.min(k,20)}">${cell(x,'a')}<span class="cm-n pvmono${w==='t'?' tie':''}">${k+1}</span>${cell(y,'b')}</li>`)}
-  const pick=(id,cur,lab)=>`<label class="pvb pvg hsel cm-pick"><span class="pvsr">${lab}</span><select id="${id}" aria-label="${lab}">${all.map(e=>`<option value="${esc(String(e.id))}"${String(e.id)===cur?' selected':''}>${esc(e.title+' — '+e.a.name)}</option>`).join('')}</select></label>`;
+  const pick=(id,cur,lab)=>`<label class="pvb pvg hsel cm-pick"><span class="pvsr">${lab}</span><select id="${id}" aria-label="${lab}">${all.map(e=>`<option value="${esc(String(e.id))}"${String(e.id)===cur?' selected':''}>${esc(e.title+' — '+e.a.name)}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label>`;
   const side=(e,cls,id,cur,lab)=>`<div class="cm-s ${cls}">${pick(id,cur,lab)}<button type="button" class="cm-o" data-act="hgo" data-a="${esc(e.a.id)}" data-g="${esc(e.g.id)}" data-dx="${e.dx?1:''}" aria-label="Open ${esc(e.title)}">${cmpGroove(e)}${pvSleeve(0,e.art,pvECol(e),e.title)}</button>
     <b class="cm-t">${esc(e.title)}</b><span class="pvsm">${esc(e.a.name)} · songs ${avg(songs(e))?avg(songs(e)).toFixed(1):'–'}</span></div>`;
   const lead=wa===wb?`Even, ${wa} songs each`:`${esc((wa>wb?A:B).title)} takes ${Math.max(wa,wb)} of ${wa+wb+tie} songs`;
@@ -11556,7 +11561,7 @@ function hIsland(every){const by=shBy(every);if(!by.size)return '';SHEV=every;
   const bar=s?`<div class="isl-bar"><span class="pvlab">No. ${sel+1} · ${esc(s.title)}</span><div class="pvset-sb">
       <button type="button" class="pvb w" data-act="hgo" data-a="${esc(s.a.id)}" data-g="${esc(s.g.id)}" data-dx="${s.dx?1:''}">Open</button>
       <button type="button" class="pvb pvg ic" data-act="islmv" data-d="-1" aria-label="Move left"${sel===0?' disabled':''}>‹</button><button type="button" class="pvb pvg ic" data-act="islmv" data-d="1" aria-label="Move right"${sel===9?' disabled':''}>›</button>
-      <label class="pvb pvg hsel isl-sw"><span aria-hidden="true">Swap for…</span><select class="isl-pick" data-k="${sel}" aria-label="Swap ${esc(s.title)} for another album">${opts}</select></label>
+      <label class="pvb pvg hsel isl-sw"><span aria-hidden="true">Swap for…</span><select class="isl-pick" data-k="${sel}" aria-label="Swap ${esc(s.title)} for another album">${opts}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label>
       <button type="button" class="pvb pvg" data-act="islrm">Take off</button></div></div>`:'';
   const log=I.log.slice(-4).reverse().map(x=>`<li><span class="pvmono">${esc(x.d&&hYmd(x.d)?fmtRd(x.d):'')}</span><span>${x.o?`<s>${esc(x.o)}</s>`:''}${x.o&&x.i?' → ':''}${x.i?`<b>${esc(x.i)}</b>`:''}${x.o&&!x.i?' taken off':''}${x.i&&!x.o?' added':''}</span></li>`).join('');
   return `<div class="pvdg pvcard otd isl pvrise" style="--d:2"><div class="otd-h"><h3 class="pvh3">Desert island 10</h3><span class="pvmono pvmut">${on.size} of 10${I.log.length?` · ${I.log.length} change${I.log.length===1?'':'s'}`:''}</span>${on.size?'<button type="button" class="pvb pvg shf-x shsh" data-act="shshare" data-s="isl">↗ Share</button>':''}</div>
@@ -11601,7 +11606,7 @@ function hRank(every){if(!every.some(e=>!e.sg))return '';SHEV=every;const {as,ys
       <span class="rk-b"><button type="button" class="pvb pvg ic" data-act="rkmv" data-k="${i}" data-d="-1" aria-label="Move ${esc(e.title)} up"${i===0?' disabled':''}>▲</button><button type="button" class="pvb pvg ic" data-act="rkmv" data-k="${i}" data-d="1" aria-label="Move ${esc(e.title)} down"${i===L.length-1?' disabled':''}>▼</button></span>
       <span class="rk-h" aria-hidden="true" title="Drag to move"><i></i><i></i><i></i></span></li>`}).join('');
   return `<div class="pvdg pvcard rk pvrise" style="--d:2"><div class="otd-h"><h3 class="pvh3">Your rankings</h3><span class="pvmono pvmut">${own?'your order':'by score'}</span></div>
-    <div class="rk-top"><label class="pvb pvg hsel rk-pk"><span class="pvsr">Rank an artist or a year</span><select class="rk-pick" aria-label="Rank an artist or a year">${as.length?`<optgroup label="Artists">${as.map(opt).join('')}</optgroup>`:''}${ys.length?`<optgroup label="Years">${ys.map(opt).join('')}</optgroup>`:''}</select></label>
+    <div class="rk-top"><label class="pvb pvg hsel rk-pk"><span class="pvsr">Rank an artist or a year</span><select class="rk-pick" aria-label="Rank an artist or a year">${as.length?`<optgroup label="Artists">${as.map(opt).join('')}</optgroup>`:''}${ys.length?`<optgroup label="Years">${ys.map(opt).join('')}</optgroup>`:''}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label>
       ${own?`<button type="button" class="pvb pvg rk-r" data-act="rkreset">Back to score order</button>`:''}</div>
     <p class="pvsm isl-sub">${own?`Your order of ${esc(nm)}. Arrows show how far an album sits from where its score puts it.`:`${esc(nm)}, best score first. Drag a row (or use ▲ ▼) to put them in your own order.`}</p>
     <ol class="rk-l" data-key="${esc(k)}">${rows}</ol></div>`}
