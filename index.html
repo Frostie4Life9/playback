@@ -6392,10 +6392,10 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
-  {v:'2026.12.24-a', note:'Your ratings can now fill Spotify. A song you rate 6 or higher goes to Liked Songs, and 8 or higher also goes to a playlist you pick. Turn it on under Settings, Connections: Spotify asks you to sign in once more first. It counts for scores you set from then on, waits a few seconds in case you change your mind, never adds a song to the playlist twice, and never takes anything off Spotify.',
+  {v:'2026.12.24-a', note:'Your ratings can now fill Spotify. A song you rate 6 or higher goes to Liked Songs, and 8 or higher also goes to a playlist you pick. Turn it on under Settings, Connections: Spotify asks you to sign in once more first. It only counts songs you rate for the first time from then on: ones you\u2019d already rated are never added, even if you change their score. It waits a few seconds in case you change your mind, never adds a song to the playlist twice, and never takes anything off Spotify.',
      chk:[{h:'Spotify is allowed and a playlist is picked',dev:'PC',w:'In Settings, Connections, find Save rated songs to Spotify and click Allow on Spotify. After you agree you should land back on Settings with it switched on. Pick your playlist from the list.',go:'svgo',sel:['.pvrow[data-k^="save rated songs"]']},
-          {h:'An 8 lands in both places',dev:'Either',w:'Rate a song 8 or higher and wait about ten seconds. A note should say it was added to Liked Songs and your playlist. Check both in Spotify.'},
-          {h:'A 6 or 7 only gets liked',dev:'Either',w:'Rate a song 6 or 7. The note should name Liked Songs only, and the song should not be in your playlist. A song under 6 should do nothing.'}]},
+          {h:'An 8 lands in both places',dev:'Either',w:'Rate a song you\u2019ve never rated 8 or higher and wait about ten seconds. A note should say it was added to Liked Songs and your playlist. Check both in Spotify.'},
+          {h:'A 6 or 7 only gets liked, and old ratings stay put',dev:'Either',w:'Rate a new song 6 or 7: the note should name Liked Songs only. Then change the score of a song you rated before today to 9: nothing should be added.'}]},
   {v:'2026.12.23-m', note:'First listen now plays the record. The lights go down, the record slides out of its sleeve onto a platter, and you hear one song at a time with the needle sitting on it. Press Play on Spotify and the needle follows the song. If it\u2019s playing somewhere else, drop the needle yourself. Tap the record when something hits you and it marks that moment: a glint in the groove, with its time kept on the song. Every score lights that song\u2019s grooves in the cover\u2019s colors, gold for the best ones. At the end your score is stamped on the sleeve, the record slides home and your moments are listed. Marked times also show under the song on the album.',
      chk:[{h:'The needle follows the song',dev:'Either',w:'Open an album you haven\u2019t heard, tap First listen, then Play on Spotify. Within a few seconds the record should turn, the needle should drop, and the time should match Spotify. Skip ahead in Spotify: the needle should catch up within about 15 seconds.',go:'flgo',sel:['.flr-play','.flgo']},
           {h:'Tapping the record marks the moment',dev:'Phone',w:'While a song plays in First listen, tap the record. A glint should land under the needle and turn with the record. Close First listen: the time should be printed under that song on the album.',go:'flgo',sel:['.flr-rec','.flgo']},
@@ -10562,19 +10562,27 @@ async function spBoot(){
 }
 /* ---------- 2026.12.24-a: SAVE RATED SONGS TO SPOTIFY ----------
    A song you score 6 or higher goes to Liked Songs; 8 or higher also goes to one playlist you pick (Settings > Connections). Only
-   scores you set yourself from here on: imports and old scores are left alone, and nothing is ever taken off Spotify.
+   songs you score yourself for the first time from here on: imports and songs already rated are left alone, and nothing is ever taken off Spotify.
    A score waits a few seconds first, so a slip of the slider doesn't count and a run of songs goes as one request. Waiting songs
    are kept on this device (pb_svq) until Spotify has them, so rating offline or closing the app loses nothing.
-   S.svd (synced) = {song id: 1 liked | 2 also in the playlist}: a song is sent once, so one you take off Spotify stays off.
+   S.svd (synced) = {song id: -1 rated before this was on | 0 new, not sent | 1 liked | 2 also in the playlist}: a song is sent once, so one you take off Spotify stays off.
    S.cfg.spsave = {on, list, name}. Songs that aren't on Spotify are listed in the same Settings row (pb_svmiss). */
 const SV_LIKE=6,SV_ADD=8,SVS={q:null,miss:null,busy:false,t:0,told:'',badList:'',lists:null,lerr:'',lbusy:false};
 const SV_OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 const svLS=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},svPut=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const svQ=()=>SVS.q||(SVS.q=svLS('pb_svq',{})),svMiss=()=>SVS.miss||(SVS.miss=svLS('pb_svmiss',[]));
 const svCfg=()=>(S.cfg&&S.cfg.spsave)||{},svOn=()=>!!(svCfg().on&&spCid()&&spViaWorker());
-const svNeed=v=>v>=SV_ADD&&svCfg().list?2:v>=SV_LIKE?1:0,svHas=id=>(S.svd&&S.svd[canonK(id)])||0;
+const svNeed=v=>v>=SV_ADD&&svCfg().list?2:v>=SV_LIKE?1:0,svHas=id=>Math.max(0,(S.svd&&S.svd[canonK(id)])||0);
 const svKick=ms=>{clearTimeout(SVS.t);SVS.t=setTimeout(svFlush,ms)};
-function svAsk(id){if(LSV!==null||!svOn())return;const Q=svQ(),n=svNeed(rating(id));
+/* only songs that get their first score while this is on: one already rated before never goes, however often it's scored again
+   (Skyler, Dec 23). A cleared old score is remembered as -1, and a score in an earlier listen counts as rated before. */
+const svNew=id=>{if(!svOn()||rating(id))return false;const ck=canonK(id);
+  for(const a of S.music||[])for(const g of a.groups||[]){const l=lsRaw(g.id);if(l.length)for(const i of g.items)if(canonK(i.id)===ck&&l.some(e=>e.s&&e.s[i.id]&&e.s[i.id].r))return false}
+  return true};
+function svClear(id){if(!svOn()||!rating(id))return;const ck=canonK(id),D=S.svd=S.svd||{};if(D[ck]===undefined)D[ck]=-1}
+function svAsk(id,fresh){if(LSV!==null||!svOn())return;const ck=canonK(id),D=S.svd=S.svd||{};
+  if(D[ck]===undefined&&fresh)D[ck]=0;if(D[ck]===undefined||D[ck]<0)return;
+  const Q=svQ(),n=svNeed(rating(id));
   if(n>svHas(id))Q[id]=Date.now();else if(Q[id])delete Q[id];else return;
   svPut('pb_svq',Q);svKick(7000)}
 /* titles compared without guests; "- 2011 Remaster" and the like count as the same song, "- Live" or "- Remix" never do */
@@ -10665,7 +10673,7 @@ function svRow(){
     ${L?`<select id="svlist"><option value="">No playlist, Liked Songs only</option>${c.list&&!L.some(x=>x.id===c.list)?`<option value="${esc(c.list)}" selected>${esc(c.name||'Your playlist')} (not found)</option>`:''}${L.map(x=>`<option value="${esc(x.id)}"${x.id===c.list?' selected':''}>${esc(x.name||'Untitled')}</option>`).join('')}</select>`
       :`<div class="tools"><b>${esc(c.list?c.name||'Your playlist':'No playlist picked yet')}</b><button type="button" class="btn" data-act="svlists"${SVS.lbusy?' disabled':''}>${SVS.lbusy?'Loading\u2026':c.list?'Change':'Pick a playlist'}</button></div>`}
     ${SVS.lerr?`<p class="mberr" role="alert">${esc(SVS.lerr)}</p>`:''}
-    <p class="note">Counts for scores you set from now on. Lowering or clearing a score never takes a song off Spotify.${q?' '+q+' song'+(q===1?' is':'s are')+' waiting to be sent.':''}</p>
+    <p class="note">Only songs you rate for the first time from now on. Songs you\u2019d already rated are never added, even if you change their score. Lowering or clearing a score never takes a song off Spotify.${q?' '+q+' song'+(q===1?' is':'s are')+' waiting to be sent.':''}</p>
     ${M.length?`<details class="spmiss"><summary class="note">${M.length} song${M.length===1?'':'s'} not found on Spotify</summary><ul>${M.map(x=>`<li>${esc(x.a)} \u2013 ${esc(x.t)} <a href="${esc(svFindUrl(x))}" target="_blank" rel="noopener">Search</a></li>`).join('')}</ul><div><button type="button" class="link" data-act="svmissclear">Clear this list</button></div></details>`:''}</div></div>`;
   return pvRow(key,ttl,'6 or higher goes to Liked Songs, 8 or higher also to your playlist',pvTg('svtog',on,on?'Saving rated songs on':'Saving rated songs off'),pick)}
 async function spDisconnect(){
@@ -16943,8 +16951,8 @@ function rateCommit(el){const id=el.dataset.rate,v=+el.value;if(!id||!v)return;
   if(v!==rating(id))rcPre(id);
   const wasC=lsOwn(id),isGroup=S.music.some(a=>a.groups.some(g=>g.id===id||dxId(g)===id));
   if(v===rating(id)){if(wasC){if(isGroup)S.marks[id]={...S.marks[id],rd:todayISO()};else{const g0=grpOfItem(id);if(g0)slLitAsk(g0,id)}lsFromMark(id);touch();if(!isGroup)svAsk(id);heroPaint();{const h=rtHost(id);if(h)h.classList.remove('carry')}}return}
-  const first=!rating(id);
-  S.marks[id]={...lsBase(id),r:v,...(isGroup&&(!lsRaw(id).length||first||wasC)?{rd:todayISO()}:{}),...(isGroup||isDone(id)?{}:{done:true})};lsFromMark(id);if(!isGroup)sgStamp(id);try{ssNote(id,v)}catch(e){}touch();if(!isGroup)svAsk(id);heroPaint();tdSoon();
+  const first=!rating(id),fresh=!isGroup&&svNew(id);
+  S.marks[id]={...lsBase(id),r:v,...(isGroup&&(!lsRaw(id).length||first||wasC)?{rd:todayISO()}:{}),...(isGroup||isDone(id)?{}:{done:true})};lsFromMark(id);if(!isGroup)sgStamp(id);try{ssNote(id,v)}catch(e){}touch();if(!isGroup)svAsk(id,fresh);heroPaint();tdSoon();
   if((first||wasC)&&!isGroup){const g=grpOfItem(id);if(g)slLitAsk(g,id)}
   rcPost(id);
   const n=document.querySelector('.rt-s');if(n)n.focus({preventScroll:true})}
@@ -20313,7 +20321,7 @@ document.addEventListener('click',ev=>{
     if(g){if(b.dataset.dx)UI.dxOpen[g.id]=true;else delete UI.dxOpen[g.id]}}
   else if(act==='rymadd'){const r=rymAddWaiting();RYX.report={total:r.albums,zero:0,filled:0,same:0,kept:[],waiting:[],notFound:[],dups:[],added:r};touch()}
   else if(act==='romit'){UI.gfQ=true;const m={...(S.marks[id]||{})};if(m.x)delete m.x;else m.x=1;S.marks[id]=m;touch();heroPaint()}
-  else if(act==='rclear'){UI.gfQ=true;rcPre(id);const cl=clrBegin(id);
+  else if(act==='rclear'){UI.gfQ=true;rcPre(id);svClear(id);const cl=clrBegin(id);
     {const ck=document.querySelector('.gf.jk2 .track.sl-t[data-id="'+rtQ(id)+'"] .check');if(ck&&ck.querySelector('.rg-n')){const lc=getComputedStyle(ck,'::after').backgroundColor;UI.jkFx={kind:'clear',id,lc,old:[...ck.children].filter(c=>c.tagName.toLowerCase()==='svg'||c.classList.contains('rg-n')).map(c=>c.outerHTML).join('')}}}lsOwn(id);if(lsRevert(id)){}else if(lsRaw(id).length>1){S.marks[id]={...S.marks[id],r:0};lsFromMark(id)}else{const m0={...(S.marks[id]||{}),r:0};delete m0.rd;delete m0.ls;S.marks[id]=m0}clrEnd(cl);touch();heroPaint();rcPost(id)}
   else if(act==='grpall'){const a=S.music.find(x=>x.id===b.dataset.a),g=a.groups.find(x=>x.id===b.dataset.g),its=viewItems(g),full=its.every(i=>isDone(i.id))&&!its.some(i=>lsCar(g,i.id));
     if(gfPhOpen()){UI.gfQ=true;UI.jkFx={kind:full?'unheard':'heard',ids:its.filter(i=>full||!isDone(i.id)||lsCar(g,i.id)).map(i=>i.id)}}   /* 2026.11.27-s: on the phone jacket the records drop on (or lift off) one after another, and only the album is patched */
