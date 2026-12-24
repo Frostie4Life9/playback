@@ -4120,6 +4120,7 @@ html.lite .hx .hxfp{-webkit-backdrop-filter:none;backdrop-filter:none;background
 /* 2026.11.23-l: Play one song, in its rating bar */
 .rater .rt-top{align-items:center}
 .rater .rt-play{display:inline-flex;align-items:center;gap:6px;height:30px;margin-left:auto;margin-right:12px;padding:0 13px 0 10px;border:0;border-radius:999px;font:700 12.5px var(--body);color:#141414;background:#fff;cursor:pointer;flex:none;transition:transform .15s,box-shadow .2s,opacity .2s}
+.rater .rt-om.rt-sv{display:block;width:100%;min-height:38px;margin:8px 0 0}
 .rater .rt-play svg{width:13px;height:13px;transition:transform .25s}
 .rater .rt-play:hover{box-shadow:0 6px 16px rgb(0 0 0 / .28)}.rater .rt-play:hover svg{transform:scale(1.15)}
 .rater .rt-play:active{transform:scale(.95)}
@@ -6392,6 +6393,10 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.24-a', note:'Your ratings can now fill Spotify. A song you rate 6 or higher goes to Liked Songs, and 8 or higher also goes to a playlist you pick. Turn it on under Settings, Connections: Spotify asks you to sign in once more first. It only counts songs you rate for the first time from then on: ones you\u2019d already rated stay out unless you tap Add to Spotify on their rating card. In the playlist, each album\u2019s songs stay together in track order with the newest album on top, and songs already there are never moved. Before it adds the first one, Playback makes a private copy of the playlist in your Spotify. It waits a few seconds in case you change your mind, never adds a song to the playlist twice, and never takes anything off Spotify.',
+     chk:[{h:'Spotify is allowed and a playlist is picked',dev:'PC',w:'In Settings, Connections, find Save rated songs to Spotify and click Allow on Spotify. After you agree you should land back on Settings with it switched on. Pick your playlist from the list. A line should say a safety copy was made: check that it\u2019s in your Spotify with every song.',go:'svgo',sel:['.pvrow[data-k^="save rated songs"]']},
+          {h:'An 8 lands in both places',dev:'Either',w:'Rate a song you\u2019ve never rated 8 or higher and wait about ten seconds. A note should say it was added to Liked Songs and your playlist. In the playlist it should sit with that album\u2019s songs in track order, or at the top if the album is new there.'},
+          {h:'A 6 or 7 only gets liked, and old ratings stay put',dev:'Either',w:'Rate a new song 6 or 7: the note should name Liked Songs only. Then change the score of a song you rated before today to 9: nothing should be added until you tap Add to Spotify on its card.'}]},
   {v:'2026.12.23-m', note:'First listen now plays the record. The lights go down, the record slides out of its sleeve onto a platter, and you hear one song at a time with the needle sitting on it. Press Play on Spotify and the needle follows the song. If it\u2019s playing somewhere else, drop the needle yourself. Tap the record when something hits you and it marks that moment: a glint in the groove, with its time kept on the song. Every score lights that song\u2019s grooves in the cover\u2019s colors, gold for the best ones. At the end your score is stamped on the sleeve, the record slides home and your moments are listed. Marked times also show under the song on the album.',
      chk:[{h:'The needle follows the song',dev:'Either',w:'Open an album you haven\u2019t heard, tap First listen, then Play on Spotify. Within a few seconds the record should turn, the needle should drop, and the time should match Spotify. Skip ahead in Spotify: the needle should catch up within about 15 seconds.',go:'flgo',sel:['.flr-play','.flgo']},
           {h:'Tapping the record marks the moment',dev:'Phone',w:'While a song plays in First listen, tap the record. A glint should land under the needle and turn with the record. Close First listen: the time should be printed under that song on the album.',go:'flgo',sel:['.flr-rec','.flgo']},
@@ -7013,6 +7018,7 @@ const TPGO={
   flgo(){const C=[];for(const a of S.music||[])for(const g of a.groups||[])if(g.kind==='Studio album'&&flCan(g))C.push([a,g]);
     if(!C.length)return 'Every album you have has at least one song heard, so there is nothing for a first listen. Skip this one.';
     const cur=C.find(([a])=>a.id===UI.sel.music)||C[0];UI.view=null;UI.rel=null;UI.tab='music';UI.sel.music=cur[0].id;UI.libOpen=false;UI.rOpen=null;UI.filter='all';UI.toAlb=cur[1].id;render()},
+  svgo(){UI.view='settings';UI.libOpen=false;render();setTimeout(()=>{const c=document.querySelector('.pvrow[data-k^="save rated songs"]');if(c)c.scrollIntoView({block:'center'})},400)},
   mmgo(){tpAct('mmgo')},
   addart(){tpAct('mmgo');setTimeout(()=>tpAct('addart'),60)},
   sgyr(){const a=(S.music||[]).find(a=>(a.groups||[]).length&&!a.groups.some(g=>g.kind==='Studio album')&&new Set(a.groups.map(g=>parseInt(g.year,10)).filter(y=>y===y)).size>1);
@@ -9898,6 +9904,8 @@ function spMessage(e){
   }
 }
 const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+/* the last four are for saving rated songs (2026.12.24-a); a sign-in from before them keeps working for everything else */
+const SP_SCOPES='user-read-recently-played user-modify-playback-state user-read-playback-state user-library-modify playlist-read-private playlist-modify-private playlist-modify-public';
 async function spConnect(){
   const cid=spCid();if(!cid)return;
   const v=b64u(crypto.getRandomValues(new Uint8Array(48)));
@@ -9905,7 +9913,7 @@ async function spConnect(){
   const st=b64u(crypto.getRandomValues(new Uint8Array(16)));
   SPL.pkce={v,st,cid,at:Date.now()};splSave();
   const u=new URL(SP_AUTH);
-  Object.entries({response_type:'code',client_id:cid,scope:'user-read-recently-played user-modify-playback-state user-read-playback-state',redirect_uri:SP_REDIRECT,code_challenge_method:'S256',code_challenge:ch,state:st}).forEach(([k,x])=>u.searchParams.set(k,x));
+  Object.entries({response_type:'code',client_id:cid,scope:SP_SCOPES,redirect_uri:SP_REDIRECT,code_challenge_method:'S256',code_challenge:ch,state:st}).forEach(([k,x])=>u.searchParams.set(k,x));
   location.assign(u.toString());
 }
 async function spToken(body){
@@ -9930,7 +9938,7 @@ async function spFinish(cb){
   if(cb.error){SPX.err=cb.error==='access_denied'?'You said no on Spotify, so nothing was connected.':'Spotify said: '+cb.error;return}
   if(!p||p.st!==cb.state)throw SPError('state');
   const j=await spToken({grant_type:'authorization_code',code:cb.code,redirect_uri:SP_REDIRECT,client_id:p.cid,code_verifier:p.v});
-  const tok={cid:p.cid,rt:j.refresh_token,at:j.access_token,exp:Date.now()+(j.expires_in||3600)*1000};
+  const tok={cid:p.cid,rt:j.refresh_token,at:j.access_token,exp:Date.now()+(j.expires_in||3600)*1000,sc:j.scope||SP_SCOPES};
   if(spViaWorker())await spHandOff(tok);else{SPL=tok;splSave()}
 }
 const spSlim=items=>items.map(x=>{const t=x.track||{};return{p:Date.parse(x.played_at)||0,t:t.name||'',a:(t.artists||[]).map(a=>a.name).filter(Boolean),al:(t.album&&t.album.name)||'',d:t.duration_ms||0}}).filter(x=>x.p&&x.t);
@@ -10533,7 +10541,7 @@ async function spPoll(force){
   SPX.busy=true;SPX.last=Date.now();if(force)render();
   const sig0=S.mtime+'|'+(window.PL&&PL.ver)+'|'+SPX.err;
   try{
-    if(viaW&&SPL.rt)await spHandOff({cid:SPL.cid||spCid(),rt:SPL.rt,at:SPL.at||'',exp:SPL.exp||0});   /* the Worker was just updated: it takes over */
+    if(viaW&&SPL.rt)await spHandOff({cid:SPL.cid||spCid(),rt:SPL.rt,at:SPL.at||'',exp:SPL.exp||0,sc:SPL.sc||''});   /* the Worker was just updated: it takes over */
     let plays;
     await plLoad();
     if(viaW){const j=await wkSp('GET',null,spQ());SPX.wk=j;plays=j&&j.connected?j.plays||[]:[]}
@@ -10544,14 +10552,156 @@ async function spPoll(force){
 }
 async function spBoot(){
   if(SPX.started)return;SPX.started=true;
+  setTimeout(()=>svKick(0),8000);   /* songs rated last time that hadn't reached Spotify yet */
   setTimeout(()=>{spImgBackfill()},4000);   /* artist photos: started here so every path through boot gets it */
   setTimeout(()=>{plLoad().then(()=>{PL.sig=plSig();PL.sync=plResync();if(PL.sync.changed){touch();renderSoon()}})},3500);   /* play counts for the songs in the log, from the whole play history */
   if(SP_CB){SPX.busy=true;render();
-    try{await spFinish(SP_CB);UI.tab='music'}catch(e){SPX.err=spMessage(e)}
+    try{await spFinish(SP_CB);UI.tab='music';svSignedIn()}catch(e){SPX.err=spMessage(e);svWantGet(true)}
     finally{SPX.busy=false}}
   if(spViaWorker()&&!SPX.wk&&!SPL.rt){try{await plLoad();SPX.wk=await wkSp('GET',null,spQ());SPX.last=Date.now();const pp=SPX.wk&&SPX.wk.connected?SPX.wk.plays||[]:[];plFeed(pp);spApply(pp)}catch(e){SPX.err=spMessage(e)}render();return}
   await spPoll(true);
 }
+/* ---------- 2026.12.24-a: SAVE RATED SONGS TO SPOTIFY ----------
+   A song you score 6 or higher goes to Liked Songs; 8 or higher also goes to one playlist you pick (Settings > Connections). Only
+   songs you score yourself for the first time from here on: imports and songs already rated are left alone, and nothing is ever taken off Spotify.
+   A score waits a few seconds first, so a slip of the slider doesn't count and a run of songs goes as one request. Waiting songs
+   are kept on this device (pb_svq) until Spotify has them, so rating offline or closing the app loses nothing.
+   S.svd (synced) = {song id: -1 rated before this was on | 0 new, not sent | 1 liked | 2 also in the playlist}: a song is sent once, so one you take off Spotify stays off.
+   S.cfg.spsave = {on, list, name}. Songs that aren't on Spotify are listed in the same Settings row (pb_svmiss). */
+const SV_LIKE=6,SV_ADD=8,SVS={q:null,miss:null,busy:false,t:0,told:'',badList:'',lists:null,lerr:'',lbusy:false,cbusy:false,cerr:''};
+const SV_OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const svLS=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},svPut=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const svQ=()=>SVS.q||(SVS.q=svLS('pb_svq',{})),svMiss=()=>SVS.miss||(SVS.miss=svLS('pb_svmiss',[]));
+const svCfg=()=>(S.cfg&&S.cfg.spsave)||{},svOn=()=>!!(svCfg().on&&spCid()&&spViaWorker());
+const svNeed=v=>v>=SV_ADD&&svCfg().list?2:v>=SV_LIKE?1:0,svHas=id=>Math.max(0,(S.svd&&S.svd[canonK(id)])||0);
+const svKick=ms=>{clearTimeout(SVS.t);SVS.t=setTimeout(svFlush,ms)};
+/* only songs that get their first score while this is on: one already rated before never goes, however often it's scored again
+   (Skyler, Dec 23). A cleared old score is remembered as -1, and a score in an earlier listen counts as rated before. */
+const svNew=id=>{if(!svOn()||rating(id))return false;const ck=canonK(id);
+  for(const a of S.music||[])for(const g of a.groups||[]){const l=lsRaw(g.id);if(l.length)for(const i of g.items)if(canonK(i.id)===ck&&l.some(e=>e.s&&e.s[i.id]&&e.s[i.id].r))return false}
+  return true};
+/* the one way a song rated before goes: its own button on the rating card, one song at a time, same 6 and 8 rules */
+const svOld=id=>{if(!svOn()||svNeed(rating(id))<1)return false;const v=S.svd&&S.svd[canonK(id)];return v===undefined||v<0};
+function svAdd(id){if(!svOld(id))return;(S.svd=S.svd||{})[canonK(id)]=0;touch();svAsk(id);svKick(600)}
+function svClear(id){if(!svOn()||!rating(id))return;const ck=canonK(id),D=S.svd=S.svd||{};if(D[ck]===undefined)D[ck]=-1}
+function svAsk(id,fresh){if(LSV!==null||!svOn())return;const ck=canonK(id),D=S.svd=S.svd||{};
+  if(D[ck]===undefined&&fresh)D[ck]=0;if(D[ck]===undefined||D[ck]<0)return;
+  const Q=svQ(),n=svNeed(rating(id));
+  if(n>svHas(id))Q[id]=Date.now();else if(Q[id])delete Q[id];else return;
+  svPut('pb_svq',Q);svKick(7000)}
+/* titles compared without guests; "- 2011 Remaster" and the like count as the same song, "- Live" or "- Remix" never do */
+const svT=t=>nrm(String(t||'').replace(/\s*[\(\[]\s*(feat|ft|featuring|with)\b[^)\]]*[\)\]]/ig,'').replace(/\s+-\s+(feat|ft)\b.*$/i,''));
+const svT2=t=>svT(String(t||'').replace(/\s*(?:[\(\[]|\s-\s)\s*(?:\d{4}\s+)?(?:(?:digital(?:ly)?\s+)?remaster(?:ed)?(?:\s+\d{4})?|album version|single version|mono|stereo)(?:\s+version)?\s*[\)\]]?\s*$/i,''));
+const svPick=(L,t)=>L.find(x=>svT(x.name)===svT(t))||L.find(x=>svT2(x.name)===svT2(t))||null;
+/* the song on Spotify: its own album's tracklist first (usually answered free from the Worker's saved copy), then one search */
+async function svFind(id){
+  const m=/^gs:sp:([A-Za-z0-9]{22})$/.exec(id);if(m)return{id:m[1],t:'',a:''};
+  const ck=canonK(id),at=[];for(const a of S.music||[])for(const g of a.groups||[]){const i=(g.items||[]).find(i=>canonK(i.id)===ck);if(i)at.push({a,g,i})}
+  if(!at.length)return undefined;
+  const alb=g=>{const x=/^sp:([A-Za-z0-9]{22})$/.exec(g.mbid||'');return x?x[1]:g.spal||''},pack=(x,a,al)=>({id:x.id,t:x.name,a:((x.artists||[])[0]||{}).name||a.name,al:(al&&al.name)||'',aa:(((al&&al.artists)||[])[0]||{}).name||'',no:x.track_number||0,d:x.disc_number||1});
+  const by=(x,a)=>{const N=[a.name,...(a.aka||[])].map(nArtist);return (x.artists||[]).some(y=>y&&(y.id&&y.id===a.spid||N.includes(nArtist(y.name||''))))};
+  const rk=g=>(g.kind==='Single'?0:g.kind==='Compilation'?1:2)+(alb(g)?.5:0);at.sort((x,y)=>rk(y.g)-rk(x.g));   /* its album before its single, so it lands beside that album's songs */
+  const {a,g,i}=at[0],aid=alb(g),title=songShow(i).t;
+  if(aid)try{
+    const j=await spApi('albums/'+aid+'?market=from_token'),L=[...((j.tracks&&j.tracks.items)||[])];let next=j.tracks&&j.tracks.next,n=0;
+    while(next&&n++<8){const k=await spApi(spRel(next));L.push(...(k.items||[]));next=k.next}
+    const hit=svPick(L.filter(x=>x&&x.id&&by(x,a)),title);if(hit)return pack(hit,a,j)
+  }catch(e){if(!(e&&e.code==='http'&&(e.status===404||e.status===400)))throw e}
+  const q=x=>String(x).replace(/"/g,''),j=await spApi('search?'+new URLSearchParams({q:'track:"'+q(title)+'" artist:"'+q(a.name)+'"',type:'track',limit:10}));
+  const L=((j.tracks&&j.tracks.items)||[]).filter(x=>x&&x.id&&by(x,a)),same=L.filter(x=>x.album&&dtBare(x.album.name)===dtBare(g.title));
+  const hit=svPick(same,title)||svPick(L,title);return hit?pack(hit,a,hit.album):null}
+const svName=id=>{const g=grpOfItem(id),i=g&&g.items.find(x=>x.id===id),a=g&&S.music.find(a=>a.groups.includes(g));return{t:i?songShow(i).t:'That song',a:a?a.name:''}};
+const svFindUrl=n=>'https://open.spotify.com/search/'+encodeURIComponent((n.a+' '+n.t).trim());
+/* one trouble is said once per visit; the songs stay waiting either way */
+function svTell(k,h){if(SVS.told===k)return;SVS.told=k;pbToast(`<span>${h}</span>`,8000)}
+function svTrouble(e){const c=e&&(e.error||e.code);
+  if(c==='scope'||c==='none'||c==='notconnected'||c==='reconnect'){if(SPX.wk&&c==='scope')SPX.wk.save=false;svTell('scope','Your songs aren\u2019t reaching Spotify yet. Sign in to Spotify again in Settings, Connections. They\u2019re kept until then.');return 0}
+  if(c==='limited'||c==='quota'){if(e.error)spRestSet(e.wait,!!e.quota);svTell('rest','Spotify asked for a break. Your rated songs will be saved after it.');return 15*6e4}
+  if(c==='toolong'){svTell('list','That playlist is too long to check for doubles, so nothing was added to it. Pick another in Settings.');return 0}
+  return 5*6e4}   /* offline, or Spotify hiccuped: try again quietly */
+/* before the first song goes into a playlist, Spotify gets a private copy of it as it is. Until that copy is complete (its songs are
+   counted), nothing is added to the original; 8s are liked and wait. cfg.spsave.bak = {of, name, n, skip, at} */
+const svSafe=()=>{const c=svCfg();return !!(c.list&&c.bak&&c.bak.of===c.list)};
+async function svCopy(){if(SVS.cbusy)return false;const c=svCfg(),of=c.list;if(!of)return false;
+  SVS.cbusy=true;SVS.cerr='';if(UI.view==='settings')renderSoon();
+  const day=new Date().toLocaleDateString([],{month:'short',day:'numeric'}),name=(c.name||'Playlist').slice(0,80)+' (copy, '+day+')';let had=0,skip=0,to='',off=0;
+  try{for(let k=0;k<40;k++){
+      const r=await fetch(SY.url.replace(/\/+$/,'')+'/spotify/copy',{method:'POST',cache:'no-store',headers:{...syH(),'content-type':'application/json'},body:JSON.stringify({list:of,name,had,...(to?{to,off}:{})})});
+      spuCount('other');if(!r.ok)throw SPError('worker',r.status);const j=await r.json();if(j.error)throw j;
+      had+=j.copied;skip+=j.skipped;to=j.to;
+      if(j.next){off=j.next;continue}
+      if(!j.ok)throw SPError('count');
+      if(svCfg().list!==of)return false;
+      S.cfg={...S.cfg,spsave:{...svCfg(),bak:{of,name,n:had,skip,at:Date.now()}}};touch();return true}
+    throw SPError('toolong')}
+  catch(e){svTrouble(e);SVS.cerr='The safety copy didn\u2019t finish, so nothing was added to the original. '+(to?'You can delete the unfinished \u201c'+name+'\u201d in Spotify. ':'')+'Tap Make a copy to try again.';return false}
+  finally{SVS.cbusy=false;if(UI.view==='settings')renderSoon()}}
+async function svFlush(){
+  if(SVS.busy||!READY||!svOn())return;
+  const Q=svQ(),drop=id=>{delete Q[id]};
+  for(const id of Object.keys(Q))if(svNeed(rating(id))<=svHas(id))drop(id);
+  svPut('pb_svq',Q);
+  const held=id=>SVS.badList&&SVS.badList===svCfg().list&&svHas(id)>=1,ids=Object.keys(Q).filter(id=>!held(id)).slice(0,40);
+  if(!ids.length)return;
+  if(navigator.onLine===false)return;   /* the online event starts it again */
+  if(MBX.busy){svKick(3e4);return}
+  if(spResting()){svKick(15*6e4);return}
+  SVS.busy=true;let again=0;const got=[],stamp={},list=svCfg().list,lname=svCfg().name||'your playlist';
+  try{
+    for(const id of ids){stamp[id]=Q[id];const x=await svFind(id);
+      if(x)got.push({k:id,...x});else{drop(id);if(x===null){const n=svName(id),M=svMiss().filter(y=>y.id!==id);M.unshift({id,...n});SVS.miss=M.slice(0,30);svPut('pb_svmiss',SVS.miss);
+        pbToast(`<span>Couldn\u2019t find <b>${esc(n.t)}</b> on Spotify, so it wasn\u2019t saved.</span> <a href="${esc(svFindUrl(n))}" target="_blank" rel="noopener">Search</a>`,8000)}}}
+  }catch(e){again=svTrouble(e)}   /* the ones already found still go */
+  try{
+    const todo=got.map(x=>({...x,n:svNeed(rating(x.k)),h:svHas(x.k)})).filter(x=>x.n>x.h);
+    if(todo.length){
+      const like=todo.filter(x=>x.h<1),want=todo.filter(x=>x.n===2),safe=!want.length||svSafe()||(!SVS.cerr&&await svCopy()&&list===svCfg().list),add=safe?want:[];
+      if(!safe&&SVS.cerr)svTell('copy','Your 8s are waiting: the safety copy of '+esc(lname)+' didn\u2019t finish. See Settings, Connections.');
+      if(!like.length&&!add.length){svKick(30*6e4);return}
+      let r;try{r=await fetch(SY.url.replace(/\/+$/,'')+'/spotify/save',{method:'POST',cache:'no-store',headers:{...syH(),'content-type':'application/json'},body:JSON.stringify({like:like.map(x=>x.id),list:add.length?list:undefined,add:add.map(x=>({id:x.id,t:x.t,a:x.a,al:x.al,aa:x.aa,no:x.no,d:x.d}))})})}catch(e){throw SPError('network')}
+      spuCount('other');if(!r.ok)throw SPError('worker',r.status);
+      const j=await r.json();if(j.error)throw j;
+      const inList=new Set([...(j.added||[]),...(j.had||[])]),D=S.svd=S.svd||{};let nl=0,na=0,one='';
+      for(const x of todo){const liked=x.h>=1||j.liked,lv=liked?(x.n===2&&inList.has(x.id)?2:1):0;
+        if(lv>x.h)D[canonK(x.k)]=lv;
+        if(x.h<1&&j.liked){nl++;one=x.k}if(x.n===2&&(j.added||[]).includes(x.id)){na++;one=x.k}
+        if(lv>=svNeed(rating(x.k))&&Q[x.k]===stamp[x.k])drop(x.k)}
+      if(!safe)again=30*6e4;
+      if(nl||na||inList.size){SVS.told='';touch()}
+      if((nl||na)&&!FL.el){const to=[nl&&'Liked Songs',na&&esc(lname)].filter(Boolean);
+        pbToast(nl+na===1||(nl===1&&na===1&&todo.length===1)?`${SV_OK}<span><b>${esc(svName(one).t)}</b> added to ${to.join(' and ')}</span>`:`${SV_OK}<span>Added ${[nl&&nl+' to Liked Songs',na&&na+' to '+esc(lname)].filter(Boolean).join(' and ')}</span>`)}
+      if(j.likeErr)again=svTrouble(j.likeErr);
+      else if(j.listErr){const e=j.listErr;if(e.error==='toolong'||e.error==='spotify'&&(e.status===404||e.status===403||e.status===400)){SVS.badList=list;if(e.error==='toolong')svTrouble(e);else svTell('list','Spotify wouldn\u2019t add to '+esc(lname)+'. Pick the playlist again in Settings, Connections.')}else again=svTrouble(e)}
+    }
+  }catch(e){again=svTrouble(e)}
+  finally{SVS.busy=false;svPut('pb_svq',Q);if(UI.view==='settings')renderSoon()}
+  if(again)svKick(again);else if(!SVS.told&&Object.keys(Q).some(id=>!held(id)))svKick(4000)}
+addEventListener('online',()=>svKick(3000));
+/* Settings: the row, the playlist picker, and the one extra sign-in it needs */
+function svWantGet(clear){let w=false;try{w=localStorage.getItem('pb_svwant')==='1';if(clear)localStorage.removeItem('pb_svwant')}catch(e){}return w}
+function svSignedIn(){SVS.told='';if(!svWantGet(true)){svKick(4000);return}
+  UI.view='settings';UI.setSec='conn';if(SPX.wk&&SPX.wk.save)svSet({on:true});svLists()}
+function svSet(o){SVS.cerr='';S.cfg={...(S.cfg||{}),spsave:{...svCfg(),...o}};SVS.badList='';SVS.told='';touch();svKick(4000)}
+async function svLists(){if(SVS.lbusy)return;SVS.lbusy=true;SVS.lerr='';
+  try{const r=await fetch(SY.url.replace(/\/+$/,'')+'/spotify/lists',{cache:'no-store',headers:syH()}),j=await r.json();
+    if(j.lists)SVS.lists=j.lists;else{if(j.error==='scope'&&SPX.wk)SPX.wk.save=false;SVS.lerr=j.error==='limited'?'Spotify asked for a break. Try again in a few minutes.':'Couldn\u2019t read your playlists. Try again in a moment.'}}
+  catch(e){SVS.lerr='Couldn\u2019t read your playlists. Try again in a moment.'}
+  finally{SVS.lbusy=false;if(UI.view==='settings')renderSoon()}}
+function svRow(){
+  const w=SPX.wk;if(!spCid()||!spViaWorker()||!w||!w.connected)return '';
+  const c=svCfg(),on=!!c.on,ttl='Save rated songs to Spotify',key='save rated songs spotify liked playlist auto add like';
+  if(!w.save)return pvRow(key,ttl,w.save===undefined?'Your sync Worker is still updating for this. Check back in a few minutes':'Songs you rate 6 or higher go to Liked Songs, and 8 or higher also to a playlist you pick. Spotify has to ask you once more before Playback can add songs. Do it on your PC: the iPhone home-screen app doesn\u2019t get the sign-in back',
+    w.save===undefined?'':`<button class="pvb sm w" data-act="svgo">Allow on Spotify</button>`);
+  const L=SVS.lists,q=Object.keys(svQ()).length,M=svMiss();
+  const pick=!on?'':`<div class="pvmore"><div class="pvold"><label class="label" for="svlist">Songs rated 8 or higher also go to</label>
+    ${L?`<select id="svlist"><option value="">No playlist, Liked Songs only</option>${c.list&&!L.some(x=>x.id===c.list)?`<option value="${esc(c.list)}" selected>${esc(c.name||'Your playlist')} (not found)</option>`:''}${L.map(x=>`<option value="${esc(x.id)}"${x.id===c.list?' selected':''}>${esc(x.name||'Untitled')}</option>`).join('')}</select>`
+      :`<div class="tools"><b>${esc(c.list?c.name||'Your playlist':'No playlist picked yet')}</b><button type="button" class="btn" data-act="svlists"${SVS.lbusy?' disabled':''}>${SVS.lbusy?'Loading\u2026':c.list?'Change':'Pick a playlist'}</button></div>`}
+    ${SVS.lerr?`<p class="mberr" role="alert">${esc(SVS.lerr)}</p>`:''}
+    ${c.list?`<div class="tools"><span class="note" role="status">${SVS.cbusy?'Making a safety copy of the playlist\u2026':svSafe()?'Safety copy in your Spotify: <b>'+esc(c.bak.name)+'</b>, '+c.bak.n+' song'+(c.bak.n===1?'':'s')+(c.bak.skip?' ('+c.bak.skip+' that Spotify doesn\u2019t let apps copy, like your own files, left out)':''):'Nothing is added to this playlist until a safety copy is made.'}</span><button type="button" class="btn" data-act="svcopy"${SVS.cbusy?' disabled':''}>${svSafe()?'Make a new copy':'Make a copy'}</button></div>`:''}
+    ${SVS.cerr?`<p class="mberr" role="alert">${esc(SVS.cerr)}</p>`:''}
+    <p class="note">Only songs you rate for the first time from now on. Songs you\u2019d already rated are only added if you tap Add to Spotify on their rating card. The playlist keeps each album together in track order, newest album on top, and songs already in it are never moved. Lowering or clearing a score never takes a song off Spotify.${q?' '+q+' song'+(q===1?' is':'s are')+' waiting to be sent.':''}</p>
+    ${M.length?`<details class="spmiss"><summary class="note">${M.length} song${M.length===1?'':'s'} not found on Spotify</summary><ul>${M.map(x=>`<li>${esc(x.a)} \u2013 ${esc(x.t)} <a href="${esc(svFindUrl(x))}" target="_blank" rel="noopener">Search</a></li>`).join('')}</ul><div><button type="button" class="link" data-act="svmissclear">Clear this list</button></div></details>`:''}</div></div>`;
+  return pvRow(key,ttl,'6 or higher goes to Liked Songs, 8 or higher also to your playlist',pvTg('svtog',on,on?'Saving rated songs on':'Saving rated songs off'),pick)}
 async function spDisconnect(){
   SPX.busy=true;render();
   try{if(spViaWorker())SPX.wk=await wkSp('DELETE');SPL={};splSave();SPX.err=''}
@@ -14469,6 +14619,7 @@ function settingsView(){
     </div>
     ${pvPanel('sp',()=>sfe('spSide',spSide))}${pvPanel('rym',()=>sfe('rymSide',rymSide))}${pvPanel('rt',()=>sfe('rtSide',rtSide))}
     ${pvRow('import source spotify apple musicbrainz automatic','Import source','Where new discographies come from first. Right now: <b>'+esc(SRC_NAME[want]||want)+'</b>',pvSeg('impsrc',src,[['','Automatic'],['apple','Apple Music'],['mb','MusicBrainz']],'Import source'))}
+    ${sfe('svRow',svRow)}
   </section>`;
   /* Look & playback */
   const look=`<section id="pvs-look" class="pvcard pvdg pvrise" data-sec="look" style="--d:1"><div class="pvch"><h2 class="pvh2">Look &amp; playback</h2><span class="pvmono pvmut">saved on this device</span></div>
@@ -16753,6 +16904,7 @@ function rateMeter(id,label,extra,song,fr){const r=rating(id),om=song&&isOmit(id
       <input class="rt-s${r?'':' unset'}" type="range" min="1" max="10" step="0.5" value="${r||5}" data-rate="${id}" aria-label="Rating for ${esc(label)}, out of 10"></div>
     <div class="rt-ticks" aria-hidden="true">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<span>${n}</span>`).join('')}</div>${F.line}${song?'':rtThen(id,r)}
     <div class="rt-foot">${r?`<button class="link" data-act="rclear" data-id="${id}">Clear</button>`:'<span class="rt-hint">Drag or tap to rate</span>'}${song?`<button type="button" class="rt-om" data-act="romit" data-id="${id}" aria-pressed="${om}">${om?'Left out of avg':'Leave out of avg'}</button>`:''}<button class="link rt-done" data-act="rclose">Done</button></div>
+    ${song&&svOld(id)?`<button type="button" class="rt-om rt-sv" data-act="svadd" data-id="${esc(id)}" title="${svNeed(r)===2?'Liked Songs and '+esc(svCfg().name||'your playlist'):'Liked Songs'}">Add to Spotify</button>`:''}
     ${song?`<form class="rt-nt" data-form="snt" data-id="${esc(id)}"><label class="pvsr" for="snt-${esc(id)}">A note on this song</label><input id="snt-${esc(id)}" name="nt" type="text" maxlength="${SNTMAX}" autocomplete="off" enterkeyhint="done" value="${esc(sntOf(id))}" placeholder="Add a note on this song"></form>`:''}
     ${extra||''}
   </div>`}
@@ -16825,9 +16977,9 @@ function rtFlyGo(p){
 function rateCommit(el){const id=el.dataset.rate,v=+el.value;if(!id||!v)return;
   if(v!==rating(id))rcPre(id);
   const wasC=lsOwn(id),isGroup=S.music.some(a=>a.groups.some(g=>g.id===id||dxId(g)===id));
-  if(v===rating(id)){if(wasC){if(isGroup)S.marks[id]={...S.marks[id],rd:todayISO()};else{const g0=grpOfItem(id);if(g0)slLitAsk(g0,id)}lsFromMark(id);touch();heroPaint();{const h=rtHost(id);if(h)h.classList.remove('carry')}}return}
-  const first=!rating(id);
-  S.marks[id]={...lsBase(id),r:v,...(isGroup&&(!lsRaw(id).length||first||wasC)?{rd:todayISO()}:{}),...(isGroup||isDone(id)?{}:{done:true})};lsFromMark(id);if(!isGroup)sgStamp(id);try{ssNote(id,v)}catch(e){}touch();heroPaint();tdSoon();
+  if(v===rating(id)){if(wasC){if(isGroup)S.marks[id]={...S.marks[id],rd:todayISO()};else{const g0=grpOfItem(id);if(g0)slLitAsk(g0,id)}lsFromMark(id);touch();if(!isGroup)svAsk(id);heroPaint();{const h=rtHost(id);if(h)h.classList.remove('carry')}}return}
+  const first=!rating(id),fresh=!isGroup&&svNew(id);
+  S.marks[id]={...lsBase(id),r:v,...(isGroup&&(!lsRaw(id).length||first||wasC)?{rd:todayISO()}:{}),...(isGroup||isDone(id)?{}:{done:true})};lsFromMark(id);if(!isGroup)sgStamp(id);try{ssNote(id,v)}catch(e){}touch();if(!isGroup)svAsk(id,fresh);heroPaint();tdSoon();
   if((first||wasC)&&!isGroup){const g=grpOfItem(id);if(g)slLitAsk(g,id)}
   rcPost(id);
   const n=document.querySelector('.rt-s');if(n)n.focus({preventScroll:true})}
@@ -20161,6 +20313,12 @@ document.addEventListener('click',ev=>{
   else if(act==='rtimport'){rtImport()}
   else if(act==='spgo'){spConnect().catch(()=>{SPX.err='This browser could not start the Spotify sign-in.';render()});return}
   else if(act==='spnow'){spPoll(true);return}
+  else if(act==='svgo'){try{localStorage.setItem('pb_svwant','1')}catch(e){}spConnect().catch(()=>{SPX.err='This browser could not start the Spotify sign-in.';render()});return}
+  else if(act==='svtog'){const on=!svCfg().on;svSet({on});if(on&&!SVS.lists)svLists()}
+  else if(act==='svlists'){svLists()}
+  else if(act==='svcopy'){svCopy().then(ok=>{if(ok)svKick(500)})}
+  else if(act==='svadd'){svAdd(id);if(gfPhOpen())UI.gfQ=true}
+  else if(act==='svmissclear'){SVS.miss=[];svPut('pb_svmiss',[])}
   else if(act==='spuclear'){SPU={d:{},t:[],q:[]};try{localStorage.removeItem(SPU_KEY)}catch(e){}render();return}
   else if(act==='spoff'){spDisconnect();return}
   else if(act==='spcid'){SPX.cidOpen=true;SPX.err=''}
@@ -20192,7 +20350,7 @@ document.addEventListener('click',ev=>{
     if(g){if(b.dataset.dx)UI.dxOpen[g.id]=true;else delete UI.dxOpen[g.id]}}
   else if(act==='rymadd'){const r=rymAddWaiting();RYX.report={total:r.albums,zero:0,filled:0,same:0,kept:[],waiting:[],notFound:[],dups:[],added:r};touch()}
   else if(act==='romit'){UI.gfQ=true;const m={...(S.marks[id]||{})};if(m.x)delete m.x;else m.x=1;S.marks[id]=m;touch();heroPaint()}
-  else if(act==='rclear'){UI.gfQ=true;rcPre(id);const cl=clrBegin(id);
+  else if(act==='rclear'){UI.gfQ=true;rcPre(id);svClear(id);const cl=clrBegin(id);
     {const ck=document.querySelector('.gf.jk2 .track.sl-t[data-id="'+rtQ(id)+'"] .check');if(ck&&ck.querySelector('.rg-n')){const lc=getComputedStyle(ck,'::after').backgroundColor;UI.jkFx={kind:'clear',id,lc,old:[...ck.children].filter(c=>c.tagName.toLowerCase()==='svg'||c.classList.contains('rg-n')).map(c=>c.outerHTML).join('')}}}lsOwn(id);if(lsRevert(id)){}else if(lsRaw(id).length>1){S.marks[id]={...S.marks[id],r:0};lsFromMark(id)}else{const m0={...(S.marks[id]||{}),r:0};delete m0.rd;delete m0.ls;S.marks[id]=m0}clrEnd(cl);touch();heroPaint();rcPost(id)}
   else if(act==='grpall'){const a=S.music.find(x=>x.id===b.dataset.a),g=a.groups.find(x=>x.id===b.dataset.g),its=viewItems(g),full=its.every(i=>isDone(i.id))&&!its.some(i=>lsCar(g,i.id));
     if(gfPhOpen()){UI.gfQ=true;UI.jkFx={kind:full?'unheard':'heard',ids:its.filter(i=>full||!isDone(i.id)||lsCar(g,i.id)).map(i=>i.id)}}   /* 2026.11.27-s: on the phone jacket the records drop on (or lift off) one after another, and only the album is patched */
@@ -20357,6 +20515,7 @@ document.addEventListener('keydown',ev=>{
 });
 document.addEventListener('change',ev=>{
   if(ev.target.dataset&&ev.target.dataset.rate){rateCommit(ev.target);return}
+  if(ev.target.id==='svlist'){const x=(SVS.lists||[]).find(l=>l.id===ev.target.value);svSet(x?{list:x.id,name:x.name}:{list:'',name:''});render();if(x&&!svSafe())svCopy().then(ok=>{if(ok)svKick(500)});return}
   if(ev.target.id==='acc-share'){accSetShare(!!ev.target.checked);return}
   if(ev.target.id==='plfile'){const fs=[...ev.target.files];ev.target.value='';if(fs.length)plImport(fs);return}
   if(ev.target.id==='styr'){if(ev.target.value){UI.stR='y'+ev.target.value;UI.stN=25;UI.stAnim=true;render()}return}

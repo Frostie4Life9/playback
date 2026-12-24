@@ -777,6 +777,33 @@ async function flows(browser, base) {
     const r2 = await page.evaluate(() => { const o = document.getElementById('flx'); return { alb: !!document.querySelector('.group.sleeve.gf'), fl: !!o }; });
     await page.evaluate(() => flClose(true)); if (r2.alb) await close();
     need('first listen from Next record: the artist page and This week cards open the album and start First listen', go && r1.fl && !!nxT && r1.t.startsWith(nxT) && go2 && r2.fl, { go, nxT, r1, go2, r2 }); };
+  // SV=1 runs only this. Saving rated songs to Spotify: 6+ is liked, 8+ also goes to the picked playlist, under 6 and slips do nothing, a song goes once, a failed send waits
+  const svCheck = async () => { const r = await page.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), f0 = window.fetch, api0 = window.spApi, was = { cfg: S.cfg, sy: { ...SY }, wk: SPX.wk, marks: JSON.stringify(S.marks) }, sent = []; let down = false;
+      const its = []; for (const a of S.music) for (const g of a.groups) for (const i of g.items) if (its.length < 6 && !its.some(x => x.i.title === i.title)) its.push({ a, i });
+      S.cfg = { ...(S.cfg || {}), spotify: '0123456789abcdef0123456789abcdef', spsave: { on: true, list: 'L'.repeat(22), name: 'Best' } }; Object.assign(SY, { url: 'https://w.test', key: 'k', wv: 40 }); SPX.wk = { connected: true, save: true };
+      const tid = n => String(n).padStart(22, 'T'), trk = n => ({ id: tid(n), name: songShow(its[n].i).t, artists: [{ name: its[n].a.name }] });
+      window.spApi = async p => p.startsWith('search') ? { tracks: { items: its.map((x, n) => n).filter(n => n !== 4).map(trk) } } : { tracks: { items: [] } };
+      let copies = 0, copyOk = false; window.fetch = async (u, o) => { if (String(u).includes('/spotify/copy')) { copies++; return new Response(JSON.stringify({ to: 'C'.repeat(22), copied: 3, skipped: 0, total: copyOk ? 3 : 2, ok: copyOk })); } if (!String(u).includes('/spotify/save')) return new Response('null', { status: 404 }); if (down) return new Response('{}', { status: 502 }); const b = JSON.parse(o.body); sent.push(b); return new Response(JSON.stringify({ liked: b.like.length > 0, added: b.add.map(x => x.id), had: [] })); };
+      const rate = (n, v) => rateCommit({ dataset: { rate: its[n].i.id }, value: v }), go = async () => { clearTimeout(SVS.t); await svFlush(); clearTimeout(SVS.t); };
+      for (const x of its) delete S.marks[x.i.id];
+      S.marks[its[5].i.id] = { r: 7, done: true }; rate(5, 9); svClear(its[5].i.id); delete S.marks[its[5].i.id]; rate(5, 9.5);   /* rated before this was on: never sent, even cleared and scored again */
+      rate(0, 5.5); rate(1, 7); rate(2, 8); rate(3, 9); rate(3, 4); rate(4, 9); await go(); const unsafe = sent.flatMap(b => b.add).length === 0 && copies === 1; sent.length = 0; for (const i of [1, 2]) { delete S.svd[canonK(its[i].i.id)]; svQ()[its[i].i.id] = 1; S.svd[canonK(its[i].i.id)] = 0; } copyOk = true; SVS.cerr = ''; await go();
+      const a = sent.slice(), miss = svMiss().length, toast = (document.querySelector('.pbtoast') || {}).textContent || ''; sent.length = 0;
+      rate(1, 7.5); rate(2, 9); await go(); const again = sent.length; rate(1, 8); await go(); const up = sent.slice(); sent.length = 0;
+      down = true; rate(0, 6); await go(); const kept = Object.keys(svQ()).length; down = false; await go(); const late = sent.slice();
+      const k5 = its[5].i.id, btn0 = /svadd/.test(rateMeter(k5, 'x', '', { a: 'a', g: 'g' })); sent.length = 0; svAdd(k5); await go(); const old5 = sent.slice(), btn1 = /svadd/.test(rateMeter(k5, 'x', '', { a: 'a', g: 'g' }));
+      const row = svRow(); SPX.wk.save = false; const ask = svRow(); SPX.wk = { connected: true }; const old = svRow();
+      window.fetch = f0; window.spApi = api0; S.cfg = was.cfg; for (const k in SY) delete SY[k]; Object.assign(SY, was.sy); SPX.wk = was.wk; S.marks = JSON.parse(was.marks); delete S.svd; SVS.q = {}; SVS.miss = []; localStorage.removeItem('pb_svq'); localStorage.removeItem('pb_svmiss'); touch(); render();
+      return { a, miss, toast, unsafe, safe: copies === 2, btn: btn0 && !btn1, old5, t5: tid(5), again, up, kept, left: late, T: [0, 1, 2].map(tid), row: /svtog/.test(row) && /svlists/.test(row), ask: /svgo/.test(ask), old: !/svgo|svtog/.test(old) }; });
+    const one = r.a[0] || { like: [], add: [] };
+    need('Spotify save: 6+ is liked, 8+ also goes to the playlist, a slip, a low score and a song rated before send nothing', r.a.length === 1 && String(one.like.slice().sort()) === String([r.T[1], r.T[2]]) && String(one.add.map(x => x.id)) === r.T[2] && r.miss === 1, r);
+    need('Spotify save: a song goes once, and 7 raised to 8 only adds the playlist', r.again === 0 && r.up.length === 1 && !r.up[0].like.length && r.up[0].add[0].id === r.T[1], r);
+    need('Spotify save: nothing goes into the playlist until its safety copy is complete', r.unsafe && r.safe, r);
+    need('Spotify save: a song rated before goes only by its own button', r.btn && r.old5.length === 1 && r.old5[0].like[0] === r.t5 && r.old5[0].add[0].id === r.t5, r);
+    need('Spotify save: a failed send waits and goes later', r.kept === 1 && r.left.length === 1 && r.left[0].like[0] === r.T[0], r);
+    need('Spotify save: Settings shows the switch and picker, or asks for the sign-in', r.row && r.ask && r.old, r); };
+  if (process.env.SV) { await load(); await svCheck(); if (process.env.SHOTS) { const id = await page.evaluate(() => { S.cfg = { ...(S.cfg || {}), spotify: '0'.repeat(32), spsave: { on: true } }; Object.assign(SY, { url: 'https://w.test', key: 'k', wv: 40 }); const i = lsGrp('a0g3').items[1].id; S.marks[i] = { r: 8, done: true }; render(); return i; });
+    await open('a0g3'); await click(`.group.sleeve.gf .track.sl-t[data-id="${id}"]`); await page.waitForTimeout(900); await page.screenshot({ path: path.join(OUT, 'sv-card.png') }); } const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.FLNX) { await load(); await flnxCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.SHSH) { await load(); await shshCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
   if (process.env.LNP) { await load(); await lnpCheck(); const e = new Error('smoke'); e.smoke = 1; throw e; }
@@ -1443,6 +1470,7 @@ async function flows(browser, base) {
   // Spotify set-up: once a Client ID is saved but not connected, it says plainly that Connect is the last step
   { const r = await page.evaluate(() => { const was = S.cfg; S.cfg = { ...(S.cfg || {}), spotify: '0123456789abcdef0123456789abcdef' }; let h = ''; try { h = spSide(); } catch (e) { h = 'ERR ' + e; } S.cfg = was; return { next: /class="sp-next"/.test(h), go: /data-act="spgo"/.test(h) }; });
     need('Spotify: a saved Client ID says Connect is the last step', r.next && r.go, r); }
+  await svCheck();
   // profile photo crop: a picked photo opens the crop sheet; zoom and drag set the square that's saved
   { if (process.env.SHOTS) await page.exposeFunction('__pcShot', () => page.screenshot({ path: path.join(OUT, 'photo-crop.png') })).catch(() => {});
     const r = await page.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), c = document.createElement('canvas'); c.width = 400; c.height = 300; const x = c.getContext('2d');
