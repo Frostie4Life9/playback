@@ -82,6 +82,9 @@
                     sign-in predates the play permission: reconnect Spotify).
    GET    /spotify/now (version 40) -> what Spotify is playing right now, slimmed ({on:false} when nothing is), never stored
    POST   /spotify/now {play} (version 40) -> resume (true) or pause (false) it
+   GET    /spotify/lists (version 41) -> {lists:[{id,name}]}, the playlists you own ({error:'scope'}: sign in to Spotify once more)
+   POST   /spotify/save {like, list, add} (version 41) -> puts just-rated songs in Liked Songs and in one playlist, never twice;
+                    nothing is ever removed. GET /spotify also says save:true when the sign-in allows this.
    GET    /spotify/api?p=<path> (version 4) -> a read-only Spotify catalog request
                     (artist search, an artist's albums, an album and its tracks)
                     made with the stored sign-in, so the app can build tracklists
@@ -218,7 +221,7 @@ async function spRefresh(env, auth) {
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) return { err: j.error === 'invalid_grant' ? 'reconnect' : 'sign-in ' + r.status };
-  await env.STATE.put(SP_AUTH, JSON.stringify({ cid: auth.cid, rt: j.refresh_token || auth.rt, at: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 }));
+  await env.STATE.put(SP_AUTH, JSON.stringify({ cid: auth.cid, rt: j.refresh_token || auth.rt, at: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000, sc: typeof j.scope === 'string' && j.scope ? j.scope : auth.sc || '' }));
   return { at: j.access_token };
 }
 
@@ -696,7 +699,90 @@ async function spPlay(request, env) {
   if (r.status === 404) return reply({ error: 'nodevice' }, 200);
   return reply({ error: 'spotify ' + r.status }, 200);
 }
+/* SAVING RATED SONGS (version 41): owner only. The app sends songs just rated: `like` go to Liked Songs, `add` to the chosen
+   playlist. A song already in the playlist (same id, or same title and first artist, so a single and its album version count as
+   one) isn't added twice. Nothing is ever removed from Spotify. The playlist's songs are only held in this Worker's memory, tied to
+   the playlist's snapshot, so a run of ratings doesn't read the whole playlist each time; they are never written anywhere. */
+const SP_SAVE_SC = ['user-library-modify', 'playlist-read-private', 'playlist-modify-private', 'playlist-modify-public'];
+const spMaySave = auth => { const have = new Set(String((auth && auth.sc) || '').split(' ')); return SP_SAVE_SC.every(x => have.has(x)); };
+const SP_ID = /^[A-Za-z0-9]{22}$/;
+let spListMem = null;   /* {id, snap, ids:Set, keys:Set} */
+async function spErr(r) {
+  const t = await r.text().catch(() => '');
+  if (r.status === 429) return { error: 'limited', quota: /QUOTA_EXCEEDED/i.test(t), wait: parseInt(r.headers.get('retry-after'), 10) || 0 };
+  if (r.status === 401) return { error: 'token' };
+  if (r.status === 403 && /scope/i.test(t)) return { error: 'scope' };
+  return { error: 'spotify', status: r.status };
+}
+const spSongKey = (t, a) => (t && a ? String(t).toLowerCase().trim() + '|' + String(a).toLowerCase().trim() : '');
+async function spSaveAuth(env) {
+  const auth = await getJSON(env, SP_AUTH);
+  if (!auth) return { res: reply({ error: 'none' }) };
+  if (!spMaySave(auth)) return { res: reply({ error: 'scope' }) };
+  const tk = await spAccess(env);
+  if (tk.res) { const e = (await tk.res.json().catch(() => ({}))).error; return { res: reply({ error: e === 'reconnect' ? 'reconnect' : 'token' }) }; }
+  return { H: { authorization: 'Bearer ' + tk.at } };
+}
+/* GET /spotify/lists: the playlists you own, for the picker */
+async function spLists(env) {
+  const k = await spSaveAuth(env); if (k.res) return k.res;
+  const me = await fetch('https://api.spotify.com/v1/me', { headers: k.H });
+  if (!me.ok) return reply(await spErr(me));
+  const mine = (await me.json()).id, lists = [];
+  for (let off = 0; off < 500; off += 50) {
+    const r = await fetch('https://api.spotify.com/v1/me/playlists?limit=50&offset=' + off, { headers: k.H });
+    if (!r.ok) return reply(await spErr(r));
+    const j = await r.json();
+    for (const x of j.items || []) if (x && x.owner && x.owner.id === mine && SP_ID.test(x.id)) lists.push({ id: x.id, name: String(x.name || '').slice(0, 120) });
+    if (!j.next) break;
+  }
+  return reply({ lists });
+}
+async function spListSongs(H, id) {
+  const m = await fetch('https://api.spotify.com/v1/playlists/' + id + '?fields=snapshot_id', { headers: H });
+  if (!m.ok) return spErr(m);
+  const snap = (await m.json()).snapshot_id || '';
+  if (snap && spListMem && spListMem.id === id && spListMem.snap === snap) return { mem: spListMem };
+  const mem = { id, snap, ids: new Set(), keys: new Set() };
+  for (let off = 0, n = 0; ; off += 100, n++) {
+    if (n >= 40) return { error: 'toolong' };   /* over 4,000 songs: stop rather than risk doubles */
+    const r = await fetch('https://api.spotify.com/v1/playlists/' + id + '/items?limit=100&offset=' + off + '&fields=' + encodeURIComponent('next,items(item(id,name,artists(name)))'), { headers: H });
+    if (!r.ok) return spErr(r);
+    const j = await r.json();
+    for (const x of j.items || []) { const t = x && x.item; if (!t) continue; if (t.id) mem.ids.add(t.id); const key = spSongKey(t.name, t.artists && t.artists[0] && t.artists[0].name); if (key) mem.keys.add(key); }
+    if (!j.next) break;
+  }
+  return { mem: (spListMem = mem) };
+}
+/* POST /spotify/save {like:[track id], list, add:[{id, t, a}]} (40 songs at most) -> {liked, added:[id], had:[id]}, with likeErr / listErr
+   ({error, wait?, status?}) for the half that didn't go through, so one failing never hides the other */
+async function spSave(request, env) {
+  let b; try { b = JSON.parse(await request.text()); } catch (e) { return reply({ error: 'body is not valid JSON' }, 400); }
+  const like = [...new Set(Array.isArray(b && b.like) ? b.like : [])], add = Array.isArray(b && b.add) ? b.add : [], list = b && b.list;
+  if (like.length > 40 || add.length > 40 || !like.every(x => SP_ID.test(x)) || !add.every(x => x && SP_ID.test(x.id)) || (add.length && !SP_ID.test(list || ''))) return reply({ error: 'bad songs' }, 400);
+  const k = await spSaveAuth(env); if (k.res) return k.res;
+  const out = { liked: false, added: [], had: [] };
+  if (like.length) {
+    const r = await fetch('https://api.spotify.com/v1/me/library?uris=' + encodeURIComponent(like.map(x => 'spotify:track:' + x).join(',')), { method: 'PUT', headers: k.H });
+    if (r.ok) out.liked = true; else out.likeErr = await spErr(r);
+  }
+  if (add.length && !(out.likeErr && out.likeErr.error === 'limited')) {
+    const got = await spListSongs(k.H, list);
+    if (!got.mem) out.listErr = got;
+    else {
+      const mem = got.mem, put = [];
+      for (const x of add) { const key = spSongKey(x.t, x.a); if (mem.ids.has(x.id) || (key && mem.keys.has(key)) || put.some(y => y.id === x.id || (key && y.key === key))) out.had.push(x.id); else put.push({ id: x.id, key }); }
+      if (put.length) {
+        const r = await fetch('https://api.spotify.com/v1/playlists/' + list + '/items', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, k.H), body: JSON.stringify({ uris: put.map(x => 'spotify:track:' + x.id) }) });
+        if (r.ok) { const j = await r.json().catch(() => ({})); out.added = put.map(x => x.id); put.forEach(x => { mem.ids.add(x.id); if (x.key) mem.keys.add(x.key); }); mem.snap = j.snapshot_id || ''; }
+        else { spListMem = null; out.had = []; out.listErr = await spErr(r); }
+      }
+    }
+  } else if (add.length) out.listErr = out.likeErr;
+  return reply(out);
+}
 async function spotify(request, env, url) {
+  let put = null;   /* the sign-in just handed over: KV may not read it back right away */
   if (request.method === 'DELETE') {
     await Promise.all([SP_AUTH, SP_META, SP_PLAYS].map(k => env.STATE.delete(k)));
     return reply({ connected: false, plays: [] });
@@ -706,13 +792,14 @@ async function spotify(request, env, url) {
     if (body.length > 8192) return reply({ error: 'payload too large' }, 413);
     let t; try { t = JSON.parse(body); } catch (e) { return reply({ error: 'body is not valid JSON' }, 400); }
     if (!t || typeof t.cid !== 'string' || !/^[0-9a-f]{32}$/i.test(t.cid) || typeof t.rt !== 'string' || !t.rt) return reply({ error: 'not a Spotify sign-in' }, 400);
-    await env.STATE.put(SP_AUTH, JSON.stringify({ cid: t.cid, rt: t.rt, at: typeof t.at === 'string' ? t.at : '', exp: Number(t.exp) || 0 }));
+    await env.STATE.put(SP_AUTH, JSON.stringify({ cid: t.cid, rt: t.rt, at: typeof t.at === 'string' ? t.at : '', exp: Number(t.exp) || 0, sc: typeof t.sc === 'string' ? t.sc.slice(0, 600) : '' }));
+    put = { sc: typeof t.sc === 'string' ? t.sc : '' };
     await env.STATE.delete(SP_META);
     await spCheck(env, true, false);
   } else if (request.method !== 'GET') return reply({ error: 'method not allowed' }, 405);
 
   let meta = await getJSON(env, SP_META);
-  const auth = request.method === 'GET' ? await getJSON(env, SP_AUTH) : true;
+  const auth = put || await getJSON(env, SP_AUTH);
   if (!auth) return reply({ connected: false, plays: [] });
   if (request.method === 'GET' && (!meta || Date.now() - (meta.polled || 0) > 60000)) {
     const cronOff = !meta || !meta.cronAt || Date.now() - meta.cronAt > 3 * 3600 * 1000;
@@ -721,7 +808,7 @@ async function spotify(request, env, url) {
   meta = meta || {};
   const after = Number(url.searchParams.get('after')) || 0;
   const plays = ((await getJSON(env, SP_PLAYS)) || []).filter(x => x.p > after);
-  return reply({ connected: true, err: meta.err || '', polled: meta.polled || 0, cronAt: meta.cronAt || 0, plays });
+  return reply({ connected: true, err: meta.err || '', polled: meta.polled || 0, cronAt: meta.cronAt || 0, save: spMaySave(auth), plays });
 }
 
 /* one dated copy a day (version 9): the first save of each day, Provo time, files the
@@ -1846,6 +1933,8 @@ export default {
     if (url.pathname === '/apple/art') return request.method === 'GET' ? appleArtCached(env, url, 'owner') : reply({ error: 'method not allowed' }, 405);
     if (url.pathname === '/spotify/api') return request.method === 'GET' ? spCatalog(env, url) : reply({ error: 'method not allowed' }, 405);
     if (url.pathname === '/spotify/now') return request.method === 'GET' || request.method === 'POST' ? spNow(request, env) : reply({ error: 'method not allowed' }, 405);
+    if (url.pathname === '/spotify/lists') return request.method === 'GET' ? spLists(env) : reply({ error: 'method not allowed' }, 405);
+    if (url.pathname === '/spotify/save') return request.method === 'POST' ? spSave(request, env) : reply({ error: 'method not allowed' }, 405);
     if (url.pathname === '/spotify/play') return request.method === 'POST' ? spPlay(request, env) : reply({ error: 'method not allowed' }, 405);
     if (url.pathname === '/photo') {
       if (request.method === 'PUT') return photoPut(request, env, url);

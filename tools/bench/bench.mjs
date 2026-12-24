@@ -1443,6 +1443,27 @@ async function flows(browser, base) {
   // Spotify set-up: once a Client ID is saved but not connected, it says plainly that Connect is the last step
   { const r = await page.evaluate(() => { const was = S.cfg; S.cfg = { ...(S.cfg || {}), spotify: '0123456789abcdef0123456789abcdef' }; let h = ''; try { h = spSide(); } catch (e) { h = 'ERR ' + e; } S.cfg = was; return { next: /class="sp-next"/.test(h), go: /data-act="spgo"/.test(h) }; });
     need('Spotify: a saved Client ID says Connect is the last step', r.next && r.go, r); }
+  // Saving rated songs to Spotify: 6+ is liked, 8+ also goes to the picked playlist, under 6 and slips do nothing, a song goes once, a failed send waits
+  { const r = await page.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), f0 = window.fetch, api0 = window.spApi, was = { cfg: S.cfg, sy: { ...SY }, wk: SPX.wk, marks: JSON.stringify(S.marks) }, sent = []; let down = false;
+      const its = []; for (const a of S.music) for (const g of a.groups) for (const i of g.items) if (its.length < 5 && !its.some(x => x.i.title === i.title)) its.push({ a, i });
+      S.cfg = { ...(S.cfg || {}), spotify: '0123456789abcdef0123456789abcdef', spsave: { on: true, list: 'L'.repeat(22), name: 'Best' } }; Object.assign(SY, { url: 'https://w.test', key: 'k', wv: 40 }); SPX.wk = { connected: true, save: true };
+      const tid = n => String(n).padStart(22, 'T'), trk = n => ({ id: tid(n), name: songShow(its[n].i).t, artists: [{ name: its[n].a.name }] });
+      window.spApi = async p => p.startsWith('search') ? { tracks: { items: its.map((x, n) => n).filter(n => n !== 4).map(trk) } } : { tracks: { items: [] } };
+      window.fetch = async (u, o) => { if (!String(u).includes('/spotify/save')) return new Response('null', { status: 404 }); if (down) return new Response('{}', { status: 502 }); const b = JSON.parse(o.body); sent.push(b); return new Response(JSON.stringify({ liked: b.like.length > 0, added: b.add.map(x => x.id), had: [] })); };
+      const rate = (n, v) => rateCommit({ dataset: { rate: its[n].i.id }, value: v }), go = async () => { clearTimeout(SVS.t); await svFlush(); clearTimeout(SVS.t); };
+      for (const x of its) delete S.marks[x.i.id];
+      rate(0, 5.5); rate(1, 7); rate(2, 8); rate(3, 9); rate(3, 4); rate(4, 9); await go();
+      const a = sent.slice(), miss = svMiss().length, toast = (document.querySelector('.pbtoast') || {}).textContent || ''; sent.length = 0;
+      rate(1, 7.5); rate(2, 9); await go(); const again = sent.length; rate(1, 8); await go(); const up = sent.slice(); sent.length = 0;
+      down = true; rate(0, 6); await go(); const kept = Object.keys(svQ()).length; down = false; await go(); const late = sent.slice();
+      const row = svRow(); SPX.wk.save = false; const ask = svRow(); SPX.wk = { connected: true }; const old = svRow();
+      window.fetch = f0; window.spApi = api0; S.cfg = was.cfg; for (const k in SY) delete SY[k]; Object.assign(SY, was.sy); SPX.wk = was.wk; S.marks = JSON.parse(was.marks); delete S.svd; SVS.q = {}; SVS.miss = []; localStorage.removeItem('pb_svq'); localStorage.removeItem('pb_svmiss'); touch(); render();
+      return { a, miss, toast, again, up, kept, left: late, T: [0, 1, 2].map(tid), row: /svtog/.test(row) && /svlists/.test(row), ask: /svgo/.test(ask), old: !/svgo|svtog/.test(old) }; });
+    const one = r.a[0] || { like: [], add: [] };
+    need('Spotify save: 6+ is liked, 8+ also goes to the playlist, a slip and a low score send nothing', r.a.length === 1 && String(one.like) === String([r.T[1], r.T[2]]) && String(one.add.map(x => x.id)) === r.T[2] && r.miss === 1, r);
+    need('Spotify save: a song goes once, and 7 raised to 8 only adds the playlist', r.again === 0 && r.up.length === 1 && !r.up[0].like.length && r.up[0].add[0].id === r.T[1], r);
+    need('Spotify save: a failed send waits and goes later', r.kept === 1 && r.left.length === 1 && r.left[0].like[0] === r.T[0], r);
+    need('Spotify save: Settings shows the switch and picker, or asks for the sign-in', r.row && r.ask && r.old, r); }
   // profile photo crop: a picked photo opens the crop sheet; zoom and drag set the square that's saved
   { if (process.env.SHOTS) await page.exposeFunction('__pcShot', () => page.screenshot({ path: path.join(OUT, 'photo-crop.png') })).catch(() => {});
     const r = await page.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), c = document.createElement('canvas'); c.width = 400; c.height = 300; const x = c.getContext('2d');
