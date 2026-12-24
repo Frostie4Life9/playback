@@ -6393,6 +6393,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.24-e', note:'Listening to an album again now moves its songs to the top of your (Playback) playlist on Spotify. It happens with the first song you score or check off on the new listen, once per listen, and the rest of the playlist keeps its order.',
+     chk:[{h:'An album you hear again goes back to the top',dev:'Either',w:'Open an album that has songs in the (Playback) playlist, start a new listen and score its first song. After about ten seconds a note should say the album moved to the top, and in Spotify, with Custom order, its songs should be there in the same order as before.'}]},
   {v:'2026.12.24-d', note:'Music you add to the (Playback) playlist yourself, in Spotify, now moves from the bottom to the top the next time Playback is open. A new album goes on top in track order; a song from an album that\u2019s already in the playlist slots in with it.',
      chk:[{h:'Music you add yourself ends up on top',dev:'Either',w:'In Spotify, add a song or album that isn\u2019t in the (Playback) playlist yet. Come back to Playback and wait about fifteen seconds. A note should say it was sorted in, and in Spotify, with Custom order, it should be at the top.',go:'svgo',sel:['.pvrow[data-k^="save rated songs"]']}]},
   {v:'2026.12.24-c', note:'Your own playlist is now never changed. Playback makes its own private copy, named after yours with (Playback) at the end, and every 8 goes in and out of that one. Your original keeps its order and the dates you added each song. The copy puts each album\u2019s songs together in track order, with the albums you added to last on top.',
@@ -10659,7 +10661,7 @@ async function svFlush(){
   for(const id of Object.keys(Q))if(!svOps(id))drop(id);
   svPut('pb_svq',Q);
   const held=id=>SVS.badList&&SVS.badList===svTo()&&(o=>!!o&&!o.like&&!o.unlike)(svOps(id)),ids=Object.keys(Q).filter(id=>!held(id)).slice(0,40);
-  if(!ids.length)return;
+  if(!ids.length){await svUp();return}
   if(navigator.onLine===false)return;   /* the online event starts it again */
   if(MBX.busy){svKick(3e4);return}
   if(spResting()){svKick(15*6e4);return}
@@ -10697,8 +10699,31 @@ async function svFlush(){
     }
   }catch(e){again=svTrouble(e)}
   finally{SVS.busy=false;svPut('pb_svq',Q);if(UI.view==='settings')renderSoon()}
-  if(again)svKick(again);else if(!SVS.told&&Object.keys(Q).some(id=>!held(id)))svKick(4000)}
+  if(again)svKick(again);else if(!SVS.told&&Object.keys(Q).some(id=>!held(id)))svKick(4000);else if(Object.keys(svUpQ()).length)svKick(500)}
 addEventListener('online',()=>svKick(3000));
+/* 2026.12.24-e (Skyler): hearing an album again moves its songs to the top of the copy. It waits for the first song you score or check
+   on the new listen (starting one by mistake moves nothing), once per listen (up on the listen's entry). pb_svup = albums still to move */
+const svUpQ=()=>SVS.up||(SVS.up=svLS('pb_svup',{}));
+function svUpAsk(id){if(LSV!==null||!svOn()||!svCfg().list)return;const g=lsOwner(id);if(!g)return;const l=lsRaw(g.id),e=l[l.length-1];
+  if(l.length<2||e.up||!(e.c||[]).includes(id))return;
+  e.up=1;touch();svUpQ()[g.id]=Date.now();svPut('pb_svup',SVS.up);svKick(7000)}
+async function svUp(){const U=svUpQ(),gid=Object.keys(U).sort((x,y)=>U[x]-U[y])[0];   /* the album heard last goes up last, so it ends on top */
+  if(!gid||SVS.busy||!READY||!svOn()||!svSafe()||navigator.onLine===false)return;
+  if(spResting()){svKick(15*6e4);return}
+  const drop=()=>{delete U[gid];svPut('pb_svup',U)},g=lsGrp(gid),a=g&&S.music.find(a=>a.groups.includes(g));if(!g||!a){drop();svKick(500);return}
+  SVS.busy=true;const id=svTo();let again=0,n=0;
+  try{const al=[g.title],by=[a.name,...(a.aka||[])],m=/^sp:([A-Za-z0-9]{22})$/.exec(g.mbid||''),x=m?m[1]:g.spal;
+    if(x)try{const j=await spApi('albums/'+x+'?market=from_token');if(j&&j.name){al.push(j.name);for(const y of j.artists||[])if(y&&y.name)by.push(y.name)}}catch(e){if(!(e&&e.code==='http'))throw e}
+    for(let k=0;k<6;k++){
+      const r=await fetch(SY.url.replace(/\/+$/,'')+'/spotify/lift',{method:'POST',cache:'no-store',headers:{...syH(),'content-type':'application/json'},body:JSON.stringify({list:id,al:[...new Set(al)],a:[...new Set(by)],songs:g.items.map(i=>songShow(i).t)})});
+      spuCount('other');if(!r.ok)throw SPError('worker',r.status);const j=await r.json();n+=j.moved||0;
+      if(j.error==='spotify'&&(j.status===404||j.status===403||j.status===400)){drop();break}
+      if(j.error)throw j;
+      if(!j.more){drop();break}}
+    if(n&&!FL.el)pbToast(`${SV_OK}<span><b>${esc(g.title)}</b> moved to the top of ${esc(svCfg().bak.name)}</span>`)}
+  catch(e){again=svTrouble(e)}
+  finally{SVS.busy=false}
+  if(again)svKick(again);else if(U[gid]===undefined&&(Object.keys(U).length||Object.keys(svQ()).length))svKick(500)}
 /* 2026.12.24-d (Skyler): music added to the copy in Spotify itself lands at the bottom; it moves to the top (or beside its album) when
    Playback is opened or come back to. bak.tid = everything added up to then has its place; a song you move by hand after that is left be */
 async function svTidy(){
@@ -10738,7 +10763,7 @@ function svRow(){
     ${SVS.lerr?`<p class="mberr" role="alert">${esc(SVS.lerr)}</p>`:''}
     ${c.list?`<div class="tools"><span class="note" role="status">${SVS.cbusy?'Making Playback\u2019s copy of the playlist\u2026':svSafe()?'Playback works in <b>'+esc(c.bak.name)+'</b>, a private copy in your Spotify that started with '+c.bak.n+' song'+(c.bak.n===1?'':'s')+(c.bak.skip?' ('+c.bak.skip+' that Spotify doesn\u2019t let apps copy, like your own files, left out)':'')+'. Your original is never changed.':'Playback makes a private copy to work in. Your original is never changed.'}</span>${svSafe()&&SVS.badList!==svTo()?`<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="https://open.spotify.com/playlist/${esc(c.bak.id)}" target="_blank" rel="noopener">Open it</a>`:`<button type="button" class="btn" data-act="svcopy"${SVS.cbusy?' disabled':''}>Make a copy</button>`}</div>`:''}
     ${SVS.cerr?`<p class="mberr" role="alert">${esc(SVS.cerr)}</p>`:''}
-    <p class="note">A song follows the score you give it: move it up to 6 or 8 and it\u2019s added, slide it below, or delete the score, and it\u2019s taken off again. Songs you\u2019ve already rated stay as they are until you change their score or tap Add to Spotify on their card. The copy keeps each album together in track order, the ones you added to last on top. Music you add to it in Spotify moves up from the bottom the next time Playback is open. In Spotify, sort it by Custom order to see that. Rating an album on a second listen changes nothing on Spotify yet.${q?' '+q+' song'+(q===1?' is':'s are')+' waiting to be sent.':''}</p>
+    <p class="note">A song follows the score you give it: move it up to 6 or 8 and it\u2019s added, slide it below, or delete the score, and it\u2019s taken off again. Songs you\u2019ve already rated stay as they are until you change their score or tap Add to Spotify on their card. The copy keeps each album together in track order, the ones you added to last on top. Music you add to it in Spotify moves up from the bottom the next time Playback is open. In Spotify, sort it by Custom order to see that. Hearing an album again moves its songs to the top; the scores from that listen don\u2019t add or take off anything yet.${q?' '+q+' song'+(q===1?' is':'s are')+' waiting to be sent.':''}</p>
     ${M.length?`<details class="spmiss"><summary class="note">${M.length} song${M.length===1?'':'s'} not found on Spotify</summary><ul>${M.map(x=>`<li>${esc(x.a)} \u2013 ${esc(x.t)} <a href="${esc(svFindUrl(x))}" target="_blank" rel="noopener">Search</a></li>`).join('')}</ul><div><button type="button" class="link" data-act="svmissclear">Clear this list</button></div></details>`:''}</div></div>`;
   return pvRow(key,ttl,'6 or higher goes to Liked Songs, 8 or higher also to a copy of your playlist',pvTg('svtog',on,on?'Saving rated songs on':'Saving rated songs off'),pick)}
 async function spDisconnect(){
@@ -17015,6 +17040,7 @@ function rtFlyGo(p){
   },done)}
 function rateCommit(el){const id=el.dataset.rate,v=+el.value;if(!id||!v)return;
   if(v!==rating(id))rcPre(id);
+  svUpAsk(id);
   const wasC=lsOwn(id),isGroup=S.music.some(a=>a.groups.some(g=>g.id===id||dxId(g)===id));
   if(v===rating(id)){if(wasC){if(isGroup)S.marks[id]={...S.marks[id],rd:todayISO()};else{const g0=grpOfItem(id);if(g0)slLitAsk(g0,id)}lsFromMark(id);touch();heroPaint();{const h=rtHost(id);if(h)h.classList.remove('carry')}}return}
   const was=rating(id),first=!was;
@@ -20327,7 +20353,7 @@ document.addEventListener('click',ev=>{
   else if(act==='filter'){UI.filter=b.dataset.v;UI.flip=true;UI.hcPop='filter'}
   else if(act==='relkind'){UI.flip=true;const h=document.querySelector('.hero[data-aid]');UI.rel=h?{aid:h.dataset.aid,kind:b.dataset.v}:null}
   else if(act==='epx'){UI.epOpen[id]=!UI.epOpen[id]}
-  else if(act==='tog'){const wc=lsOwn(id),was=isDone(id)&&!wc;   /* tapping a carried-over song confirms it for this listen */
+  else if(act==='tog'){svUpAsk(id);const wc=lsOwn(id),was=isDone(id)&&!wc;   /* tapping a carried-over song confirms it for this listen */
     if(gfPhOpen()){UI.gfQ=true;UI.jkFx={kind:was?'unheard':'heard',id}}   /* 2026.11.27-r: on the phone jacket only the album is patched, and the little record animates */
     S.marks[id]={...(S.marks[id]||{}),done:!was};if(!was){const g=grpOfItem(id);if(g)slLitAsk(g)}touch()}
   else if(act==='shareopen'){const a=S.music.find(x=>x.id===b.dataset.a),g=a&&a.groups.find(x=>x.id===b.dataset.g);if(g)shareOpen(a,g);return}

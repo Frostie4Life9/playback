@@ -85,6 +85,7 @@
    GET    /spotify/lists (version 41) -> {lists:[{id,name}]}, the playlists you own ({error:'scope'}: sign in to Spotify once more)
    POST   /spotify/copy {list, name} (version 41) -> the private copy of one of your playlists that Playback works in, sorted by album and checked by count; the original is only read
    POST   /spotify/tidy {list, since, snap} (version 41) -> songs you added to that copy yourself, moved from the bottom to the top
+   POST   /spotify/lift {list, al, a, songs} (version 41) -> an album you're hearing again, moved to the top of that copy
    POST   /spotify/save {like, list, add} (version 41) -> puts just-rated songs in Liked Songs and in one playlist, never twice;
                     {unlike, rem} takes off songs whose score was slid under 6 or 8. GET /spotify also says save:true when the sign-in allows this.
    GET    /spotify/api?p=<path> (version 4) -> a read-only Spotify catalog request
@@ -816,6 +817,32 @@ async function spCopy(request, env) {
   const vj = await v.json(), total = vj.total, at = Math.max(Date.now(), Date.parse(vj.items && vj.items[0] && vj.items[0].added_at) || 0);   /* anything added later is yours or a rating's */
   return reply({ to, at, copied, skipped, total, ok: total === rows.length && (Number(b.had) || 0) + copied === rows.length });
 }
+/* moves songs inside a playlist (never removes and adds) until it reads like `want`; st counts across calls. null when done, else the answer to give */
+async function spMove(H, mem, want, st) {
+  const cur = mem.rows.slice();
+  for (let i = 0; i < want.length; i++) {
+    if (cur[i] === want[i]) continue;
+    const j = cur.indexOf(want[i], i); let len = 1; while (j + len < cur.length && cur[j + len] === want[i + len]) len++;
+    if (st.calls >= Math.max(1, 40 - mem.pages)) return { moved: st.moved, more: true };
+    const r = await fetch('https://api.spotify.com/v1/playlists/' + mem.id + '/items', { method: 'PUT', headers: Object.assign({ 'content-type': 'application/json' }, H), body: JSON.stringify({ range_start: j, insert_before: i, range_length: len }) });
+    if (!r.ok) { spListMem = null; return Object.assign(await spErr(r), { moved: st.moved }); }
+    st.calls++; st.moved += len; cur.splice(i, 0, ...cur.splice(j, len)); mem.rows = cur.slice(); mem.snap = (await r.json().catch(() => ({}))).snapshot_id || '';
+  }
+  return null;
+}
+/* POST /spotify/lift {list, al:[album names], a:[artist names], songs:[titles]}: a second listen. The album's songs in the playlist
+   go to the very top in the order they have now; everything else keeps its order. */
+async function spLift(request, env) {
+  let b; try { b = JSON.parse(await request.text()); } catch (e) { return reply({ error: 'body is not valid JSON' }, 400); }
+  const L = x => (Array.isArray(x) ? x : []).filter(y => typeof y === 'string' && y).slice(0, 300), al = L(b && b.al), a = L(b && b.a).slice(0, 12), songs = L(b && b.songs);
+  if (!b || !SP_ID.test(b.list || '') || !a.length || !(al.length || songs.length)) return reply({ error: 'bad album' }, 400);
+  const k = await spSaveAuth(env); if (k.res) return k.res;
+  const got = await spListSongs(k.H, b.list); if (!got.mem) return reply(got);
+  const A = new Set(al.flatMap(x => a.map(y => spAlbKey(x, y)))), S = new Set(songs.flatMap(x => a.map(y => spSongKey(x, y)))), mem = got.mem;
+  const its = x => (x.alb && A.has(x.alb)) || (x.key && S.has(x.key)), up = mem.rows.filter(its), st = { calls: 0, moved: 0 };
+  const stop = await spMove(k.H, mem, up.concat(mem.rows.filter(x => !its(x))), st);
+  return reply(stop || { moved: st.moved, n: up.length });
+}
 /* POST /spotify/tidy {list, since, snap}: Spotify puts a song you add yourself at the bottom. The songs at the bottom added after
    `since` move up: an album that isn't in the playlist yet to the very top (the one added to last first), a song whose album is
    already in there beside it. They are moved, never removed and added back. Everything above them stays where it is. Answers
@@ -830,24 +857,16 @@ async function spTidy(request, env) {
   let n = mem.rows.length; while (n > 0 && mem.rows[n - 1].at > since) n--;
   const body = mem.rows.slice(0, n), tail = mem.rows.slice(n), G = new Map();
   tail.forEach((x, i) => { const g = x.alb || '#' + i, q = G.get(g) || { at: 0, i, L: [] }; q.at = Math.max(q.at, x.at); q.L.push(x); G.set(g, q); });
-  const cur = mem.rows.slice(), most = Math.max(1, 40 - mem.pages), done = new Set(); let calls = 0, moved = 0;
+  const done = new Set(), st = { calls: 0, moved: 0 };
   /* the group added first goes up first, so the newest ends on top and stopping half way leaves a sensible order */
   for (const g of [...G.values()].sort((x, y) => x.at - y.at || x.i - y.i)) {
     g.L.sort((x, y) => x.ord - y.ord);
     const has = g.L[0].alb && body.some(y => y.alb === g.L[0].alb);
     if (has) for (const x of g.L) body.splice(spPlace(body, x), 0, x); else body.unshift(...g.L);
     g.L.forEach(x => done.add(x));
-    const want = body.concat(tail.filter(x => !done.has(x)));
-    for (let i = 0; i < want.length; i++) {
-      if (cur[i] === want[i]) continue;
-      const j = cur.indexOf(want[i], i); let len = 1; while (j + len < cur.length && cur[j + len] === want[i + len]) len++;
-      if (calls >= most) return reply({ moved, more: true });
-      const r = await fetch('https://api.spotify.com/v1/playlists/' + list + '/items', { method: 'PUT', headers: Object.assign({ 'content-type': 'application/json' }, k.H), body: JSON.stringify({ range_start: j, insert_before: i, range_length: len }) });
-      if (!r.ok) { spListMem = null; return reply(Object.assign(await spErr(r), { moved })); }
-      calls++; moved += len; cur.splice(i, 0, ...cur.splice(j, len)); mem.rows = cur; mem.snap = (await r.json().catch(() => ({}))).snapshot_id || '';
-    }
+    const stop = await spMove(k.H, mem, body.concat(tail.filter(x => !done.has(x))), st); if (stop) return reply(stop);
   }
-  return reply({ moved, snap: mem.snap, at });
+  return reply({ moved: st.moved, snap: mem.snap, at });
 }
 /* POST /spotify/save {like:[track id], list, add:[{id, t, a, al, aa, no, d}]} (title, artist, album, album artist, track, disc; 40 songs at most) -> {liked, unliked, added:[id], had:[id], removed:[id], gone:[id]}, with likeErr / listErr
    ({error, wait?, status?}) for the half that didn't go through, so one failing never hides the other */
@@ -2058,6 +2077,7 @@ export default {
     if (url.pathname === '/spotify/api') return request.method === 'GET' ? spCatalog(env, url) : reply({ error: 'method not allowed' }, 405);
     if (url.pathname === '/spotify/now') return request.method === 'GET' || request.method === 'POST' ? spNow(request, env) : reply({ error: 'method not allowed' }, 405);
     if (url.pathname === '/spotify/lists') return request.method === 'GET' ? spLists(env) : reply({ error: 'method not allowed' }, 405);
+    if (url.pathname === '/spotify/lift') return request.method === 'POST' ? spLift(request, env) : reply({ error: 'method not allowed' }, 405);
     if (url.pathname === '/spotify/tidy') return request.method === 'POST' ? spTidy(request, env) : reply({ error: 'method not allowed' }, 405);
     if (url.pathname === '/spotify/copy') return request.method === 'POST' ? spCopy(request, env) : reply({ error: 'method not allowed' }, 405);
     if (url.pathname === '/spotify/save') return request.method === 'POST' ? spSave(request, env) : reply({ error: 'method not allowed' }, 405);
