@@ -6393,12 +6393,15 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.24-c', note:'Your own playlist is now never changed. Playback makes its own private copy, named after yours with (Playback) at the end, and every 8 goes in and out of that one. Your original keeps its order and the dates you added each song. The copy puts each album\u2019s songs together in track order, with the albums you added to last on top.',
+     chk:[{h:'The copy is there, sorted by album',dev:'Either',w:'In Settings, Connections, under Save rated songs to Spotify, tap Make a copy if it asks, then Open it. With Spotify set to Custom order, each album\u2019s songs should sit together in track order, with the albums you added to last on top.',go:'svgo',sel:['.pvrow[data-k^="save rated songs"]']},
+          {h:'Your original stays as it was',dev:'Either',w:'Rate a song 8 or higher and wait about ten seconds. It should show up in the (Playback) playlist, and your original should have the same songs, order and dates as before.'}]},
   {v:'2026.12.24-b', note:'Spotify now follows your scores both ways. Move a song up to 6 or 8 and it\u2019s added, even if you rated it long ago. Slide it below 8 and it comes off your playlist; below 6 and it comes off Liked Songs too. Deleting a score takes the song off both. Only the song whose score you change is touched, and rating an album on a second listen changes nothing on Spotify for now.',
      chk:[{h:'Moving a score up adds the song',dev:'Either',w:'With Save rated songs to Spotify on, take a song you rated 7 or lower and move it to 8.5. In about ten seconds a note should say it was added to your playlist.'},
           {h:'Sliding it down takes it off',dev:'Either',w:'Slide that same song to 7: it should leave the playlist but stay in Liked Songs. Slide it to 5, or clear the score: it should leave Liked Songs too. Nothing else in the playlist should move.'}]},
   {v:'2026.12.24-a', note:'Your ratings can now fill Spotify. A song you rate 6 or higher goes to Liked Songs, and 8 or higher also goes to a playlist you pick. Turn it on under Settings, Connections: Spotify asks you to sign in once more first. It only counts songs you rate for the first time from then on: ones you\u2019d already rated stay out unless you tap Add to Spotify on their rating card. In the playlist, each album\u2019s songs stay together in track order with the newest album on top, and songs already there are never moved. Before it adds the first one, Playback makes a private copy of the playlist in your Spotify. It waits a few seconds in case you change your mind, never adds a song to the playlist twice, and never takes anything off Spotify.',
-     chk:[{h:'Spotify is allowed and a playlist is picked',dev:'PC',w:'In Settings, Connections, find Save rated songs to Spotify and click Allow on Spotify. After you agree you should land back on Settings with it switched on. Pick your playlist from the list. A line should say a safety copy was made: check that it\u2019s in your Spotify with every song.',go:'svgo',sel:['.pvrow[data-k^="save rated songs"]']},
-          {h:'An 8 lands in both places',dev:'Either',w:'Rate a song you\u2019ve never rated 8 or higher and wait about ten seconds. A note should say it was added to Liked Songs and your playlist. In the playlist it should sit with that album\u2019s songs in track order, or at the top if the album is new there.'},
+     chk:[{h:'Spotify is allowed and a playlist is picked',dev:'PC',w:'In Settings, Connections, find Save rated songs to Spotify and click Allow on Spotify. After you agree you should land back on Settings with it switched on. Pick your playlist from the list. A line should name the copy Playback works in: check that it\u2019s in your Spotify with every song.',go:'svgo',sel:['.pvrow[data-k^="save rated songs"]']},
+          {h:'An 8 lands in both places',dev:'Either',w:'Rate a song you\u2019ve never rated 8 or higher and wait about ten seconds. A note should say it was added to Liked Songs and the (Playback) copy. In the copy it should sit with that album\u2019s songs in track order, or at the top if the album is new there.'},
           {h:'A 6 or 7 only gets liked',dev:'Either',w:'Rate a new song 6 or 7: the note should name Liked Songs only.'}]},
   {v:'2026.12.23-m', note:'First listen now plays the record. The lights go down, the record slides out of its sleeve onto a platter, and you hear one song at a time with the needle sitting on it. Press Play on Spotify and the needle follows the song. If it\u2019s playing somewhere else, drop the needle yourself. Tap the record when something hits you and it marks that moment: a glint in the groove, with its time kept on the song. Every score lights that song\u2019s grooves in the cover\u2019s colors, gold for the best ones. At the end your score is stamped on the sleeve, the record slides home and your moments are listed. Marked times also show under the song on the album.',
      chk:[{h:'The needle follows the song',dev:'Either',w:'Open an album you haven\u2019t heard, tap First listen, then Play on Spotify. Within a few seconds the record should turn, the needle should drop, and the time should match Spotify. Skip ahead in Spotify: the needle should catch up within about 15 seconds.',go:'flgo',sel:['.flr-play','.flgo']},
@@ -10625,12 +10628,17 @@ function svTrouble(e){const c=e&&(e.error||e.code);
   if(c==='limited'||c==='quota'){if(e.error)spRestSet(e.wait,!!e.quota);svTell('rest','Spotify asked for a break. Your rated songs will be saved after it.');return 15*6e4}
   if(c==='toolong'){svTell('list','That playlist is too long to check for doubles, so nothing was added to it. Pick another in Settings.');return 0}
   return 5*6e4}   /* offline, or Spotify hiccuped: try again quietly */
-/* before the first song goes into a playlist, Spotify gets a private copy of it as it is. Until that copy is complete (its songs are
-   counted), nothing is added to the original; 8s are liked and wait. cfg.spsave.bak = {of, name, n, skip, at} */
-const svSafe=()=>{const c=svCfg();return !!(c.list&&c.bak&&c.bak.of===c.list)};
+/* 2026.12.24-c (Skyler): the playlist you pick is never changed, so it keeps its order and the dates you added each song. Playback
+   works in its own private copy, sorted by album; until that copy is complete (its songs are counted) playlist changes wait.
+   cfg.spsave.list = your playlist (only read), bak = {of: your playlist, id: the copy, name, n, skip, at, off: songs taken off the copy} */
+const svSafe=()=>{const c=svCfg();return !!(c.list&&c.bak&&c.bak.id&&c.bak.id!==c.list&&c.bak.of===c.list)},svTo=()=>svSafe()?svCfg().bak.id:'';
+/* a new copy starts from the original, which never got Playback's changes: the 8s it had put in go in again, and the songs it had taken
+   off (off = their ids) come off again. A song Skyler put in the playlist by hand stays, whatever its score. */
+function svAgain(off){const D=S.svd||{};for(const ck in D){if(!(D[ck]>=0))continue;
+  if(svNeed(rating(ck))===2)D[ck]=Math.min(D[ck],1);else if(off.includes(ck))D[ck]=2;else continue;svPutQ(ck,0,0)}}
 async function svCopy(){if(SVS.cbusy)return false;const c=svCfg(),of=c.list;if(!of)return false;
   SVS.cbusy=true;SVS.cerr='';if(UI.view==='settings')renderSoon();
-  const day=new Date().toLocaleDateString([],{month:'short',day:'numeric'}),name=(c.name||'Playlist').slice(0,80)+' (copy, '+day+')';let had=0,skip=0,to='',off=0;
+  const name=(c.name||'Playlist').slice(0,80)+' (Playback)';let had=0,skip=0,to='',off=0;
   try{for(let k=0;k<40;k++){
       const r=await fetch(SY.url.replace(/\/+$/,'')+'/spotify/copy',{method:'POST',cache:'no-store',headers:{...syH(),'content-type':'application/json'},body:JSON.stringify({list:of,name,had,...(to?{to,off}:{})})});
       spuCount('other');if(!r.ok)throw SPError('worker',r.status);const j=await r.json();if(j.error)throw j;
@@ -10638,21 +10646,22 @@ async function svCopy(){if(SVS.cbusy)return false;const c=svCfg(),of=c.list;if(!
       if(j.next){off=j.next;continue}
       if(!j.ok)throw SPError('count');
       if(svCfg().list!==of)return false;
-      S.cfg={...S.cfg,spsave:{...svCfg(),bak:{of,name,n:had,skip,at:Date.now()}}};touch();return true}
+      const b0=svCfg().bak,was=(b0&&b0.of===of&&b0.off)||[];
+      S.cfg={...S.cfg,spsave:{...svCfg(),bak:{of,id:to,name,n:had,skip,at:Date.now(),off:was}}};SVS.badList='';svAgain(was);touch();return true}
     throw SPError('toolong')}
-  catch(e){svTrouble(e);SVS.cerr='The safety copy didn\u2019t finish, so nothing was added to the original. '+(to?'You can delete the unfinished \u201c'+name+'\u201d in Spotify. ':'')+'Tap Make a copy to try again.';return false}
+  catch(e){svTrouble(e);SVS.cerr='The copy didn\u2019t finish. Your original wasn\u2019t touched. '+(to?'You can delete the unfinished \u201c'+name+'\u201d in Spotify. ':'')+'Tap Make a copy to try again.';return false}
   finally{SVS.cbusy=false;if(UI.view==='settings')renderSoon()}}
 async function svFlush(){
   if(SVS.busy||!READY||!svOn())return;
   const Q=svQ(),drop=id=>{delete Q[id]};
   for(const id of Object.keys(Q))if(!svOps(id))drop(id);
   svPut('pb_svq',Q);
-  const held=id=>SVS.badList&&SVS.badList===svCfg().list&&(o=>!!o&&!o.like&&!o.unlike)(svOps(id)),ids=Object.keys(Q).filter(id=>!held(id)).slice(0,40);
+  const held=id=>SVS.badList&&SVS.badList===svTo()&&(o=>!!o&&!o.like&&!o.unlike)(svOps(id)),ids=Object.keys(Q).filter(id=>!held(id)).slice(0,40);
   if(!ids.length)return;
   if(navigator.onLine===false)return;   /* the online event starts it again */
   if(MBX.busy){svKick(3e4);return}
   if(spResting()){svKick(15*6e4);return}
-  SVS.busy=true;let again=0;const got=[],stamp={},list=svCfg().list,lname=svCfg().name||'your playlist';
+  SVS.busy=true;let again=0;const got=[],stamp={},list=svCfg().list,lname=(svCfg().name||'your playlist')+' (Playback)';
   try{
     for(const id of ids){stamp[id]=Q[id];const x=await svFind(id);
       if(x)got.push({k:id,...x});else{drop(id);if(x===null){const n=svName(id),M=svMiss().filter(y=>y.id!==id);M.unshift({id,...n});SVS.miss=M.slice(0,30);svPut('pb_svmiss',SVS.miss);
@@ -10662,15 +10671,16 @@ async function svFlush(){
     const todo=got.map(x=>({...x,o:svOps(x.k)})).filter(x=>x.o);
     if(todo.length){
       const P=k=>todo.filter(x=>x.o[k]),like=P('like'),un=P('unlike'),wantL=todo.some(x=>x.o.add||x.o.rem),safe=!wantL||svSafe()||(!SVS.cerr&&await svCopy()&&list===svCfg().list),add=safe?P('add'):[],rem=safe?P('rem'):[];
-      if(!safe&&SVS.cerr)svTell('copy','Your playlist changes are waiting: the safety copy of '+esc(lname)+' didn\u2019t finish. See Settings, Connections.');
+      if(!safe&&SVS.cerr)svTell('copy','Your playlist changes are waiting: the copy, '+esc(lname)+', didn\u2019t finish. See Settings, Connections.');
       if(!like.length&&!un.length&&!add.length&&!rem.length){if(!safe)svKick(30*6e4);return}
       const full=x=>({id:x.id,t:x.t,a:x.a,al:x.al,aa:x.aa,no:x.no,d:x.d}),ids1=L=>[...new Set(L.map(x=>x.id))];
-      let r;try{r=await fetch(SY.url.replace(/\/+$/,'')+'/spotify/save',{method:'POST',cache:'no-store',headers:{...syH(),'content-type':'application/json'},body:JSON.stringify({like:ids1(like),unlike:ids1(un),list:add.length||rem.length?list:undefined,add:add.map(full),rem:rem.map(full)})})}catch(e){throw SPError('network')}
+      let r;try{r=await fetch(SY.url.replace(/\/+$/,'')+'/spotify/save',{method:'POST',cache:'no-store',headers:{...syH(),'content-type':'application/json'},body:JSON.stringify({like:ids1(like),unlike:ids1(un),list:add.length||rem.length?svTo():undefined,add:add.map(full),rem:rem.map(full)})})}catch(e){throw SPError('network')}
       spuCount('other');if(!r.ok)throw SPError('worker',r.status);
       const j=await r.json();if(j.error)throw j;
       const has=(k,x)=>(j[k]||[]).includes(x.id),D=S.svd=S.svd||{},N={like:0,add:0,un:0,rem:0};let one='',ch=false;
       for(const x of todo){const o=x.o,lk=!o.like||j.liked,ul=!o.unlike||j.unliked,ad=!o.add||(add.includes(x)&&(has('added',x)||has('had',x))),rm=!o.rem||(rem.includes(x)&&(has('removed',x)||has('gone',x)));
         if(o.like&&j.liked)N.like++;if(o.unlike&&j.unliked)N.un++;if(has('added',x)&&o.add)N.add++;if(has('removed',x)&&o.rem)N.rem++;
+        const B=svCfg().bak,ck=canonK(x.k);if(B&&ad&&rm&&(o.add||o.rem))B.off=(B.off||[]).filter(y=>y!==ck).concat(o.rem?[ck]:[]);
         if(lk&&ul&&ad&&rm){D[canonK(x.k)]=o.n;ch=true;one=x.k;if(Q[x.k]===stamp[x.k])drop(x.k)}
         else if(o.n===2&&lk&&o.h<2){D[canonK(x.k)]=1;ch=true;one=x.k}}   /* liked; the playlist half still waits */
       if(!safe)again=30*6e4;
@@ -10681,7 +10691,7 @@ async function svFlush(){
         else{const i=[N.like&&N.like+' to Liked Songs',N.add&&N.add+' to '+L].filter(Boolean),f=[N.un&&N.un+' from Liked Songs',N.rem&&N.rem+' from '+L].filter(Boolean);
           pbToast(`${SV_OK}<span>${[i.length&&'Added '+i.join(' and '),f.length&&'Took '+f.join(' and ')].filter(Boolean).join('. ')}</span>`)}}
       if(j.likeErr)again=svTrouble(j.likeErr);
-      else if(j.listErr){const e=j.listErr;if(e.error==='toolong'||e.error==='spotify'&&(e.status===404||e.status===403||e.status===400)){SVS.badList=list;if(e.error==='toolong')svTrouble(e);else svTell('list','Spotify wouldn\u2019t change '+esc(lname)+'. Pick the playlist again in Settings, Connections.')}else again=svTrouble(e)}
+      else if(j.listErr){const e=j.listErr;if(e.error==='toolong'||e.error==='spotify'&&(e.status===404||e.status===403||e.status===400)){SVS.badList=svTo();if(e.error==='toolong')svTrouble(e);else svTell('list','Spotify wouldn\u2019t change '+esc(lname)+'. If you deleted it, make a new copy in Settings, Connections.')}else again=svTrouble(e)}
     }
   }catch(e){again=svTrouble(e)}
   finally{SVS.busy=false;svPut('pb_svq',Q);if(UI.view==='settings')renderSoon()}
@@ -10703,15 +10713,15 @@ function svRow(){
   if(!w.save)return pvRow(key,ttl,w.save===undefined?'Your sync Worker is still updating for this. Check back in a few minutes':'Songs you rate 6 or higher go to Liked Songs, and 8 or higher also to a playlist you pick. Spotify has to ask you once more before Playback can add songs. Do it on your PC: the iPhone home-screen app doesn\u2019t get the sign-in back',
     w.save===undefined?'':`<button class="pvb sm w" data-act="svgo">Allow on Spotify</button>`);
   const L=SVS.lists,q=Object.keys(svQ()).length,M=svMiss();
-  const pick=!on?'':`<div class="pvmore"><div class="pvold"><label class="label" for="svlist">Songs rated 8 or higher also go to</label>
-    ${L?`<select id="svlist"><option value="">No playlist, Liked Songs only</option>${c.list&&!L.some(x=>x.id===c.list)?`<option value="${esc(c.list)}" selected>${esc(c.name||'Your playlist')} (not found)</option>`:''}${L.map(x=>`<option value="${esc(x.id)}"${x.id===c.list?' selected':''}>${esc(x.name||'Untitled')}</option>`).join('')}</select>`
+  const pick=!on?'':`<div class="pvmore"><div class="pvold"><label class="label" for="svlist">Songs rated 8 or higher also go to a copy of</label>
+    ${L?`<select id="svlist"><option value="">No playlist, Liked Songs only</option>${c.list&&!L.some(x=>x.id===c.list)?`<option value="${esc(c.list)}" selected>${esc(c.name||'Your playlist')} (not found)</option>`:''}${L.filter(x=>!(c.bak&&c.bak.id===x.id)).map(x=>`<option value="${esc(x.id)}"${x.id===c.list?' selected':''}>${esc(x.name||'Untitled')}</option>`).join('')}</select>`
       :`<div class="tools"><b>${esc(c.list?c.name||'Your playlist':'No playlist picked yet')}</b><button type="button" class="btn" data-act="svlists"${SVS.lbusy?' disabled':''}>${SVS.lbusy?'Loading\u2026':c.list?'Change':'Pick a playlist'}</button></div>`}
     ${SVS.lerr?`<p class="mberr" role="alert">${esc(SVS.lerr)}</p>`:''}
-    ${c.list?`<div class="tools"><span class="note" role="status">${SVS.cbusy?'Making a safety copy of the playlist\u2026':svSafe()?'Safety copy in your Spotify: <b>'+esc(c.bak.name)+'</b>, '+c.bak.n+' song'+(c.bak.n===1?'':'s')+(c.bak.skip?' ('+c.bak.skip+' that Spotify doesn\u2019t let apps copy, like your own files, left out)':''):'Nothing is added to this playlist until a safety copy is made.'}</span><button type="button" class="btn" data-act="svcopy"${SVS.cbusy?' disabled':''}>${svSafe()?'Make a new copy':'Make a copy'}</button></div>`:''}
+    ${c.list?`<div class="tools"><span class="note" role="status">${SVS.cbusy?'Making Playback\u2019s copy of the playlist\u2026':svSafe()?'Playback works in <b>'+esc(c.bak.name)+'</b>, a private copy in your Spotify that started with '+c.bak.n+' song'+(c.bak.n===1?'':'s')+(c.bak.skip?' ('+c.bak.skip+' that Spotify doesn\u2019t let apps copy, like your own files, left out)':'')+'. Your original is never changed.':'Playback makes a private copy to work in. Your original is never changed.'}</span>${svSafe()&&SVS.badList!==svTo()?`<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="https://open.spotify.com/playlist/${esc(c.bak.id)}" target="_blank" rel="noopener">Open it</a>`:`<button type="button" class="btn" data-act="svcopy"${SVS.cbusy?' disabled':''}>Make a copy</button>`}</div>`:''}
     ${SVS.cerr?`<p class="mberr" role="alert">${esc(SVS.cerr)}</p>`:''}
-    <p class="note">A song follows the score you give it: move it up to 6 or 8 and it\u2019s added, slide it below, or delete the score, and it\u2019s taken off again. Songs you\u2019ve already rated stay as they are until you change their score or tap Add to Spotify on their card. The playlist keeps each album together in track order, newest album on top. Rating an album on a second listen changes nothing on Spotify yet.${q?' '+q+' song'+(q===1?' is':'s are')+' waiting to be sent.':''}</p>
+    <p class="note">A song follows the score you give it: move it up to 6 or 8 and it\u2019s added, slide it below, or delete the score, and it\u2019s taken off again. Songs you\u2019ve already rated stay as they are until you change their score or tap Add to Spotify on their card. The copy keeps each album together in track order, the ones you added to last on top. In Spotify, sort it by Custom order to see that. Rating an album on a second listen changes nothing on Spotify yet.${q?' '+q+' song'+(q===1?' is':'s are')+' waiting to be sent.':''}</p>
     ${M.length?`<details class="spmiss"><summary class="note">${M.length} song${M.length===1?'':'s'} not found on Spotify</summary><ul>${M.map(x=>`<li>${esc(x.a)} \u2013 ${esc(x.t)} <a href="${esc(svFindUrl(x))}" target="_blank" rel="noopener">Search</a></li>`).join('')}</ul><div><button type="button" class="link" data-act="svmissclear">Clear this list</button></div></details>`:''}</div></div>`;
-  return pvRow(key,ttl,'6 or higher goes to Liked Songs, 8 or higher also to your playlist',pvTg('svtog',on,on?'Saving rated songs on':'Saving rated songs off'),pick)}
+  return pvRow(key,ttl,'6 or higher goes to Liked Songs, 8 or higher also to a copy of your playlist',pvTg('svtog',on,on?'Saving rated songs on':'Saving rated songs off'),pick)}
 async function spDisconnect(){
   SPX.busy=true;render();
   try{if(spViaWorker())SPX.wk=await wkSp('DELETE');SPL={};splSave();SPX.err=''}

@@ -83,7 +83,7 @@
    GET    /spotify/now (version 40) -> what Spotify is playing right now, slimmed ({on:false} when nothing is), never stored
    POST   /spotify/now {play} (version 40) -> resume (true) or pause (false) it
    GET    /spotify/lists (version 41) -> {lists:[{id,name}]}, the playlists you own ({error:'scope'}: sign in to Spotify once more)
-   POST   /spotify/copy {list, name} (version 41) -> a private copy of one of your playlists, checked song for song by count
+   POST   /spotify/copy {list, name} (version 41) -> the private copy of one of your playlists that Playback works in, sorted by album and checked by count; the original is only read
    POST   /spotify/save {like, list, add} (version 41) -> puts just-rated songs in Liked Songs and in one playlist, never twice;
                     {unlike, rem} takes off songs whose score was slid under 6 or 8. GET /spotify also says save:true when the sign-in allows this.
    GET    /spotify/api?p=<path> (version 4) -> a read-only Spotify catalog request
@@ -768,36 +768,51 @@ async function spListSongs(H, id) {
   }
   return { mem: (spListMem = mem) };
 }
-/* POST /spotify/copy {list, name, to?, off?}: a private copy of a playlist, same songs in the same order, made before Playback first
-   adds to it. Long playlists take several calls: next says where to go on, with to = the copy. The last call counts the copy's
-   songs, and ok is only true when they match. Files from your own computer can't be added by an app, so they are counted as skipped. */
+/* POST /spotify/copy {list, name, to?, off?, had?}: the private playlist Playback works in, made from yours. Yours is only ever read:
+   it keeps its songs, its order and the dates you added them. In the copy each album's songs sit together in track order, and the
+   album you added to last is on top. A long playlist takes several calls: next says how many songs are in, with to = the copy. The
+   last call counts the copy's songs, and ok is only true when they match. Files from your own computer can't be added by an app, so
+   they are counted as skipped. */
 async function spCopy(request, env) {
   let b; try { b = JSON.parse(await request.text()); } catch (e) { return reply({ error: 'body is not valid JSON' }, 400); }
   const off0 = Number(b && b.off) || 0;
-  if (!b || !SP_ID.test(b.list || '') || (b.to && !SP_ID.test(b.to)) || off0 < 0 || off0 % 100) return reply({ error: 'bad playlist' }, 400);
+  if (!b || !SP_ID.test(b.list || '') || (b.to && (!SP_ID.test(b.to) || b.to === b.list)) || off0 < 0 || off0 % 100) return reply({ error: 'bad playlist' }, 400);
   const k = await spSaveAuth(env); if (k.res) return k.res;
-  const H = Object.assign({ 'content-type': 'application/json' }, k.H), api = 'https://api.spotify.com/v1/';
-  let to = b.to || '', off = off0, skipped = 0, copied = 0, more = true;
-  for (let n = 0; more && n < 15; n++) {
-    const r = await fetch(api + 'playlists/' + b.list + '/items?limit=100&offset=' + off + '&fields=' + encodeURIComponent('next,items(item(uri))'), { headers: k.H });
-    if (!r.ok) return reply(Object.assign(await spErr(r), { to, off }));
-    const j = await r.json(), all = j.items || [], uris = all.map(x => x && x.item && x.item.uri).filter(u => /^spotify:(track|episode):[A-Za-z0-9]{22}$/.test(u || ''));
-    if (!to) {   /* made only once the original has been read */
-      const c = await fetch(api + 'me/playlists', { method: 'POST', headers: H, body: JSON.stringify({ name: String(b.name || 'Playlist copy').slice(0, 100), public: false, description: 'Safety copy made by Playback' }) });
-      if (!c.ok) return reply(await spErr(c));
-      to = (await c.json()).id;
+  const H = Object.assign({ 'content-type': 'application/json' }, k.H), api = 'https://api.spotify.com/v1/', rows = [];
+  let skipped = 0, pages = 0;
+  for (let more = true, n = 0; more; n += 100) {
+    if (++pages > 30) return reply({ error: 'toolong' });
+    const r = await fetch(api + 'playlists/' + b.list + '/items?limit=100&offset=' + n + '&fields=' + encodeURIComponent('next,items(added_at,item(uri,track_number,disc_number,album(name,artists(name))))'), { headers: k.H });
+    if (!r.ok) return reply(Object.assign(await spErr(r), { to: b.to || '' }));
+    const j = await r.json();
+    for (const x of j.items || []) {
+      const t = x && x.item, al = t && t.album;
+      if (!t || !/^spotify:(track|episode):[A-Za-z0-9]{22}$/.test(t.uri || '')) { skipped++; continue; }
+      rows.push({ uri: t.uri, i: rows.length, at: Date.parse(x.added_at) || 0, ord: spOrd(t.disc_number, t.track_number), alb: (al && spAlbKey(al.name, al.artists && al.artists[0] && al.artists[0].name)) || t.uri });
     }
-    if (uris.length) {
-      const w = await fetch(api + 'playlists/' + to + '/items', { method: 'POST', headers: H, body: JSON.stringify({ uris }) });
-      if (!w.ok) return reply(Object.assign(await spErr(w), { to, off, copied, skipped }));
-    }
-    copied += uris.length; skipped += all.length - uris.length; off += 100; more = !!j.next;
+    more = !!j.next;
   }
-  if (more) return reply({ to, next: off, copied, skipped });
+  const last = new Map();   /* each album: when you last added to it, and where it first shows up (for songs added at the same moment) */
+  for (const x of rows) { const g = last.get(x.alb); if (!g) last.set(x.alb, { at: x.at, i: x.i }); else if (x.at > g.at) g.at = x.at; }
+  rows.sort((x, y) => { const p = last.get(x.alb), q = last.get(y.alb); return x.alb === y.alb ? x.ord - y.ord || x.i - y.i : q.at - p.at || p.i - q.i; });
+  let to = b.to || '', off = off0, copied = 0;
+  if (!to) {   /* made only once the original has been read */
+    const c = await fetch(api + 'me/playlists', { method: 'POST', headers: H, body: JSON.stringify({ name: String(b.name || 'Playback playlist').slice(0, 100), public: false, description: 'Kept by Playback from your ratings. Your original playlist is not changed.' }) });
+    if (!c.ok) return reply(await spErr(c));
+    to = (await c.json()).id;
+    if (!SP_ID.test(to || '') || to === b.list) return reply({ error: 'spotify', status: 0 });
+  }
+  for (let calls = pages; off < rows.length && calls < 43; calls++) {
+    const uris = rows.slice(off, off + 100).map(x => x.uri);
+    const w = await fetch(api + 'playlists/' + to + '/items', { method: 'POST', headers: H, body: JSON.stringify({ uris }) });
+    if (!w.ok) return reply(Object.assign(await spErr(w), { to }));
+    copied += uris.length; off += uris.length;
+  }
+  if (off < rows.length) return reply({ to, next: off, copied, skipped: 0 });
   const v = await fetch(api + 'playlists/' + to + '/items?limit=1&fields=total', { headers: k.H });
-  if (!v.ok) return reply(Object.assign(await spErr(v), { to, off, copied, skipped }));
-  const total = (await v.json()).total, want = (Number(b.had) || 0) + copied;
-  return reply({ to, copied, skipped, total, ok: total === want });
+  if (!v.ok) return reply(Object.assign(await spErr(v), { to }));
+  const total = (await v.json()).total;
+  return reply({ to, copied, skipped, total, ok: total === rows.length && (Number(b.had) || 0) + copied === rows.length });
 }
 /* POST /spotify/save {like:[track id], list, add:[{id, t, a, al, aa, no, d}]} (title, artist, album, album artist, track, disc; 40 songs at most) -> {liked, unliked, added:[id], had:[id], removed:[id], gone:[id]}, with likeErr / listErr
    ({error, wait?, status?}) for the half that didn't go through, so one failing never hides the other */
