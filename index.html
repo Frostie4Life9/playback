@@ -6393,6 +6393,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.24-d', note:'Music you add to the (Playback) playlist yourself, in Spotify, now moves from the bottom to the top the next time Playback is open. A new album goes on top in track order; a song from an album that\u2019s already in the playlist slots in with it.',
+     chk:[{h:'Music you add yourself ends up on top',dev:'Either',w:'In Spotify, add a song or album that isn\u2019t in the (Playback) playlist yet. Come back to Playback and wait about fifteen seconds. A note should say it was sorted in, and in Spotify, with Custom order, it should be at the top.',go:'svgo',sel:['.pvrow[data-k^="save rated songs"]']}]},
   {v:'2026.12.24-c', note:'Your own playlist is now never changed. Playback makes its own private copy, named after yours with (Playback) at the end, and every 8 goes in and out of that one. Your original keeps its order and the dates you added each song. The copy puts each album\u2019s songs together in track order, with the albums you added to last on top.',
      chk:[{h:'The copy is there, sorted by album',dev:'Either',w:'In Settings, Connections, under Save rated songs to Spotify, tap Make a copy if it asks, then Open it. With Spotify set to Custom order, each album\u2019s songs should sit together in track order, with the albums you added to last on top.',go:'svgo',sel:['.pvrow[data-k^="save rated songs"]']},
           {h:'Your original stays as it was',dev:'Either',w:'Rate a song 8 or higher and wait about ten seconds. It should show up in the (Playback) playlist, and your original should have the same songs, order and dates as before.'}]},
@@ -10558,7 +10560,7 @@ async function spPoll(force){
 }
 async function spBoot(){
   if(SPX.started)return;SPX.started=true;
-  setTimeout(()=>svKick(0),8000);   /* songs rated last time that hadn't reached Spotify yet */
+  setTimeout(svTidy,14000);setTimeout(()=>svKick(0),8000);   /* songs rated last time that hadn't reached Spotify yet */
   setTimeout(()=>{spImgBackfill()},4000);   /* artist photos: started here so every path through boot gets it */
   setTimeout(()=>{plLoad().then(()=>{PL.sig=plSig();PL.sync=plResync();if(PL.sync.changed){touch();renderSoon()}})},3500);   /* play counts for the songs in the log, from the whole play history */
   if(SP_CB){SPX.busy=true;render();
@@ -10630,7 +10632,7 @@ function svTrouble(e){const c=e&&(e.error||e.code);
   return 5*6e4}   /* offline, or Spotify hiccuped: try again quietly */
 /* 2026.12.24-c (Skyler): the playlist you pick is never changed, so it keeps its order and the dates you added each song. Playback
    works in its own private copy, sorted by album; until that copy is complete (its songs are counted) playlist changes wait.
-   cfg.spsave.list = your playlist (only read), bak = {of: your playlist, id: the copy, name, n, skip, at, off: songs taken off the copy} */
+   cfg.spsave.list = your playlist (only read), bak = {of: your playlist, id: the copy, name, n, skip, at, tid: see svTidy, off: songs taken off the copy} */
 const svSafe=()=>{const c=svCfg();return !!(c.list&&c.bak&&c.bak.id&&c.bak.id!==c.list&&c.bak.of===c.list)},svTo=()=>svSafe()?svCfg().bak.id:'';
 /* a new copy starts from the original, which never got Playback's changes: the 8s it had put in go in again, and the songs it had taken
    off (off = their ids) come off again. A song Skyler put in the playlist by hand stays, whatever its score. */
@@ -10647,7 +10649,7 @@ async function svCopy(){if(SVS.cbusy)return false;const c=svCfg(),of=c.list;if(!
       if(!j.ok)throw SPError('count');
       if(svCfg().list!==of)return false;
       const b0=svCfg().bak,was=(b0&&b0.of===of&&b0.off)||[];
-      S.cfg={...S.cfg,spsave:{...svCfg(),bak:{of,id:to,name,n:had,skip,at:Date.now(),off:was}}};SVS.badList='';svAgain(was);touch();return true}
+      S.cfg={...S.cfg,spsave:{...svCfg(),bak:{of,id:to,name,n:had,skip,at:j.at||Date.now(),off:was}}};SVS.badList='';svAgain(was);touch();return true}
     throw SPError('toolong')}
   catch(e){svTrouble(e);SVS.cerr='The copy didn\u2019t finish. Your original wasn\u2019t touched. '+(to?'You can delete the unfinished \u201c'+name+'\u201d in Spotify. ':'')+'Tap Make a copy to try again.';return false}
   finally{SVS.cbusy=false;if(UI.view==='settings')renderSoon()}}
@@ -10697,6 +10699,23 @@ async function svFlush(){
   finally{SVS.busy=false;svPut('pb_svq',Q);if(UI.view==='settings')renderSoon()}
   if(again)svKick(again);else if(!SVS.told&&Object.keys(Q).some(id=>!held(id)))svKick(4000)}
 addEventListener('online',()=>svKick(3000));
+/* 2026.12.24-d (Skyler): music added to the copy in Spotify itself lands at the bottom; it moves to the top (or beside its album) when
+   Playback is opened or come back to. bak.tid = everything added up to then has its place; a song you move by hand after that is left be */
+async function svTidy(){
+  if(!READY||!svOn()||!svSafe()||navigator.onLine===false||document.hidden||spResting()||Date.now()-(SVS.tidyAt||0)<6e4)return;
+  if(SVS.busy||SVS.cbusy){setTimeout(svTidy,8000);return}
+  SVS.busy=true;SVS.tidyAt=Date.now();const id=svTo(),seen=svLS('pb_svsnap',{});let n=0;
+  try{for(let k=0;k<6;k++){const B=svCfg().bak;if(svTo()!==id)break;
+      const r=await fetch(SY.url.replace(/\/+$/,'')+'/spotify/tidy',{method:'POST',cache:'no-store',headers:{...syH(),'content-type':'application/json'},body:JSON.stringify({list:id,since:B.tid||B.at,snap:seen.id===id?seen.snap:''})});
+      spuCount('other');if(!r.ok)break;const j=await r.json();n+=j.moved||0;
+      if(j.error){if(j.error==='limited')svTrouble(j);break}
+      if(j.more)continue;
+      if(!j.same&&svTo()===id){svPut('pb_svsnap',{id,snap:j.snap});const b=svCfg().bak;if(j.at>(b.tid||b.at)){S.cfg={...S.cfg,spsave:{...svCfg(),bak:{...b,tid:j.at}}};touch()}}
+      break}
+    if(n&&!FL.el)pbToast(`${SV_OK}<span>Sorted ${n===1?'a song':n+' songs'} you added into <b>${esc(svCfg().bak.name)}</b></span>`)}
+  catch(e){}   /* offline or Spotify hiccuped: the next visit tries again */
+  finally{SVS.busy=false;if(Object.keys(svQ()).length)svKick(1500)}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(svTidy,5000)});
 /* Settings: the row, the playlist picker, and the one extra sign-in it needs */
 function svWantGet(clear){let w=false;try{w=localStorage.getItem('pb_svwant')==='1';if(clear)localStorage.removeItem('pb_svwant')}catch(e){}return w}
 function svSignedIn(){SVS.told='';if(!svWantGet(true)){svKick(4000);return}
@@ -10719,7 +10738,7 @@ function svRow(){
     ${SVS.lerr?`<p class="mberr" role="alert">${esc(SVS.lerr)}</p>`:''}
     ${c.list?`<div class="tools"><span class="note" role="status">${SVS.cbusy?'Making Playback\u2019s copy of the playlist\u2026':svSafe()?'Playback works in <b>'+esc(c.bak.name)+'</b>, a private copy in your Spotify that started with '+c.bak.n+' song'+(c.bak.n===1?'':'s')+(c.bak.skip?' ('+c.bak.skip+' that Spotify doesn\u2019t let apps copy, like your own files, left out)':'')+'. Your original is never changed.':'Playback makes a private copy to work in. Your original is never changed.'}</span>${svSafe()&&SVS.badList!==svTo()?`<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="https://open.spotify.com/playlist/${esc(c.bak.id)}" target="_blank" rel="noopener">Open it</a>`:`<button type="button" class="btn" data-act="svcopy"${SVS.cbusy?' disabled':''}>Make a copy</button>`}</div>`:''}
     ${SVS.cerr?`<p class="mberr" role="alert">${esc(SVS.cerr)}</p>`:''}
-    <p class="note">A song follows the score you give it: move it up to 6 or 8 and it\u2019s added, slide it below, or delete the score, and it\u2019s taken off again. Songs you\u2019ve already rated stay as they are until you change their score or tap Add to Spotify on their card. The copy keeps each album together in track order, the ones you added to last on top. In Spotify, sort it by Custom order to see that. Rating an album on a second listen changes nothing on Spotify yet.${q?' '+q+' song'+(q===1?' is':'s are')+' waiting to be sent.':''}</p>
+    <p class="note">A song follows the score you give it: move it up to 6 or 8 and it\u2019s added, slide it below, or delete the score, and it\u2019s taken off again. Songs you\u2019ve already rated stay as they are until you change their score or tap Add to Spotify on their card. The copy keeps each album together in track order, the ones you added to last on top. Music you add to it in Spotify moves up from the bottom the next time Playback is open. In Spotify, sort it by Custom order to see that. Rating an album on a second listen changes nothing on Spotify yet.${q?' '+q+' song'+(q===1?' is':'s are')+' waiting to be sent.':''}</p>
     ${M.length?`<details class="spmiss"><summary class="note">${M.length} song${M.length===1?'':'s'} not found on Spotify</summary><ul>${M.map(x=>`<li>${esc(x.a)} \u2013 ${esc(x.t)} <a href="${esc(svFindUrl(x))}" target="_blank" rel="noopener">Search</a></li>`).join('')}</ul><div><button type="button" class="link" data-act="svmissclear">Clear this list</button></div></details>`:''}</div></div>`;
   return pvRow(key,ttl,'6 or higher goes to Liked Songs, 8 or higher also to a copy of your playlist',pvTg('svtog',on,on?'Saving rated songs on':'Saving rated songs off'),pick)}
 async function spDisconnect(){
