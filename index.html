@@ -6393,6 +6393,8 @@ window.coverErr=function(im){const n=+im.dataset.rt||0;
     if(!f){try{f=new Intl.DateTimeFormat(l,opt)}catch(e){return o.call(this,l,opt)}if(C.size>60)C.clear();C.set(k,f)}
     const t=this.getTime();return t===t?f.format(this):o.call(this,l,opt)}})();
 const CHANGELOG=[
+  {v:'2026.12.24-f', note:'Scores from a second listen now count on Spotify, by the same rules as the first: the newest score decides. 8 or higher goes in the (Playback) playlist, 6 or higher in Liked Songs, and a song you now score lower comes off. Songs you don\u2019t score again keep their old score and stay as they are.',
+     chk:[{h:'A second listen\u2019s scores count too',dev:'Either',w:'On a new listen of an album, move one song from below 8 to 8 or higher, and another from 8 or higher to below 8. After about ten seconds the first should be in the (Playback) playlist and the second should be gone from it.'}]},
   {v:'2026.12.24-e', note:'Listening to an album again now moves its songs to the top of your (Playback) playlist on Spotify. It happens with the first song you score or check off on the new listen, once per listen, and the rest of the playlist keeps its order.',
      chk:[{h:'An album you hear again goes back to the top',dev:'Either',w:'Open an album that has songs in the (Playback) playlist, start a new listen and score its first song. After about ten seconds a note should say the album moved to the top, and in Spotify, with Custom order, its songs should be there in the same order as before.'}]},
   {v:'2026.12.24-d', note:'Music you add to the (Playback) playlist yourself, in Spotify, now moves from the bottom to the top the next time Playback is open. A new album goes on top in track order; a song from an album that\u2019s already in the playlist slots in with it.',
@@ -7495,7 +7497,7 @@ function lsRemove(g){
   const id=g.id,l=lsRaw(id);if(l.length<2)return;const last=l.length-1,k=UI.lsView[id]!==undefined?Math.min(UI.lsView[id],last):last;
   if(k<1)return;   /* the first listen can never be removed */
   l.splice(k,1);
-  if(k===last)lsLoad(g,l.length-1);else S.marks[id]={...S.marks[id],ls:l};
+  if(k===last){const was=g.items.map(i=>rating(i.id));lsLoad(g,l.length-1);g.items.forEach((i,n)=>{if(rating(i.id)!==was[n])svAsk(i.id,was[n])})}else S.marks[id]={...S.marks[id],ls:l};
   delete UI.lsView[id];UI.rOpen=null;lsFlip(id,-1);touch()}
 /* draw one album with an earlier listen's marks, then put the latest back */
 function lsWith(g,fn){
@@ -10587,16 +10589,16 @@ const svNeed=v=>v>=SV_ADD&&svCfg().list?2:v>=SV_LIKE?1:0;
 const svKick=ms=>{clearTimeout(SVS.t);SVS.t=setTimeout(svFlush,ms)};
 /* 2026.12.24-b (Skyler): a song ends up where the score you just gave it says. Up to 6 or 8: added. Slid under 6 or 8: taken off again.
    Only the song whose score you change: old scores you leave alone stay out unless you tap Add to Spotify on their card. Deleting
-   a score takes it off too. Albums on a second listen are left alone until Skyler has settled how those should work.
+   a score takes it off too. On a second listen the newest score decides
+   (Skyler, 2026.12.24-f): one given again counts even when it's the same number, one only carried over from the listen before doesn't.
    S.svd: 2, 1, 0 = where Playback put it; none (or an older -1) = never handled.
    A waiting song (pb_svq) is {t, w: where it stood before you moved it, r0: its score then}. */
 const svKnown=id=>{const v=S.svd&&S.svd[canonK(id)];return v>=0?v:null};
-const svRelis=id=>{const ck=canonK(id);for(const a of S.music||[])for(const g of a.groups||[])if(lsRaw(g.id).length>1&&g.items.some(i=>canonK(i.id)===ck))return true;return false};
-const svOld=id=>{if(!svOn()||svQ()[id])return false;const n=svNeed(rating(id)),k=svKnown(id);return n>0&&(k===null||n>k&&svRelis(id))};
+const svOld=id=>{if(!svOn()||svQ()[id])return false;const n=svNeed(rating(id)),k=svKnown(id);return n>0&&k===null};
 function svAdd(id){if(!svOld(id))return;const D=S.svd=S.svd||{},ck=canonK(id);if(!(D[ck]>=0))D[ck]=0;touch();svPutQ(id,0,0);svKick(600)}
 function svClear(id){const was=rating(id);if(!svOn()||!was||S.music.some(a=>a.groups.some(g=>g.id===id||dxId(g)===id)))return;setTimeout(()=>svAsk(id,was),0)}   /* a deleted score counts as sliding under 6 */
 function svPutQ(id,w,r0){const Q=svQ(),e=Q[id];Q[id]=e&&typeof e==='object'?{...e,t:Date.now()}:{t:Date.now(),w,r0};svPut('pb_svq',Q)}
-function svAsk(id,was){if(LSV!==null||!svOn()||svRelis(id))return;const v=svKnown(id);
+function svAsk(id,was){if(LSV!==null||!svOn())return;const v=svKnown(id);
   svPutQ(id,v===null?svNeed(was):v,was);svKick(7000)}
 /* what a waiting song needs, or null when it already stands where its score says */
 function svOps(id){const v=rating(id),e=svQ()[id],k=svKnown(id),un=k===null,h=un?(e&&e.w)||0:k,n=svNeed(v),list=!!svCfg().list;
@@ -10763,7 +10765,7 @@ function svRow(){
     ${SVS.lerr?`<p class="mberr" role="alert">${esc(SVS.lerr)}</p>`:''}
     ${c.list?`<div class="tools"><span class="note" role="status">${SVS.cbusy?'Making Playback\u2019s copy of the playlist\u2026':svSafe()?'Playback works in <b>'+esc(c.bak.name)+'</b>, a private copy in your Spotify that started with '+c.bak.n+' song'+(c.bak.n===1?'':'s')+(c.bak.skip?' ('+c.bak.skip+' that Spotify doesn\u2019t let apps copy, like your own files, left out)':'')+'. Your original is never changed.':'Playback makes a private copy to work in. Your original is never changed.'}</span>${svSafe()&&SVS.badList!==svTo()?`<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="https://open.spotify.com/playlist/${esc(c.bak.id)}" target="_blank" rel="noopener">Open it</a>`:`<button type="button" class="btn" data-act="svcopy"${SVS.cbusy?' disabled':''}>Make a copy</button>`}</div>`:''}
     ${SVS.cerr?`<p class="mberr" role="alert">${esc(SVS.cerr)}</p>`:''}
-    <p class="note">A song follows the score you give it: move it up to 6 or 8 and it\u2019s added, slide it below, or delete the score, and it\u2019s taken off again. Songs you\u2019ve already rated stay as they are until you change their score or tap Add to Spotify on their card. The copy keeps each album together in track order, the ones you added to last on top. Music you add to it in Spotify moves up from the bottom the next time Playback is open. In Spotify, sort it by Custom order to see that. Hearing an album again moves its songs to the top; the scores from that listen don\u2019t add or take off anything yet.${q?' '+q+' song'+(q===1?' is':'s are')+' waiting to be sent.':''}</p>
+    <p class="note">A song follows the score you give it: move it up to 6 or 8 and it\u2019s added, slide it below, or delete the score, and it\u2019s taken off again. Songs you\u2019ve already rated stay as they are until you change their score or tap Add to Spotify on their card. The copy keeps each album together in track order, the ones you added to last on top. Music you add to it in Spotify moves up from the bottom the next time Playback is open. In Spotify, sort it by Custom order to see that. Hearing an album again moves its songs to the top, and the scores you give on that listen count the same way.${q?' '+q+' song'+(q===1?' is':'s are')+' waiting to be sent.':''}</p>
     ${M.length?`<details class="spmiss"><summary class="note">${M.length} song${M.length===1?'':'s'} not found on Spotify</summary><ul>${M.map(x=>`<li>${esc(x.a)} \u2013 ${esc(x.t)} <a href="${esc(svFindUrl(x))}" target="_blank" rel="noopener">Search</a></li>`).join('')}</ul><div><button type="button" class="link" data-act="svmissclear">Clear this list</button></div></details>`:''}</div></div>`;
   return pvRow(key,ttl,'6 or higher goes to Liked Songs, 8 or higher also to a copy of your playlist',pvTg('svtog',on,on?'Saving rated songs on':'Saving rated songs off'),pick)}
 async function spDisconnect(){
@@ -17042,7 +17044,7 @@ function rateCommit(el){const id=el.dataset.rate,v=+el.value;if(!id||!v)return;
   if(v!==rating(id))rcPre(id);
   svUpAsk(id);
   const wasC=lsOwn(id),isGroup=S.music.some(a=>a.groups.some(g=>g.id===id||dxId(g)===id));
-  if(v===rating(id)){if(wasC){if(isGroup)S.marks[id]={...S.marks[id],rd:todayISO()};else{const g0=grpOfItem(id);if(g0)slLitAsk(g0,id)}lsFromMark(id);touch();heroPaint();{const h=rtHost(id);if(h)h.classList.remove('carry')}}return}
+  if(v===rating(id)){if(wasC){if(isGroup)S.marks[id]={...S.marks[id],rd:todayISO()};else{const g0=grpOfItem(id);if(g0)slLitAsk(g0,id);svAsk(id,0)}lsFromMark(id);touch();heroPaint();{const h=rtHost(id);if(h)h.classList.remove('carry')}}return}
   const was=rating(id),first=!was;
   S.marks[id]={...lsBase(id),r:v,...(isGroup&&(!lsRaw(id).length||first||wasC)?{rd:todayISO()}:{}),...(isGroup||isDone(id)?{}:{done:true})};lsFromMark(id);if(!isGroup)sgStamp(id);try{ssNote(id,v)}catch(e){}touch();if(!isGroup)svAsk(id,was);heroPaint();tdSoon();
   if((first||wasC)&&!isGroup){const g=grpOfItem(id);if(g)slLitAsk(g,id)}
